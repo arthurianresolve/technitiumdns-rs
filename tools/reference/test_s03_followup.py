@@ -153,7 +153,8 @@ class S03FollowupEvidence(unittest.TestCase):
                 trial['wild']['counts']['137.0'][:2] = [2, 1]
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 ledger(ROOT, self.release_occurrences, matrix, record('daemon-streams.json'),
-                       record('daemon-admission.json'), record('daemon-upstreams.json'))
+                       record('daemon-admission.json'), record('daemon-upstreams.json'),
+                       record('daemon-listeners.json'))
 
     def test_reject_stream_miscredit(self):
         matrix = record('daemon-matrix.json')
@@ -176,7 +177,8 @@ class S03FollowupEvidence(unittest.TestCase):
             else:
                 trial['native/h3/large']['counts']['35.0'][0] = 2
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, streams, record('daemon-admission.json'), record('daemon-upstreams.json'))
+                ledger(ROOT, self.release_occurrences, matrix, streams, record('daemon-admission.json'),
+                       record('daemon-upstreams.json'), record('daemon-listeners.json'))
 
     def test_reject_ambiguous_admission(self):
         matrix = record('daemon-matrix.json')
@@ -192,7 +194,8 @@ class S03FollowupEvidence(unittest.TestCase):
             admission = record('daemon-admission.json')
             admission['trials'][0][case]['counts'][key][:2] = counts
             with self.subTest(case=case), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, streams, admission, record('daemon-upstreams.json'))
+                ledger(ROOT, self.release_occurrences, matrix, streams, admission, record('daemon-upstreams.json'),
+                       record('daemon-listeners.json'))
 
     def test_reject_upstream_miscredit(self):
         matrix = record('daemon-matrix.json')
@@ -214,7 +217,24 @@ class S03FollowupEvidence(unittest.TestCase):
             else:
                 row['counts'][key][:2] = value
             with self.subTest(case=case), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, streams, admission, upstreams)
+                ledger(ROOT, self.release_occurrences, matrix, streams, admission, upstreams,
+                       record('daemon-listeners.json'))
+
+    def test_reject_listener_miscredit(self):
+        for case, index, counts in (
+                ('native/doh2/blocked', 28, [0, 1]),
+                ('native/doh2/reply', 25, [2, 1]),
+                ('configured/proxy-tcp/untrusted', 113, [1, 0]),
+                ('configured/tcp/fourth', 114, [3, 0]),
+                ('native/dot/fourth', 115, [2, 2])):
+            listeners = record('daemon-listeners.json')
+            row = listeners['trials'][0][case]['counts']
+            slot, = [key for key in row if key.startswith(f'{index}.')]
+            row[slot][:2] = counts
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                ledger(ROOT, self.release_occurrences, record('daemon-matrix.json'),
+                       record('daemon-streams.json'), record('daemon-admission.json'),
+                       record('daemon-upstreams.json'), listeners)
 
     def test_reject_recursion_availability_miscredit(self):
         report = copy.deepcopy(self.recursion_availability)

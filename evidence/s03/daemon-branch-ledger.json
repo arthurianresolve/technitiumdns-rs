@@ -2,8 +2,14 @@
   "schema": "technitiumdns-rs.s03-daemon-branch-ledger.v1",
   "occurrence_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
   "review_status": "pending independent review",
+  "gaps": {
+    "not evaluated": 51,
+    "missing T": 67,
+    "missing F": 53,
+    "independence or invocation unproven": 5
+  },
   "by_rule": {
-    "unique-cause-compatible": 156,
+    "unique-cause-compatible": 170,
     "masking": 9
   },
   "paired": {
@@ -11,14 +17,14 @@
     "S03-UDP": 20,
     "S03-TLS-POLICY": 20,
     "S03-EGRESS": 39,
-    "S03-EARLY": 58,
+    "S03-EARLY": 72,
     "S03-UDP-DEST": 8
   },
   "unpaired": {
     "S03-UDP": 17,
     "S03-RECURSE": 4,
     "S03-EGRESS": 57,
-    "S03-EARLY": 104,
+    "S03-EARLY": 90,
     "S03-TLS-POLICY": 4,
     "S03-UDP-DEST": 4
   },
@@ -143,7 +149,8 @@
       "line": 325,
       "column": 16,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
     {
       "slot": "3.1",
@@ -179,7 +186,8 @@
       "line": 355,
       "column": 33,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
     {
       "slot": "4.1",
@@ -216,7 +224,8 @@
       "line": 355,
       "column": 62,
       "branch_index": 5,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
     {
       "slot": "5.1",
@@ -253,7 +262,8 @@
       "line": 356,
       "column": 20,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
     {
       "slot": "6.1",
@@ -290,7 +300,8 @@
       "line": 356,
       "column": 34,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
     {
       "slot": "7.1",
@@ -477,7 +488,8 @@
       "line": 496,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
     },
     {
       "slot": "12.1",
@@ -486,7 +498,8 @@
       "line": 496,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
     },
     {
       "slot": "13.0",
@@ -522,7 +535,8 @@
       "line": 1834,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
     },
     {
       "slot": "14.1",
@@ -531,7 +545,8 @@
       "line": 1834,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
     },
     {
       "slot": "15.0",
@@ -540,7 +555,8 @@
       "line": 1850,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "15.1",
@@ -577,7 +593,8 @@
       "line": 1850,
       "column": 44,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "16.1",
@@ -614,7 +631,8 @@
       "line": 1864,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
     },
     {
       "slot": "17.1",
@@ -623,7 +641,8 @@
       "line": 1864,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
     },
     {
       "slot": "18.0",
@@ -632,7 +651,8 @@
       "line": 1870,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "18.1",
@@ -668,7 +688,8 @@
       "line": 1895,
       "column": 29,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "19.1",
@@ -705,7 +726,8 @@
       "line": 1895,
       "column": 61,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "20.1",
@@ -796,7 +818,8 @@
       "line": 46,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "A failed handshake yields no TLS stream. The skipped ALPN test has no fixed negotiated value."
     },
     {
       "slot": "23.1",
@@ -805,7 +828,8 @@
       "line": 46,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "A failed handshake yields no TLS stream. The skipped ALPN test has no fixed negotiated value."
     },
     {
       "slot": "24.0",
@@ -870,7 +894,25 @@
       "line": 84,
       "column": 21,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOH2-EMPTY",
+          "S03-LISTENER-NATIVE-DOH2-REPLY"
+        ],
+        "operands": [
+          "25.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First HTTP/2 accept sees connection end versus a request."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "25.1",
@@ -879,7 +921,25 @@
       "line": 84,
       "column": 21,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOH2-EMPTY",
+          "S03-LISTENER-CONFIGURED-DOH2-REPLY"
+        ],
+        "operands": [
+          "25.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First HTTP/2 accept sees connection end versus a request."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "26.0",
@@ -888,7 +948,8 @@
       "line": 86,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
     },
     {
       "slot": "26.1",
@@ -897,7 +958,8 @@
       "line": 86,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
     },
     {
       "slot": "27.0",
@@ -906,7 +968,8 @@
       "line": 316,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "A failed response submission provides no stream for the timed write. The skipped result is unproven."
     },
     {
       "slot": "27.1",
@@ -915,7 +978,8 @@
       "line": 316,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "A failed response submission provides no stream for the timed write. The skipped result is unproven."
     },
     {
       "slot": "28.0",
@@ -924,7 +988,26 @@
       "line": 318,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOH2-REPLY",
+          "S03-LISTENER-NATIVE-DOH2-BLOCKED"
+        ],
+        "operands": [
+          "27.0",
+          "28.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both response headers succeed. Only the zero stream window blocks the body until cancellation."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "28.1",
@@ -933,7 +1016,26 @@
       "line": 318,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOH2-REPLY",
+          "S03-LISTENER-CONFIGURED-DOH2-BLOCKED"
+        ],
+        "operands": [
+          "27.1",
+          "28.1"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both response headers succeed. Only the zero stream window blocks the body until cancellation."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "29.0",
@@ -942,7 +1044,8 @@
       "line": 32,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
     },
     {
       "slot": "29.1",
@@ -951,7 +1054,8 @@
       "line": 32,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
     },
     {
       "slot": "30.0",
@@ -960,7 +1064,8 @@
       "line": 46,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
     {
       "slot": "30.1",
@@ -969,7 +1074,8 @@
       "line": 46,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
     {
       "slot": "31.0",
@@ -978,7 +1084,8 @@
       "line": 63,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
     },
     {
       "slot": "31.1",
@@ -987,7 +1094,8 @@
       "line": 63,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
     },
     {
       "slot": "32.0",
@@ -996,7 +1104,8 @@
       "line": 93,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
     },
     {
       "slot": "32.1",
@@ -1005,7 +1114,8 @@
       "line": 93,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
     },
     {
       "slot": "33.0",
@@ -1068,7 +1178,8 @@
       "line": 111,
       "column": 52,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The chunk predicate is short-circuited for POST. A URI request must deliver a nonempty data chunk."
     },
     {
       "slot": "34.1",
@@ -1077,7 +1188,8 @@
       "line": 111,
       "column": 52,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The chunk predicate is short-circuited for POST. A URI request must deliver a nonempty data chunk."
     },
     {
       "slot": "35.0",
@@ -1194,7 +1306,8 @@
       "line": 170,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
     },
     {
       "slot": "37.1",
@@ -1203,7 +1316,8 @@
       "line": 170,
       "column": 8,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
     },
     {
       "slot": "38.0",
@@ -1212,7 +1326,8 @@
       "line": 75,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "38.1",
@@ -1221,7 +1336,8 @@
       "line": 75,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "39.0",
@@ -1230,7 +1346,8 @@
       "line": 106,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "39.1",
@@ -1266,7 +1383,8 @@
       "line": 117,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
     },
     {
       "slot": "40.1",
@@ -1275,7 +1393,8 @@
       "line": 117,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
     },
     {
       "slot": "41.0",
@@ -1284,7 +1403,8 @@
       "line": 117,
       "column": 34,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "41.1",
@@ -1321,7 +1441,8 @@
       "line": 131,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
     },
     {
       "slot": "42.1",
@@ -1330,7 +1451,8 @@
       "line": 131,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
     },
     {
       "slot": "43.0",
@@ -1366,7 +1488,8 @@
       "line": 135,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "44.0",
@@ -1375,7 +1498,8 @@
       "line": 141,
       "column": 23,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "44.1",
@@ -1384,7 +1508,8 @@
       "line": 141,
       "column": 23,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "45.0",
@@ -1393,7 +1518,8 @@
       "line": 146,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "45.1",
@@ -1402,7 +1528,8 @@
       "line": 146,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "46.0",
@@ -1411,7 +1538,8 @@
       "line": 43,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
     {
       "slot": "46.1",
@@ -1420,7 +1548,8 @@
       "line": 43,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
     {
       "slot": "47.0",
@@ -1483,7 +1612,8 @@
       "line": 51,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
     },
     {
       "slot": "48.1",
@@ -1492,7 +1622,8 @@
       "line": 51,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
     },
     {
       "slot": "49.0",
@@ -1501,7 +1632,8 @@
       "line": 55,
       "column": 20,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
     },
     {
       "slot": "49.1",
@@ -1510,7 +1642,8 @@
       "line": 55,
       "column": 20,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
     },
     {
       "slot": "50.0",
@@ -1747,7 +1880,8 @@
       "line": 111,
       "column": 9,
       "branch_index": 4,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "The daemon bounds request timeout to 100\u201360000 ms. The error requires Instant::checked_add overflow."
     },
     {
       "slot": "54.1",
@@ -1756,7 +1890,8 @@
       "line": 111,
       "column": 9,
       "branch_index": 4,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "The daemon bounds request timeout to 100\u201360000 ms. The error requires Instant::checked_add overflow."
     },
     {
       "slot": "55.0",
@@ -1819,7 +1954,8 @@
       "line": 132,
       "column": 8,
       "branch_index": 6,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "DoQ admits only a zero DNS ID. A reply with a different ID would also fail dispatcher correlation."
     },
     {
       "slot": "56.1",
@@ -1828,7 +1964,8 @@
       "line": 132,
       "column": 8,
       "branch_index": 6,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "DoQ admits only a zero DNS ID. A reply with a different ID would also fail dispatcher correlation."
     },
     {
       "slot": "57.0",
@@ -1837,7 +1974,8 @@
       "line": 133,
       "column": 12,
       "branch_index": 7,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
     },
     {
       "slot": "57.1",
@@ -1846,7 +1984,8 @@
       "line": 133,
       "column": 12,
       "branch_index": 7,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
     },
     {
       "slot": "58.0",
@@ -1882,7 +2021,8 @@
       "line": 78,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "59.1",
@@ -1891,7 +2031,8 @@
       "line": 78,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "60.0",
@@ -1900,7 +2041,8 @@
       "line": 93,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "independence or invocation unproven"
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "On a cache miss the entry does not exist. Its lifetime and socket quietness cannot be fixed across cases."
     },
     {
       "slot": "60.1",
@@ -1909,7 +2051,8 @@
       "line": 93,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "On a cache miss the entry does not exist. Its lifetime and socket quietness cannot be fixed across cases."
     },
     {
       "slot": "61.0",
@@ -1918,7 +2061,8 @@
       "line": 94,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A stale entry must survive until checkout. Quietness of a skipped live socket check is unproven."
     },
     {
       "slot": "61.1",
@@ -1927,7 +2071,8 @@
       "line": 94,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A stale entry must survive until checkout. Quietness of a skipped live socket check is unproven."
     },
     {
       "slot": "62.0",
@@ -1965,7 +2110,8 @@
       "line": 95,
       "column": 16,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "63.0",
@@ -1974,7 +2120,8 @@
       "line": 124,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
     },
     {
       "slot": "63.1",
@@ -1983,7 +2130,8 @@
       "line": 124,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
     },
     {
       "slot": "64.0",
@@ -1992,7 +2140,8 @@
       "line": 130,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
     },
     {
       "slot": "64.1",
@@ -2001,7 +2150,8 @@
       "line": 130,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
     },
     {
       "slot": "65.0",
@@ -2037,7 +2187,8 @@
       "line": 134,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "66.0",
@@ -2046,7 +2197,8 @@
       "line": 139,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "66.1",
@@ -2055,7 +2207,8 @@
       "line": 139,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "67.0",
@@ -2064,7 +2217,8 @@
       "line": 145,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "67.1",
@@ -2073,7 +2227,8 @@
       "line": 145,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
     },
     {
       "slot": "68.0",
@@ -2163,7 +2318,8 @@
       "line": 118,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
     },
     {
       "slot": "71.1",
@@ -2172,7 +2328,8 @@
       "line": 118,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
     },
     {
       "slot": "72.0",
@@ -2181,7 +2338,8 @@
       "line": 139,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
     },
     {
       "slot": "72.1",
@@ -2190,7 +2348,8 @@
       "line": 139,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
     },
     {
       "slot": "73.0",
@@ -2399,7 +2558,8 @@
       "line": 188,
       "column": 24,
       "branch_index": 6,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Both CLI IPv6 forms construct zero flow information. No flowinfo override is exposed."
     },
     {
       "slot": "87.0",
@@ -2462,7 +2622,8 @@
       "line": 244,
       "column": 29,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "89.1",
@@ -2498,7 +2659,8 @@
       "line": 244,
       "column": 29,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "90.0",
@@ -2507,7 +2669,8 @@
       "line": 249,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "90.1",
@@ -2543,7 +2706,8 @@
       "line": 249,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "91.0",
@@ -2579,7 +2743,8 @@
       "line": 281,
       "column": 27,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
     },
     {
       "slot": "92.0",
@@ -2588,7 +2753,8 @@
       "line": 284,
       "column": 13,
       "branch_index": 1,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
     },
     {
       "slot": "92.1",
@@ -2597,7 +2763,8 @@
       "line": 284,
       "column": 13,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
     },
     {
       "slot": "93.0",
@@ -2606,7 +2773,8 @@
       "line": 284,
       "column": 41,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
     },
     {
       "slot": "93.1",
@@ -2615,7 +2783,8 @@
       "line": 284,
       "column": 41,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
     },
     {
       "slot": "94.0",
@@ -2624,7 +2793,8 @@
       "line": 286,
       "column": 12,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
     },
     {
       "slot": "94.1",
@@ -2633,7 +2803,8 @@
       "line": 286,
       "column": 12,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
     },
     {
       "slot": "95.0",
@@ -2642,7 +2813,8 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "95.1",
@@ -2651,7 +2823,8 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "95.2",
@@ -2660,7 +2833,8 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "95.3",
@@ -2669,7 +2843,8 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "95.4",
@@ -2678,7 +2853,8 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "95.5",
@@ -2687,7 +2863,8 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
     },
     {
       "slot": "96.0",
@@ -2696,7 +2873,8 @@
       "line": 313,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
     {
       "slot": "97.0",
@@ -2787,7 +2965,8 @@
       "line": 179,
       "column": 35,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Invalid data retries the receive. A different socket error must reach this guard and propagate."
     },
     {
       "slot": "99.1",
@@ -2796,7 +2975,8 @@
       "line": 179,
       "column": 35,
       "branch_index": 1,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Invalid data retries the receive. A different socket error must reach this guard and propagate."
     },
     {
       "slot": "100.0",
@@ -3021,7 +3201,8 @@
       "line": 208,
       "column": 32,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "104.1",
@@ -3030,7 +3211,8 @@
       "line": 208,
       "column": 32,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "105.0",
@@ -3039,7 +3221,8 @@
       "line": 209,
       "column": 32,
       "branch_index": 1,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "105.1",
@@ -3048,7 +3231,8 @@
       "line": 209,
       "column": 32,
       "branch_index": 1,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "106.0",
@@ -3057,7 +3241,8 @@
       "line": 223,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
     {
       "slot": "107.0",
@@ -3094,7 +3279,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.1",
@@ -3103,7 +3289,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.2",
@@ -3112,7 +3299,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.3",
@@ -3121,7 +3309,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.4",
@@ -3130,7 +3319,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.5",
@@ -3139,7 +3329,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.6",
@@ -3148,7 +3339,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "108.7",
@@ -3157,7 +3349,8 @@
       "line": 293,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "109.0",
@@ -3382,7 +3575,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.1",
@@ -3391,7 +3585,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.2",
@@ -3400,7 +3595,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.3",
@@ -3409,7 +3605,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.4",
@@ -3418,7 +3615,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.5",
@@ -3427,7 +3625,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.6",
@@ -3436,7 +3635,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "110.7",
@@ -3445,7 +3645,8 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.0",
@@ -3454,7 +3655,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.1",
@@ -3463,7 +3665,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.2",
@@ -3472,7 +3675,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.3",
@@ -3481,7 +3685,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.4",
@@ -3490,7 +3695,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.5",
@@ -3499,7 +3705,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.6",
@@ -3508,7 +3715,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "111.7",
@@ -3517,7 +3725,8 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
     },
     {
       "slot": "112.0",
@@ -3526,7 +3735,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.1",
@@ -3535,7 +3745,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.2",
@@ -3544,7 +3755,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.3",
@@ -3553,7 +3765,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.4",
@@ -3562,7 +3775,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.5",
@@ -3571,7 +3785,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.6",
@@ -3580,7 +3795,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "112.7",
@@ -3589,7 +3805,8 @@
       "line": 306,
       "column": 24,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
     },
     {
       "slot": "113.0",
@@ -3598,7 +3815,8 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
     {
       "slot": "113.1",
@@ -3607,7 +3825,8 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
     {
       "slot": "113.2",
@@ -3616,7 +3835,8 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
     {
       "slot": "113.3",
@@ -3625,7 +3845,8 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
     {
       "slot": "113.4",
@@ -3634,7 +3855,8 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
     {
       "slot": "113.5",
@@ -3643,7 +3865,8 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
     {
       "slot": "113.6",
@@ -3652,7 +3875,25 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-PROXY-TCP-OPEN",
+          "S03-LISTENER-NATIVE-PROXY-TCP-UNTRUSTED"
+        ],
+        "operands": [
+          "113.6"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same immediate peer with matching versus disjoint trust."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "113.7",
@@ -3661,7 +3902,25 @@
       "line": 309,
       "column": 28,
       "branch_index": 5,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-OPEN",
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-UNTRUSTED"
+        ],
+        "operands": [
+          "113.7"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same immediate peer with matching versus disjoint trust."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "114.0",
@@ -3670,7 +3929,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.1",
@@ -3679,7 +3939,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.2",
@@ -3688,7 +3949,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.3",
@@ -3697,7 +3959,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.4",
@@ -3706,7 +3969,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.5",
@@ -3715,7 +3979,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.6",
@@ -3724,7 +3989,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "114.7",
@@ -3733,7 +3999,8 @@
       "line": 313,
       "column": 31,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
     },
     {
       "slot": "115.0",
@@ -3742,7 +4009,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-TCP-FIRST",
+          "S03-LISTENER-NATIVE-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.0"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.1",
@@ -3751,7 +4036,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-TCP-FIRST",
+          "S03-LISTENER-CONFIGURED-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.2",
@@ -3760,7 +4063,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOH2-FIRST",
+          "S03-LISTENER-NATIVE-DOH2-FOURTH"
+        ],
+        "operands": [
+          "115.2"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.3",
@@ -3769,7 +4090,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOH2-FIRST",
+          "S03-LISTENER-CONFIGURED-DOH2-FOURTH"
+        ],
+        "operands": [
+          "115.3"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.4",
@@ -3778,7 +4117,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOT-FIRST",
+          "S03-LISTENER-NATIVE-DOT-FOURTH"
+        ],
+        "operands": [
+          "115.4"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.5",
@@ -3787,7 +4144,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOT-FIRST",
+          "S03-LISTENER-CONFIGURED-DOT-FOURTH"
+        ],
+        "operands": [
+          "115.5"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.6",
@@ -3796,7 +4171,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-PROXY-TCP-FIRST",
+          "S03-LISTENER-NATIVE-PROXY-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.6"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "115.7",
@@ -3805,7 +4198,25 @@
       "line": 315,
       "column": 24,
       "branch_index": 7,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-FIRST",
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.7"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "116.0",
@@ -4300,7 +4711,8 @@
       "line": 413,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "120.1",
@@ -4309,7 +4721,8 @@
       "line": 413,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "120.2",
@@ -4318,7 +4731,8 @@
       "line": 413,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "120.3",
@@ -4327,7 +4741,8 @@
       "line": 413,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
     },
     {
       "slot": "121.0",
@@ -4444,7 +4859,8 @@
       "line": 423,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
     },
     {
       "slot": "122.1",
@@ -4453,7 +4869,8 @@
       "line": 423,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
     },
     {
       "slot": "122.2",
@@ -4462,7 +4879,8 @@
       "line": 423,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
     },
     {
       "slot": "122.3",
@@ -4471,7 +4889,8 @@
       "line": 423,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
     },
     {
       "slot": "123.0",
@@ -4480,7 +4899,8 @@
       "line": 449,
       "column": 9,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Saturate global capacity while proving the skipped per-peer occupancy independently."
     },
     {
       "slot": "124.0",
@@ -4517,7 +4937,8 @@
       "line": 468,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Tasks::start registers the peer before spawning. A missing entry requires inconsistent task accounting."
     },
     {
       "slot": "126.0",
@@ -4553,7 +4974,8 @@
       "line": 478,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
     {
       "slot": "128.0",
@@ -4562,7 +4984,8 @@
       "line": 479,
       "column": 27,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
     {
       "slot": "129.0",
@@ -4571,7 +4994,8 @@
       "line": 105,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe endpoint acceptance return None before the separate shutdown branch wins."
     },
     {
       "slot": "129.1",
@@ -4580,7 +5004,8 @@
       "line": 105,
       "column": 25,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe endpoint acceptance return None before the separate shutdown branch wins."
     },
     {
       "slot": "130.0",
@@ -4846,7 +5271,8 @@
       "line": 49,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "UDP sends are atomic on the measured Linux path. An error exits before the short-send comparison."
     },
     {
       "slot": "140.0",
@@ -4909,7 +5335,8 @@
       "line": 148,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Wildcard binding still gives a concrete packet destination. Missing packet information exits earlier."
     },
     {
       "slot": "143.0",
@@ -4973,7 +5400,8 @@
       "line": 230,
       "column": 27,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The wildcard reply must reach a send retry and a non-retryable send error in separate cases."
     },
     {
       "slot": "146.0",
@@ -4982,7 +5410,8 @@
       "line": 1103,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A signed message must reach encode_exact without earlier rejection or signature removal."
     },
     {
       "slot": "147.0",
@@ -4991,7 +5420,8 @@
       "line": 1120,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Require a capped encoding that loses only the question or only authority records respectively."
     },
     {
       "slot": "148.0",
@@ -5030,7 +5460,8 @@
       "line": 1122,
       "column": 16,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "Require a capped encoding that loses only the question or only authority records respectively."
     },
     {
       "slot": "150.0",
@@ -5069,7 +5500,8 @@
       "line": 1144,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
     {
       "slot": "152.0",
@@ -5078,7 +5510,8 @@
       "line": 1147,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
     {
       "slot": "153.0",
@@ -5114,7 +5547,8 @@
       "line": 1167,
       "column": 12,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "An oversized reply must retain EDE. After a successful EDE lookup the same EDNS value is cloned."
     },
     {
       "slot": "155.0",
@@ -5123,7 +5557,8 @@
       "line": 1174,
       "column": 20,
       "branch_index": 4,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "not evaluated",
+      "open_obligation": "An oversized reply must retain EDE. After a successful EDE lookup the same EDNS value is cloned."
     },
     {
       "slot": "156.0",
@@ -5188,7 +5623,8 @@
       "line": 1202,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "missing T"
+      "matrix_gap": "missing T",
+      "open_obligation": "A private type must survive earlier response processing and reach the public record check."
     },
     {
       "slot": "159.0",
