@@ -3784,6 +3784,12 @@ pdns_path = s05 / 'pq-dnssec-powerdns-authority-efa2883.json'
 verify_group(ROOT, [pdns_path], 'b2122264b7d83a8ea2958d19f50ae9c6cab8b8b93f8644b1992b34e91d63036d', 'S05 PowerDNS algorithm-18 authority interoperability')
 verify_powerdns_authority(json.loads(pdns_path.read_bytes()), require_current=False)
 print('S05 PowerDNS signed and presigned zone service verified 90 authority and 180 resolver replies over UDP/TCP.')
+pdns_current_path = s05 / 'pq-dnssec-powerdns-authority-89f5ef8.json'
+verify_group(ROOT, [pdns_current_path],
+             'c0041337f344663095aa800e6867118b26f7077c8820c6e30106fea32021b424',
+             'S05 current-source PowerDNS algorithm-18 authority interoperability')
+verify_powerdns_authority(json.loads(pdns_current_path.read_bytes()), require_current=True)
+print('S05 current-source PowerDNS Authoritative algorithm-18 replay verified 18 trials across online and presigned zones.')
 
 recursor_paths = [s05 / f'pq-dnssec-powerdns-recursor-{rev}.json' for rev in ('bbbc4b1', '244aff0')]
 verify_group(ROOT, recursor_paths, 'c08bedac96365318c51c031aec750f8ad9cf5b4a56c0c6cf17484f84fa4e33ff',

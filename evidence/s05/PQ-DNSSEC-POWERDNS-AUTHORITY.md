@@ -82,3 +82,11 @@ apex-to-apex NSEC with the signature for an apex-to-NS interval. Rust returned
 SERVFAIL. Loading the existing master files with the BIND backend reproduced
 the signed NSEC interval and authenticated NXDOMAIN. The offline check requires
 `example.test. → ns.example.test.` for this fixture.
+
+## Current-source algorithm-18 authority replay at `89f5ef8`
+
+The pinned PowerDNS Authoritative 5.2.0-alpha2.199 build was replayed against the current Rust runtime. Nine signing and presigned-zone scenarios each ran twice in fresh isolated namespaces. Across 18 trials, both Rust policy views checked valid ML-DSA-44 data and denial, rejected altered signatures and mismatched DS, and exercised CD behavior, direct UDP truncation, TCP completion, and warm lookups. The report binds the package digests, OpenSSL/provider identity, fixtures, current runtime tree, and daemon executable.
+
+[Current-source report](pq-dnssec-powerdns-authority-89f5ef8.json) · [Capture and verifier](../../tools/reference/check_powerdns_authority.py)
+
+This refreshes algorithm-18 served-zone interoperability. Pinned-Technitium compatibility, broader cross-zone transitions, independent review and integrated S05 acceptance remain open.
