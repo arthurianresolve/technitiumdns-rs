@@ -71,6 +71,9 @@ struct State {
     cache: HashMap<Key, Cached>,
     scoped: HashMap<Key, Vec<ScopedEntry<Key>>>,
     order: VecDeque<(Key, Instant)>,
+    // Deadlines in the suffix starting here are nondecreasing. When zero,
+    // the FIFO head is already the earliest deadline in the entire cache.
+    ordered_from: usize,
     failures: HashMap<Key, Failed>,
     failure_order: VecDeque<Key>,
     bytes: usize,
@@ -274,21 +277,25 @@ impl State {
     }
 
     fn make_room(&mut self, charge: usize, limits: Limits) {
-        // Scan only the FIFO head, once per admission. Keeping the last usable
-        // TTL in the queue avoids hashing or walking signed answers under pressure.
-        let mut lookahead = 16;
-        let now = Instant::now();
+        let mut candidates = 0..16;
         while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge {
-            let scan = lookahead.min(self.order.len());
-            let expired = self
-                .order
-                .iter()
-                .take(scan)
-                .position(|(_, until)| *until <= now);
-            lookahead -= expired.map_or(scan, |i| i + 1);
-            let Some((old, _)) = self.order.remove(expired.unwrap_or(0)) else {
+            let mut victim = 0;
+            if self.ordered_from > 0 && !candidates.is_empty() {
+                let now = Instant::now();
+                candidates.end = candidates.end.min(self.order.len());
+                if let Some(i) = candidates.find(|&i| self.order[i].1 <= now) {
+                    victim = i;
+                    // Removing i shifts the next unexamined entry into its place.
+                    candidates.start = i;
+                    candidates.end -= 1;
+                }
+            }
+            let Some((old, _)) = self.order.remove(victim) else {
                 break;
             };
+            if victim < self.ordered_from {
+                self.ordered_from -= 1;
+            }
             self.remove_cached(&old);
         }
     }
@@ -378,8 +385,13 @@ impl State {
                     0
                 };
                 let retention = Duration::from_secs(u64::from(answer.ttl) + u64::from(stale));
-                self.order
-                    .push_back((stored.clone(), answer.received + retention));
+                let until = answer.received + retention;
+                // Any independent removals preserve the ordering of the suffix.
+                self.ordered_from = self.ordered_from.min(self.order.len());
+                if self.order.back().is_some_and(|(_, last)| *last > until) {
+                    self.ordered_from = self.order.len();
+                }
+                self.order.push_back((stored.clone(), until));
                 if let Some(scope) = scope {
                     self.scoped
                         .entry(Self::base(&stored))

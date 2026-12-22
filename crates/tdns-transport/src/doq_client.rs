@@ -1,4 +1,4 @@
-//! One authenticated DNS-over-QUIC exchange with the outbound source snapshot.
+//! Authenticated one-shot and multiplexed DNS-over-QUIC exchanges.
 
 use std::collections::VecDeque;
 use std::io;
@@ -17,6 +17,8 @@ use crate::OutboundSources;
 use crate::TlsKeyExchangePolicy;
 use crate::crypto::{aws_lc_provider, trust_digest};
 
+const SESSION_LIMIT: usize = 16;
+const MAX_SESSION_AGE: Duration = Duration::from_secs(60);
 const MAX_DNS_MESSAGE: usize = u16::MAX as usize;
 
 /// A fixed certificate set for DoQ. The digest partitions resolver cache work.
@@ -156,13 +158,13 @@ impl<K> Default for DoqPool<K> {
 
 impl<K: Eq> DoqPool<K> {
     fn slot(&self, key: Key<K>) -> Slot {
-        let now = Instant::now();
         let mut entries = self.0.lock().unwrap();
-        entries.retain(|entry| now - entry.created < Duration::from_secs(60));
+        let now = Instant::now();
+        entries.retain(|entry| now - entry.created < MAX_SESSION_AGE);
         let entry = if let Some(i) = entries.iter().position(|entry| entry.key == key) {
             entries.remove(i).unwrap()
         } else {
-            if entries.len() == 16 {
+            if entries.len() == SESSION_LIMIT {
                 entries.pop_front();
             }
             Entry {
@@ -261,6 +263,66 @@ mod tests {
     use base64::Engine as _;
     use quinn::crypto::rustls::QuicServerConfig;
     use tokio::sync::oneshot;
+
+    #[test]
+    fn checkout_partitions_tls_and_source_identity_and_expires_hot_slots() {
+        let pool = DoqPool::default();
+        let key = |scope| Key {
+            scope,
+            sources: OutboundSources::default(),
+            peer: "127.0.0.1:853".parse().unwrap(),
+            name: "primary.example".into(),
+            trust: [1; 32],
+        };
+        let original = pool.slot(key(0));
+        for other in [
+            Key {
+                name: "other.example".into(),
+                ..key(0)
+            },
+            Key {
+                peer: "127.0.0.2:853".parse().unwrap(),
+                ..key(0)
+            },
+            Key {
+                trust: [2; 32],
+                ..key(0)
+            },
+            Key {
+                sources: OutboundSources::new(Some([127, 0, 0, 2].into()), None).unwrap(),
+                ..key(0)
+            },
+            key(1),
+        ] {
+            assert!(!Arc::ptr_eq(&original, &pool.slot(other)));
+        }
+        assert!(Arc::ptr_eq(&original, &pool.slot(key(0))));
+        // A checkout moves this slot to the LRU tail without extending its lifetime.
+        pool.0.lock().unwrap().back_mut().unwrap().created -= MAX_SESSION_AGE;
+        let replacement = pool.slot(key(0));
+        assert!(!Arc::ptr_eq(&original, &replacement));
+        assert!(Arc::ptr_eq(&replacement, &pool.slot(key(0))));
+    }
+
+    #[test]
+    fn checkout_evicts_the_least_recently_used_slot_at_capacity() {
+        let pool = DoqPool::default();
+        let key = |scope| Key {
+            scope,
+            sources: OutboundSources::default(),
+            peer: "127.0.0.1:853".parse().unwrap(),
+            name: "peer.example".into(),
+            trust: [1; 32],
+        };
+        let slots: Vec<_> = (0..SESSION_LIMIT)
+            .map(|scope| pool.slot(key(scope)))
+            .collect();
+        assert!(Arc::ptr_eq(&slots[0], &pool.slot(key(0))));
+        pool.slot(key(SESSION_LIMIT));
+        assert!(Arc::ptr_eq(&slots[0], &pool.slot(key(0))));
+        assert!(!Arc::ptr_eq(&slots[1], &pool.slot(key(1))));
+        assert_eq!(pool.0.lock().unwrap().len(), SESSION_LIMIT);
+    }
 
     #[tokio::test]
     async fn concurrent_doq_streams_survive_sibling_cancellation_and_peer_restart() {

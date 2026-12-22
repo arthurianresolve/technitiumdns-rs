@@ -289,6 +289,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if doh_reuse && forwarding.is_none() {
         return Err("--forwarder-doh-reuse requires --forwarding-config".into());
     }
+    if doq_reuse && forwarding.is_none() {
+        return Err("--forwarder-doq-reuse requires --forwarding-config".into());
+    }
     if edns_padding && forwarding.is_none() {
         return Err("--forwarder-edns-padding requires --forwarding-config".into());
     }
@@ -837,6 +840,17 @@ async fn run(config: Args) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn doq_reuse_requires_an_explicit_forwarding_config() {
+        let options = ["--dns-listen", "127.0.0.1:0", "--forwarder-doq-reuse"];
+        assert_eq!(
+            arguments(options.into_iter().map(str::to_owned))
+                .err()
+                .as_deref(),
+            Some("--forwarder-doq-reuse requires --forwarding-config")
+        );
+    }
 
     struct OperatorFixture {
         root: PathBuf,

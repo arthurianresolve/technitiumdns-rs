@@ -1490,6 +1490,54 @@ fn pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_o
 }
 
 #[test]
+fn byte_pressure_reclaims_two_expired_victims_within_one_bounded_search() {
+    let mut limits = Limits {
+        entries: 32,
+        stale_secs: 0,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    let keys: Vec<_> = (0..19)
+        .map(|i| key(&format!("n{i:02}.pressure.example.")))
+        .collect();
+    for (i, k) in keys[..18].iter().enumerate() {
+        let age = if [6, 15, 16].contains(&i) { 90 } else { 0 };
+        state.publish(k, &Ok(scoped_answer(k, [192, 0, 2, 1], 0, age)), limits);
+    }
+    let charge = state.bytes / 18;
+    limits.cache_bytes = state.bytes - charge;
+    state.publish(
+        &keys[18],
+        &Ok(scoped_answer(&keys[18], [192, 0, 2, 1], 0, 0)),
+        limits,
+    );
+    assert_eq!(state.bytes, limits.cache_bytes);
+    for (i, k) in keys.iter().enumerate() {
+        assert_eq!(state.cache.contains_key(k), ![6, 15].contains(&i), "{i}");
+    }
+}
+
+#[test]
+fn pressure_falls_back_to_fifo_when_the_only_aged_entry_is_outside_the_window() {
+    let limits = Limits {
+        entries: 17,
+        stale_secs: 0,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    let keys: Vec<_> = (0..18)
+        .map(|i| key(&format!("n{i:02}.pressure.example.")))
+        .collect();
+    for (i, k) in keys.iter().enumerate() {
+        let age = if i == 16 { 90 } else { 0 };
+        state.publish(k, &Ok(scoped_answer(k, [192, 0, 2, 1], 0, age)), limits);
+    }
+    assert_eq!(state.cache.len(), limits.entries);
+    assert!(!state.cache.contains_key(&keys[0]));
+    assert!(state.cache.contains_key(&keys[16]));
+}
+
+#[test]
 #[ignore = "release-profile S15-IO-001 cache admission timing"]
 fn profile_native_cache_admission() {
     let limits = Limits {
