@@ -1,0 +1,135 @@
+{
+  "case": "S03-UDP-DEST-001",
+  "actor": "rust",
+  "cases": [
+    {
+      "case": "wildcard4",
+      "destinations": [
+        "127.0.0.2",
+        "127.0.0.3"
+      ],
+      "replies": [
+        {
+          "id": 101,
+          "name": "second.q045.example",
+          "source": "127.0.0.3",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.41",
+          "ttl": 60,
+          "wire_sha256": "bbbac725aed1207c8c45a87da2bbe39256ae41645b6752ee4fb4724de29d23f3"
+        },
+        {
+          "id": 100,
+          "name": "first.q045.example",
+          "source": "127.0.0.2",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.40",
+          "ttl": 60,
+          "wire_sha256": "66dd145467e735cc551aeb33fca67d5d9381fe08db19d0852aab577f673fbfd8"
+        }
+      ],
+      "peer_queries": 2,
+      "shutdown_rebind": true,
+      "context_control": true
+    },
+    {
+      "case": "concrete4",
+      "destinations": [
+        "127.0.0.2",
+        "127.0.0.2"
+      ],
+      "replies": [
+        {
+          "id": 101,
+          "name": "second.q045.example",
+          "source": "127.0.0.2",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.41",
+          "ttl": 60,
+          "wire_sha256": "bbbac725aed1207c8c45a87da2bbe39256ae41645b6752ee4fb4724de29d23f3"
+        },
+        {
+          "id": 100,
+          "name": "first.q045.example",
+          "source": "127.0.0.2",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.40",
+          "ttl": 60,
+          "wire_sha256": "66dd145467e735cc551aeb33fca67d5d9381fe08db19d0852aab577f673fbfd8"
+        }
+      ],
+      "peer_queries": 2,
+      "shutdown_rebind": true,
+      "context_control": false
+    },
+    {
+      "case": "wildcard6",
+      "destinations": [
+        "::1",
+        "fe80::53%1"
+      ],
+      "replies": [
+        {
+          "id": 101,
+          "name": "second.q045.example",
+          "source": "fe80::53",
+          "port": 54053,
+          "scope": 1,
+          "flags": "8180",
+          "address": "192.0.2.41",
+          "ttl": 60,
+          "wire_sha256": "bbbac725aed1207c8c45a87da2bbe39256ae41645b6752ee4fb4724de29d23f3"
+        },
+        {
+          "id": 100,
+          "name": "first.q045.example",
+          "source": "::1",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.40",
+          "ttl": 60,
+          "wire_sha256": "66dd145467e735cc551aeb33fca67d5d9381fe08db19d0852aab577f673fbfd8"
+        }
+      ],
+      "peer_queries": 2,
+      "shutdown_rebind": true,
+      "context_control": true
+    }
+  ],
+  "collision_exit": 1,
+  "commit": "25cdaf3ca3620f66f2eece1454dcac5a3747ff9b",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "binary_sha256": "0263fa61f33e90c8086f8da5d55d1bbdebb779911806e9afec6817fa6ff36fb9",
+  "process_ids": [
+    [
+      2784035,
+      2784107,
+      2784180
+    ],
+    [
+      2784313,
+      2784389,
+      2784464
+    ]
+  ]
+}

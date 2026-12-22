@@ -1,0 +1,181 @@
+"""Offline integrity and cross-observer checks for the Q045 S03 follow-up."""
+
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+from compare_policy_lists import require
+from compare_wildcard_udp import compare, frozen_reference
+
+
+COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
+CHECKSUMS = {
+    'evidence/s03/critical-coverage-status.json': '9bc39cd989e49ff9c1214d862c474ee86a19084a065e942ff4bf5292a2b9aa8a',
+    'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
+    'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
+    'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
+    'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
+    'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
+    'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
+}
+TOP_LEVEL = {Path(name).name for name in CHECKSUMS if Path(name).parent.name == 's03'}
+COUNTS = {
+    'wildcard4': {'127.0.0.2': 1, '127.0.0.3': 1},
+    'concrete4': {'127.0.0.2': 2},
+    'wildcard6': {'::1': 1, 'fe80::53': 1},
+}
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load(root, name):
+    path = root / name
+    require(sha(path) == CHECKSUMS[name], f'S03 follow-up digest mismatch: {name}')
+    return json.loads(path.read_bytes())
+
+
+def validate_counter_records(reference, candidate, handler, current_crates):
+    compare(reference, candidate)
+    frozen = frozen_reference()
+    require([{k: v for k, v in case.items() if k != 'destination_counts'}
+             for case in reference['cases']] == frozen['cases'],
+            'Q045 counter capture changed the pinned original outcomes')
+    require(reference['assemblies'] == frozen['assemblies']
+            and candidate['commit'] == handler['commit'] == COMMIT
+            and candidate['runtime_source']['objects']['crates'] == handler['crate_tree'] == current_crates,
+            'Q045 handler or runtime source identity differs')
+    require(handler['case'] == 'S03-UDP-DEST-001'
+            and handler['observer'] == 'tdns-transport::serve_udp handler'
+            and len(handler['runs']) == 2,
+            'Q045 handler counter run identity differs')
+    reference_counts = {}
+    for case in reference['cases']:
+        counts = {}
+        for row in case['destination_counts']:
+            require(row['port'] == 54053, 'Q045 reference counter port differs')
+            counts[row['ip']] = row['count']
+        reference_counts[case['case']] = counts
+    require(reference_counts == COUNTS, 'Q045 reference destination counts differ')
+    for run in handler['runs']:
+        normalized = {mode: {ip.strip('[]').split('%', 1)[0]: count
+                             for ip, count in counts.items()}
+                      for mode, counts in run.items()}
+        require(normalized == reference_counts, 'Q045 Rust and reference handler counts differ')
+
+
+def validate_decisions(recursion, udp, destination):
+    for report, cases, pair_ids in (
+        (recursion, [f'S03-RECURSE-{i:03}' for i in range(1, 5)],
+         ['S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002',
+          'S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003']),
+        (udp, [f'S03-UDP-002-GLUE-{i:03}' for i in range(1, 5)],
+         ['S03-UDP-002.glue-retry.C1', 'S03-UDP-002.glue-retry.C2']),
+        (destination, ['S03-UDP-DEST-SEL-001', 'S03-UDP-DEST-SEL-002'],
+         ['S03-UDP-DEST.new.C1', 'S03-UDP-DEST.send.C1']),
+    ):
+        require(report['commit'] == COMMIT
+                and [row['case'] for row in report['observations']] == cases
+                and [row['id'] for row in report['pairs']] == pair_ids
+                and all(row['application'] == 'pass' for row in report['observations'])
+                and len({row.get('evaluation', row.get('profile_sha256'))
+                         for row in report['observations']}) == len(cases),
+                'S03 current-source decision observations differ')
+    for report, paths, pairs in (
+        (recursion, [('F', 'F'), ('T', '-'), ('F', 'T'), ('T', '-')], [(0, 1), (0, 2)]),
+        (udp, [('T', 'T'), ('F', '-'), ('T', 'F'), ('T', 'T')], [(0, 1), (0, 2)]),
+    ):
+        observations = report['observations']
+        require([tuple(row['path']) for row in observations] == paths
+                and all(row.get('build') == observations[0].get('build')
+                        for row in observations),
+                'S03 decision paths or build identities differ')
+        for pair_record, (left, right) in zip(report['pairs'], pairs, strict=True):
+            require(pair_record['evaluations'] == [observations[left]['evaluation'],
+                                                   observations[right]['evaluation']]
+                    and pair_record['verdict'] == 'eligible',
+                    'S03 decision pair does not match attributed cases')
+    require(destination['source_lines'] == {
+        'Destination::new': 18, 'Destination::receive': 29, 'Destination::send': 44,
+    } and [row['site'] for row in destination['blocked']] == ['Destination::receive']
+            and len(destination['controls_rejected']) == 8,
+            'S03 destination decision gap or controls differ')
+    require(len({row['profile_sha256'] for row in destination['observations']}) == 2
+            and all(row['binary_sha256'] == destination['binary_sha256']
+                    for row in destination['observations']),
+            'S03 destination profiles or binary differ')
+    for row, expected in zip(destination['observations'], (True, False), strict=True):
+        require(all(row['sites'][site]['function_count'] == 1
+                    and row['sites'][site]['true_count'] + row['sites'][site]['false_count'] == 1
+                    and row['sites'][site]['value'] is expected
+                    and row['sites'][site]['true_count'] == int(expected)
+                    for site in ('Destination::new', 'Destination::send')),
+                'S03 destination singleton attribution differs')
+    for pair_record, symbol in zip(destination['pairs'], ('Destination::new', 'Destination::send'), strict=True):
+        require(pair_record['cases'] == [row['case'] for row in destination['observations']]
+                and pair_record['compiled_occurrence'] == destination['observations'][0]['sites'][symbol]['compiled_occurrence']
+                == destination['observations'][1]['sites'][symbol]['compiled_occurrence']
+                and pair_record['verdict'].startswith('eligible singleton pair'),
+                'S03 destination pair does not match compiled site')
+    require(all(row['sites']['Destination::receive']['function_count'] > 1
+                for row in destination['observations']),
+            'S03 repeated receive gap differs')
+
+
+def validate_status(root, status, recursion, udp, destination, current_crates):
+    scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
+    scoped = set()
+    for line in scope_lines:
+        fields = line.split('\t')
+        if fields[0].startswith('S03-') and fields[1] == 'critical':
+            scoped.add(fields[0])
+    expected_pairs = {'S03-RECURSE': len(recursion['pairs']),
+                      'S03-UDP-DEST': len(destination['pairs']),
+                      'S03-UDP': len(udp['pairs']),
+                      'S03-EGRESS': 0, 'S03-EARLY': 0, 'S03-TLS-POLICY': 0}
+    require(status['schema'] == 'technitiumdns-rs.s03-critical-coverage.v1'
+            and status['source_commit'] == COMMIT
+            and status['crate_tree'] == current_crates
+            and scoped == set(expected_pairs) == set(status['critical_scopes'])
+            and {key: value['eligible_test_build_pairs'] for key, value in status['critical_scopes'].items()}
+            == expected_pairs
+            and all(value['inventory'] == 'incomplete' for value in status['critical_scopes'].values())
+            and status['release_denominator'] is None
+            and status['release_coverage_percent'] is None
+            and status['status'] == 'unmeasured'
+            and status['review_status'] == 'pending independent review',
+            'S03 full critical coverage was claimed without a complete release inventory')
+
+
+def verify(root):
+    reports = {name: load(root, name) for name in CHECKSUMS}
+    current_crates = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD:crates'], cwd=root, text=True,
+    ).strip()
+    reference = reports['evidence/s03/q045/source-25cdaf3-reference.json']
+    candidate = reports['evidence/s03/q045/source-25cdaf3-rust.json']
+    handler = reports['evidence/s03/q045/handler-counters-25cdaf3.json']
+    validate_counter_records(reference, candidate, handler, current_crates)
+    for name, digest in handler['inputs_sha256'].items():
+        require(sha(root / name) == digest, f'Q045 handler input differs: {name}')
+    recursion = reports['evidence/s03/recursion-counter-replay-25cdaf3.json']
+    udp = reports['evidence/s03/udp-counter-replay-25cdaf3.json']
+    destination = reports['evidence/s03/udp-destination-decisions-25cdaf3.json']
+    validate_decisions(recursion, udp, destination)
+    validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
+                    recursion, udp, destination, current_crates)
+    for report, paths in (
+        (recursion, {
+            'source_sha256': 'crates/tdns-engine/src/lib.rs',
+            'test_sha256': 'crates/tdns-engine/tests/dispatch.rs',
+            'lock_sha256': 'Cargo.lock',
+            'collector_sha256': 'tools/decision-coverage/s03_recursion.py',
+        }),
+        (udp, {name: name for name in udp['inputs']}),
+        (destination, {name: name for name in destination['inputs']}),
+    ):
+        for field, path in paths.items():
+            require(sha(root / path) == report['inputs'][field],
+                    f'S03 decision input differs: {path}')

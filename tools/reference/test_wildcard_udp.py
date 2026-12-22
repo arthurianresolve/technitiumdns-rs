@@ -50,6 +50,22 @@ class WildcardUdpComparison(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'reference internal destination counts'):
             compare(original, self.candidate)
 
+    def test_internal_destination_counter_recapture(self):
+        reports = []
+        for actor, digest in (
+                ('reference', '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818'),
+                ('rust', 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6')):
+            data = (EVIDENCE / f'source-25cdaf3-{actor}.json').read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
+            reports.append(json.loads(data))
+        original, candidate = reports
+        compare(original, candidate)
+        self.assertEqual(candidate['commit'], '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b')
+        self.assertEqual(
+            [[row['count'] for row in case['destination_counts']] for case in original['cases']],
+            [[1, 1], [2], [1, 1]],
+        )
+
     def test_reject_controls(self):
         for label, change in (
                 ('completion order', lambda r: r['cases'][0]['replies'].reverse()),

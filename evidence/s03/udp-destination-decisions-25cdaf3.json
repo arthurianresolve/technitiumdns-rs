@@ -1,0 +1,137 @@
+{
+  "commit": "25cdaf3ca3620f66f2eece1454dcac5a3747ff9b",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "profile": "test, default features, Linux x86_64",
+  "inputs": {
+    "crates/tdns-transport/src/udp_destination.rs": "fafccb2252eb11823a9ac3ef47ac186cb6905e3494561fc23a222a9cfc0e2dc1",
+    "crates/tdns-transport/tests/ingress.rs": "e0376eede27533ff03edd3b2f21b8cd8c991f9d465ed582b7b59e20cf349e9de",
+    "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52",
+    "tools/decision-coverage/s03_udp_destination.py": "e3f80f5a7ed6200bca1b8c3cfcd525c718756bdb08827c5c82e23c65755c8177"
+  },
+  "binary_sha256": "895b31a625a012122819a8bd7c0d2fb53d06a84bb4c2cc79b4edad770f655fb7",
+  "msrv_sha256": "ed5fd91bbabd9590bbc50f72be30a0934b43e335dc78ba4f43161336a61274c6",
+  "source_lines": {
+    "Destination::new": 18,
+    "Destination::receive": 29,
+    "Destination::send": 44
+  },
+  "observations": [
+    {
+      "case": "S03-UDP-DEST-SEL-001",
+      "test": "ipv6_wildcard_udp_reply_preserves_destination",
+      "application": "pass",
+      "binary_sha256": "895b31a625a012122819a8bd7c0d2fb53d06a84bb4c2cc79b4edad770f655fb7",
+      "profile_sha256": "911294e900f5e23d0d75de130b7f2ab27a4a3437327afdc33052ec7869ae9459",
+      "stdout_sha256": "e7ad981ae8dfb9e4103f838200b72563f8b613dd6e73b0e5ea0a9a84dc275684",
+      "export_sha256": "3998a18e91b793f6f3aecdd6e89be9de2ceb4e992736ff26ac5fe0d459b058ae",
+      "sites": {
+        "Destination::new": {
+          "compiled_occurrence": "_RNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB2_11Destination3new",
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "value": true
+        },
+        "Destination::receive": {
+          "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination7receive0Cs8lF0edZJSHI_7ingress",
+          "function_count": 3,
+          "true_count": 3,
+          "false_count": 0,
+          "value": true
+        },
+        "Destination::send": {
+          "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination4send0Cs8lF0edZJSHI_7ingress",
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "value": true
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-SEL-002",
+      "test": "udp_ingress_preserves_kernel_addresses_and_rejects_truncated_datagrams",
+      "application": "pass",
+      "binary_sha256": "895b31a625a012122819a8bd7c0d2fb53d06a84bb4c2cc79b4edad770f655fb7",
+      "profile_sha256": "fec7b07836ac4b2fad99dcf0cf24979dd81f50bdef8f2eecf589ea3773737160",
+      "stdout_sha256": "771901166f8904e2a050a89ec34b8d4234154e2e6649f620d667c03a5aacd967",
+      "export_sha256": "53d75829961ebb2807cc4861e873e8fa8d1de0eabbc8d98df46f2dc91193a63a",
+      "sites": {
+        "Destination::new": {
+          "compiled_occurrence": "_RNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB2_11Destination3new",
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "value": false
+        },
+        "Destination::receive": {
+          "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination7receive0Cs8lF0edZJSHI_7ingress",
+          "function_count": 4,
+          "true_count": 0,
+          "false_count": 4,
+          "value": false
+        },
+        "Destination::send": {
+          "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination4send0Cs8lF0edZJSHI_7ingress",
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "value": false
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "id": "S03-UDP-DEST.new.C1",
+      "cases": [
+        "S03-UDP-DEST-SEL-001",
+        "S03-UDP-DEST-SEL-002"
+      ],
+      "compiled_occurrence": "_RNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB2_11Destination3new",
+      "verdict": "eligible singleton pair; independent review pending"
+    },
+    {
+      "id": "S03-UDP-DEST.send.C1",
+      "cases": [
+        "S03-UDP-DEST-SEL-001",
+        "S03-UDP-DEST-SEL-002"
+      ],
+      "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination4send0Cs8lF0edZJSHI_7ingress",
+      "verdict": "eligible singleton pair; independent review pending"
+    }
+  ],
+  "blocked": [
+    {
+      "site": "Destination::receive",
+      "reason": "multiple receive evaluations per process lack invocation attribution"
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "wrong source map",
+    "merged profiles",
+    "cross-build pair",
+    "same case",
+    "missing case",
+    "lost event",
+    "failed application"
+  ]
+}

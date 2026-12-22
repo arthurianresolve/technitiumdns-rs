@@ -130,3 +130,36 @@ its existing site. The recursion collector rejected eight controls. The new
 startup retry has separate socket observations and still needs structural
 attribution.
 [Recursion rerun](recursion-dns-bind-replay.json) · [UDP rerun](udp-dns-bind-replay.json) · [Bind observations](UDP-BUDGET.md)
+
+## Q045 destination and current-source rerun
+
+On source commit `25cdaf3ca3620f66f2eece1454dcac5a3747ff9b`, the recursion
+and UDP glue collectors each repeated four passing application observations
+and their two eligible condition pairs in separate nightly test builds.
+The recursion collector rejected eight negative controls. These are
+[recursion observations](recursion-counter-replay-25cdaf3.json) and
+[UDP glue observations](udp-counter-replay-25cdaf3.json) for the unchanged
+runtime crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`.
+
+The new [UDP destination collector](../../tools/decision-coverage/s03_udp_destination.py)
+measured three actual `Destination` guard sites in a single instrumented
+Linux test build. Distinct passing wildcard IPv6 and concrete IPv4 socket
+cases each evaluated `Destination::new` and `Destination::send` exactly once.
+Their branch counts were `1/0` and `0/1`, yielding two eligible singleton
+pairs. The collector rejected a wrong binary, wrong source map, merged
+profiles, cross-build pair, same-case pair, removed case, lost event and
+failed application assertion. [Compiled observations](udp-destination-decisions-25cdaf3.json)
+retain binary, profile and coverage digests. The `Destination::receive`
+branch was seen three and four times per process; without a per-invocation
+trace it has **no pair credit**. Packet-info, peer parsing, IPv6 scope,
+destination validation, retry and send-family sites in the same file remain
+unmeasured.
+
+The six critical S03 scope rows still have no complete, reconciled release
+decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
+policy conditions remain open. The only current structural claims are the
+six eligible test-build condition pairs above; they do not establish full
+critical or release MC/DC coverage. The denominator and percentage remain
+**unmeasured** in the [checked scope status](critical-coverage-status.json),
+pending full site mapping, isolated cases and independent
+review under the [decision protocol](../../technitiumdns-rs/Technitium-Rust-Decision-Coverage.md).

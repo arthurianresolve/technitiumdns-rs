@@ -5,6 +5,7 @@ import json
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
+from verify_s03_followup import TOP_LEVEL as S03_FOLLOWUP, verify as verify_s03_followup
 
 
 ARCHIVED_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
@@ -78,11 +79,15 @@ def check_transport(name, record):
 
 
 def verify_s03(root):
-    paths = sorted((root / 'evidence/s03').glob('*.json'))
+    all_paths = sorted((root / 'evidence/s03').glob('*.json'))
+    require({path.name for path in all_paths if path.name in S03_FOLLOWUP} == S03_FOLLOWUP,
+            'S03 follow-up evidence set is incomplete')
+    paths = [path for path in all_paths if path.name not in S03_FOLLOWUP]
     for path in paths:
         check_transport(path.stem, json.loads(path.read_bytes()))
     verify_group(root, paths, '573055fb7c4a3913ae7a6c61bd12474215711f5d045b455a849b76fce44b48ac',
                  'S03 transport and decision summaries')
+    verify_s03_followup(root)
 
 
 def verify_s04_decisions(root):

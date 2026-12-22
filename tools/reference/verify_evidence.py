@@ -273,7 +273,7 @@ for directory, fixture in [('private-records', 'records.tsv'), ('legacy-zone', '
 print('S02 private record and early-zone fixture digests and case counts agree.')
 
 verify_s03(ROOT)
-print('S03 transport and decision summaries match the recorded cases, counts and digests.')
+print('S03 frozen summaries and Q045 handler counters, pairings and decision digests agree; full MC/DC remains unmeasured.')
 
 s04 = ROOT / 'evidence/s04'
 reproduction = json.loads((folder / 'review-2026-12-15/reproduction.json').read_text())

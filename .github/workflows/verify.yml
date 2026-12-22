@@ -25,6 +25,26 @@ jobs:
       - run: cargo +1.99.1 build --workspace --locked --offline
       - run: cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
       - run: cargo +1.99.1 test --workspace --locked --offline
+      - name: Count UDP destinations at the Rust handler boundary
+        run: |
+          set -euo pipefail
+          manifest=tools/transport/destination-counter/Cargo.toml
+          cargo +1.99.1 fetch --manifest-path "$manifest" --locked
+          cargo +1.99.1 build --manifest-path "$manifest" --locked --offline
+          binary="$PWD/tools/transport/destination-counter/target/debug/s03-destination-counter"
+          record=$(mktemp -d)
+          outer=$(readlink /proc/self/ns/net)
+          for pass in a b; do
+            # shellcheck disable=SC2016
+            timeout 20 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              ip -6 addr add fe80::53/64 dev lo nodad
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4"
+            ' sh "$(id -u)" "$(id -g)" "$binary" "$outer" >"$record/$pass.tsv"
+          done
+          python3 -B tools/transport/check_destination_counters.py "$record" "$binary"
+          python3 -B -m unittest discover -s tools/reference -p 'test_wildcard_udp.py'
+          python3 -B -m unittest discover -s tools/reference -p 'test_s03_followup.py'
       - name: Replay wildcard UDP destination identity twice
         run: |
           set -euo pipefail

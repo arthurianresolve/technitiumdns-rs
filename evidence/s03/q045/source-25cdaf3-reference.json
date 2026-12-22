@@ -1,0 +1,210 @@
+{
+  "case": "S03-UDP-DEST-001",
+  "actor": "reference",
+  "cases": [
+    {
+      "case": "wildcard4",
+      "destinations": [
+        "127.0.0.2",
+        "127.0.0.3"
+      ],
+      "replies": [
+        {
+          "id": 101,
+          "name": "second.q045.example",
+          "source": "127.0.0.3",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.41",
+          "ttl": 60,
+          "wire_sha256": "bbbac725aed1207c8c45a87da2bbe39256ae41645b6752ee4fb4724de29d23f3"
+        },
+        {
+          "id": 100,
+          "name": "first.q045.example",
+          "source": "127.0.0.2",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.40",
+          "ttl": 60,
+          "wire_sha256": "66dd145467e735cc551aeb33fca67d5d9381fe08db19d0852aab577f673fbfd8"
+        }
+      ],
+      "peer_queries": 2,
+      "shutdown_rebind": true,
+      "context": [
+        {
+          "id": 100,
+          "ip": "127.0.0.2",
+          "port": 54053
+        },
+        {
+          "id": 101,
+          "ip": "127.0.0.3",
+          "port": 54053
+        }
+      ],
+      "destination_counts": [
+        {
+          "ip": "127.0.0.2",
+          "port": 54053,
+          "count": 1
+        },
+        {
+          "ip": "127.0.0.3",
+          "port": 54053,
+          "count": 1
+        }
+      ],
+      "failed_source_binds": []
+    },
+    {
+      "case": "concrete4",
+      "destinations": [
+        "127.0.0.2",
+        "127.0.0.2"
+      ],
+      "replies": [
+        {
+          "id": 101,
+          "name": "second.q045.example",
+          "source": "127.0.0.2",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.41",
+          "ttl": 60,
+          "wire_sha256": "bbbac725aed1207c8c45a87da2bbe39256ae41645b6752ee4fb4724de29d23f3"
+        },
+        {
+          "id": 100,
+          "name": "first.q045.example",
+          "source": "127.0.0.2",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.40",
+          "ttl": 60,
+          "wire_sha256": "66dd145467e735cc551aeb33fca67d5d9381fe08db19d0852aab577f673fbfd8"
+        }
+      ],
+      "peer_queries": 2,
+      "shutdown_rebind": true,
+      "context": [
+        {
+          "id": 100,
+          "ip": "127.0.0.2",
+          "port": 54053
+        },
+        {
+          "id": 101,
+          "ip": "127.0.0.2",
+          "port": 54053
+        }
+      ],
+      "destination_counts": [
+        {
+          "ip": "127.0.0.2",
+          "port": 54053,
+          "count": 2
+        }
+      ],
+      "failed_source_binds": []
+    },
+    {
+      "case": "wildcard6",
+      "destinations": [
+        "::1",
+        "fe80::53%1"
+      ],
+      "replies": [
+        {
+          "id": 101,
+          "name": "second.q045.example",
+          "source": "::1",
+          "port": "ephemeral",
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.41",
+          "ttl": 60,
+          "wire_sha256": "bbbac725aed1207c8c45a87da2bbe39256ae41645b6752ee4fb4724de29d23f3"
+        },
+        {
+          "id": 100,
+          "name": "first.q045.example",
+          "source": "::1",
+          "port": 54053,
+          "scope": 0,
+          "flags": "8180",
+          "address": "192.0.2.40",
+          "ttl": 60,
+          "wire_sha256": "66dd145467e735cc551aeb33fca67d5d9381fe08db19d0852aab577f673fbfd8"
+        }
+      ],
+      "peer_queries": 2,
+      "shutdown_rebind": true,
+      "context": [
+        {
+          "id": 100,
+          "ip": "::1",
+          "port": 54053
+        },
+        {
+          "id": 101,
+          "ip": "fe80::53",
+          "port": 54053
+        }
+      ],
+      "destination_counts": [
+        {
+          "ip": "::1",
+          "port": 54053,
+          "count": 1
+        },
+        {
+          "ip": "fe80::53",
+          "port": 54053,
+          "count": 1
+        }
+      ],
+      "failed_source_binds": [
+        "[fe80::53]:54053"
+      ]
+    }
+  ],
+  "collision_exit": 2,
+  "ephemeral_port_range": [
+    32768,
+    60999
+  ],
+  "server_commit": "9c16176002f17d88a255180d2668169411dc39e7",
+  "library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+  "probe_sha256": "fe723bd6123bbc544a4857a4905f64d5bfdc3ea9015ea334a03b984bd42ccc4b",
+  "assemblies": {
+    "TechnitiumLibrary": "940f5c5273c6a9ef69a4bb6c08ddd741e5679a2353a655f76acd1850b2e38bc1",
+    "TechnitiumLibrary.IO": "4d2e35729078cdd0640bf166e4a24b1164f1fa035863576ab2cee411524803c1",
+    "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "TechnitiumLibrary.ByteTree": "7c73213b425773fb47f141ba99d1e2943ad36b195708090ea52d1f2cdc7da1a8",
+    "TechnitiumLibrary.Security.OTP": "c94cfeb484c88d6481a74cd132a0f090d401049594fc0ba0973755afddbd8e7e",
+    "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+  },
+  "runtime": "10.0.16",
+  "process_ids": [
+    [
+      2782273,
+      2782513,
+      2782758
+    ],
+    [
+      2783155,
+      2783408,
+      2783654
+    ]
+  ],
+  "link_local_source_ports": [
+    33434,
+    33858
+  ]
+}
