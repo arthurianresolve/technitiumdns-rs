@@ -102,3 +102,22 @@ cargo +1.99.1 test --workspace --locked --offline
 python3 tools/check_api_plan.py
 python3 tools/reference/verify_evidence.py
 ```
+
+## Later check-time scope decision
+
+The [22 December 2026 scope review](CHECK-TIME-SCOPE.md) supersedes the open
+internal per-feed clock assertion above. It retains the measured external
+HTTP windows, aggregate clock and feed state as the S04 comparison contract.
+The candidate-only status deviation and S09 concurrent edit replay remain
+pending.
+
+## Compatibility deviation inventory
+
+The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+now tracks the scoped last-valid retention, cold missing-feed retry, report
+source redaction, policy-only RA and fallthrough, regex revision rejection and
+normalized forwarder loop exclusion, as well as the candidate-only feed status. Each
+entry links the original observation or evidence gap and an actual Rust
+regression. These are implementation-side dispositions; independent review
+remains pending. The S04 acceptance record does not extend to an unmeasured
+regex dialect or the S09 concurrent feed-edit path.

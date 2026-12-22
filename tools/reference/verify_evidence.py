@@ -48,7 +48,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s04_indexed_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -399,6 +399,7 @@ fixture_paths = [p for pattern in ('*-inputs.json', '*-reference.json') for p in
 verify_group(ROOT, fixture_paths, '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c',
              'S04 reviewed fixture set')
 verify_s04_decisions(ROOT)
+verify_s04_indexed_decisions(ROOT)
 print('S04 decision summaries match the case lists, pair counts and digests.')
 
 verify_s05_summaries(ROOT)

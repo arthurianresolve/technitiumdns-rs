@@ -13,15 +13,18 @@ from s03_recursion import BRANCH_VALUES, FLAGS, ROOT, TOOLCHAIN, environment, ex
 
 
 SOURCE = ROOT / 'crates/tdns-policy/src/forwarding.rs'
+INDEX_SOURCE = ROOT / 'crates/tdns-policy/src/forwarding/index.rs'
 TEST = ROOT / 'crates/tdns-engine/tests/forwarding.rs'
 INPUT = ROOT / 'evidence/s04/forwarding-route-decisions-inputs.json'
 REFERENCE = ROOT / 'evidence/s04/forwarding-route-decisions-reference.json'
 TEST_NAME = 's04_route_decisions_match_reference'
 SUPPRESSION = 'S04-ROUTE.suppress'
 PRECEDENCE = 'S04-ROUTE.precedence'
+SOURCES = {SUPPRESSION: SOURCE, PRECEDENCE: INDEX_SOURCE}
 CONDITIONS = {
     SUPPRESSION: ('targets.is_empty()', 'rule.as_ref() == "*"', 'locally_served()'),
-    PRECEDENCE: ('domain.len() > previous.len()', 'domain.len() == previous.len()', 'previous.starts_with("*.")'),
+    PRECEDENCE: ('candidate_name.len() > previous_name.len()',
+                 'candidate_name.len() == previous_name.len()', 'previous_name.starts_with("*.")'),
 }
 CASES = (
     ('S04-ROUTE-001', 'catch-all/remote', SUPPRESSION, 'FTF', False),
@@ -36,15 +39,15 @@ CASES = (
 
 
 def input_digests():
-    files = (SOURCE, TEST, INPUT, REFERENCE, ROOT / 'Cargo.lock', Path(__file__).resolve(),
+    files = (SOURCE, INDEX_SOURCE, TEST, INPUT, REFERENCE, ROOT / 'Cargo.lock', Path(__file__).resolve(),
              ROOT / 'tools/decision-coverage/s03_recursion.py')
     return {str(path.relative_to(ROOT)): sha(path) for path in files}
 
 
 def source_coordinates():
-    lines = SOURCE.read_text().splitlines()
     locations = {}
     for decision, bits in CONDITIONS.items():
+        lines = SOURCES[decision].read_text().splitlines()
         locations[decision] = []
         for expression in bits:
             coordinate, = [(line, source.index(expression) + 1)
@@ -54,11 +57,12 @@ def source_coordinates():
 
 
 def read_path(export, coordinates, decision):
+    source = SOURCES[decision]
     functions = []
     for dataset in export['data']:
         for function in dataset['functions']:
             branches = [b for b in function['branches'] if tuple(b[:2]) in coordinates
-                        and Path(function['filenames'][b[6]]) == SOURCE]
+                        and Path(function['filenames'][b[6]]) == source]
             if function['count'] and branches:
                 functions.append((function, branches))
     if len(functions) != 1:
@@ -79,7 +83,7 @@ def read_path(export, coordinates, decision):
     outcome = path[0] == 'T' or path[2] == 'T'
     if decision == SUPPRESSION:
         returns = [r[4] for r in function['regions'] if r[0] == coordinates[0][0] + 1
-                   and Path(function['filenames'][r[5]]) == SOURCE]
+                   and Path(function['filenames'][r[5]]) == source]
         if returns != [int(outcome)]:
             raise ValueError('route suppression body disagrees with the condition path')
     return function['name'], counts, path, outcome
@@ -189,7 +193,8 @@ def capture():
 
 def export_profile(llvm, binary, target, *profiles):
     run(llvm / 'llvm-profdata', 'merge', *profiles, '-o', target)
-    return json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={target}', SOURCE))
+    return json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={target}',
+                          SOURCE, INDEX_SOURCE))
 
 
 def replay(out):
@@ -241,7 +246,7 @@ def replay(out):
         raise ValueError('unexpected forwarding independence pairs')
     controls = negative_controls(llvm, compiler, binary, replay_dir, observations, exports, raw_profiles, logs, coords, expected)
     report = {'commit': record['commit'], 'build': identity, 'inputs': record['inputs'],
-              'decisions': {key: {'source': str(SOURCE.relative_to(ROOT)), 'condition_order': bits,
+              'decisions': {key: {'source': str(SOURCES[key].relative_to(ROOT)), 'condition_order': bits,
                                   'coordinates': coords[key]} for key, bits in CONDITIONS.items()},
               'observations': observations, 'pairs': pairs, 'controls_rejected': controls,
               'open_conditions': {SUPPRESSION: [1, 2]},

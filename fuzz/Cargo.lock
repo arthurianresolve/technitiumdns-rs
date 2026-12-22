@@ -532,6 +532,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tdns-legacy"
+version = "0.1.0"
+dependencies = [
+ "tdns-wire",
+]
+
+[[package]]
 name = "tdns-wire"
 version = "0.1.0"
 dependencies = [
@@ -545,6 +552,7 @@ version = "0.0.0"
 dependencies = [
  "hickory-proto",
  "libfuzzer-sys",
+ "tdns-legacy",
  "tdns-wire",
 ]
 

@@ -133,9 +133,13 @@ def main():
     write(WORK / 'build.json', manifest)
     write(OUT / 'build.json', manifest)
     runner = ROOT / 'tools/reference/Runner/Runner.csproj'
-    run([DOTNET, 'build', runner, *flags, '-p:ReferenceBin=' + str(WORK / 'TechnitiumLibrary/bin')], WORK)
+    runner_flags = [*flags, '-p:ReferenceBin=' + str(WORK / 'TechnitiumLibrary/bin'),
+                    '-p:IncludeSourceRevisionInInformationalVersion=false']
+    run([DOTNET, 'build', runner, *runner_flags], WORK)
     dll = runner.parent / 'bin/Release/net10.0/Runner.dll'
     manifest['runner_sha256'] = digest(dll)
+    run([DOTNET, 'build', runner, *runner_flags, '--no-restore', '-t:Rebuild'], WORK)
+    require(digest(dll) == manifest['runner_sha256'], 'runner rebuild changed assembly digest')
     write(OUT / 'build.json', manifest)
     seeds = ROOT / 'technitiumdns-rs/Technitium-Rust-TTL-Inputs.jsonl'
     for label in ('a', 'b'):

@@ -24,3 +24,7 @@ The exported reports and raw bundle are in the ignored `.reference/native-ecs-ze
 The S05 verifier keeps `63f278f` as historical evidence and uses `f689781` for the current source-bound wire pair. This refresh checks provenance, typed outcomes, packet bindings, and comparator controls. It does not approve any deviation or extend S05 acceptance; independent review and integrated gates remain open.
 
 Candidate review status: pending independent review and any later S09 concurrent feed-edit replay. S04 acceptance remains unchanged. Recheck if the source audit changes the feed source interpretation or direct original per-feed clock evidence becomes available.
+
+The later [Q022 check-time scope review](CHECK-TIME-SCOPE.md) excludes an
+unavailable internal per-feed original clock from S04 parity. This diagnostic
+remains an intentional Rust-only improvement with independent review pending.

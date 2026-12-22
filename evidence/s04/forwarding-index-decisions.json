@@ -1,0 +1,509 @@
+{
+  "commit": "256c287def0f711d7319410c91d32c4d10780a75",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "inputs": {
+    "crates/tdns-policy/src/forwarding.rs": "bb1c4e2ce7bf9b8595ad804e97e271540ee097ed4973e87f81dbb25f202a6a18",
+    "crates/tdns-policy/src/forwarding/index.rs": "b32a5644d086a0c2f4a0c2930e8795c7b9cfe7a03818e34177c3c50c7e962c5b",
+    "crates/tdns-engine/tests/forwarding.rs": "466d29daea8f4284ac5b80832bf6c01c77674d1b725a7df0460f75c4221f3ba4",
+    "evidence/s04/forwarding-route-decisions-inputs.json": "28ad6bc87239bd36b596067af327f6caf307e20e9d6da6d419c74d8fd68f9f8f",
+    "evidence/s04/forwarding-route-decisions-reference.json": "5063037f10e108d4aba357595d31e75edffae21a92b00d1d005149441c136aa1",
+    "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52",
+    "tools/decision-coverage/s04_forwarding.py": "46fe95ab0cc4c2e992cd317ca37d3f8e37cd825b3bd1c5d35159846ef0ef3e5d",
+    "tools/decision-coverage/s03_recursion.py": "2cf4b0c6bc0f543c8c73f0dbf57319e29eae48f2a37a9b8655f3370e2d877428"
+  },
+  "decisions": {
+    "S04-ROUTE.suppress": {
+      "source": "crates/tdns-policy/src/forwarding.rs",
+      "condition_order": [
+        "targets.is_empty()",
+        "rule.as_ref() == \"*\"",
+        "locally_served()"
+      ],
+      "coordinates": [
+        [
+          163,
+          12
+        ],
+        [
+          163,
+          35
+        ],
+        [
+          163,
+          59
+        ]
+      ]
+    },
+    "S04-ROUTE.precedence": {
+      "source": "crates/tdns-policy/src/forwarding/index.rs",
+      "condition_order": [
+        "candidate_name.len() > previous_name.len()",
+        "candidate_name.len() == previous_name.len()",
+        "previous_name.starts_with(\"*.\")"
+      ],
+      "coordinates": [
+        [
+          146,
+          9
+        ],
+        [
+          147,
+          17
+        ],
+        [
+          147,
+          64
+        ]
+      ]
+    }
+  },
+  "observations": [
+    {
+      "case": "S04-ROUTE-001",
+      "input": "catch-all/remote",
+      "decision": "S04-ROUTE.suppress",
+      "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNCNvMs_CsllkXnmUfr6g_11tdns_engineINtB1s_10DispatcherRNtCsd0cJ8Wy4OOl_10forwarding9AuthorityRNtB2f_8ResolverNCNCNvB2f_22assert_forwarding_case0s0_0E5route0s0_000EB2f_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "075e4753fc3b38d388a970f569d950e95b6af351356c3aadab3779a1ee8fd6b9",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path": "FTF",
+      "outcome": false,
+      "application": {
+        "local_checks": 1,
+        "rcode": 0,
+        "resolver_routes": [
+          {
+            "group": "primary",
+            "network": "127.0.0.0/8",
+            "routes": [
+              {
+                "forwarder": "127.0.0.1:55301",
+                "protocol": "Udp",
+                "validation": false
+              }
+            ],
+            "rule": "*"
+          }
+        ],
+        "response_has_edns": false
+      },
+      "rules": null
+    },
+    {
+      "case": "S04-ROUTE-002",
+      "input": "catch-all/local",
+      "decision": "S04-ROUTE.suppress",
+      "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNCNvMs_CsllkXnmUfr6g_11tdns_engineINtB1s_10DispatcherRNtCsd0cJ8Wy4OOl_10forwarding9AuthorityRNtB2f_8ResolverNCNCNvB2f_22assert_forwarding_case0s0_0E5route0s0_000EB2f_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "99153cd1577b3ddf24a68bdf9dadeffd08a098b36b5e0c8bc846ca2c70618dac",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": "FTT",
+      "outcome": true,
+      "application": {
+        "local_checks": 1,
+        "rcode": 0,
+        "resolver_routes": [
+          null
+        ],
+        "response_has_edns": false
+      },
+      "rules": null
+    },
+    {
+      "case": "S04-ROUTE-003",
+      "input": "empty-catch-all/remote",
+      "decision": "S04-ROUTE.suppress",
+      "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNCNvMs_CsllkXnmUfr6g_11tdns_engineINtB1s_10DispatcherRNtCsd0cJ8Wy4OOl_10forwarding9AuthorityRNtB2f_8ResolverNCNCNvB2f_22assert_forwarding_case0s0_0E5route0s0_000EB2f_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "777dc6f9111d6873108fa3e6d6d95864b887c57b734baac915560084dfcc9a63",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "T--",
+      "outcome": true,
+      "application": {
+        "local_checks": 0,
+        "rcode": 0,
+        "resolver_routes": [
+          null
+        ],
+        "response_has_edns": false
+      },
+      "rules": null
+    },
+    {
+      "case": "S04-ROUTE-004",
+      "input": "exact/local",
+      "decision": "S04-ROUTE.suppress",
+      "occurrence": "_RINvMs0_NtCsdL7xrZn4oUF_11tdns_policy10forwardingNtB6_16ForwardingPolicy6selectNCNCNCNCNvMs_CsllkXnmUfr6g_11tdns_engineINtB1s_10DispatcherRNtCsd0cJ8Wy4OOl_10forwarding9AuthorityRNtB2f_8ResolverNCNCNvB2f_22assert_forwarding_case0s0_0E5route0s0_000EB2f_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "a2c7a0e56dab9a7e879057329c9233ea1864e4d6bb3cedf1433c18599418fc8a",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "FF-",
+      "outcome": false,
+      "application": {
+        "local_checks": 0,
+        "rcode": 0,
+        "resolver_routes": [
+          {
+            "group": "primary",
+            "network": "127.0.0.0/8",
+            "routes": [
+              {
+                "forwarder": "127.0.0.1:55301",
+                "protocol": "Udp",
+                "validation": false
+              }
+            ],
+            "rule": "xx.x.lab.example.com"
+          }
+        ],
+        "response_has_edns": false
+      },
+      "rules": null
+    },
+    {
+      "case": "S04-ROUTE-005",
+      "input": "longer/remote",
+      "decision": "S04-ROUTE.precedence",
+      "occurrence": "_RNCNvNtNtCsdL7xrZn4oUF_11tdns_policy10forwarding5index11choose_rule0B7_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "0b2feff9c73dafff9939d7f32890ad480584ffa7ad25694b455c3e6f9dd743d2",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "T--",
+      "outcome": true,
+      "application": {
+        "local_checks": 0,
+        "rcode": 0,
+        "resolver_routes": [
+          {
+            "group": "primary",
+            "network": "127.0.0.0/8",
+            "routes": [
+              {
+                "forwarder": "127.0.0.1:55302",
+                "protocol": "Tls",
+                "validation": true
+              }
+            ],
+            "rule": "xx.x.lab.example.com"
+          }
+        ],
+        "response_has_edns": false
+      },
+      "rules": {
+        "prior": "*.lab.example.com",
+        "contender": "xx.x.lab.example.com",
+        "condition_values": [
+          true,
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "case": "S04-ROUTE-006",
+      "input": "shorter/remote",
+      "decision": "S04-ROUTE.precedence",
+      "occurrence": "_RNCNvNtNtCsdL7xrZn4oUF_11tdns_policy10forwarding5index11choose_rule0B7_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "33686b2c34a51f11fc1d0baf30316c786fadbfc6fef68700b1ee4ca228ed1bf1",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "FF-",
+      "outcome": false,
+      "application": {
+        "local_checks": 0,
+        "rcode": 0,
+        "resolver_routes": [
+          {
+            "group": "primary",
+            "network": "127.0.0.0/8",
+            "routes": [
+              {
+                "forwarder": "127.0.0.1:55301",
+                "protocol": "Udp",
+                "validation": false
+              }
+            ],
+            "rule": "*.lab.example.com"
+          }
+        ],
+        "response_has_edns": false
+      },
+      "rules": {
+        "prior": "*.lab.example.com",
+        "contender": "lab.example.com",
+        "condition_values": [
+          false,
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "case": "S04-ROUTE-007",
+      "input": "equal-wildcard/remote",
+      "decision": "S04-ROUTE.precedence",
+      "occurrence": "_RNCNvNtNtCsdL7xrZn4oUF_11tdns_policy10forwarding5index11choose_rule0B7_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "1f72d1bbbc903f531810c9b3a75d2ba05b87baadcbe7a4f93037e4330ea83432",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": "FTT",
+      "outcome": true,
+      "application": {
+        "local_checks": 0,
+        "rcode": 0,
+        "resolver_routes": [
+          {
+            "group": "primary",
+            "network": "127.0.0.0/8",
+            "routes": [
+              {
+                "forwarder": "127.0.0.1:55302",
+                "protocol": "Tls",
+                "validation": true
+              }
+            ],
+            "rule": "x.lab.example.com"
+          }
+        ],
+        "response_has_edns": false
+      },
+      "rules": {
+        "prior": "*.lab.example.com",
+        "contender": "x.lab.example.com",
+        "condition_values": [
+          false,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "case": "S04-ROUTE-008",
+      "input": "equal-exact/remote",
+      "decision": "S04-ROUTE.precedence",
+      "occurrence": "_RNCNvNtNtCsdL7xrZn4oUF_11tdns_policy10forwarding5index11choose_rule0B7_",
+      "binary_sha256": "ccfb4719ab1c7d142acf992598a329675c83f79aa1666d85b3141f8b810b2722",
+      "evaluation": "1335ff34429e42734ec758d3b1de56318bb6824dd329a0de12e8da88468094a1",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path": "FTF",
+      "outcome": false,
+      "application": {
+        "local_checks": 0,
+        "rcode": 0,
+        "resolver_routes": [
+          {
+            "group": "primary",
+            "network": "127.0.0.0/8",
+            "routes": [
+              {
+                "forwarder": "127.0.0.1:55301",
+                "protocol": "Udp",
+                "validation": false
+              }
+            ],
+            "rule": "x.lab.example.com"
+          }
+        ],
+        "response_has_edns": false
+      },
+      "rules": {
+        "prior": "x.lab.example.com",
+        "contender": "x.lab.example.com",
+        "condition_values": [
+          false,
+          true,
+          false
+        ]
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "decision": "S04-ROUTE.suppress",
+      "condition": 3,
+      "cases": [
+        "S04-ROUTE-001",
+        "S04-ROUTE-002"
+      ],
+      "rule": "unique-cause-compatible/forwarding-v1",
+      "fixed_by_rule_stimulus": [],
+      "verdict": "eligible"
+    },
+    {
+      "decision": "S04-ROUTE.precedence",
+      "condition": 1,
+      "cases": [
+        "S04-ROUTE-005",
+        "S04-ROUTE-006"
+      ],
+      "rule": "unique-cause-compatible/forwarding-v1",
+      "fixed_by_rule_stimulus": [
+        2,
+        3
+      ],
+      "verdict": "eligible"
+    },
+    {
+      "decision": "S04-ROUTE.precedence",
+      "condition": 2,
+      "cases": [
+        "S04-ROUTE-006",
+        "S04-ROUTE-007"
+      ],
+      "rule": "unique-cause-compatible/forwarding-v1",
+      "fixed_by_rule_stimulus": [
+        3
+      ],
+      "verdict": "eligible"
+    },
+    {
+      "decision": "S04-ROUTE.precedence",
+      "condition": 3,
+      "cases": [
+        "S04-ROUTE-007",
+        "S04-ROUTE-008"
+      ],
+      "rule": "unique-cause-compatible/forwarding-v1",
+      "fixed_by_rule_stimulus": [],
+      "verdict": "eligible"
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "wrong source map",
+    "merged cases",
+    "missing branch mistaken for skip",
+    "failed application test",
+    "cross-build pair",
+    "remove authority case",
+    "change two rule inputs"
+  ],
+  "open_conditions": {
+    "S04-ROUTE.suppress": [
+      1,
+      2
+    ]
+  },
+  "scope": "Only the two listed Rust expressions in this test build. Slice coverage remains open."
+}

@@ -92,12 +92,29 @@ def verify_s04_decisions(root):
         'forwarding-decisions': (case_ids('S04-ROUTE', 8), 4),
         'report-mode-decisions': ([*range(721, 729), *range(621, 629)], 4),
     }
-    paths = sorted((root / 'evidence/s04').glob('*-decisions.json'))
-    require({p.stem for p in paths} == set(expected), 'S04 decision summary set differs')
+    paths = sorted(root / 'evidence/s04' / f'{name}.json' for name in expected)
+    require({p.stem for p in (root / 'evidence/s04').glob('*-decisions.json')}
+            == {*expected, 'forwarding-index-decisions'}, 'S04 decision summary set differs')
     for path in paths:
         check_decision(json.loads(path.read_bytes()), *expected[path.stem], path.stem)
     verify_group(root, paths, 'd2d3a4790f822617c12fe77f0edc01288643d5dc890ff77c2eead25a3204a618',
                  'S04 decision summaries')
+
+
+def verify_s04_indexed_decisions(root):
+    current = root / 'evidence/s04/forwarding-index-decisions.json'
+    require(hashlib.sha256(current.read_bytes()).hexdigest()
+            == 'aaa63782ffbc4706bd25e7abb04db9d7e13d04a71057ce182734221d1ba0ca52',
+            'S04 indexed forwarding decision report changed')
+    report = json.loads(current.read_bytes())
+    check_decision(report, case_ids('S04-ROUTE', 8), 4, 'indexed forwarding')
+    sources = {'S04-ROUTE.suppress': 'crates/tdns-policy/src/forwarding.rs',
+               'S04-ROUTE.precedence': 'crates/tdns-policy/src/forwarding/index.rs'}
+    require({name: row['source'] for name, row in report['decisions'].items()} == sources,
+            'S04 indexed forwarding decision source map differs')
+    for path, digest in report['inputs'].items():
+        require(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest,
+                f'S04 indexed forwarding input changed: {path}')
 
 
 def check_worker_trials(report):
