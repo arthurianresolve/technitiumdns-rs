@@ -30,7 +30,7 @@ non-Linux native platform-verifier evidence remain open.
 ## Evidence and remaining gates
 
 [Native TLS policy evidence](../evidence/s05/NATIVE-TLS-HYBRID-CANDIDATE.md)
-records the earlier startup rejection and current daemon checks. Cases:
+records the startup rejection and subsequent daemon checks for these cases.
 
 - `S03-PQ-TLS-001`: local ML-DSA-44 identity with hybrid TLS 1.3.
 - `S03-PQ-TLS-002`: provider-default hybrid negotiation and classical fallback.
@@ -42,13 +42,16 @@ records the earlier startup rejection and current daemon checks. Cases:
   default-policy fallback and ordinary UDP forwarding also pass.
 - `S03-PQ-TLS-006` checks TLS 1.3 handshake flights and successful P-384-only TLS 1.2 negotiation through the default DoT and HTTP/2 DoH listener configurations. [Rust regression](../crates/tdns-transport/src/tls.rs)
 
-Required hybrid TLS also passed the capped DoH ECS forwarding trial.
-Separate signed paired replays covered IPv4 and IPv6 client subnets over
-HTTP/2 on IPv4 loopback. Direct Rust cache observations verified the selected
-scope and proof. A separate [IPv6 BIND replay](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction) measured hybrid and
-classical-only groups over native DoT and DoH/2. Signed ECS on that IPv6
-transport remains open for Q043.
-[Signed DoH ECS evidence](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ipv6-ecs-over-http2)
+Required hybrid TLS passed the capped DoH ECS trial. The [signed DoH matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families)
+at `32ebddc` crossed IPv4 and IPv6 ECS options with IPv4 and IPv6 upstream
+sockets. Clients used IPv4 loopback. The trial checked 192 stock replies
+across Rust and the pinned server. The Rust observer recorded 96 cache
+selections. The [two-view BIND trial](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#algorithm-18-with-ecs-and-two-policy-views)
+also exercised both ECS families on IPv6 DoT and DoH/2 with algorithm 18.
+The [signed zero-cap comparison](../evidence/s05/RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md)
+measured a pinned-server refetch where Rust reused a covering answer.
+Q043 remains open for the remaining route and validation combinations,
+replay on the changed runtime and independent review.
 
 These are local candidate checks. Historical S03 acceptance and integrated
 S05/S06 acceptance remain separate. The compatibility deviation is pending
@@ -89,13 +92,13 @@ The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 adds draft-07 MTL proof verification and independent wire tests; it does not
 add signing or establish production readiness.
-At `023c40b`, the 42-workload algorithm suite and 55-scenario policy suite
-each passed twice. Policy routes included hybrid DoT and capped ECS. The
-separate named trust-anchor controls cover isolated anchors and anchors
-with a trusted enclosing parent. Earlier runs retain their recorded source
-and binary identities. [Algorithm suite](../evidence/s05/pq-dnssec-algorithms-023c40b.json)
-· [Policy suite](../evidence/s05/pq-dnssec-policy-023c40b.json)
-· [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
+The [algorithm suite](../evidence/s05/pq-dnssec-algorithms-a3d859a.json)
+and [policy suite](../evidence/s05/pq-dnssec-policy-a3d859a.json) passed
+twice at `a3d859a`, covering 42 workloads and 55 scenarios respectively.
+The policy routes included hybrid DoT and capped ECS. The [named-anchor controls](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
+cover isolated anchors and anchors with a trusted enclosing parent.
+The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
+records the subsequent runtime change and required replay.
 
 The [earlier source-bound route replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed
@@ -113,13 +116,13 @@ wire check](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md), [KSK-anchored BIND
 resolver route](../evidence/s05/PQ-DNSSEC-BIND-RESOLVER-CANDIDATE.md), [signed
 parent-DS adapter check](../evidence/s05/PQ-DNSSEC-BIND-DS-CHAIN-CANDIDATE.md)
 and [seven-scenario live parent-DS route](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md).
-The [pinned BIND reproduction](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction) covers encrypted forwarding. The [PowerDNS Authoritative comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md) covers signed UDP/TCP service. Mixed-zone and algorithm-18 rollover transitions, original comparison and independent review remain open.
+The [pinned BIND reproduction](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#ipv6-encrypted-forwarding-and-pinned-bind-reproduction) covers encrypted forwarding. The [PowerDNS Authoritative comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md) covers signed UDP/TCP service. The [BIND rollover trials](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md) exercised algorithm-18 KSK transitions with NSEC3 in two views over hybrid DoT and HTTP/2 DoH. [Cross-zone trials](../evidence/s05/PQ-DNSSEC-CROSS-ZONE-0EAD5A3.md) exercised aliases and denial. Combining cross-zone policy changes with rollover, applicable original comparisons and independent review remains open.
 Review the observed any-valid-signature dual-chain behavior separately from
 the opt-in authenticated-DS require-PQ policy and its remaining transition tests. Broader current-source
 integration and independent S05/S06 acceptance remain open.
 
 Unsupported-only algorithms retain the ordinary insecure-delegation rule;
-a supported DS with no matching valid DNSKEY or signature is bogus. Signing
-and rollover remain gated on S10, and production capability claims on S15.
+a supported DS with no matching valid DNSKEY or signature is bogus. S10 covers authoritative
+signing and key rollover. S15 governs production capability claims.
 These DNSSEC observations do not extend TLS key-exchange or certificate
 evidence. See the [PQ DNSSEC assessment](Technitium-Rust-PQ-DNSSEC.md).
