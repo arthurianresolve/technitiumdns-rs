@@ -68,3 +68,12 @@ S00 is reopened on changes to source, tools, comparison rules, seed bytes or
 any evidence that contradicts a resolved answer. S01 can now build the Rust
 workspace, reload the frozen cases offline and exercise the lifecycle and
 observer gates.
+
+## Later reproduction
+
+The [22 December follow-up](../RUNNER-REPRODUCTION.md) records a repeatable
+Runner DLL, a clean local recapture and a successful independent-host
+[GitHub run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/51048077644)
+at `13c741e`. This updates the cross-host evidence gap noted above without
+changing the frozen TTL answers or the original acceptance scope. Independent
+review and the pinned dependency advisory disposition remain open.
