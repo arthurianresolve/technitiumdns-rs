@@ -179,6 +179,12 @@ compiled occurrences belong to the harness-linked transport library, not
 the measured `tdnsd` binary. The offline verifier checks source and binary
 identities, per-case profiles, application outcomes and pair attribution.
 
+The [six-scope source review](RELEASE-SOURCE-CLASSIFICATION.md) now records
+188 mapped candidate memberships at 185 distinct source locations and names
+the remaining unsupported constructs. Its source-range map is tied to the
+nightly `tdnsd` release binary, but classification and isolated evaluations
+are still incomplete. Candidate counts do not supply a denominator.
+
 The six critical S03 scope rows still have no complete, reconciled release
 decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
 policy conditions remain open. The only current structural claims are the

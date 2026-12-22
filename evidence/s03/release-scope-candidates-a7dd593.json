@@ -1,0 +1,1794 @@
+{
+  "schema": "technitiumdns-rs.s03-release-scope-candidates.v1",
+  "release_source_commit": "a7dd593bf357f048fe9b74c53cf5ff91dec10c30",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "generator_sha256": "acef488906b759806692d2ceb2030cd0e7e84eda1db371dde63ea19235a1dc9f",
+  "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+  "profile_sha256": "265ec2027d829a76a43c0283b6a64897d1333af09e540e94220772bab89bded0",
+  "llvm_export_sha256": "18e65e95bbb3f3f5a9e217e0bcda1ae7abf7f0932ed1d7095b414134f300f7f0",
+  "source_sha256": {
+    "crates/tdns-engine/src/lib.rs": "87d5e92df5c977666d2cb9936c44062d2dd476501018e14114dc0a2ae2ce1a8c",
+    "crates/tdns-resolver/src/backend/tls.rs": "f448b1eb1f3d6165d0e968a9e741cff4d31ee725797d7514f448def29ad2bd37",
+    "crates/tdns-resolver/src/lib.rs": "96bcbe89b443a084edb90347b4df6d769947f3cd5f89eac20ed05fc02030f1e2",
+    "crates/tdns-transport/src/crypto.rs": "c31d3cce888503aed411ac418b9c9e8ca7909250017cc78fe3e8952a78dc3570",
+    "crates/tdns-transport/src/doh.rs": "d3543e3dfa0a1c88dbf491ad7854bc2a2a99f594c4bf1eae28dcbe106eb289b5",
+    "crates/tdns-transport/src/doh3.rs": "3a14b74d2f7442721013ebe814da8176bddc81587b644bb328c34c18f4090643",
+    "crates/tdns-transport/src/doh_pool.rs": "d571fd2f1b5a40727363c3feff03d3d028c7833827d8bb78363bbce4ad68492c",
+    "crates/tdns-transport/src/doq.rs": "2332614c60a570677f12ec39d2e5053ea8b62a6c99ff624fbded7e112098ff11",
+    "crates/tdns-transport/src/doq_client.rs": "1cd0d0fea3c4d4b7dde09f58b8c8aa9878019c14e95b68f2959bce790437a97c",
+    "crates/tdns-transport/src/dot_pool.rs": "1d6ea3af6fb86f515eadf4277a19455c59cb7a74059b11c953486e424c2175e6",
+    "crates/tdns-transport/src/egress.rs": "e5103d719f487f9b9ade581be43566caad914140c7c382936636444d78961639",
+    "crates/tdns-transport/src/ingress.rs": "3f29c9aca2b9c46d2ffb73569a403584bfe92a2c6ce728918a921f8d25640b10",
+    "crates/tdns-transport/src/quic.rs": "e7d5b98dd8f4306b78e29cf169bb23dfe98438e545b75e9b6f11e339c8c3b51c",
+    "crates/tdns-transport/src/tls.rs": "985fbe65c4b19ddd0aa5ddb84455c6dceb706e6415895efd102a66e10754f741",
+    "crates/tdns-transport/src/udp_destination.rs": "fafccb2252eb11823a9ac3ef47ac186cb6905e3494561fc23a222a9cfc0e2dc1",
+    "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+    "crates/tdnsd/src/dns.rs": "429898577e015cd8912c62b6ccb253b306468225bb706ba89e8c9a80e8e932b8",
+    "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+    "crates/tdnsd/src/main.rs": "a047faf15b8040a57a8fb1a95aded6b12294cf8640329b2b30d747e73a51585d"
+  },
+  "scopes": {
+    "S03-RECURSE": {
+      "selected_source_ranges": {
+        "crates/tdns-engine/src/lib.rs": [
+          [
+            244,
+            244
+          ],
+          [
+            355,
+            356
+          ],
+          [
+            372,
+            372
+          ],
+          [
+            392,
+            392
+          ]
+        ],
+        "crates/tdnsd/src/dns.rs": [
+          [
+            681,
+            702
+          ]
+        ]
+      },
+      "mapped_candidate_sites": 15,
+      "sites": [
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 244,
+          "column": 35,
+          "nearest_function": "dispatch",
+          "source_line": "let recursion_available = allowed && self.has_resolver;",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 244,
+          "column": 46,
+          "nearest_function": "dispatch",
+          "source_line": "let recursion_available = allowed && self.has_resolver;",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 355,
+          "column": 33,
+          "nearest_function": "route",
+          "source_line": "let available = query.recursion_desired() && recursion_available;",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 355,
+          "column": 62,
+          "nearest_function": "route",
+          "source_line": "let available = query.recursion_desired() && recursion_available;",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 356,
+          "column": 20,
+          "nearest_function": "route",
+          "source_line": "if !available || any_udp {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 356,
+          "column": 34,
+          "nearest_function": "route",
+          "source_line": "if !available || any_udp {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 372,
+          "column": 12,
+          "nearest_function": "route",
+          "source_line": "if !query.recursion_desired() || !allowed {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 372,
+          "column": 42,
+          "nearest_function": "route",
+          "source_line": "if !query.recursion_desired() || !allowed {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 392,
+          "column": 12,
+          "nearest_function": "route",
+          "source_line": "if !self.has_resolver {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 681,
+          "column": 28,
+          "nearest_function": "start",
+          "source_line": "let default_loopback = has_resolver && policy.is_none();",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 681,
+          "column": 44,
+          "nearest_function": "start",
+          "source_line": "let default_loopback = has_resolver && policy.is_none();",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 694,
+          "column": 13,
+          "nearest_function": "start",
+          "source_line": "clients",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 697,
+          "column": 21,
+          "nearest_function": "start",
+          "source_line": "|| (default_loopback && ingress.peer.ip().is_loopback())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 697,
+          "column": 41,
+          "nearest_function": "start",
+          "source_line": "|| (default_loopback && ingress.peer.ip().is_loopback())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 702,
+          "column": 25,
+          "nearest_function": "start",
+          "source_line": "let dispatcher = if has_resolver {",
+          "branch_records": 1
+        }
+      ],
+      "classification": "critical source-range candidates; expression and unsupported-construct review open"
+    },
+    "S03-UDP": {
+      "selected_source_ranges": {
+        "crates/tdns-wire/src/datagram.rs": [
+          [
+            1049,
+            1062
+          ],
+          [
+            1098,
+            1229
+          ]
+        ],
+        "crates/tdns-engine/src/lib.rs": [
+          [
+            323,
+            326
+          ],
+          [
+            375,
+            375
+          ],
+          [
+            490,
+            510
+          ]
+        ],
+        "crates/tdns-transport/src/ingress.rs": [
+          [
+            151,
+            222
+          ]
+        ]
+      },
+      "mapped_candidate_sites": 25,
+      "sites": [
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 323,
+          "column": 16,
+          "nearest_function": "route",
+          "source_line": "&& kind == RecordType::ANY;",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 325,
+          "column": 16,
+          "nearest_function": "route",
+          "source_line": "if any_udp {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 375,
+          "column": 12,
+          "nearest_function": "route",
+          "source_line": "if any_udp {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-engine/src/lib.rs",
+          "line": 496,
+          "column": 12,
+          "nearest_function": "encode",
+          "source_line": "if !answer.is_answer_to(query) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 167,
+          "column": 24,
+          "nearest_function": "serve_datagrams",
+          "source_line": "let allowance = if proxy.is_some() { MAX_HEADER_BYTES } else { 0 };",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 179,
+          "column": 35,
+          "nearest_function": "serve_datagrams",
+          "source_line": "Err(error) if error.kind() == io::ErrorKind::InvalidData => continue,",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 183,
+          "column": 20,
+          "nearest_function": "serve_datagrams",
+          "source_line": "if !active.has_slot(client_peer.ip()) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 187,
+          "column": 46,
+          "nearest_function": "serve_datagrams",
+          "source_line": "let (peer, payload) = if let Some(trust) = &proxy {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 188,
+          "column": 25,
+          "nearest_function": "serve_datagrams",
+          "source_line": "let Some(datagram) = trust.datagram(client_peer, datagram) else { continue };",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 193,
+          "column": 20,
+          "nearest_function": "serve_datagrams",
+          "source_line": "if !(DNS_HEADER..=maximum).contains(&payload.len()) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 208,
+          "column": 32,
+          "nearest_function": "serve_datagrams",
+          "source_line": "if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 209,
+          "column": 32,
+          "nearest_function": "serve_datagrams",
+          "source_line": "&& reply.len() >= DNS_HEADER",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1103,
+          "column": 12,
+          "nearest_function": "encode_exact",
+          "source_line": "if self.is_signed() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1120,
+          "column": 12,
+          "nearest_function": "encode_exact",
+          "source_line": "if usize::from(header.counts.queries) != self.0.queries.len()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1121,
+          "column": 16,
+          "nearest_function": "encode_exact",
+          "source_line": "|| usize::from(header.counts.answers) != self.0.answers.len()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1122,
+          "column": 16,
+          "nearest_function": "encode_exact",
+          "source_line": "|| usize::from(header.counts.authorities) != self.0.authorities.len()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1123,
+          "column": 16,
+          "nearest_function": "encode_exact",
+          "source_line": "|| usize::from(header.counts.additionals)",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1144,
+          "column": 12,
+          "nearest_function": "encode_public_udp",
+          "source_line": "if server_limit < 512 {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1147,
+          "column": 12,
+          "nearest_function": "encode_public_udp",
+          "source_line": "if !self.is_answer_to(request) {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1156,
+          "column": 25,
+          "nearest_function": "encode_public_udp",
+          "source_line": "Ok(full) if full.len() <= usize::from(limit) => return Ok(full),",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1167,
+          "column": 12,
+          "nearest_function": "encode_public_udp",
+          "source_line": "if self",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1174,
+          "column": 20,
+          "nearest_function": "encode_public_udp",
+          "source_line": "if let Some(edns) = answer.0.edns.as_mut() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1180,
+          "column": 12,
+          "nearest_function": "encode_public_udp",
+          "source_line": "if !self.0.additionals.is_empty()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1181,
+          "column": 16,
+          "nearest_function": "encode_public_udp",
+          "source_line": "&& self.0.queries.first().is_some_and(|query| {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-wire/src/datagram.rs",
+          "line": 1202,
+          "column": 20,
+          "nearest_function": "check_public",
+          "source_line": "if let Some(kind) = PrivateType::from_code(record.record_type().into()) {",
+          "branch_records": 1
+        }
+      ],
+      "classification": "critical source-range candidates; expression and unsupported-construct review open"
+    },
+    "S03-UDP-DEST": {
+      "selected_source_ranges": {
+        "crates/tdns-transport/src/udp_destination.rs": [
+          [
+            1,
+            245
+          ]
+        ],
+        "crates/tdns-transport/src/ingress.rs": [
+          [
+            179,
+            179
+          ],
+          [
+            223,
+            232
+          ]
+        ]
+      },
+      "mapped_candidate_sites": 13,
+      "sites": [
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 179,
+          "column": 35,
+          "nearest_function": "serve_datagrams",
+          "source_line": "Err(error) if error.kind() == io::ErrorKind::InvalidData => continue,",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 223,
+          "column": 12,
+          "nearest_function": "canonical_peer",
+          "source_line": "if let SocketAddr::V6(v6) = address",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 224,
+          "column": 16,
+          "nearest_function": "canonical_peer",
+          "source_line": "&& let Some(ip) = v6.ip().to_ipv4_mapped()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 18,
+          "column": 12,
+          "nearest_function": "new",
+          "source_line": "if bound.ip().is_unspecified() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 29,
+          "column": 12,
+          "nearest_function": "receive",
+          "source_line": "if self.bound.ip().is_unspecified() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 44,
+          "column": 23,
+          "nearest_function": "send",
+          "source_line": "let sent = if self.bound.ip().is_unspecified() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 49,
+          "column": 12,
+          "nearest_function": "send",
+          "source_line": "if sent != reply.len() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 98,
+          "column": 16,
+          "nearest_function": "receive_with_destination",
+          "source_line": "if message.flags.contains(MsgFlags::MSG_TRUNC) {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 135,
+          "column": 40,
+          "nearest_function": "receive_with_destination",
+          "source_line": "let scope = if address.is_unicast_link_local() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 148,
+          "column": 16,
+          "nearest_function": "receive_with_destination",
+          "source_line": "if local.ip().is_unspecified() || local.ip().is_multicast() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 148,
+          "column": 47,
+          "nearest_function": "receive_with_destination",
+          "source_line": "if local.ip().is_unspecified() || local.ip().is_multicast() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 158,
+          "column": 27,
+          "nearest_function": "receive_with_destination",
+          "source_line": "Err(error) if error.kind() == io::ErrorKind::WouldBlock => continue,",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/udp_destination.rs",
+          "line": 230,
+          "column": 27,
+          "nearest_function": "send_from_destination",
+          "source_line": "Err(error) if error.kind() == io::ErrorKind::WouldBlock => continue,",
+          "branch_records": 2
+        }
+      ],
+      "classification": "critical source-range candidates; expression and unsupported-construct review open"
+    },
+    "S03-EGRESS": {
+      "selected_source_ranges": {
+        "crates/tdns-transport/src/egress.rs": [
+          [
+            165,
+            320
+          ]
+        ],
+        "crates/tdns-transport/src/dot_pool.rs": [
+          [
+            70,
+            160
+          ]
+        ],
+        "crates/tdns-transport/src/doh_pool.rs": [
+          [
+            60,
+            165
+          ]
+        ],
+        "crates/tdns-resolver/src/lib.rs": [
+          [
+            1834,
+            1900
+          ]
+        ],
+        "crates/tdnsd/src/dns.rs": [
+          [
+            655,
+            663
+          ]
+        ],
+        "crates/tdnsd/src/main.rs": [
+          [
+            206,
+            223
+          ],
+          [
+            276,
+            276
+          ],
+          [
+            324,
+            327
+          ]
+        ]
+      },
+      "mapped_candidate_sites": 59,
+      "sites": [
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1834,
+          "column": 13,
+          "nearest_function": "tls_exchange",
+          "source_line": "let EncryptedTrust::Stream(trust) = &route.trust else {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1850,
+          "column": 12,
+          "nearest_function": "tls_exchange",
+          "source_line": "if result.0.is_answer_to(query) && !result.0.is_truncated() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1850,
+          "column": 44,
+          "nearest_function": "tls_exchange",
+          "source_line": "if result.0.is_answer_to(query) && !result.0.is_truncated() {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1864,
+          "column": 13,
+          "nearest_function": "doh_exchange",
+          "source_line": "let EncryptedTrust::Stream(trust) = &route.trust else {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1870,
+          "column": 16,
+          "nearest_function": "doh_exchange",
+          "source_line": "if let Some(pool) = &self.doh {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1895,
+          "column": 29,
+          "nearest_function": "doh_exchange",
+          "source_line": "response.is_answer_to(query) && !response.is_truncated()",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-resolver/src/lib.rs",
+          "line": 1895,
+          "column": 61,
+          "nearest_function": "doh_exchange",
+          "source_line": "response.is_answer_to(query) && !response.is_truncated()",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 75,
+          "column": 12,
+          "nearest_function": "exchange",
+          "source_line": "if now >= deadline {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 106,
+          "column": 20,
+          "nearest_function": "exchange",
+          "source_line": "if stream.get_ref().1.alpn_protocol() != Some(b\"h2\") {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 117,
+          "column": 12,
+          "nearest_function": "exchange",
+          "source_line": "if now < opened + AGE && accepted {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 117,
+          "column": 34,
+          "nearest_function": "exchange",
+          "source_line": "if now < opened + AGE && accepted {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 131,
+          "column": 12,
+          "nearest_function": "recycle",
+          "source_line": "if state.idle.len() == MAX_IDLE {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 135,
+          "column": 12,
+          "nearest_function": "recycle",
+          "source_line": "if state.reaping {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 141,
+          "column": 23,
+          "nearest_function": "recycle",
+          "source_line": "while let Some(pool) = pool.upgrade() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh_pool.rs",
+          "line": 146,
+          "column": 24,
+          "nearest_function": "recycle",
+          "source_line": "if state.idle.is_empty() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 78,
+          "column": 12,
+          "nearest_function": "checkout",
+          "source_line": "if now >= deadline {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 93,
+          "column": 16,
+          "nearest_function": "checkout",
+          "source_line": "if let Some(mut entry) = cached",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 94,
+          "column": 16,
+          "nearest_function": "checkout",
+          "source_line": "&& live(now, entry.opened, entry.last)",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 95,
+          "column": 16,
+          "nearest_function": "checkout",
+          "source_line": "&& quiet(&mut entry.stream)",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 124,
+          "column": 12,
+          "nearest_function": "recycle",
+          "source_line": "if now.duration_since(self.entry.opened) >= AGE {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 130,
+          "column": 12,
+          "nearest_function": "recycle",
+          "source_line": "if idle.len() == MAX_IDLE {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 134,
+          "column": 12,
+          "nearest_function": "recycle",
+          "source_line": "if !self.pool.reaping.swap(true, Ordering::Relaxed) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 139,
+          "column": 25,
+          "nearest_function": "recycle",
+          "source_line": "let Some(pool) = weak.upgrade() else {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/dot_pool.rs",
+          "line": 145,
+          "column": 24,
+          "nearest_function": "recycle",
+          "source_line": "if idle.is_empty() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 167,
+          "column": 12,
+          "nearest_function": "check_tcp_source",
+          "source_line": "if local.ip().is_unspecified() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 170,
+          "column": 25,
+          "nearest_function": "check_tcp_source",
+          "source_line": "let socket = if local.is_ipv4() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 180,
+          "column": 12,
+          "nearest_function": "new",
+          "source_line": "if ipv4.is_some_and(|ip| ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 180,
+          "column": 34,
+          "nearest_function": "new",
+          "source_line": "if ipv4.is_some_and(|ip| ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 180,
+          "column": 57,
+          "nearest_function": "new",
+          "source_line": "if ipv4.is_some_and(|ip| ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 180,
+          "column": 78,
+          "nearest_function": "new",
+          "source_line": "if ipv4.is_some_and(|ip| ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 181,
+          "column": 16,
+          "nearest_function": "new",
+          "source_line": "|| ipv6.is_some_and(|addr| {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 183,
+          "column": 17,
+          "nearest_function": "new",
+          "source_line": "ip.is_unspecified()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 184,
+          "column": 24,
+          "nearest_function": "new",
+          "source_line": "|| ip.is_multicast()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 185,
+          "column": 24,
+          "nearest_function": "new",
+          "source_line": "|| ip.to_ipv4_mapped().is_some()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 186,
+          "column": 25,
+          "nearest_function": "new",
+          "source_line": "|| (ip.is_unicast_link_local() && addr.scope_id() == 0)",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 186,
+          "column": 55,
+          "nearest_function": "new",
+          "source_line": "|| (ip.is_unicast_link_local() && addr.scope_id() == 0)",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 187,
+          "column": 24,
+          "nearest_function": "new",
+          "source_line": "|| addr.port() != 0",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 188,
+          "column": 24,
+          "nearest_function": "new",
+          "source_line": "|| addr.flowinfo() != 0",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 200,
+          "column": 12,
+          "nearest_function": "source",
+          "source_line": "if upstream.ip().is_loopback() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 212,
+          "column": 16,
+          "nearest_function": "datagram_binding",
+          "source_line": "if upstream.is_ipv4() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 244,
+          "column": 29,
+          "nearest_function": "connect_tcp",
+          "source_line": "let socket = if upstream.is_ipv4() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 249,
+          "column": 20,
+          "nearest_function": "connect_tcp",
+          "source_line": "if let Some(local) = self.source(upstream) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 281,
+          "column": 27,
+          "nearest_function": "connect_tls",
+          "source_line": "let accepted = if alpn == b\"h2\" {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 284,
+          "column": 13,
+          "nearest_function": "connect_tls",
+          "source_line": "negotiated == Some(alpn) || negotiated.is_none()",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 284,
+          "column": 41,
+          "nearest_function": "connect_tls",
+          "source_line": "negotiated == Some(alpn) || negotiated.is_none()",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 286,
+          "column": 12,
+          "nearest_function": "connect_tls",
+          "source_line": "if !accepted {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 302,
+          "column": 8,
+          "nearest_function": "connect_before",
+          "source_line": "if deadline <= Instant::now() {",
+          "branch_records": 6
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 313,
+          "column": 12,
+          "nearest_function": "canonical_upstream",
+          "source_line": "if let SocketAddr::V6(v6) = upstream",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 314,
+          "column": 16,
+          "nearest_function": "canonical_upstream",
+          "source_line": "&& let Some(v4) = v6.ip().to_ipv4_mapped()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 655,
+          "column": 8,
+          "nearest_function": "start",
+          "source_line": "if stale_window.is_some() && resolver.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 655,
+          "column": 34,
+          "nearest_function": "start",
+          "source_line": "if stale_window.is_some() && resolver.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 661,
+          "column": 8,
+          "nearest_function": "start",
+          "source_line": "if outbound_sources != OutboundSources::default() && resolver.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 661,
+          "column": 58,
+          "nearest_function": "start",
+          "source_line": "if outbound_sources != OutboundSources::default() && resolver.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 206,
+          "column": 32,
+          "nearest_function": "arguments",
+          "source_line": "\"--outbound-v4\" if outbound_v4.is_none() => {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 214,
+          "column": 32,
+          "nearest_function": "arguments",
+          "source_line": "\"--outbound-v6\" if outbound_v6.is_none() => {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 324,
+          "column": 9,
+          "nearest_function": "arguments",
+          "source_line": "if (outbound_v4.is_some() || outbound_v6.is_some())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 324,
+          "column": 34,
+          "nearest_function": "arguments",
+          "source_line": "if (outbound_v4.is_some() || outbound_v6.is_some())",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 325,
+          "column": 12,
+          "nearest_function": "arguments",
+          "source_line": "&& dns.upstream_udp.is_none()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 326,
+          "column": 12,
+          "nearest_function": "arguments",
+          "source_line": "&& forwarding.is_none()",
+          "branch_records": 1
+        }
+      ],
+      "classification": "critical source-range candidates; expression and unsupported-construct review open"
+    },
+    "S03-EARLY": {
+      "selected_source_ranges": {
+        "crates/tdns-transport/src/tls.rs": [
+          [
+            76,
+            153
+          ]
+        ],
+        "crates/tdns-transport/src/quic.rs": [
+          [
+            85,
+            130
+          ]
+        ],
+        "crates/tdns-transport/src/doh.rs": [
+          [
+            38,
+            105
+          ],
+          [
+            300,
+            330
+          ]
+        ],
+        "crates/tdns-transport/src/doh3.rs": [
+          [
+            1,
+            210
+          ]
+        ],
+        "crates/tdns-transport/src/doq.rs": [
+          [
+            1,
+            150
+          ]
+        ],
+        "crates/tdns-transport/src/ingress.rs": [
+          [
+            233,
+            493
+          ]
+        ]
+      },
+      "mapped_candidate_sites": 54,
+      "sites": [
+        {
+          "path": "crates/tdns-transport/src/doh.rs",
+          "line": 46,
+          "column": 24,
+          "nearest_function": "serve_doh2",
+          "source_line": "if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh.rs",
+          "line": 47,
+          "column": 24,
+          "nearest_function": "serve_doh2",
+          "source_line": "&& stream.get_ref().1.alpn_protocol() == Some(b\"h2\")",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh.rs",
+          "line": 84,
+          "column": 21,
+          "nearest_function": "serve_h2",
+          "source_line": "let Some(stream) = incoming else { break };",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh.rs",
+          "line": 86,
+          "column": 20,
+          "nearest_function": "serve_h2",
+          "source_line": "if streams.len() >= MAX_STREAMS as usize {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh.rs",
+          "line": 316,
+          "column": 20,
+          "nearest_function": "handle_h2",
+          "source_line": "if let Ok(mut stream) =",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh.rs",
+          "line": 318,
+          "column": 20,
+          "nearest_function": "handle_h2",
+          "source_line": "&& timeout_at(deadline, write_h2(&mut stream, Bytes::from(bytes)))",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 32,
+          "column": 9,
+          "nearest_function": "serve_connection",
+          "source_line": "let Ok(Ok(mut connection)) = timeout(",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 46,
+          "column": 20,
+          "nearest_function": "serve_connection",
+          "source_line": "if done.is_err() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 63,
+          "column": 20,
+          "nearest_function": "serve_connection",
+          "source_line": "if remote.ip() != peer.ip() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 93,
+          "column": 9,
+          "nearest_function": "handle_request",
+          "source_line": "let Ok(Ok((request, mut stream))) =",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 106,
+          "column": 19,
+          "nearest_function": "handle_request",
+          "source_line": "while let Some(mut chunk) = stream",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 111,
+          "column": 52,
+          "nearest_function": "handle_request",
+          "source_line": "if matches!(wire, WireBody::Uri(_)) && chunk.has_remaining() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 114,
+          "column": 16,
+          "nearest_function": "handle_request",
+          "source_line": "if chunk.remaining() > maximum - bytes.len() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 126,
+          "column": 20,
+          "nearest_function": "handle_request",
+          "source_line": "if declared.is_some_and(|declared| declared != bytes.len()) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doh3.rs",
+          "line": 170,
+          "column": 8,
+          "nearest_function": "handle_request",
+          "source_line": "if expired {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 43,
+          "column": 20,
+          "nearest_function": "serve_connection",
+          "source_line": "if done.is_err() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 49,
+          "column": 21,
+          "nearest_function": "serve_connection",
+          "source_line": "let Ok((mut send, mut receive)) = incoming else { break };",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 51,
+          "column": 20,
+          "nearest_function": "serve_connection",
+          "source_line": "if remote.ip() != peer.ip() {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 55,
+          "column": 20,
+          "nearest_function": "serve_connection",
+          "source_line": "if streams.len() >= MAX_STREAMS as usize {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 99,
+          "column": 9,
+          "nearest_function": "serve_query",
+          "source_line": "let Some((length, payload)) = bytes.split_first_chunk::<2>() else {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 103,
+          "column": 8,
+          "nearest_function": "serve_query",
+          "source_line": "if payload.len() != usize::from(u16::from_be_bytes(*length))",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 104,
+          "column": 12,
+          "nearest_function": "serve_query",
+          "source_line": "|| payload.len() < DNS_HEADER",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 105,
+          "column": 12,
+          "nearest_function": "serve_query",
+          "source_line": "|| payload[..2] != [0, 0]",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 111,
+          "column": 9,
+          "nearest_function": "serve_query",
+          "source_line": "let Ok(deadline) = limits.deadline() else {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 128,
+          "column": 9,
+          "nearest_function": "serve_query",
+          "source_line": "let Ok(Some(reply)) = reply else {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 132,
+          "column": 8,
+          "nearest_function": "serve_query",
+          "source_line": "if !reply.starts_with(&[0, 0])",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/doq.rs",
+          "line": 133,
+          "column": 12,
+          "nearest_function": "serve_query",
+          "source_line": "|| !matches!(",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 293,
+          "column": 25,
+          "nearest_function": "serve_connections",
+          "source_line": "let Ok(listener) = stream.local_addr() else { continue };",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 296,
+          "column": 24,
+          "nearest_function": "serve_connections",
+          "source_line": "if !active.has_slot(peer.ip()) {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 299,
+          "column": 35,
+          "nearest_function": "serve_connections",
+          "source_line": "while let Some(done) = active.pending.try_join_next_with_id() {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 302,
+          "column": 28,
+          "nearest_function": "serve_connections",
+          "source_line": "if !active.has_slot(peer.ip()) {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 306,
+          "column": 24,
+          "nearest_function": "serve_connections",
+          "source_line": "if stream.set_nodelay(true).is_err() {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 309,
+          "column": 28,
+          "nearest_function": "serve_connections",
+          "source_line": "if let Some(session) = serve(stream, peer, listener) {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 313,
+          "column": 31,
+          "nearest_function": "serve_connections",
+          "source_line": "Err(error) if temporary_accept_error(&error) => {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 315,
+          "column": 24,
+          "nearest_function": "serve_connections",
+          "source_line": "if accept_backoffs.is_power_of_two() {",
+          "branch_records": 9
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 362,
+          "column": 15,
+          "nearest_function": "serve_stream",
+          "source_line": "while let Some(payload) = timeout(",
+          "branch_records": 7
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 376,
+          "column": 20,
+          "nearest_function": "serve_stream",
+          "source_line": "if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await {",
+          "branch_records": 7
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 392,
+          "column": 8,
+          "nearest_function": "read_frame",
+          "source_line": "if first == 0 {",
+          "branch_records": 4
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 397,
+          "column": 8,
+          "nearest_function": "read_frame",
+          "source_line": "if !(DNS_HEADER..=usize::from(maximum)).contains(&length) {",
+          "branch_records": 4
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 413,
+          "column": 8,
+          "nearest_function": "write_frame",
+          "source_line": "if payload.len() < DNS_HEADER {",
+          "branch_records": 5
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 421,
+          "column": 11,
+          "nearest_function": "write_frame",
+          "source_line": "while !remaining.is_empty() {",
+          "branch_records": 5
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 423,
+          "column": 12,
+          "nearest_function": "write_frame",
+          "source_line": "if written == 0 {",
+          "branch_records": 5
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 449,
+          "column": 9,
+          "nearest_function": "has_slot",
+          "source_line": "self.pending.len() < self.limits.slots.get()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 450,
+          "column": 16,
+          "nearest_function": "has_slot",
+          "source_line": "&& self.peers.get(&ip).copied().unwrap_or_default() < self.limits.slots_per_peer.get()",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 468,
+          "column": 13,
+          "nearest_function": "finish",
+          "source_line": "let std::collections::hash_map::Entry::Occupied(mut active) = self.peers.entry(ip) else {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 473,
+          "column": 12,
+          "nearest_function": "finish",
+          "source_line": "if *active.get() == 1 {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 478,
+          "column": 16,
+          "nearest_function": "finish",
+          "source_line": "if let Err(error) = finished {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/ingress.rs",
+          "line": 479,
+          "column": 27,
+          "nearest_function": "finish",
+          "source_line": "let kind = if error.is_panic() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/quic.rs",
+          "line": 105,
+          "column": 25,
+          "nearest_function": "serve",
+          "source_line": "let Some(incoming) = incoming else { break };",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/quic.rs",
+          "line": 107,
+          "column": 24,
+          "nearest_function": "serve",
+          "source_line": "if !active.has_slot(peer.ip()) {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/quic.rs",
+          "line": 113,
+          "column": 32,
+          "nearest_function": "serve",
+          "source_line": "if let Ok(Ok(connection)) = timeout(limits.frame_timeout, incoming.into_future()).await {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/tls.rs",
+          "line": 77,
+          "column": 33,
+          "nearest_function": "server_config",
+          "source_line": "let versions: &[_] = if quic || self.policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/tls.rs",
+          "line": 77,
+          "column": 41,
+          "nearest_function": "server_config",
+          "source_line": "let versions: &[_] = if quic || self.policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/tls.rs",
+          "line": 117,
+          "column": 24,
+          "nearest_function": "serve_dot",
+          "source_line": "if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await",
+          "branch_records": 3
+        }
+      ],
+      "classification": "critical source-range candidates; expression and unsupported-construct review open"
+    },
+    "S03-TLS-POLICY": {
+      "selected_source_ranges": {
+        "crates/tdns-transport/src/crypto.rs": [
+          [
+            1,
+            40
+          ]
+        ],
+        "crates/tdns-transport/src/tls.rs": [
+          [
+            28,
+            97
+          ]
+        ],
+        "crates/tdns-transport/src/egress.rs": [
+          [
+            58,
+            151
+          ]
+        ],
+        "crates/tdns-transport/src/doq_client.rs": [
+          [
+            27,
+            62
+          ]
+        ],
+        "crates/tdns-resolver/src/backend/tls.rs": [
+          [
+            1,
+            40
+          ]
+        ],
+        "crates/tdnsd/src/forwarding.rs": [
+          [
+            90,
+            121
+          ]
+        ],
+        "crates/tdnsd/src/dns.rs": [
+          [
+            130,
+            141
+          ]
+        ],
+        "crates/tdnsd/src/main.rs": [
+          [
+            165,
+            168
+          ],
+          [
+            706,
+            711
+          ]
+        ]
+      },
+      "mapped_candidate_sites": 22,
+      "sites": [
+        {
+          "path": "crates/tdns-resolver/src/backend/tls.rs",
+          "line": 9,
+          "column": 8,
+          "nearest_function": "client_config",
+          "source_line": "if policy == TlsKeyExchangePolicy::ProviderDefault {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/crypto.rs",
+          "line": 18,
+          "column": 8,
+          "nearest_function": "aws_lc_provider",
+          "source_line": "if policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/crypto.rs",
+          "line": 29,
+          "column": 8,
+          "nearest_function": "trust_digest",
+          "source_line": "if policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/doq_client.rs",
+          "line": 40,
+          "column": 12,
+          "nearest_function": "from_pem_with_policy",
+          "source_line": "if certificates.is_empty() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 66,
+          "column": 12,
+          "nearest_function": "from_pem_with_alpn",
+          "source_line": "if certificates.is_empty() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 82,
+          "column": 29,
+          "nearest_function": "from_pem_with_alpn",
+          "source_line": "let mut config = if policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 95,
+          "column": 36,
+          "nearest_function": "from_pem_with_alpn",
+          "source_line": "config.alpn_protocols = if alpn == b\"h2\" {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 118,
+          "column": 12,
+          "nearest_function": "connect",
+          "source_line": "if self.alpn != b\"dot\" {",
+          "branch_records": 3
+        },
+        {
+          "path": "crates/tdns-transport/src/egress.rs",
+          "line": 139,
+          "column": 12,
+          "nearest_function": "connect_doh",
+          "source_line": "if self.alpn != b\"h2\" {",
+          "branch_records": 2
+        },
+        {
+          "path": "crates/tdns-transport/src/tls.rs",
+          "line": 42,
+          "column": 12,
+          "nearest_function": "from_pem_with_policy",
+          "source_line": "if certificates.is_empty() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/tls.rs",
+          "line": 77,
+          "column": 33,
+          "nearest_function": "server_config",
+          "source_line": "let versions: &[_] = if quic || self.policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdns-transport/src/tls.rs",
+          "line": 77,
+          "column": 41,
+          "nearest_function": "server_config",
+          "source_line": "let versions: &[_] = if quic || self.policy == TlsKeyExchangePolicy::RequireHybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 131,
+          "column": 16,
+          "nearest_function": "bind",
+          "source_line": "if let (Some(cert), Some(key)) = (self.certificate, self.private_key) {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/dns.rs",
+          "line": 134,
+          "column": 40,
+          "nearest_function": "bind",
+          "source_line": "let identity = Arc::new(if self.require_hybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/forwarding.rs",
+          "line": 93,
+          "column": 40,
+          "nearest_function": "load",
+          "source_line": "if trust.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/forwarding.rs",
+          "line": 95,
+          "column": 57,
+          "nearest_function": "load",
+          "source_line": "trust = Some(if require_hybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/forwarding.rs",
+          "line": 105,
+          "column": 40,
+          "nearest_function": "load",
+          "source_line": "if doh_trust.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/forwarding.rs",
+          "line": 107,
+          "column": 61,
+          "nearest_function": "load",
+          "source_line": "doh_trust = Some(if require_hybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/forwarding.rs",
+          "line": 117,
+          "column": 40,
+          "nearest_function": "load",
+          "source_line": "if quic_trust.is_none() {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/forwarding.rs",
+          "line": 119,
+          "column": 62,
+          "nearest_function": "load",
+          "source_line": "quic_trust = Some(if require_hybrid {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 165,
+          "column": 39,
+          "nearest_function": "arguments",
+          "source_line": "\"--tls-require-hybrid\" if !require_hybrid => {",
+          "branch_records": 1
+        },
+        {
+          "path": "crates/tdnsd/src/main.rs",
+          "line": 706,
+          "column": 29,
+          "nearest_function": "run",
+          "source_line": "let tls_policy = if config.require_hybrid {",
+          "branch_records": 1
+        }
+      ],
+      "classification": "critical source-range candidates; expression and unsupported-construct review open"
+    }
+  },
+  "unique_selected_source_locations": 185,
+  "denominator": null,
+  "coverage_percent": null,
+  "status": "source-range candidate map; full critical classification and pairs pending"
+}

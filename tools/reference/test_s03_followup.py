@@ -5,7 +5,8 @@ import unittest
 
 from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_release_mapping, validate_release_pairs,
-                                 validate_site_map, validate_status, verify)
+                                 validate_scope_candidates, validate_site_map,
+                                 validate_status, verify)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +27,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.site_map = record('udp-destination-site-map-25cdaf3.json')
         self.release = record('release-instrumentation-a7dd593.json')
         self.release_pairs = record('release-profile-pairs-64944a7.json')
+        self.scope_candidates = record('release-scope-candidates-a7dd593.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -83,6 +85,18 @@ class S03FollowupEvidence(unittest.TestCase):
         report['observations'][3]['sites']['S03-TLS-POLICY.provider.C1']['true_count'] = 0
         with self.assertRaisesRegex(ValueError, 'not bound to isolated condition'):
             validate_release_pairs(ROOT, report, self.handler['crate_tree'])
+
+    def test_reject_scope_candidate_as_full_denominator(self):
+        candidate_map = copy.deepcopy(self.scope_candidates)
+        candidate_map['denominator'] = 185
+        candidate_map['coverage_percent'] = 100
+        with self.assertRaisesRegex(ValueError, 'open denominator differs'):
+            validate_scope_candidates(ROOT, candidate_map, self.release, self.site_map)
+
+        candidate_map = copy.deepcopy(self.scope_candidates)
+        candidate_map['scopes']['S03-EARLY']['sites'][0]['source_line'] = 'wrong'
+        with self.assertRaisesRegex(ValueError, 'candidate location or expression differs'):
+            validate_scope_candidates(ROOT, candidate_map, self.release, self.site_map)
 
         report = copy.deepcopy(self.release_pairs)
         report['repetition']['cases'][1]['site_counts']['S03-EGRESS.deadline.C1'] = [0, 0]

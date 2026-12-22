@@ -18,6 +18,7 @@ CHECKSUMS = {
     'evidence/s03/udp-destination-site-map-25cdaf3.json': '147d15040f15ac0be12aef0fec9742cb9fc28ee41d112e40e8f21a9f5a86cbc6',
     'evidence/s03/release-instrumentation-a7dd593.json': '291e38499ef151fe50c07b6cbd2251cd152e3c3c08eeab425b666201f84ed12d',
     'evidence/s03/release-profile-pairs-64944a7.json': '858b2e3bd31644fb4c92350af587e13a9c19d84210dfddd11aa2cc96597b3c6f',
+    'evidence/s03/release-scope-candidates-a7dd593.json': 'cc25f9de6a3b63e345298cd67ae09e81598f1b194a851cbffe1f5e2f3f9fa1c7',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
     'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
     'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
@@ -269,6 +270,52 @@ def validate_release_pairs(root, report, crate_tree):
             'S03 repeated TLS policy application result differs')
 
 
+def validate_scope_candidates(root, candidate_map, release, site_map):
+    expected = {'S03-RECURSE': 15, 'S03-UDP': 25, 'S03-UDP-DEST': 13,
+                'S03-EGRESS': 59, 'S03-EARLY': 54, 'S03-TLS-POLICY': 22}
+    require(candidate_map['schema'] == 'technitiumdns-rs.s03-release-scope-candidates.v1'
+            and candidate_map['release_source_commit'] == release['source_commit']
+            and candidate_map['crate_tree'] == release['crate_tree']
+            and candidate_map['binary_sha256'] ==
+            release['nightly_condition_mapper']['binary_sha256']
+            and candidate_map['generator_sha256'] == sha(
+                root / 'tools/decision-coverage/s03_release_scope_map.py')
+            and {key: value['mapped_candidate_sites'] for key, value
+                 in candidate_map['scopes'].items()} == expected
+            and candidate_map['unique_selected_source_locations'] == 185
+            and candidate_map['denominator'] is None
+            and candidate_map['coverage_percent'] is None
+            and candidate_map['status'].startswith('source-range candidate map;'),
+            'S03 release scope candidate map or open denominator differs')
+    source_lines = {}
+    for path, digest in candidate_map['source_sha256'].items():
+        require(sha(root / path) == digest, f'S03 candidate source differs: {path}')
+        source_lines[path] = (root / path).read_text().splitlines()
+    locations = set()
+    for scope in candidate_map['scopes'].values():
+        sites = scope['sites']
+        require(len(sites) == scope['mapped_candidate_sites']
+                and scope['classification'].startswith('critical source-range candidates;')
+                and [(site['path'], site['line'], site['column']) for site in sites]
+                == sorted({(site['path'], site['line'], site['column']) for site in sites}),
+                'S03 source candidate site order or classification differs')
+        for site in sites:
+            path, line = site['path'], site['line']
+            ranges = scope['selected_source_ranges'][path]
+            require(path in source_lines and 1 <= line <= len(source_lines[path])
+                    and any(start <= line <= end for start, end in ranges)
+                    and site['source_line'] == source_lines[path][line - 1].strip()
+                    and site['nearest_function'] and site['branch_records'] >= 1,
+                    'S03 source candidate location or expression differs')
+            locations.add((path, line, site['column']))
+    require(len(locations) == 185
+            and [(site['line'], site['column']) for site in
+                 candidate_map['scopes']['S03-UDP-DEST']['sites']
+                 if site['path'].endswith('/udp_destination.rs')]
+            == [(site['line'], site['column']) for site in site_map['sites']],
+            'S03 release destination candidate map differs from attributed site map')
+
+
 def validate_status(root, status, recursion, udp, destination, release_pairs, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
@@ -326,6 +373,9 @@ def verify(root):
                              current_crates, site_map)
     release_pairs = reports['evidence/s03/release-profile-pairs-64944a7.json']
     validate_release_pairs(root, release_pairs, current_crates)
+    validate_scope_candidates(
+        root, reports['evidence/s03/release-scope-candidates-a7dd593.json'],
+        reports['evidence/s03/release-instrumentation-a7dd593.json'], site_map)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, current_crates)
     for report, paths in (
