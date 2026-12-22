@@ -46,6 +46,13 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
         identifier = row['id']
         if any(not row[field].strip() for field in COLUMNS):
             raise ValueError(f'incomplete compatibility deviation: {identifier}')
+        # Bare artifact lists belong in the path columns so their files are
+        # checked. A misplaced list can otherwise silently bypass traceability.
+        for field in ('pinned_reference', 'intended_rust', 'reason', 'review_status'):
+            for item in row[field].split(';'):
+                if re.fullmatch(r'(?:evidence|crates|tools|technitiumdns-rs|vendor)/\S+\.[A-Za-z0-9]+',
+                                item.strip()):
+                    raise ValueError(f'unvalidated artifact path in {field}: {identifier}: {item}')
         for field in ('evidence', 'implementation', 'regression'):
             paths = [item.strip() for item in row[field].split(';')]
             if not paths or any(not item for item in paths):

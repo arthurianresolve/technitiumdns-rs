@@ -64,6 +64,12 @@ class CompatibilityDeviationTests(unittest.TestCase):
 
             write(row)
             self.assertEqual(check(root, register, frozenset()), 1)
+            for field in ('pinned_reference', 'intended_rust', 'reason', 'review_status'):
+                for artifact in ('evidence/observation.md', 'evidence/absent.md'):
+                    with self.subTest(field=field, artifact=artifact):
+                        write({**row, field: row[field] + ';' + artifact})
+                        with self.assertRaisesRegex(ValueError, f'unvalidated artifact path in {field}'):
+                            check(root, register, frozenset())
             vendor = root / 'vendor/hickory-net/src/dnssec/mod.rs'
             vendor.parent.mkdir(parents=True)
             vendor.write_text('synthetic patched verifier')
