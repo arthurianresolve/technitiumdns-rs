@@ -32,6 +32,7 @@ from runtime_source import capture_runtime_source, validate_runtime_source
 PEER = ('127.0.0.12', 18553)
 ENCRYPTED_PEER = (PEER[0], 18554)
 SOURCE = '127.0.0.22'
+VIEWS = {'ordinary': ('127.0.0.31', '127.0.0.23'), 'strict': ('127.0.0.32', SOURCE)}
 PERSISTENT = ('127.0.0.1', 15354)
 FRESH = ('127.0.0.1', 15355)
 ZONE = 'rollover.'
@@ -50,10 +51,12 @@ PHASES = (
 )
 TOOLS = ('named', 'dnssec-keygen', 'dnssec-signzone', 'dnssec-verify')
 TRANSPORTS = ('tls', 'https')
+MIXED_SCHEDULE = (('tls', 'ordinary'), ('https', 'strict'), ('tls', 'strict'), ('https', 'ordinary'))
 NSEC_PROFILE = 'encrypted-denial'
 NSEC3_PROFILE = 'encrypted-nsec3'
+MIXED_PROFILE = 'encrypted-nsec3-mixed-views'
 NSEC3_PARAMS = b'\x01\x00\x00\x00\x00'
-QUERY = re.compile(r'#\d+ \(.*?\): query: (\S+) IN (\S+) (\S+) \(([^)]+)\)')
+QUERY = re.compile(r'(\S+)#\d+ \(.*?\): query: (\S+) IN (\S+) (\S+) \(([^)]+)\)')
 
 
 def git(*args):
@@ -171,16 +174,16 @@ def authority_read(*, encrypted, nsec3):
     return result
 
 
-def resolver_queries(log, endpoint):
+def resolver_queries(log, endpoint, sources):
     rows = []
     for line in log.read_text().splitlines():
-        if f'{SOURCE}#' in line and ': query:' in line:
+        if ': query:' in line and any(f' {source}#' in line for source in sources):
             match = QUERY.search(line)
             require(match is not None, f'unrecognized BIND query line: {line}')
-            name, kind, options, listener = match.groups()
-            require('T' in options and listener == f'{endpoint[0]}#{endpoint[1]}',
+            source, name, kind, options, listener = match.groups()
+            require(source in sources and 'T' in options and listener == f'{endpoint[0]}#{endpoint[1]}',
                     f'unexpected BIND transport or listener: {line}')
-            rows.append([name, kind])
+            rows.append([source, name, kind])
     return rows
 
 
@@ -196,7 +199,11 @@ def resolver(daemon, folder, endpoint, env, *, encrypted):
         yield process
 
 
-def trial(folder, tools, daemon, anchor, transport, *, nsec3):
+def finish_ms(read):
+    return max(value['ms'] for value in (read, *read.get('denials', {}).values()))
+
+
+def trial(folder, tools, daemon, anchor, transport, *, nsec3, first_view=None):
     require_isolated_namespace()
     subprocess.run(['ip', 'addr', 'add', PEER[0] + '/32', 'dev', 'lo'], check=True)
     encrypted = transport in TRANSPORTS
@@ -220,8 +227,12 @@ def trial(folder, tools, daemon, anchor, transport, *, nsec3):
                       f'key-file "{folder}/leaf.key"; protocols {{ TLSv1.3; }}; }};')
         http = ' http default' if transport == 'https' else ''
         extra_listener = f'listen-on port {upstream[1]} tls local-tls{http} {{ {upstream[0]}; }};'
-    config = {'views': [{'clients': '127.0.0.0/8', 'require_pq_dnssec': True,
-                        'default': route}],
+    view_order = ((first_view, 'strict' if first_view == 'ordinary' else 'ordinary')
+                  if first_view else ('strict',))
+    sources = {VIEWS[view][1] for view in view_order}
+    config = {'views': [dict(clients=VIEWS[view][0] + '/32' if first_view else '127.0.0.0/8',
+                             require_pq_dnssec=view == 'strict',
+                             default=dict(route, source=VIEWS[view][1])) for view in view_order],
               'limits': {'failure_secs': FAILURE_TTL, 'stale_secs': 0, 'prefetch_trigger': 0}}
     (folder / 'resolver.json').write_text(json.dumps(config))
     (folder / 'named.conf').write_text(f'''{tls_config}
@@ -260,22 +271,35 @@ zone "{ZONE}" {{ type primary; file "child.zone"; }};
         start = time.monotonic()
         pids = [bind.pid, warm.pid]
 
-        def read_one(listener, name, kind, ident, *, denial=False):
-            before = len(resolver_queries(log, upstream))
-            wire = ask(listener, name, kind, ident)
+        def read_one(listener, view, name, kind, ident, *, denial=False):
+            before = resolver_queries(log, upstream, sources)
+            client_source, _ = VIEWS[view]
+            started_ms = round((time.monotonic() - start) * 1000)
+            wire = ask(listener, name, kind, ident, source=client_source if first_view else '127.0.0.1')
             stamp = round((time.monotonic() - start) * 1000)
             reply = denial_summary(wire, nsec3=nsec3) if denial else summary(wire)
-            return dict(client=reply, queries=resolver_queries(log, upstream)[before:], ms=stamp)
+            after = resolver_queries(log, upstream, sources)
+            require(after[:len(before)] == before, 'BIND query log changed between reads')
+            delta = after[len(before):]
+            if first_view:
+                return dict(client=reply, queries=[[name, kind] for _, name, kind in delta],
+                            peer_sources=sorted({source for source, _, _ in delta}),
+                            started_ms=started_ms, ms=stamp)
+            return dict(client=reply, queries=[[name, kind] for _, name, kind in delta], ms=stamp)
 
-        def read(listener, ident):
-            leaf = read_one(listener, LEAF, 1, ident)
+        def read(listener, view, ident):
+            leaf = read_one(listener, view, LEAF, 1, ident)
             if encrypted:
                 leaf['denials'] = {
-                    label: read_one(listener, name, kind, ident + offset, denial=True)
+                    label: read_one(listener, view, name, kind, ident + offset, denial=True)
                     for offset, (label, (name, kind, _)) in enumerate(DENIALS.items(), 1)
                 }
             return leaf
 
+        def read_views(listener, ident):
+            return {view: read(listener, view, ident) for view in view_order}
+
+        last_warm = None
         for index, (phase, *_unused) in enumerate(PHASES, 1):
             if index != 1:
                 publish(index)
@@ -287,29 +311,35 @@ zone "{ZONE}" {{ type primary; file "child.zone"; }};
             observed = authority_read(encrypted=encrypted, nsec3=nsec3)
             fresh = None
             if phase == 'replacement':
-                during_backoff = read(PERSISTENT, index * 16)
+                during_backoff = read_views(PERSISTENT, index * 16)
                 with resolver(daemon, folder, FRESH, env, encrypted=encrypted) as peer:
                     pids.append(peer.pid)
-                    fresh = read(FRESH, index * 16 + 12)
+                    fresh = read_views(FRESH, index * 16 + 12)
             else:
                 during_backoff = None
-            if phases:
-                previous_warm = phases[-1]['warm']
-                prior = max(row['ms'] for row in (previous_warm, *previous_warm.get('denials', {}).values()))
-                prior = prior / 1000 + start
+            if last_warm is not None:
+                prior = last_warm / 1000 + start
                 wait = (FAILURE_TTL if phase == 'replacement' else TTL) + 0.1
                 time.sleep(max(0, prior + wait - time.monotonic()))
-            cold = read(PERSISTENT, index * 16 + 4)
-            cached = read(PERSISTENT, index * 16 + 8)
+            cold, cached = {}, {}
+            for view in view_order:
+                cold[view] = read(PERSISTENT, view, index * 16 + 4)
+                cached[view] = read(PERSISTENT, view, index * 16 + 8)
+            last_warm = max(map(finish_ms, cached.values()))
             if phase == 'both-ds':
                 with resolver(daemon, folder, FRESH, env, encrypted=encrypted) as peer:
                     pids.append(peer.pid)
-                    fresh = read(FRESH, index * 16 + 12)
-            phases.append(dict(phase=phase, serial=index, authority=observed, cold=cold,
-                               warm=cached, fresh=fresh, during_backoff=during_backoff))
+                    fresh = read_views(FRESH, index * 16 + 12)
+            phase_reads = dict(cold=cold, warm=cached, fresh=fresh, during_backoff=during_backoff)
+            if not first_view:
+                phase_reads = {label: values['strict'] if values is not None else None
+                               for label, values in phase_reads.items()}
+            phases.append(dict(phase=phase, serial=index, authority=observed, **phase_reads))
     result = dict(namespace=os.readlink('/proc/self/ns/net'), processes=pids, phases=phases)
     if encrypted:
         result.update(transport=transport, tls_control=control)
+    if first_view:
+        result['view_order'] = list(view_order)
     return result
 
 
@@ -405,9 +435,6 @@ def verify_trial(result, keys, *, nsec3):
                 require(type(observed['ms']) is int and observed['ms'] >= record['ms'],
                         f'{phase}/{label}/{denial} timestamp differs')
 
-        def finish_ms(record):
-            return max(value['ms'] for value in (record, *record.get('denials', {}).values()))
-
         bogus = phase == 'retired-signature'
         read('cold', row['cold'], bogus=bogus, upstream=True)
         read('warm', row['warm'], bogus=bogus)
@@ -432,6 +459,43 @@ def verify_trial(result, keys, *, nsec3):
         previous = row
 
 
+def verify_mixed_views(result, keys, first_view):
+    order = [first_view, 'strict' if first_view == 'ordinary' else 'ordinary']
+    require(result['view_order'] == order, 'BIND rollover priming order differs')
+    phases = {view: [] for view in order}
+    for row in result['phases']:
+        authority = {key: row[key] for key in ('phase', 'serial', 'authority')}
+        for view in order:
+            reads = {}
+            for label in ('cold', 'warm', 'fresh', 'during_backoff'):
+                batch = row[label]
+                if batch is None:
+                    reads[label] = None
+                    continue
+                require(set(batch) == set(order), 'BIND rollover view membership differs')
+                read = batch[view]
+                source = VIEWS[view][1]
+                for observed in (read, *read['denials'].values()):
+                    require(observed['peer_sources'] == ([source] if observed['queries'] else []),
+                            'BIND rollover peer attribution differs')
+                    require(type(observed['started_ms']) is int
+                            and 0 <= observed['started_ms'] <= observed['ms'],
+                            'BIND rollover read interval differs')
+                reads[label] = read
+            phases[view].append(dict(authority, **reads))
+        first, second = order
+        lifetime = FAILURE_TTL if row['phase'] == 'retired-signature' else TTL
+        require(finish_ms(row['warm'][first]) <= row['cold'][second]['started_ms']
+                and finish_ms(row['cold'][second]) < row['cold'][first]['started_ms'] + lifetime * 1000,
+                'BIND rollover cold read did not run while the other view cache was live')
+        for label in ('fresh', 'during_backoff'):
+            if row[label] is not None:
+                require(finish_ms(row[label][first]) <= row[label][second]['started_ms'],
+                        f'BIND rollover {label} view timing differs')
+    for view in order:
+        verify_trial(dict(result, phases=phases[view]), keys, nsec3=True)
+
+
 def verify(record):
     commit = record['source_commit']
     require(re.fullmatch('[a-f0-9]{40}', commit) and record['runtime_source'] is not None
@@ -449,24 +513,30 @@ def verify(record):
         len(key) == 1316 and key[:4] == (b'\x01\x00' if role == 'zsk' else b'\x01\x01') + b'\x03\x12'
         for role, key in keys.items()), 'fixture DNSKEY roles differ')
     profile = record.get('profile')
-    require(profile in (None, NSEC_PROFILE, NSEC3_PROFILE), 'unexpected BIND rollover profile')
-    schedule = TRANSPORTS * 2 if profile else (None, None)
+    require(profile in (None, NSEC_PROFILE, NSEC3_PROFILE, MIXED_PROFILE), 'unexpected BIND rollover profile')
+    schedule = ((None, None),) * 2 if profile is None else tuple((mode, None) for mode in TRANSPORTS * 2)
+    if profile == MIXED_PROFILE:
+        schedule = MIXED_SCHEDULE
     pids = []
     namespaces = set()
-    for mode, result in zip(schedule, record['runs'], strict=True):
+    for (mode, first_view), result in zip(schedule, record['runs'], strict=True):
         require(result.get('transport') == mode, 'BIND rollover transport schedule differs')
         require(len(result['processes']) == 4, 'rollover process count differs')
         require(re.fullmatch(r'net:\[\d+\]', result['namespace'])
                 and result['namespace'] not in namespaces, 'rollover network namespace reused')
         namespaces.add(result['namespace'])
         pids.extend(result['processes'])
-        verify_trial(result, keys, nsec3=profile == NSEC3_PROFILE)
+        if first_view:
+            verify_mixed_views(result, keys, first_view)
+        else:
+            verify_trial(result, keys, nsec3=profile == NSEC3_PROFILE)
     require(len(set(pids)) == len(schedule) * 4 and all(type(pid) is int and pid > 0 for pid in pids),
             'reused or invalid rollover process ID')
 
 
 def verify_record(record):
     verify(record)
+    profile = record.get('profile')
 
     def reject(expected, mutate):
         broken = copy.deepcopy(record)
@@ -482,21 +552,30 @@ def verify_record(record):
         def mutate_phase(bad):
             trial = bad['runs'][0]
             row = next(row for row in trial['phases'] if row['phase'] == phase)
+            if profile == MIXED_PROFILE:
+                # Mutate a projected read from the first view. Nested values
+                # still address the captured report.
+                view = trial['view_order'][0]
+                row = dict(row, **{label: row[label][view] if row[label] else None
+                                   for label in ('cold', 'warm', 'fresh', 'during_backoff')})
             mutate(row)
         return mutate_phase
 
     reject('cutover BIND publication differs', change_at('cutover', lambda row: row['authority']['ds'].clear()))
     reject('retired-signature/cold validation result differs',
            change_at('retired-signature', lambda row: row['cold']['client'].update(ad=True)))
-    reject('initial/warm peer work differs',
-           change_at('initial', lambda row: row['warm']['queries'].append([LEAF[:-1], 'A'])))
+    def added_warm_query(row):
+        row['warm']['queries'].append([LEAF[:-1], 'A'])
+        if profile == MIXED_PROFILE:
+            row['warm']['peer_sources'][:] = [VIEWS[MIXED_SCHEDULE[0][1]][1]]
+
+    reject('initial/warm peer work differs', change_at('initial', added_warm_query))
     reject('replacement/before failure expiry validation result differs',
            change_at('replacement', lambda row: row['during_backoff']['client'].update(rcode=0)))
     reject('reused or invalid rollover process ID',
            lambda bad: bad['runs'][1]['processes'].__setitem__(0, bad['runs'][0]['processes'][0]))
-    profile = record.get('profile')
-    if profile in (NSEC_PROFILE, NSEC3_PROFILE):
-        proof_field = 'nsec3' if profile == NSEC3_PROFILE else 'nsecs'
+    if profile:
+        proof_field = 'nsecs' if profile == NSEC_PROFILE else 'nsec3'
         reject('rollover network namespace reused',
                lambda bad: bad['runs'][1].update(namespace=bad['runs'][0]['namespace']))
         reject('BIND rollover TLS negotiation differs',
@@ -505,12 +584,23 @@ def verify_record(record):
                change_at('initial', lambda row: row['warm']['denials']['nxdomain']['client'][proof_field].clear()))
         reject('retired-signature/cold/nodata signed denial differs',
                change_at('retired-signature', lambda row: row['cold']['denials']['nodata']['client'].update(ad=True)))
-    if profile == NSEC3_PROFILE:
+    if profile in (NSEC3_PROFILE, MIXED_PROFILE):
         def altered_nsec3(row):
             proof = row['authority']['denials']['nodata']['nsec3'][0]
             proof[1] = '02' + proof[1][2:]
 
         reject('NSEC3 parameters, owner or TTL differ', change_at('initial', altered_nsec3))
+    if profile == MIXED_PROFILE:
+        reject('BIND rollover peer attribution differs',
+               change_at('initial', lambda row: row['cold']['peer_sources'].__setitem__(0, VIEWS['strict'][1])))
+        reject('BIND rollover priming order differs',
+               lambda bad: bad['runs'][0]['view_order'].reverse())
+
+        def delayed_cold(bad):
+            batch = bad['runs'][0]['phases'][0]['cold']
+            batch['strict']['ms'] = batch['ordinary']['started_ms'] + TTL * 1000
+
+        reject('BIND rollover cold read did not run while the other view cache was live', delayed_cold)
 
 
 @contextmanager
@@ -542,13 +632,17 @@ def main():
     mode.add_argument('--verify', type=Path)
     parser.add_argument('--encrypted-named', type=Path, help='BIND named built with DoH support')
     parser.add_argument('--nsec3', action='store_true', help='use NSEC3 for the encrypted rollover zones')
+    parser.add_argument('--mixed-views', action='store_true', help='exercise ordinary and strict views on the same daemon')
     parser.add_argument('--trial', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--transport', choices=('tcp', *TRANSPORTS), default='tcp', help=argparse.SUPPRESS)
+    parser.add_argument('--first-view', choices=VIEWS, help=argparse.SUPPRESS)
     parser.add_argument('--hold-namespace', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.nsec3 and not args.encrypted_named:
         parser.error('--nsec3 requires --encrypted-named')
+    if args.mixed_views and not args.nsec3:
+        parser.error('--mixed-views requires --nsec3')
     if args.verify:
         verify_record(json.loads(args.verify.read_bytes()))
         return
@@ -557,7 +651,9 @@ def main():
         tools['named'] = args.encrypted_named.resolve()
     if args.trial:
         anchor = (args.trial / 'root-anchor.public').read_bytes()
-        print(json.dumps(trial(args.trial, tools, args.daemon, anchor, args.transport, nsec3=args.nsec3)), flush=True)
+        observation = trial(args.trial, tools, args.daemon, anchor, args.transport,
+                            nsec3=args.nsec3, first_view=args.first_view)
+        print(json.dumps(observation), flush=True)
         if args.hold_namespace:
             sys.stdin.read(1)
         return
@@ -576,14 +672,17 @@ def main():
         (folder / 'root-anchor.public').write_bytes(anchor)
         env = dict(os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net'))
         modes = TRANSPORTS * 2 if args.encrypted_named else ('tcp', 'tcp')
+        schedule = MIXED_SCHEDULE if args.mixed_views else tuple((mode, None) for mode in modes)
         extra_args = ['--encrypted-named', str(tools['named'])] if args.encrypted_named else []
         if args.nsec3:
             extra_args.append('--nsec3')
-        for transport in modes:
+        for transport, first_view in schedule:
             command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B',
                        str(Path(__file__).resolve()), '--bind-build', str(args.bind_build.resolve()),
                        '--trial', str(folder), '--daemon', str(daemon), '--transport', transport,
                        '--hold-namespace', *extra_args]
+            if first_view:
+                command.extend(['--first-view', first_view])
             runs.append(workers.enter_context(capture_worker(command, env)))
     require(binaries == {name: sha256(path) for name, path in dict(tools, tdnsd=daemon).items()},
             'rollover executable changed during capture')
@@ -594,6 +693,8 @@ def main():
                   public_keys=keys, runs=runs)
     if args.encrypted_named:
         record['profile'] = NSEC3_PROFILE if args.nsec3 else NSEC_PROFILE
+    if args.mixed_views:
+        record['profile'] = MIXED_PROFILE
     verify_record(record)
     print(json.dumps(record, indent=2))
 
