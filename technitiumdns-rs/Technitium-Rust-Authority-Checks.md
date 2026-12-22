@@ -103,6 +103,8 @@ Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645ee
 
 ## Q040 Independent DNSSEC checks
 
+The [DNSKEY reuse and source-bound S05 replay](../evidence/s05/S05-DNSKEY-REUSE-48BBEC4.md) measured fewer authenticated DNSKEY requests on valid NSEC3 denial. The retired-signature path still repeats failed key and fallback work. Keep both paths in the peer-work comparison.
+
 Run the [signed daemon matrix](../tools/reference/replay_signed_routes.py) and the [negative-proof replay](../tools/reference/replay_daemon_negative_proof.py) with an independent validator, explicit synthetic trust anchor and controlled validation time. The [ordinary denial comparison](../evidence/s05/NEGATIVE-PROOF-REVIEW.md) matched client replies but recorded extra cold requests. For [contradictory signed NSEC](../evidence/s05/resolver-negative-semantic-reference.json), compare the first checked reply separately. The original set AD with EDE 12. Rust returned SERVFAIL with AD clear. Q040 remains open for independent review of both differences.
 
 - `S05-VALIDATION-001`. Hold the signed leaf and its DNSKEY constant. Change only the parent's signed DS between a match and a mismatch. Include an authenticated absence of DS. Reset daemon and validator caches between DS variants, keeping each read sequence together. Compare the independent chain verdict, RCODE, AD, CD, EDE, RRsets and observed peer work. Check cold, warm, checking-disabled and checked-again reads separately.

@@ -2057,27 +2057,26 @@ verify_recovery(json.loads(stale_referral_f516_recovery_path.read_bytes()),
                 stale_referral_f516_stock['provenance']['daemon_executable_sha256'])
 print('S05 f516029 stale-referral replay is verified as historical; cache retry publication and both deadline-order recovery states verified.')
 
-stale_referral_380dab5_paths = [
-    s05 / 'resolver-stale-referral-daemon-current-380dab5-a.json',
-    s05 / 'resolver-stale-referral-daemon-current-380dab5-b.json',
-]
-compare_native_stale_referral(*stale_referral_380dab5_paths, require_current=True)
-stale_referral_380dab5_publication_path = s05 / 'resolver-stale-referral-cache-380dab5.json'
-stale_referral_380dab5_publication = json.loads(stale_referral_380dab5_publication_path.read_bytes())
-verify_group(ROOT, [stale_referral_380dab5_publication_path],
-             '26aef942f143718bf568f541d72443523584f12af893fde20b5f803689442e06',
-             'S05 current stale-referral cache publication at 380dab5')
-verify_stale_referral_cache_record(stale_referral_380dab5_publication, require_current=True)
-stale_referral_380dab5_recovery_path = s05 / 'resolver-stale-referral-recovery-380dab5.json'
-verify_group(ROOT, [stale_referral_380dab5_recovery_path],
-             '22f932dc49ee0653706eba0644f9440eb9465b2c8577240ebf74503cab7129b7',
-             'S05 current stale-referral deadline recovery at 380dab5')
-stale_referral_380dab5_stock = json.loads(
-    (s05 / 'resolver-stale-referral-daemon-current-380dab5-a.json').read_bytes())
-verify_recovery(json.loads(stale_referral_380dab5_recovery_path.read_bytes()),
-                stale_referral_380dab5_publication,
-                stale_referral_380dab5_stock['provenance']['daemon_executable_sha256'])
-print('S05 380dab5 stock and instrumented stale-referral replay is source-current; cache retry publication and both deadline-order recovery states verified.')
+for revision, publication_digest, recovery_digest, current in (
+        ('380dab5', '26aef942f143718bf568f541d72443523584f12af893fde20b5f803689442e06',
+         '22f932dc49ee0653706eba0644f9440eb9465b2c8577240ebf74503cab7129b7', False),
+        (LATEST_PQ_REPLAY[:7], 'b78de997530d4b3582532538afc98b2ab0d462bb17b3d492be2bec09677861d7',
+         'f6fe8818634a37f81f644c24647e7ca4783558060ca43ea06cf64db5802c23eb', True)):
+    stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
+                   for run in ('a', 'b')]
+    compare_native_stale_referral(*stock_paths, require_current=current)
+    publication_path = s05 / f'resolver-stale-referral-cache-{revision}.json'
+    verify_group(ROOT, [publication_path], publication_digest,
+                 f'S05 stale-referral cache publication at {revision}')
+    publication = json.loads(publication_path.read_bytes())
+    verify_stale_referral_cache_record(publication, require_current=current)
+    recovery_path = s05 / f'resolver-stale-referral-recovery-{revision}.json'
+    verify_group(ROOT, [recovery_path], recovery_digest, f'S05 stale-referral deadline recovery at {revision}')
+    stock = json.loads(stock_paths[0].read_bytes())
+    verify_recovery(json.loads(recovery_path.read_bytes()), publication,
+                    stock['provenance']['daemon_executable_sha256'])
+    status = 'source-current' if current else 'historical'
+    print(f'S05 {revision} {status} stale-referral replay verified cache retry publication and both deadline orders.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
@@ -3812,6 +3811,12 @@ verify_group(ROOT, [bind_ksk_views_path], 'b01eb360f2bd43ced4ae2820d028063f666b3
 verify_bind_ksk(json.loads(bind_ksk_views_path.read_bytes()))
 print('S05 BIND mixed-view rollover verified 360 replies and isolated cold peer work in both priming orders.')
 
+bind_ksk_reuse_path = s05 / 'pq-dnssec-bind-ksk-reuse-881e73b.json'
+verify_group(ROOT, [bind_ksk_reuse_path], '4dd1560452e1a552ffdd253616ec1b1aea4d39aeaef45be6ae2ef3aa077394da',
+             'S05 BIND NSEC3 rollover with response-local DNSKEY reuse')
+verify_bind_ksk(json.loads(bind_ksk_reuse_path.read_bytes()))
+print('S05 BIND authenticated-DNSKEY reuse replay verified 360 replies through mixed-view rollover.')
+
 cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-0ead5a3-{run}.json' for run in ('a', 'b')]
 verify_group(ROOT, cross_zone_paths, '3bda2a61794d859b14ab65df3acb23484b84f27fa6eff9cef89709aa6fd44424',
              'S05 PowerDNS and Rust cross-zone DNSSEC aliases')
@@ -3869,13 +3874,25 @@ prior_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-32ebddc.j
 alias_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-6b4d61c.json',
     '1648436bfe7aecf518e2e8aeb8a3ebd522769e008f28b9591870396ebbb8b790',
     '6b4d61c07872c420b2bf6675efeb245d521f8210', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+pq_mtl_380dab5 = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-380dab5.json',
     '8225660cd9ec698485bac2a5b67bba4e786ebcde1ee0588bfef2a227024490f5',
-    LATEST_PQ_REPLAY, require_current=True)
-if any(previous['cases'] != pq_mtl_latest['cases'] for previous in (
+    '380dab56066197fecb248bf0220d46370a676234', require_current=False)
+if any(previous['cases'] != pq_mtl_380dab5['cases'] for previous in (
         alias_algorithms, prior_algorithms, rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
-    raise ValueError('S05 MTL DNSSEC current outcomes differ from the earlier 42-workload record')
+    raise ValueError('S05 archived MTL DNSSEC outcomes differ from the earlier 42-workload record')
+pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    'b75d4bdaae415f7154e14f4d178ba4c4d5a817a7cbedde94a783751a02af4386',
+    LATEST_PQ_REPLAY, require_current=True)
+expected_algorithm_cases = pq_mtl_380dab5['cases']
+for case in expected_algorithm_cases:
+    if (case['workload'].startswith(('dnssec_algorithm_18_', 'dnssec_algorithm_19_'))
+            and case['expected'] in ('nodata', 'nxdomain', 'bogus_denial')):
+        # One repeated DNSKEY lookup and its TCP retry are gone per client query.
+        for observation in case['observations']:
+            observation['peer_queries'] -= 2
+if pq_mtl_latest['cases'] != expected_algorithm_cases:
+    raise ValueError('S05 current algorithm replay differs from the archived replies or expected DNSKEY work')
 pq_old_rows = {row['workload']: row for row in pq_current['cases']}
 pq_mtl_rows = {row['workload']: row for row in pq_mtl_summary['cases']}
 if (len(pq_mtl_rows) != 42
@@ -3927,8 +3944,12 @@ prior_policy = checked_policy('pq-dnssec-policy-32ebddc.json',
     '955874280c5f57252cb3639f6307c0a87f6c4387ca50038e720c806cbd30afde', require_current=False)
 alias_policy = checked_policy('pq-dnssec-policy-6b4d61c.json',
     'b24140dd7f455a4ae0638638c5d126fe68a45d626c62f044512d4caf775a50f3', require_current=False)
+padding_policy = checked_policy('pq-dnssec-policy-380dab5.json',
+    'df0a7ab43755021cd4d47e273a23b24157f8b312d73b2391a571983ba07a1803', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'df0a7ab43755021cd4d47e273a23b24157f8b312d73b2391a571983ba07a1803', require_current=True)
+    'd61d9fcd13677b97c0996f9cebc92d1d34d7170986e3185553b9e5467feab57a', require_current=True)
+if latest_policy['cases'] != padding_policy['cases']:
+    raise ValueError('S05 advertised-PQ replay changed a reply or the archived cold peer counts')
 if any(previous['cases'] != alias_policy['cases'] for previous in (
         prior_policy, rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
     raise ValueError('S05 archived advertised-PQ policy outcomes differ from the earlier 55-scenario record')

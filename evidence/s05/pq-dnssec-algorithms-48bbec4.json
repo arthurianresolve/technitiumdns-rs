@@ -1,0 +1,2048 @@
+{
+  "probe_source": {
+    "cargo_lock_sha256": "9224007ca0360fb363ff47e5f8bcadd9aaa122a2a19fb543a6e130112b248b90",
+    "tree": "f576a1dbd995ebf35cb4fb98a94808f1d95b4b3c"
+  },
+  "replay_summary_sha256": "9aa85955b5563ff77536150f04c1e12f24c09a55c9a81f1d987dd9b0f14bf1f6",
+  "runs": [
+    {
+      "cargo_lock_sha256": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+      "case": "S05-PQ-DNSSEC-001",
+      "daemon_binary_sha256": "8e06e036b34cac7c76fb716a4c856d54145ecfd2bd1c90d990356fed23177b12",
+      "network_namespace": {
+        "inner_namespace": "net:[4026532641]",
+        "interfaces": [
+          {
+            "address": "00:00:00:00:00:00",
+            "broadcast": "00:00:00:00:00:00",
+            "flags": [
+              "LOOPBACK",
+              "UP",
+              "LOWER_UP"
+            ],
+            "group": "default",
+            "ifindex": 1,
+            "ifname": "lo",
+            "link_type": "loopback",
+            "linkmode": "DEFAULT",
+            "mtu": 65536,
+            "operstate": "UNKNOWN",
+            "qdisc": "noqueue",
+            "txqlen": 1000
+          }
+        ],
+        "outer_namespace": "net:[4026531840]",
+        "routes": {
+          "ipv4": [
+            {
+              "dev": "lo",
+              "dst": "127.0.0.0/8",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.0.0.1",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.255.255.255",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "link",
+              "table": "local",
+              "type": "broadcast"
+            }
+          ],
+          "ipv6": [
+            {
+              "dev": "lo",
+              "dst": "::1",
+              "flags": [],
+              "metric": 0,
+              "pref": "medium",
+              "protocol": "kernel",
+              "table": "local",
+              "type": "local"
+            }
+          ]
+        }
+      },
+      "peer_binary_sha256": "b13669d824e8ec95085c6f86325e42b52ec34cf4e6aa3afae70e7dcd1b31ad0c",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "source_commit": "48bbec43efb606c7927a1295417c72f0898d4ff9",
+      "test_binary_sha256": "15e696da42aae78a1f1cb0f8e4ed1dac0859abb07e721c5eb4bba6ff64bc163b",
+      "test_process": 3699841
+    },
+    {
+      "cargo_lock_sha256": "adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31",
+      "case": "S05-PQ-DNSSEC-001",
+      "daemon_binary_sha256": "8e06e036b34cac7c76fb716a4c856d54145ecfd2bd1c90d990356fed23177b12",
+      "network_namespace": {
+        "inner_namespace": "net:[4026532695]",
+        "interfaces": [
+          {
+            "address": "00:00:00:00:00:00",
+            "broadcast": "00:00:00:00:00:00",
+            "flags": [
+              "LOOPBACK",
+              "UP",
+              "LOWER_UP"
+            ],
+            "group": "default",
+            "ifindex": 1,
+            "ifname": "lo",
+            "link_type": "loopback",
+            "linkmode": "DEFAULT",
+            "mtu": 65536,
+            "operstate": "UNKNOWN",
+            "qdisc": "noqueue",
+            "txqlen": 1000
+          }
+        ],
+        "outer_namespace": "net:[4026531840]",
+        "routes": {
+          "ipv4": [
+            {
+              "dev": "lo",
+              "dst": "127.0.0.0/8",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.0.0.1",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "host",
+              "table": "local",
+              "type": "local"
+            },
+            {
+              "dev": "lo",
+              "dst": "127.255.255.255",
+              "flags": [],
+              "prefsrc": "127.0.0.1",
+              "protocol": "kernel",
+              "scope": "link",
+              "table": "local",
+              "type": "broadcast"
+            }
+          ],
+          "ipv6": [
+            {
+              "dev": "lo",
+              "dst": "::1",
+              "flags": [],
+              "metric": 0,
+              "pref": "medium",
+              "protocol": "kernel",
+              "table": "local",
+              "type": "local"
+            }
+          ]
+        }
+      },
+      "peer_binary_sha256": "b13669d824e8ec95085c6f86325e42b52ec34cf4e6aa3afae70e7dcd1b31ad0c",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "source_commit": "48bbec43efb606c7927a1295417c72f0898d4ff9",
+      "test_binary_sha256": "15e696da42aae78a1f1cb0f8e4ed1dac0859abb07e721c5eb4bba6ff64bc163b",
+      "test_process": 3704718
+    }
+  ],
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "76d411a2e2a12304481678b5febf31161e5cf377",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "09bb30f18e9b44e291886cb4b356188f0605b19b",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1"
+    },
+    "schema": 1
+  },
+  "summary": {
+    "case": "S05-PQ-DNSSEC-001",
+    "cases": [
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_algorithm_14"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_algorithm_14_expired_dnskey"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_algorithm_15"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_algorithm_15_expired_dnskey"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_invalid"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_invalid"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 14,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_expired_rrsig"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 14,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_expired_rrsig"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_expired_dnskey"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_expired_dnskey"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_bad_dnskey_rrsig"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_bad_dnskey_rrsig"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_missing_dnskey_rrsig"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_missing_dnskey_rrsig"
+      },
+      {
+        "expected": "nodata",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": false,
+            "denial_algorithms": [
+              18,
+              18
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              18,
+              18
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_nodata"
+      },
+      {
+        "expected": "nodata",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": false,
+            "denial_algorithms": [
+              19,
+              19
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              19,
+              19
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_nodata"
+      },
+      {
+        "expected": "bogus_denial",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 12,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              18,
+              18
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 12,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_bad_denial"
+      },
+      {
+        "expected": "bogus_denial",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 12,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              19,
+              19
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 12,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_bad_denial"
+      },
+      {
+        "expected": "nxdomain",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": false,
+            "denial_algorithms": [
+              18,
+              18
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 3,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              18,
+              18
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 3,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_nxdomain"
+      },
+      {
+        "expected": "nxdomain",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": false,
+            "denial_algorithms": [
+              19,
+              19
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 3,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              19,
+              19
+            ],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 3,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_nxdomain"
+      },
+      {
+        "expected": "bogus_denial",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 14,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              18,
+              18
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 14,
+            "rcode": 3,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_18_bad_nxdomain"
+      },
+      {
+        "expected": "bogus_denial",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 14,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [
+              6,
+              46,
+              47,
+              46
+            ],
+            "cd": true,
+            "denial_algorithms": [
+              19,
+              19
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ],
+            "peer_queries": 14,
+            "rcode": 3,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_algorithm_19_bad_nxdomain"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_dual_valid"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_dual_classical_leaf_bad"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_dual_pq_leaf_bad"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_dual_both_leaf_bad"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_dual_pq_only_valid"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 10,
+            "rcode": 0,
+            "tcp_fallback": true
+          }
+        ],
+        "workload": "dnssec_dual_pq_only_bad_dnskey"
+      },
+      {
+        "expected": "insecure",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_ds_16"
+      },
+      {
+        "expected": "insecure",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_ds_17"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_ds_18"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_ds_19"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_mixed_ds_16"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_mixed_ds_17"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_mixed_ds_18"
+      },
+      {
+        "expected": "secure",
+        "observations": [
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          },
+          {
+            "ad": true,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_mixed_ds_19"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_rrsig_16"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_rrsig_17"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_rrsig_18"
+      },
+      {
+        "expected": "bogus",
+        "observations": [
+          {
+            "ad": false,
+            "answer_types": [],
+            "authority_types": [],
+            "cd": false,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 2,
+            "tcp_fallback": false
+          },
+          {
+            "ad": false,
+            "answer_types": [
+              1,
+              46
+            ],
+            "authority_types": [],
+            "cd": true,
+            "denial_algorithms": [],
+            "ede": [
+              {
+                "code": 0,
+                "text": ""
+              },
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com A IN"
+              }
+            ],
+            "peer_queries": 8,
+            "rcode": 0,
+            "tcp_fallback": false
+          }
+        ],
+        "workload": "dnssec_unsupported_rrsig_19"
+      }
+    ],
+    "daemon_binary_sha256": "8e06e036b34cac7c76fb716a4c856d54145ecfd2bd1c90d990356fed23177b12",
+    "peer_binary_sha256": "b13669d824e8ec95085c6f86325e42b52ec34cf4e6aa3afae70e7dcd1b31ad0c",
+    "source_commit": "48bbec43efb606c7927a1295417c72f0898d4ff9",
+    "test_binary_sha256": "15e696da42aae78a1f1cb0f8e4ed1dac0859abb07e721c5eb4bba6ff64bc163b"
+  }
+}
