@@ -2081,7 +2081,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('29400f9', '56c9408265b9a3974e1bfef9025c5a121bd0635c55cdc2bc66ec7947faf0179e',
          'f93afed30d04ecd7f393efb2c8ae2e97094494a6153a3efc57a467b8004da179', True),
         ('5bec46c', 'ccb3c4142098c873962957510d7f5200f1bda5233e9a13f9ff8ca41e306b6bc1',
-         '587c7972b1da13f67272dcf441046f189a492e77212502ff5f829f71a5a96643', True)):
+         '587c7972b1da13f67272dcf441046f189a492e77212502ff5f829f71a5a96643', True),
+        ('6d93eff', 'fe305fb14de921bfdf1b88247241c93aad6c81aa69afbc3c543b2f689ce27f39',
+         'cf66a6962fb3bea2fc2575ace1c68270e900847a7d473c07c46387537bd5003d', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)
@@ -3882,6 +3884,8 @@ signed_ecs_profiles = (
      '5997788b4515ad4972cebd3773f65ea54413ec5a47c4cf14c35063bcbd452844', False),
     ('196b29747c1e6056520baef1568ce790f89f4462', ('zero-cap',),
      '23739de3bff442ea5f1e4ef6160fe8f6b0bc501b37f91ddcd623cd7fbf15b13a', True),
+    ('6d93efffbdf1ceafe798bf1adc19cf802d8a46a1', ('overlap', 'exact', 'zero-cap'),
+     '388cb8c9d9876f8ef9fbf6301d9d2ba643068eb5403a1684df9e24911e927822', True),
 )
 for revision, schedules, digest, current in signed_ecs_profiles:
     profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]
