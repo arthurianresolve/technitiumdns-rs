@@ -1,5 +1,7 @@
 # DNSCrypt decision reconciliation
 
+The [source refresh after wildcard UDP support](SOURCE-REFRESH-OXIDNS.md) replays the release-profile record for the changed lockfile and shared ingress. The observed decision sites and event paths match the previous record; independent review remains open.
+
 The [decision record](decisions.json) covers Linux x86_64 on Rust 1.99.1 with the DNSCrypt feature enabled and private roots disabled. The [refresh at `999407e`](SOURCE-REFRESH-999407E.md) reproduced 75 instrumented source sites and their prior event paths. Each section binds the Hickory protocol, network and resolver sources and manifests in its `inputs` digest. The `workspace` digest records the wider crate and fixture inputs. The workflow compiles and replays both sections. Use the symbol, path, line, ordered operands, invocations and paths from the record with the [review](REVIEW.md#decision-evidence). DC-TRACE-2 site IDs use the section and site name. An unnumbered invocation means the first. Shared decision obligations apply to each build.
 
 | Requirement | Production site | Evidence and remaining work |
@@ -15,3 +17,5 @@ The [decision record](decisions.json) covers Linux x86_64 on Rust 1.99.1 with th
 | S15-DC-001 | shared transport ingress.rs | Review the full-slot yield, task return, second admission check and teardown per listener. Load tests do not establish which condition controlled a branch. |
 
 Before granting credit, reconcile source and compiled sites in both directions. Address singleton, match, asynchronous, macro, generic and error propagation cases explicitly. Retain independent review of fixed-input proofs and infeasible paths. Rebuild stale sections after changes and review the release denominator before computing a percentage. No risk decision or waiver is recorded.
+
+The integrated EtchDNS forwarding runtime at `f81a7e3` refreshed the release-profile record after its admin build inputs changed. All 57 protocol sites, 18 admin sites and both event digests matched the preceding observations. [Integrated forwarding evidence](../s05/ETCHDNS-FORWARDING.md)
