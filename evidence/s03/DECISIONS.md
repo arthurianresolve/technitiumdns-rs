@@ -210,17 +210,11 @@ The [checked status](critical-coverage-status.json) distinguishes six eligible
 nightly test-build pairs from 19 release-profile harness pairs. The two
 listener TLS pairs shared with early-data handling count once under TLS policy.
 
-The [release daemon](RELEASE-SOURCE-CLASSIFICATION.md) has 26
-eligible pairs pending independent review. Eleven cover [recursion](RECURSION.md),
-including [resolver availability](RECURSION.md#resolver-availability-after-client-admission),
-the [default client loopback condition](RECURSION.md#default-client-loopback-condition),
-two cover [UDP query-type routing](udp-any-daemon-pairs-eba08a9.json),
-two cover [UDP destination initialization and sending](UDP-DEST-SITE-INVENTORY.md)
-nine cover [outbound source validation](EGRESS-SOURCE-PAIR-REVIEW.md). One
-[DoT policy pair](DOT-DAEMON-PAIR-REVIEW.md) covers TLS policy and one
-covers DoT handshake admission in the early-data scope.
-The D01 attribution accounts for both calls to `Destination::new` per process.
-The IPv6 flow-information check remains specific to the harness.
+The [daemon ledger](daemon-branch-ledger.json) tracks 355 candidate
+occurrences across six scopes. The [reconciliation](RELEASE-SOURCE-CLASSIFICATION.md)
+accounts for all 94 folded records. The 26 earlier pairs and 52 new pairs
+leave 277 mapped occurrences unpaired. The earlier nine masking pairs remain
+separate from unique-cause evidence. Independent review is pending.
 
 Keep the three build counts separate. The six critical scopes still lack a
 complete release decision inventory. The release denominator and MC/DC

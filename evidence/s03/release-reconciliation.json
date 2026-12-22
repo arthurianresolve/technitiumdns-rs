@@ -1,0 +1,1718 @@
+{
+  "schema": "technitiumdns-rs.s03-release-reconciliation.v1",
+  "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "occurrence_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
+  "collector_sha256": "377f31ade51fd565d2c92f08b4a4ac215e42ffb69b92492e6272359d40011598",
+  "llvm_cov_sha256": "a9c881eb1e41a2612159428059ecccabccfed30b0b153232a348293353df7ae2",
+  "export_sha256": [
+    "9be3e29f9395d05c11d73f25a9f7dc338d5cc666ecfe5eb256e2d719dd193042",
+    "7d2872cb4b4c71270a7152ce85dbe9acf9136a10b9bf69965e8a555d7c5c8569",
+    "583ed1546de04fcdb04bcf8476e0caca54e8106215cbaf7670307ce4922a26e3",
+    "a9e500a2873aa79a6f8337e3ff60e3b7a4e74e3d67b0e13d80793b06bdd021b8",
+    "cb7bc1f8937ba5fd864c0ceb124ad5af9f6365e607f67949e5b3e88fa6fbbf7e",
+    "9cf9b3723e8d0d8d027d18007e324c6a1520267ead03e0dea5fd908ddbd8d8d7",
+    "43bf00023b81e2419964a2964b46caaf5a888256a75182e20f70f6197a9ce984",
+    "007f6f615c85675a8a426ca4be5dad34ac32260d01385e5798e6dc3c7db23419",
+    "454051d0be2215f364a37dcd620270863e224396fd1e6c99bdd8a3c0d95910f8",
+    "cd087fcd13ffeb3d88c3e51041c2991a9701b01119d9cbcc4b332d105d569ebe",
+    "e750f29a11a256afefd9a083f08dd2f81800c75f35a8965fde7cfe4303c3e0b5",
+    "c96b7b729b97bdf80cc036a196c2d905c39a343cbb9c9179a5b914b59f0731b3"
+  ],
+  "folded": [
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 35,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE8dispatch0B6_",
+      "file_branch": [
+        244,
+        35,
+        244,
+        42,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 46,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE8dispatch0B6_",
+      "file_branch": [
+        244,
+        46,
+        244,
+        63,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 323,
+      "column": 16,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        323,
+        16,
+        323,
+        39,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 325,
+      "column": 16,
+      "folded_symbol": "_RNCNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB8_10DispatcherpppE5route0s_0B8_",
+      "file_branch": [
+        325,
+        16,
+        325,
+        23,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 33,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        355,
+        33,
+        355,
+        58,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 62,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        355,
+        62,
+        355,
+        81,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 20,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        356,
+        20,
+        356,
+        30,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 34,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        356,
+        34,
+        356,
+        41,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 12,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        372,
+        12,
+        372,
+        38,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 42,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        372,
+        42,
+        372,
+        50,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 375,
+      "column": 12,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        375,
+        12,
+        375,
+        19,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 392,
+      "column": 12,
+      "folded_symbol": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherpppE5route0B6_",
+      "file_branch": [
+        392,
+        12,
+        392,
+        30,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 496,
+      "column": 12,
+      "folded_symbol": "_RNvMs_Cs1ePnxfDimpz_11tdns_engineINtB4_10DispatcherpppE6encodeB4_",
+      "file_branch": [
+        496,
+        12,
+        496,
+        39,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 46,
+      "column": 24,
+      "folded_symbol": "_RNCNCNCINvNtCs4Rr69CY48xy_14tdns_transport3doh10serve_doh2pppE000Ba_",
+      "file_branch": [
+        46,
+        24,
+        46,
+        38,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 47,
+      "column": 24,
+      "folded_symbol": "_RNCNCNCINvNtCs4Rr69CY48xy_14tdns_transport3doh10serve_doh2pppE000Ba_",
+      "file_branch": [
+        47,
+        24,
+        47,
+        73,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 84,
+      "column": 21,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doh8serve_h2ppE0B6_",
+      "file_branch": [
+        84,
+        21,
+        84,
+        33,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 86,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doh8serve_h2ppE0B6_",
+      "file_branch": [
+        86,
+        20,
+        86,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 316,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doh9handle_h2ppE0B6_",
+      "file_branch": [
+        316,
+        20,
+        316,
+        34,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 318,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doh9handle_h2ppE0B6_",
+      "file_branch": [
+        318,
+        20,
+        320,
+        30,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 32,
+      "column": 9,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport4doh316serve_connectionppE0B6_",
+      "file_branch": [
+        32,
+        9,
+        32,
+        31,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 46,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport4doh316serve_connectionppE0B6_",
+      "file_branch": [
+        46,
+        20,
+        46,
+        33,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 63,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport4doh316serve_connectionppE0B6_",
+      "file_branch": [
+        63,
+        20,
+        63,
+        44,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 93,
+      "column": 9,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport4doh314handle_requestppE0B6_",
+      "file_branch": [
+        93,
+        9,
+        93,
+        38,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 106,
+      "column": 19,
+      "folded_symbol": "_RNCNCINvNtCs4Rr69CY48xy_14tdns_transport4doh314handle_requestppE00B8_",
+      "file_branch": [
+        106,
+        19,
+        106,
+        34,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 111,
+      "column": 52,
+      "folded_symbol": "_RNCNCINvNtCs4Rr69CY48xy_14tdns_transport4doh314handle_requestppE00B8_",
+      "file_branch": [
+        111,
+        52,
+        111,
+        73,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 114,
+      "column": 16,
+      "folded_symbol": "_RNCNCINvNtCs4Rr69CY48xy_14tdns_transport4doh314handle_requestppE00B8_",
+      "file_branch": [
+        114,
+        16,
+        114,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 126,
+      "column": 20,
+      "folded_symbol": "_RNCNCINvNtCs4Rr69CY48xy_14tdns_transport4doh314handle_requestppE00B8_",
+      "file_branch": [
+        126,
+        20,
+        126,
+        76,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 170,
+      "column": 8,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport4doh314handle_requestppE0B6_",
+      "file_branch": [
+        170,
+        8,
+        170,
+        15,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 75,
+      "column": 12,
+      "folded_symbol": "_RNCINvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB7_7DohPoolpE8exchangeppE0B9_",
+      "file_branch": [
+        75,
+        12,
+        75,
+        27,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 106,
+      "column": 20,
+      "folded_symbol": "_RNCINvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB7_7DohPoolpE8exchangeppE0B9_",
+      "file_branch": [
+        106,
+        20,
+        106,
+        69,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 12,
+      "folded_symbol": "_RNCINvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB7_7DohPoolpE8exchangeppE0B9_",
+      "file_branch": [
+        117,
+        12,
+        117,
+        30,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 34,
+      "folded_symbol": "_RNCINvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB7_7DohPoolpE8exchangeppE0B9_",
+      "file_branch": [
+        117,
+        34,
+        117,
+        42,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 131,
+      "column": 12,
+      "folded_symbol": "_RNvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB4_7DohPoolpE7recycleB6_",
+      "file_branch": [
+        131,
+        12,
+        131,
+        40,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 135,
+      "column": 12,
+      "folded_symbol": "_RNvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB4_7DohPoolpE7recycleB6_",
+      "file_branch": [
+        135,
+        12,
+        135,
+        25,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 141,
+      "column": 23,
+      "folded_symbol": "_RNCNvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB6_7DohPoolpE7recycles_0B8_",
+      "file_branch": [
+        141,
+        23,
+        141,
+        33,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 146,
+      "column": 24,
+      "folded_symbol": "_RNCNvMs_NtCs4Rr69CY48xy_14tdns_transport8doh_poolINtB6_7DohPoolpE7recycles_0B8_",
+      "file_branch": [
+        146,
+        24,
+        146,
+        45,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 43,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq16serve_connectionppE0B6_",
+      "file_branch": [
+        43,
+        20,
+        43,
+        33,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 49,
+      "column": 21,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq16serve_connectionppE0B6_",
+      "file_branch": [
+        49,
+        21,
+        49,
+        48,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 51,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq16serve_connectionppE0B6_",
+      "file_branch": [
+        51,
+        20,
+        51,
+        44,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 55,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq16serve_connectionppE0B6_",
+      "file_branch": [
+        55,
+        20,
+        55,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 99,
+      "column": 9,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        99,
+        9,
+        99,
+        32,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 103,
+      "column": 8,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        103,
+        8,
+        103,
+        65,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 104,
+      "column": 12,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        104,
+        12,
+        104,
+        38,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 105,
+      "column": 12,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        105,
+        12,
+        105,
+        34,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 111,
+      "column": 9,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        111,
+        9,
+        111,
+        21,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 128,
+      "column": 9,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        128,
+        9,
+        128,
+        24,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 132,
+      "column": 8,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        132,
+        8,
+        132,
+        35,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 133,
+      "column": 12,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport3doq11serve_queryppE0B6_",
+      "file_branch": [
+        133,
+        12,
+        136,
+        10,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 78,
+      "column": 12,
+      "folded_symbol": "_RNCNvMs_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB6_7DotPoolpE8checkout0B8_",
+      "file_branch": [
+        78,
+        12,
+        78,
+        27,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 93,
+      "column": 16,
+      "folded_symbol": "_RNCNvMs_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB6_7DotPoolpE8checkout0B8_",
+      "file_branch": [
+        93,
+        16,
+        93,
+        31,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 94,
+      "column": 16,
+      "folded_symbol": "_RNCNvMs_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB6_7DotPoolpE8checkout0B8_",
+      "file_branch": [
+        94,
+        16,
+        94,
+        51,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 95,
+      "column": 16,
+      "folded_symbol": "_RNCNvMs_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB6_7DotPoolpE8checkout0B8_",
+      "file_branch": [
+        95,
+        16,
+        95,
+        40,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 124,
+      "column": 12,
+      "folded_symbol": "_RNvMs0_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB5_5LeasepE7recycleB7_",
+      "file_branch": [
+        124,
+        12,
+        124,
+        56,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 130,
+      "column": 12,
+      "folded_symbol": "_RNvMs0_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB5_5LeasepE7recycleB7_",
+      "file_branch": [
+        130,
+        12,
+        130,
+        34,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 134,
+      "column": 12,
+      "folded_symbol": "_RNvMs0_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB5_5LeasepE7recycleB7_",
+      "file_branch": [
+        134,
+        12,
+        134,
+        60,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 139,
+      "column": 25,
+      "folded_symbol": "_RNCNvMs0_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB7_5LeasepE7recycles0_0B9_",
+      "file_branch": [
+        139,
+        25,
+        139,
+        35,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 145,
+      "column": 24,
+      "folded_symbol": "_RNCNvMs0_NtCs4Rr69CY48xy_14tdns_transport8dot_poolINtB7_5LeasepE7recycles0_0B9_",
+      "file_branch": [
+        145,
+        24,
+        145,
+        39,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 118,
+      "column": 12,
+      "folded_symbol": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport6egressNtB4_8TlsTrust7connect0B6_",
+      "file_branch": [
+        118,
+        12,
+        118,
+        31,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 167,
+      "column": 24,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0B6_",
+      "file_branch": [
+        167,
+        24,
+        167,
+        39,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 179,
+      "column": 35,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0B6_",
+      "file_branch": [
+        179,
+        35,
+        179,
+        77,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 183,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0B6_",
+      "file_branch": [
+        183,
+        20,
+        183,
+        54,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 187,
+      "column": 46,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0B6_",
+      "file_branch": [
+        187,
+        46,
+        187,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 188,
+      "column": 25,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0B6_",
+      "file_branch": [
+        188,
+        25,
+        188,
+        39,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 193,
+      "column": 20,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0B6_",
+      "file_branch": [
+        193,
+        20,
+        193,
+        68,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 208,
+      "column": 32,
+      "folded_symbol": "_RNCNCNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0s0_00Ba_",
+      "file_branch": [
+        208,
+        32,
+        208,
+        43,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 209,
+      "column": 32,
+      "folded_symbol": "_RNCNCNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress15serve_datagramspppE0s0_00Ba_",
+      "file_branch": [
+        209,
+        32,
+        209,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        293,
+        25,
+        293,
+        37,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        296,
+        24,
+        296,
+        51,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        299,
+        35,
+        299,
+        45,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        302,
+        28,
+        302,
+        55,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        306,
+        24,
+        306,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        309,
+        28,
+        309,
+        41,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        313,
+        31,
+        313,
+        61,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress17serve_connectionspppE0B6_",
+      "file_branch": [
+        315,
+        24,
+        315,
+        57,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress12serve_streampppE0B6_",
+      "file_branch": [
+        362,
+        15,
+        362,
+        28,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "folded_symbol": "_RNCNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress12serve_streampppE00B8_",
+      "file_branch": [
+        376,
+        20,
+        376,
+        31,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress10read_framepE0B6_",
+      "file_branch": [
+        392,
+        8,
+        392,
+        18,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress10read_framepE0B6_",
+      "file_branch": [
+        397,
+        8,
+        397,
+        62,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress11write_framepE0B6_",
+      "file_branch": [
+        413,
+        8,
+        413,
+        34,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress11write_framepE0B6_",
+      "file_branch": [
+        421,
+        11,
+        421,
+        32,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "folded_symbol": "_RNCINvNtCs4Rr69CY48xy_14tdns_transport7ingress11write_framepE0B6_",
+      "file_branch": [
+        423,
+        12,
+        423,
+        24,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 105,
+      "column": 25,
+      "folded_symbol": "_RNCINvMNtCs4Rr69CY48xy_14tdns_transport4quicNtB5_12QuicListener5servepppE0B7_",
+      "file_branch": [
+        105,
+        25,
+        105,
+        39,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 107,
+      "column": 24,
+      "folded_symbol": "_RNCINvMNtCs4Rr69CY48xy_14tdns_transport4quicNtB5_12QuicListener5servepppE0B7_",
+      "file_branch": [
+        107,
+        24,
+        107,
+        51,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 113,
+      "column": 32,
+      "folded_symbol": "_RNCNCINvMNtCs4Rr69CY48xy_14tdns_transport4quicNtB7_12QuicListener5servepppE0s_0B9_",
+      "file_branch": [
+        113,
+        32,
+        113,
+        50,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 117,
+      "column": 24,
+      "folded_symbol": "_RNCNCNCINvNtCs4Rr69CY48xy_14tdns_transport3tls9serve_dotpppE000Ba_",
+      "file_branch": [
+        117,
+        24,
+        117,
+        38,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 29,
+      "column": 12,
+      "folded_symbol": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination7receive0B6_",
+      "file_branch": [
+        29,
+        12,
+        29,
+        44,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 44,
+      "column": 23,
+      "folded_symbol": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0B6_",
+      "file_branch": [
+        44,
+        23,
+        44,
+        55,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 49,
+      "column": 12,
+      "folded_symbol": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0B6_",
+      "file_branch": [
+        49,
+        12,
+        49,
+        31,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 98,
+      "column": 16,
+      "folded_symbol": "_RNCNCNvNtCs4Rr69CY48xy_14tdns_transport15udp_destination24receive_with_destination00B7_",
+      "file_branch": [
+        98,
+        16,
+        98,
+        59,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 135,
+      "column": 40,
+      "folded_symbol": "_RNCNCNvNtCs4Rr69CY48xy_14tdns_transport15udp_destination24receive_with_destination00B7_",
+      "file_branch": [
+        135,
+        40,
+        135,
+        71,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 148,
+      "column": 16,
+      "folded_symbol": "_RNCNCNvNtCs4Rr69CY48xy_14tdns_transport15udp_destination24receive_with_destination00B7_",
+      "file_branch": [
+        148,
+        16,
+        148,
+        43,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 148,
+      "column": 47,
+      "folded_symbol": "_RNCNCNvNtCs4Rr69CY48xy_14tdns_transport15udp_destination24receive_with_destination00B7_",
+      "file_branch": [
+        148,
+        47,
+        148,
+        72,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 158,
+      "column": 27,
+      "folded_symbol": "_RNCNvNtCs4Rr69CY48xy_14tdns_transport15udp_destination24receive_with_destination0B5_",
+      "file_branch": [
+        158,
+        27,
+        158,
+        68,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    },
+    {
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 230,
+      "column": 27,
+      "folded_symbol": "_RNCNvNtCs4Rr69CY48xy_14tdns_transport15udp_destination21send_from_destination0B5_",
+      "file_branch": [
+        230,
+        27,
+        230,
+        68,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "llvm_show": "Folded - Ignored"
+    }
+  ],
+  "matched_function_records": 355,
+  "unresolved_file_records": 0
+}
