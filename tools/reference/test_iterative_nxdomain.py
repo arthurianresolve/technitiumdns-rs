@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 
-from check_iterative_nxdomain import ROOT, controls, verify_cases, verify_pair
+from check_iterative_nxdomain import ROOT, controls, verify_before, verify_cases, verify_pair
 
 
 class IterativeNegativeTests(unittest.TestCase):
@@ -33,6 +33,21 @@ class IterativeNegativeTests(unittest.TestCase):
         altered['cases'][0]['peer_pid'] = self.first['cases'][0]['peer_pid']
         with self.assertRaisesRegex(ValueError, 'process reused across runs'):
             verify_pair(self.first, altered, require_current=False)
+
+    def test_baseline_requires_the_observed_failure_and_both_validation_modes(self):
+        before = json.loads((ROOT / 'evidence/s05/resolver-iterative-nxdomain-before-eca6ffa.json').read_bytes())
+        verify_before(before, self.first)
+        for change in (
+            lambda record: record['cases'][0]['reply'].update(rcode=3),
+            lambda record: record['cases'][1].update(validate=1),
+            lambda record: record['cases'][0].update(terminal_query_type=1),
+            lambda record: record['cases'][1].update(daemon_pid=record['cases'][0]['daemon_pid']),
+            lambda record: record.update(peer_sha256='0' * 64),
+        ):
+            altered = copy.deepcopy(before)
+            change(altered)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify_before(altered, self.first)
 
 
 if __name__ == '__main__':

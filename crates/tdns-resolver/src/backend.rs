@@ -884,7 +884,7 @@ fn translate_iterative(key: &Key, mut error: NetError) -> Result<Message, Failur
             info.response_code == ResponseCode::NXDomain,
         )
     {
-        info.query = Box::new(key.query.clone());
+        *info.query = key.query.clone();
     }
     translate(key, error, None, true)
 }

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "case": "S05-NEG-MINIMIZED-001",
+  "source_commit": "eca6ffae58f66e3fca94250b3d88ba2d60361ba3",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "53a9accca1c432a4ec34a8c6c2949d91c11398c3",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "e818b3638be93e38c6fdd5b5bece64739640d113",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "features": [
+    "tdns-resolver/fixture-roots"
+  ],
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo_lock_sha256": "352dcaa037eaa923e300413a8b3e78661cb6e748aa609794a99f2101b9fde964",
+  "daemon_sha256": "a4cf379398666154989f70342a9d874b9461a300c92ffddc03f28c50c774d083",
+  "peer_sha256": "72dd45229e7d4cf6e340cabcbad1cb9d1ea9c4bb6905f4829946cc180c695f3f",
+  "namespace": "net:[4026532641]",
+  "parent_namespace": "net:[4026531840]",
+  "runner_pid": 1570052,
+  "cases": [
+    {
+      "validate": false,
+      "daemon_pid": 1570099,
+      "peer_pid": 1570094,
+      "reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "answers": [],
+        "authority": [],
+        "tcp": false
+      },
+      "peer_queries": 4,
+      "terminal_query_type": 2
+    },
+    {
+      "validate": true,
+      "daemon_pid": 1570102,
+      "peer_pid": 1570100,
+      "reply": {
+        "rcode": 2,
+        "ad": false,
+        "cd": false,
+        "answers": [],
+        "authority": [],
+        "tcp": false
+      },
+      "peer_queries": 11,
+      "terminal_query_type": 2
+    }
+  ]
+}

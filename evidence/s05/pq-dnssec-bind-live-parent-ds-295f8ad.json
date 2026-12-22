@@ -1,0 +1,1064 @@
+{
+  "case": "S05-PQ-DNSSEC-001",
+  "source_commit": "295f8adb4128ef15a65f16091648c494416a7314",
+  "cargo_lock_sha256": "352dcaa037eaa923e300413a8b3e78661cb6e748aa609794a99f2101b9fde964",
+  "daemon_sha256": "bd3dac6ee49b7f4d4c1fb6640ce48e94d362573d324c7286a103c64391df8557",
+  "named_sha256": "9e8f2d9387caf613b3a925a50e21450616741cb15f3d0d9f31b30e36b2ec97f5",
+  "fixture_sha256": {
+    "root": "f204f16c65a61046a10e41c5c2d11db793be2a8879c4a95600afb2eda4f53abb",
+    "test": "ae490a09d6ee492d20327f74e0999f9b790f2a53e10fec5060cea01dc1ef1735",
+    "test-bad": "ffb32b181a073b866396890da5dee2fdb43d029ea4f02f355f2c7640fb8a4766",
+    "test-mixed": "1ee9ad93e1a77f24e4a2feca7e979d80391b98df3b3c73991d77c3967d04fae6",
+    "child": "e15dbd7d859c10cc472fa6ad0dcbd041c03e615a13df809c46621b63c42ab50a",
+    "child-bad": "4140a4501083ed6cb277d3450512139db0df8b3851fc49fb687bad84628c47c6",
+    "child-mixed": "dc28948b3c3ae2347513c1ea8c39e29c3fc8664180154d3834465ccdf5239689",
+    "child-mixed-bad-pq": "ea912b8985fde025f039adf74cd81fffe9c84214f4330631db3d02c74d2cdc19"
+  },
+  "trials": [
+    {
+      "scenario": "valid",
+      "first": {
+        "scenario": "valid",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "valid",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "bad_ds",
+      "first": {
+        "scenario": "bad_ds",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "bad_ds",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "bad_leaf",
+      "first": {
+        "scenario": "bad_leaf",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "bad_leaf",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 2,
+              "ad": false,
+              "tc": false,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [
+                6
+              ],
+              "bytes": 51
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": false,
+              "tc": false,
+              "answers": 2,
+              "authority": 2,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5006
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "mixed",
+      "first": {
+        "scenario": "mixed",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "mixed",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "mixed_bad_pq",
+      "first": {
+        "scenario": "mixed_bad_pq",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "mixed_bad_pq",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "pqonly_valid",
+      "first": {
+        "scenario": "pqonly_valid",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "pqonly_valid",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "pqonly_bad_pq",
+      "first": {
+        "scenario": "pqonly_bad_pq",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      },
+      "repeat": {
+        "scenario": "pqonly_bad_pq",
+        "responses": [
+          {
+            "cd": false,
+            "udp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17424,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          },
+          {
+            "cd": true,
+            "udp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": true,
+              "answers": 0,
+              "authority": 0,
+              "additional": 1,
+              "ede": [],
+              "bytes": 45
+            },
+            "tcp": {
+              "id": 17425,
+              "rcode": 0,
+              "ad": true,
+              "tc": false,
+              "answers": 3,
+              "authority": 3,
+              "additional": 1,
+              "ede": [],
+              "bytes": 5222
+            }
+          }
+        ],
+        "peer_queries": {
+          "root": [
+            ". DNSKEY",
+            "test DS",
+            "test NS"
+          ],
+          "test": [
+            "example.test DS",
+            "example.test NS",
+            "test DNSKEY"
+          ],
+          "child": [
+            "example.test DNSKEY",
+            "www.example.test A",
+            "www.example.test NS"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -227,6 +227,8 @@ The [historical native ECS boundary diagnostic](../evidence/s05/NATIVE-ECS-BOUND
 Without an enabled resolver path, recursion stays disabled. The native [default limits](../crates/tdns-resolver/src/config.rs) allow 64 workers, no queue, 512 waiters and 4,096 cache entries with a 16 MiB cache budget. Caller and worker deadlines default to 2.5 and 4 seconds respectively. Stale service and prefetch require explicit configuration.
 
 ### S05 verification and S06 handoff
+The [minimized NS negative correction](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md) restores same-owner NXDOMAIN on ordinary iterative routes. Two 36-scenario runs passed all 360 replies at `54ae4b1`. Admission, ECS, stale recovery and the source-bound DNSSEC comparator suites were refreshed against that runtime through merge `9cb17b4`. Q027, Q043, Q044 and integrated S05/S06 acceptance remain open.
+
 
 Runtime `72ac421` deduplicates signed ladders in outgoing algorithm-19 proofs. The [live fork rerun](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) includes direct and downstream validation, truncated UDP and standalone TCP answers. The [five-phase ZSK replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-zsk-rollover) covers a fixed KSK and DS. The [parent DS transition](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#parent-ds-changes-with-a-warm-resolver) covers a mismatch and repair on the same live resolver. A six-publication replay covers child KSK overlap, retirement and repair.
 

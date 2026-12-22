@@ -87,6 +87,10 @@ If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://g
 
 **Control.** Exchange client IDs or restart B's timeout at A's expiry. Both must fail even if the answer data matches.
 
+## S05 minimized NS negative results
+
+- `S05-NEG-MINIMIZED-001` (Q044). Preserve same-owner, same-class NS NXDOMAIN for the original question during QNAME minimization. Keep NS NODATA, different owners and different classes distinct. Cover both recursor negative-result variants, valid and invalid signatures and denials, validation off/on, cold/warm reads, CD, checked after CD and DO clear. Require a terminal NS lookup without a terminal A lookup, retained SOA/proofs and bounded warm peer work. The [pre-correction and paired corrected observations](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md) cover 36 scenarios twice and 360 replies. Functional evidence grants no MC/DC credit.
+
 ## Q027 · Stale answer followed by recovery
 
 **S05.** Adapt [Unbound's delayed reply sequence](https://github.com/NLnetLabs/unbound/blob/bb1fdb1c50bdfda3c5f75d1c57dbf6225e7061f9/testdata/serve_expired_client_timeout.rpl#L83-L130). Compare [short waits](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5026-L5057), [early failure](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5188-L5198) and [expiry reset and EDE](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1042-L1066).

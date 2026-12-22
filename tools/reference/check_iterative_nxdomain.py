@@ -1,6 +1,7 @@
 """Validate the minimized-NS NXDOMAIN regression without granting slice acceptance."""
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -81,6 +82,44 @@ def verify_pair(first, second, *, require_current=True):
     require(all(first[key] == second[key] for key in (
                 'source_commit', 'runtime_source', 'tools_trees', 'daemon_sha256', 'peer_sha256'))
             and projection(first) == projection(second), 'iterative negative independent outcomes differ')
+
+
+def verify_before(record, corrected):
+    commit = record['source_commit']
+    require(record['schema'] == 1 and record['case'] == 'S05-NEG-MINIMIZED-001'
+            and commit == 'eca6ffae58f66e3fca94250b3d88ba2d60361ba3',
+            'iterative negative baseline identity differs')
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=False)
+    require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, corrected['source_commit']],
+                           cwd=ROOT, capture_output=True, check=False).returncode == 0,
+            'iterative negative baseline is not an ancestor')
+    require(record['runtime_source'] != corrected['runtime_source']
+            and record['features'] == ['tdns-resolver/fixture-roots']
+            and record['rustc_version'].startswith('rustc 1.99.1 ')
+            and record['cargo_lock_sha256'] == hashlib.sha256(subprocess.check_output(
+                ['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT)).hexdigest()
+            and re.fullmatch('[a-f0-9]{64}', record['daemon_sha256'])
+            and record['daemon_sha256'] != corrected['daemon_sha256']
+            and record['peer_sha256'] == corrected['peer_sha256'],
+            'iterative negative baseline build differs')
+    require(record['namespace'] != record['parent_namespace']
+            and all(re.fullmatch(r'net:\[\d+\]', record[key])
+                    for key in ('namespace', 'parent_namespace')),
+            'iterative negative baseline namespace differs')
+    rows = record['cases']
+    require(len(rows) == 2 and rows[0]['validate'] is False and rows[1]['validate'] is True,
+            'iterative negative baseline validation matrix differs')
+    for row, count in zip(rows, (4, 11), strict=True):
+        require(row['reply'] == dict(rcode=2, ad=False, cd=False, answers=[], authority=[], tcp=False)
+                and type(row['reply']['rcode']) is int
+                and row['reply']['ad'] is False and row['reply']['cd'] is False
+                and row['reply']['tcp'] is False
+                and type(row['peer_queries']) is int and row['peer_queries'] == count
+                and type(row['terminal_query_type']) is int and row['terminal_query_type'] == 2,
+                'iterative negative baseline did not reproduce minimized NS SERVFAIL')
+    pids = [record['runner_pid'], *[row[key] for row in rows for key in ('daemon_pid', 'peer_pid')]]
+    require(all(type(pid) is int and pid > 0 for pid in pids) and len(set(pids)) == len(pids),
+            'iterative negative baseline process reused')
 
 
 def controls(first, second):
