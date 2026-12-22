@@ -212,8 +212,8 @@ listener TLS pairs shared with early-data handling count once under TLS policy.
 
 The [daemon ledger](daemon-branch-ledger.json) tracks 355 candidate
 occurrences across six scopes. The [reconciliation](RELEASE-SOURCE-CLASSIFICATION.md)
-accounts for all 94 folded records. The 26 earlier pairs and 52 new pairs
-leave 277 mapped occurrences unpaired. The earlier nine masking pairs remain
+accounts for all 94 folded records. The 118 eligible pairs leave 237 mapped
+occurrences unpaired. The earlier nine masking pairs remain
 separate from unique-cause evidence. Independent review is pending.
 
 Keep the three build counts separate. The six critical scopes still lack a

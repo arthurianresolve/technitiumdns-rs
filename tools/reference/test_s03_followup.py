@@ -152,7 +152,28 @@ class S03FollowupEvidence(unittest.TestCase):
             else:
                 trial['wild']['counts']['137.0'][:2] = [2, 1]
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix)
+                ledger(ROOT, self.release_occurrences, matrix, record('daemon-streams.json'))
+
+    def test_reject_stream_miscredit(self):
+        matrix = record('daemon-matrix.json')
+        for mutation in ('symbol', 'skipped', 'response', 'reused', 'first', 'repeat'):
+            streams = record('daemon-streams.json')
+            trial = streams['trials'][1]
+            row = trial['native/doq/length']
+            if mutation == 'symbol':
+                row['counts'] = trial['configured/doq/length']['counts']
+            elif mutation == 'skipped':
+                row['counts']['52.0'][:2] = [0, 1]
+            elif mutation == 'response':
+                trial['configured/h3/large']['outcome'][1] = 200
+            elif mutation == 'reused':
+                row['profile_sha256'] = matrix['trials'][0]['plain']['profile_sha256']
+            elif mutation == 'first':
+                trial['native/doq/good']['counts']['47.0'][:2] = [1, 2]
+            else:
+                trial['native/h3/large']['counts']['35.0'][0] = 2
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                ledger(ROOT, self.release_occurrences, matrix, streams)
 
     def test_reject_recursion_availability_miscredit(self):
         report = copy.deepcopy(self.recursion_availability)

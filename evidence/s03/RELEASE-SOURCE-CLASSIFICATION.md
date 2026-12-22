@@ -38,7 +38,11 @@ including when neither has been called. A folded entry earns no pair.
 
 The [ledger](daemon-branch-ledger.json) joins each slot to the zero-based site
 and occurrence indices in the frozen [map](release-occurrences-8c8778e.json).
-It links 26 existing pairs and 52 additional pairs from the [matrix](daemon-matrix.json).
+It links 26 previous pairs, 52 from the [first matrix](daemon-matrix.json),
+38 from the [stream matrix](daemon-streams.json) and two outer
+`is_some_and` guards from the [source address trials](egress-source-daemon-pairs-72b75e2.json).
+Those outer guards compare valid and unspecified addresses with the other
+family absent. The closure operands have their own slots.
 The previous nine source-validation cases use the separate masking rule.
 The matrix records unique-cause-compatible pairs with explicit skipped operands.
 Counts below describe candidate slots only. Independent review is pending.
@@ -46,13 +50,13 @@ Counts below describe candidate slots only. Independent review is pending.
 | Scope | Folded memberships | Eligible daemon pairs | Unpaired slots |
 | --- | ---: | ---: | ---: |
 | S03-RECURSE | 9 | 20 | 4 |
-| S03-UDP | 12 | 10 | 27 |
+| S03-UDP | 12 | 14 | 23 |
 | S03-UDP-DEST | 10 | 6 | 6 |
-| S03-EGRESS | 17 | 20 | 76 |
-| S03-EARLY | 46 | 6 | 156 |
+| S03-EGRESS | 17 | 22 | 74 |
+| S03-EARLY | 46 | 40 | 122 |
 | S03-TLS-POLICY | 1 | 16 | 8 |
 
-Each of the 53 cases ran twice in fresh daemon processes in an isolated
+Each of the first 53 cases ran twice in fresh daemon processes in an isolated
 Linux network namespace. The [stimuli and expectations](../../tools/reference/s03_stimuli.py)
 use synthetic local peers, including a namespace-local address from TEST-NET-1.
 Each case key is the lowercase suffix of its `S03-MATRIX-*` ID. The outcome
@@ -67,6 +71,16 @@ counts. For D02 every poll uses the same immutable socket binding. For D05
 and D06 there is one branch evaluation despite repeated receive attempts.
 For TCP the successful first read precedes the EOF that exits the loop.
 
+The [stream cases](../../tools/reference/s03_stream_stimuli.py) run 51
+scenarios twice. Each `S03-STREAM-*` ID gives the dispatch mode, transport
+and variant. They compare DNS bytes, connection close or reset codes, HTTP/3
+responses and TLS negotiation. DoQ length, minimum size and ID cases change
+one operand at a time. Only one stream succeeds before the terminal accept
+error. The HTTP/3 overflow check returns 413 at the first excess chunk.
+The verifier requires a single true result for that terminal chunk and
+compares it with a single small chunk. It rejects mixed symbols, unexpected
+short circuits, duplicate profiles and inconsistent repeats.
+
 Reproduce with the pinned binary and toolchain. The capture prints its private
 run directory. Keep profiles and certificate material outside Git.
 
@@ -74,6 +88,9 @@ run directory. Keep profiles and certificate material outside Git.
 python3 tools/decision-coverage/s03_reconcile.py --udp-run .reference/s03-daemon-udp.h4wetgex --recursion-run .reference/s03-daemon-recursion.ho6aycs7
 unshare -Urn python3 tools/decision-coverage/s03_matrix.py
 python3 tools/decision-coverage/s03_matrix.py --replay .reference/s03-matrix.b8qghekx
+# Stream capture alone requires aioquic 1.3.0 in the capture environment.
+unshare -Urn python3 tools/decision-coverage/s03_streams.py
+python3 tools/decision-coverage/s03_streams.py --replay .reference/s03-streams.h955419_
 ```
 
 Three coordinates belong to two scopes: `ingress.rs:179:35` is shared by
