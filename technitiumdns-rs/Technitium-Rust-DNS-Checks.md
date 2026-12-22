@@ -32,6 +32,10 @@ mutates the client offer, server cap and response independently. It checks reply
 correlation, negotiated size, TC and preservation of whole answer and authority
 sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 
+## Q045 · Wildcard UDP destination identity
+
+`S03-UDP-DEST-001`. The pinned server starts with wildcard IPv4 and IPv6 listeners and obtains each datagram's local destination from `ReceiveMessageFromAsync` packet information. Capture the original process with two destination addresses on one wildcard listener. Hold the first reply while the second completes, then check both source addresses, request listener identities, DNS replies and counters. Repeat on IPv6, a concrete bind and after shutdown. Replay the same schedule through the Rust daemon. Treat the [candidate regression and source review](../evidence/s03/WILDCARD-UDP.md) as pending until a pinned-original runtime capture and independent review are attached. [Pinned source](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L1769-L1799)
+
 ## Q022 · Partial list refresh
 
 **S04.** Exercise the [core refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L606-L678) and [Advanced Blocking refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1210-L1319) separately. Use the distinctions in [Pi-hole list status](https://docs.pi-hole.net/database/domain-database/) and [AdGuard Home update tests](https://github.com/AdguardTeam/AdGuardHome/blob/16b274dc17dddf2219cfb8bf20f5e2be68cc006e/internal/filtering/filter_internal_test.go#L54-L142).

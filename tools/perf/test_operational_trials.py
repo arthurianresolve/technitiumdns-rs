@@ -10,11 +10,28 @@ from unittest.mock import patch
 
 from profile_forwarding_tls import query_wire, reply_for, verify_reply
 import report_forwarding_tls as reporter
-from run_operational_trials import cache_trial, recency_results
+from run_operational_trials import cache_trial, recency_results, warm_cache_report
 from test_report_forwarding_tls import encode, profile
 
 
 class OperationalTests(unittest.TestCase):
+    def test_warm_cache_report_requires_both_zero_peer_rows_and_same_binary(self):
+        names = ("positive.cache.example", "negative.cache.example")
+        counts = dict.fromkeys(names, 1)
+        report = {"case": "S15-IO-001", "binary_sha256": "candidate",
+                  "rows": [dict(name=name, warm_queries=100, elapsed_ns=1000,
+                                  peer_before=counts.copy(), peer_after=counts.copy()) for name in names]}
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "warm.json"
+            path.write_text(json.dumps(report))
+            self.assertEqual(warm_cache_report(path, "candidate"), report)
+            with self.assertRaisesRegex(ValueError, "identity"):
+                warm_cache_report(path, "other")
+            report["rows"][1]["peer_after"][names[1]] = 2
+            path.write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "row differs"):
+                warm_cache_report(path, "candidate")
+
     def test_swapped_identity_owner_and_truncation(self):
         query = query_wire(1)
         reply = reply_for(query)

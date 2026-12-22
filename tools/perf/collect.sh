@@ -9,6 +9,8 @@ mkdir -p "$record"
 # Reserve the raw inputs together so a retry cannot truncate an earlier run.
 mkdir "$record/raw"
 python3 -Bu tools/perf/profile_forwarding_tls.py --binary "$binary" --runs 3 --questions 64 > "$record/raw/dot.jsonl"
+python3 -Bu tools/perf/check_warm_cache.py "$binary" --queries 100 > "$record/raw/warm-cache.json"
 python3 -Bu tools/perf/run_operational_trials.py --binary "$binary" --cache-trial "$trial" \
-    --profile "$record/raw/dot.jsonl" --output-dir "$record/published" > "$record/raw/operations.jsonl"
+    --profile "$record/raw/dot.jsonl" --warm-cache "$record/raw/warm-cache.json" \
+    --output-dir "$record/published" > "$record/raw/operations.jsonl"
 python3 -Bu tools/perf/forwarder_trials.py --binary "$binary" > "$record/raw/forwarder-trials.json"

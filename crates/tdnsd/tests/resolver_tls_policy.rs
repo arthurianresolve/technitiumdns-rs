@@ -37,13 +37,18 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new() -> Self {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("tdns-native-hybrid-{}-{stamp}", std::process::id()));
-        std::fs::create_dir(&path).unwrap();
+        let sequence = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "tdns-native-hybrid-{}-{stamp}-{sequence}",
+            std::process::id()
+        ));
+        std::fs::create_dir(&path)
+            .unwrap_or_else(|error| panic!("scratch directory {}: {error}", path.display()));
         Self(path)
     }
 }

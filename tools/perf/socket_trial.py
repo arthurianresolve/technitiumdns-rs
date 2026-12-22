@@ -18,7 +18,8 @@ from compare_policy_lists import require
 ADDRESSES = {"authority": "192.0.2.2", "policy": "192.0.2.77",
              "warm": "192.0.2.9", "cold": "192.0.2.9"}
 NAMES = {"authority": "host.lab.example.com", "policy": "policy.example.com",
-         "warm": "warm.forward.example.com"}
+         "warm": "warm.forward.example.com", "negative": "negative.forward.example.com"}
+NEGATIVE_ZONE = "forward.example.com"
 
 
 def usage(pid):
@@ -34,12 +35,25 @@ def usage(pid):
 def verify(wire, request, kind):
     ident, flags, count = struct.unpack_from("!3H", wire)
     name, end = read_name(wire, 12)
+    expected_flags = 0x8580 if kind == "authority" else (0x8183 if kind == "negative" else 0x8180)
     require(ident == int.from_bytes(request[:2], "big") and count == 1
             and wire[12:end + 4] == request[12:end + 4]
-            and flags == (0x8580 if kind == "authority" else 0x8180), f"invalid {kind} response for {name}: {flags:#06x}")
+            and flags == expected_flags, f"invalid {kind} response for {name}: {flags:#06x}")
     answers, authority, additional = record_sections(wire)
     require([(rr.owner, rr.kind, rr.dns_class, rr.ttl, rr.data) for rr in additional] ==
             [("", 41, 1232, 0, b"")], "unexpected EDNS reply")
+    if kind == "negative":
+        require(not answers and len(authority) == 1, "unexpected negative sections")
+        soa = authority[0]
+        require((soa.owner, soa.kind, soa.dns_class) == (NEGATIVE_ZONE, 6, 1)
+                and 0 < soa.ttl <= 60, "incorrect negative SOA")
+        primary, offset = read_name(wire, soa.offset)
+        mailbox, offset = read_name(wire, offset)
+        require((primary, mailbox) == ("ns." + NEGATIVE_ZONE, "hostmaster." + NEGATIVE_ZONE)
+                and offset + 20 == soa.offset + len(soa.data)
+                and struct.unpack_from("!5I", wire, offset) == (1, 60, 60, 600, 60),
+                "negative SOA data changed")
+        return
     require(len(answers) == 1 and not authority, f"unexpected sections for {name}")
     answer = answers[0]
     require((answer.owner, answer.kind, answer.dns_class, answer.data) ==
@@ -122,10 +136,15 @@ def run(binary, folder):
         clients[0].send(warm)
         release(peer, hold_query(peer, NAMES["warm"], dnssec_ok=True), ADDRESSES["warm"], 60)
         verify(clients[0].recv(4096), warm, "warm")
+        negative = query(2, NAMES["negative"], 1, 0x100)
+        clients[0].send(negative)
+        release(peer, hold_query(peer, NAMES["negative"], dnssec_ok=True), "", 60,
+                kind="nxdomain", zone=NEGATIVE_ZONE)
+        verify(clients[0].recv(4096), negative, "negative")
 
         results = []
-        ident = 2
-        for scenario in [*ADDRESSES, "mixed", "single", "distributed", "recovery"]:
+        ident = 3
+        for scenario in [*ADDRESSES, "negative", "mixed", "single", "distributed", "recovery"]:
             before = usage(proc.pid)
             rows = []
             if scenario in ("single", "distributed"):
@@ -136,7 +155,8 @@ def run(binary, folder):
                                       ["cold"] * offered, min(offered, limit), hold=True))
                     ident += offered
             else:
-                kinds = list(ADDRESSES) * 2 if scenario == "mixed" else [scenario] * 8
+                kinds = (["authority", "policy", "warm", "negative", "cold",
+                          "authority", "policy", "cold"] if scenario == "mixed" else [scenario] * 8)
                 if scenario == "recovery":
                     kinds = ["cold"]
                 for _ in range(1 if scenario == "recovery" else 16):

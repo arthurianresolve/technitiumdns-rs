@@ -47,6 +47,220 @@ fn ipv4() -> SocketAddr {
     (Ipv4Addr::LOCALHOST, 0).into()
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn wildcard_udp_replies_keep_each_query_destination() {
+    use std::sync::Arc;
+    use tokio::sync::Notify;
+
+    timeout(WINDOW, async {
+        let socket = UdpSocket::bind("0.0.0.0:0").await.unwrap();
+        let port = socket.local_addr().unwrap().port();
+        let first = SocketAddr::new("127.0.0.2".parse().unwrap(), port);
+        let second = SocketAddr::new("127.0.0.3".parse().unwrap(), port);
+        let client = UdpSocket::bind(ipv4()).await.unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let release_first = Arc::new(Notify::new());
+        let server = tokio::spawn(serve_udp(
+            socket,
+            IngressLimits::default(),
+            {
+                let release_first = Arc::clone(&release_first);
+                move |request| {
+                    let seen = seen.clone();
+                    let release_first = Arc::clone(&release_first);
+                    async move {
+                        let (ingress, answer) = reply(request);
+                        let id = u16::from_be_bytes([answer[0], answer[1]]);
+                        seen.send((id, ingress.listener)).unwrap();
+                        if id == 1 {
+                            release_first.notified().await;
+                        }
+                        Some(answer)
+                    }
+                }
+            },
+            async {
+                let _ = wait.await;
+            },
+        ));
+
+        client.send_to(&query(1), first).await.unwrap();
+        assert_eq!(log.recv().await.unwrap(), (1, first));
+        client.send_to(&query(2), second).await.unwrap();
+        assert_eq!(log.recv().await.unwrap(), (2, second));
+        let mut buffer = [0; 128];
+        let (len, source) = client.recv_from(&mut buffer).await.unwrap();
+        assert_eq!(Message::from_vec(&buffer[..len]).unwrap().metadata.id, 2);
+        assert_eq!(source, second);
+        release_first.notify_one();
+        let (len, source) = client.recv_from(&mut buffer).await.unwrap();
+        assert_eq!(Message::from_vec(&buffer[..len]).unwrap().metadata.id, 1);
+        assert_eq!(source, first);
+        stop.send(()).unwrap();
+        server.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn ipv6_wildcard_udp_reply_preserves_destination() {
+    timeout(WINDOW, async {
+        let socket = UdpSocket::bind("[::]:0").await.unwrap();
+        let destination =
+            SocketAddr::new("::1".parse().unwrap(), socket.local_addr().unwrap().port());
+        let client = UdpSocket::bind("[::1]:0").await.unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let server = tokio::spawn(serve_udp(
+            socket,
+            IngressLimits::default(),
+            move |request| {
+                let seen = seen.clone();
+                async move {
+                    let (ingress, answer) = reply(request);
+                    seen.send(ingress.listener).unwrap();
+                    Some(answer)
+                }
+            },
+            async {
+                let _ = wait.await;
+            },
+        ));
+        client.send_to(&query(23), destination).await.unwrap();
+        assert_eq!(log.recv().await.unwrap(), destination);
+        let mut buffer = [0; 128];
+        let (len, source) = client.recv_from(&mut buffer).await.unwrap();
+        assert_eq!(Message::from_vec(&buffer[..len]).unwrap().metadata.id, 23);
+        assert_eq!(source, destination);
+        stop.send(()).unwrap();
+        server.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn dual_stack_wildcard_udp_reply_preserves_ipv4_destination() {
+    use std::os::fd::AsRawFd;
+
+    use nix::sys::socket::{
+        AddressFamily, SockFlag, SockType, SockaddrIn6, bind, setsockopt, socket, sockopt,
+    };
+
+    timeout(WINDOW, async {
+        let raw = socket(
+            AddressFamily::Inet6,
+            SockType::Datagram,
+            SockFlag::SOCK_NONBLOCK,
+            None,
+        )
+        .unwrap();
+        setsockopt(&raw, sockopt::Ipv6V6Only, &false).unwrap();
+        let wildcard = SockaddrIn6::from("[::]:0".parse::<std::net::SocketAddrV6>().unwrap());
+        bind(raw.as_raw_fd(), &wildcard).unwrap();
+        let socket = UdpSocket::from_std(std::net::UdpSocket::from(raw)).unwrap();
+        let destination = SocketAddr::new(
+            "127.0.0.2".parse().unwrap(),
+            socket.local_addr().unwrap().port(),
+        );
+        let client = UdpSocket::bind(ipv4()).await.unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let server = tokio::spawn(serve_udp(
+            socket,
+            IngressLimits::default(),
+            move |request| {
+                let seen = seen.clone();
+                async move {
+                    let (ingress, answer) = reply(request);
+                    seen.send((ingress.listener, ingress.peer)).unwrap();
+                    Some(answer)
+                }
+            },
+            async {
+                let _ = wait.await;
+            },
+        ));
+        client.send_to(&query(24), destination).await.unwrap();
+        let (listener, peer) = log.recv().await.unwrap();
+        assert_eq!(listener.ip(), destination.ip());
+        assert_eq!(listener.port(), destination.port());
+        assert_eq!(peer, client.local_addr().unwrap());
+        let mut buffer = [0; 128];
+        let (len, source) = client.recv_from(&mut buffer).await.unwrap();
+        assert_eq!(Message::from_vec(&buffer[..len]).unwrap().metadata.id, 24);
+        assert_eq!(source, destination);
+        stop.send(()).unwrap();
+        server.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn dual_stack_wildcard_tcp_uses_ipv4_client_and_listener_identity() {
+    use std::os::fd::AsRawFd;
+
+    use nix::sys::socket::{
+        AddressFamily, Backlog, SockFlag, SockType, SockaddrIn6, bind, listen, setsockopt, socket,
+        sockopt,
+    };
+
+    timeout(WINDOW, async {
+        let raw = socket(
+            AddressFamily::Inet6,
+            SockType::Stream,
+            SockFlag::SOCK_NONBLOCK,
+            None,
+        )
+        .unwrap();
+        setsockopt(&raw, sockopt::Ipv6V6Only, &false).unwrap();
+        let wildcard = SockaddrIn6::from("[::]:0".parse::<std::net::SocketAddrV6>().unwrap());
+        bind(raw.as_raw_fd(), &wildcard).unwrap();
+        listen(&raw, Backlog::new(8).unwrap()).unwrap();
+        let listener = TcpListener::from_std(std::net::TcpListener::from(raw)).unwrap();
+        let destination = SocketAddr::new(
+            "127.0.0.2".parse().unwrap(),
+            listener.local_addr().unwrap().port(),
+        );
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let server = tokio::spawn(serve_tcp(
+            listener,
+            IngressLimits::default(),
+            move |request| {
+                let seen = seen.clone();
+                async move {
+                    let (ingress, answer) = reply(request);
+                    seen.send((ingress.peer, ingress.listener)).unwrap();
+                    Some(answer)
+                }
+            },
+            async {
+                let _ = wait.await;
+            },
+        ));
+        let mut client = TcpStream::connect(destination).await.unwrap();
+        client.write_u16(query(25).len() as u16).await.unwrap();
+        client.write_all(&query(25)).await.unwrap();
+        assert_eq!(frame(&mut client).await.metadata.id, 25);
+        assert_eq!(
+            log.recv().await.unwrap(),
+            (client.local_addr().unwrap(), destination)
+        );
+        stop.send(()).unwrap();
+        server.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
 async fn dns_pair_releases_tcp_on_a_fixed_port_udp_collision() {
     let (tcp, udp) = bind_dns(ipv4()).await.unwrap();

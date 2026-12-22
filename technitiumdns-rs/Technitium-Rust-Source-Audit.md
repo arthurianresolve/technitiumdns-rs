@@ -46,6 +46,10 @@ The index below pins the source snapshots selected on 19 December 2026. It cover
 These twelve products come from ten repositories. The three PowerDNS products share one commit. The Pi-hole row covers FTL only. The dnsmasq row uses the `imp/dnsmasq` GitHub mirror, whose relationship to current upstream release packaging was not checked. These comparative sources were sampled without a full file ledger, byte verification, build, runtime trial or security review. Their roles do not establish feature parity with Technitium.
 
 
+### OxiDNS source supplement — 22 December 2026
+
+[OxiDNS main at `c9daa98`](https://github.com/svenshi/oxidns/tree/c9daa98df0c7e82a8077446d2e883634eea1cd74), following the `v1.7.1` tag at `acc6155`, was inspected selectively for [UDP destination-aware replies](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/infra/network/udp_socket/mod.rs), [domain-set indexing](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/core/rule_matcher/domain.rs), and [warm-cache benchmark validation](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/benchmarks/run_publishable_compare.py). The repository declares GPL-3.0-or-later licensing. OxiDNS is a policy-oriented DNS server with a configurable plugin pipeline. This supplement is a selected-file review and does not add OxiDNS to the byte-verified inventory above. [Candidate comparison](Technitium-Comparative-Matrix.md#oxidns-supplement)
+
 ### Pi-hole stable-release supplement — 20 December 2026
 
 The latest stable releases checked on 20 December 2026 are Core 6.7, FTL 6.9.1 and Web 6.6.2. The original index above remains the 19 December FTL-only snapshot. This supplement expands Pi-hole coverage to its three components; it adds no files to the original byte-verified ledger or source totals.

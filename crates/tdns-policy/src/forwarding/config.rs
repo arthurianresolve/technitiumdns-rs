@@ -2,6 +2,7 @@ use std::io;
 
 use tdns_config::forwarding::{ForwardingConfig, Protocol, UpstreamFile};
 
+use super::RuleIndex;
 use super::{
     AdGuardUpstreams, ForwardGroup, ForwardRule, ForwardTarget, ForwardTransport, ForwardingPolicy,
     GroupSelector,
@@ -68,7 +69,18 @@ impl ForwardingPolicy {
             });
         }
         let clients = GroupSelector::new(Vec::new(), config.networks);
-        Ok((Self { clients, groups }, skipped_domains))
+        let indexes = groups
+            .iter()
+            .map(|group| RuleIndex::new(&group.rules))
+            .collect();
+        Ok((
+            Self {
+                clients,
+                groups,
+                indexes,
+            },
+            skipped_domains,
+        ))
     }
 }
 

@@ -307,6 +307,46 @@ fn explicit_dns_listener_answers_on_both_udp_and_tcp() {
     stop(&mut daemon);
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn wildcard_dns_listener_replies_from_each_destination() {
+    let child = Command::new(DAEMON)
+        .args(["--admin-listen", "127.0.0.1:0", "--dns-listen", "0.0.0.0:0"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
+        let _ = sender.send(line);
+    });
+    let listener: SocketAddr = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .strip_prefix("DNS listening on ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let query = b"\x8b\x2a\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
+    for destination in ["127.0.0.2", "127.0.0.3"] {
+        let destination = SocketAddr::new(destination.parse().unwrap(), listener.port());
+        client.send_to(query, destination).unwrap();
+        let mut response = [0; 512];
+        let (length, source) = client.recv_from(&mut response).unwrap();
+        assert_eq!(source, destination);
+        assert_eq!(&response[..2], &query[..2]);
+        assert_eq!(&response[2..4], &[0x81, 5]);
+        assert_eq!(length, query.len());
+    }
+    stop(&mut daemon);
+}
+
 #[test]
 fn explicit_udp_upstream_resolves_cold_udp_and_warm_tcp_on_loopback() {
     let peer = UdpSocket::bind("127.0.0.1:0").unwrap();

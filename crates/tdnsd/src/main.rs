@@ -138,7 +138,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--dnscrypt-bundle" if dns.bundle.is_none() => {
                 dns.bundle = Some(args.next().ok_or(USAGE)?.into())
             }
-            "--dns-listen" if dns.dns.is_none() => dns.dns = Some(dns_address_arg(&mut args)?),
+            "--dns-listen" if dns.dns.is_none() => {
+                dns.dns = Some(classic_dns_address_arg(&mut args)?)
+            }
             "--dot-listen" if dns.dot.is_none() => dns.dot = Some(dns_address_arg(&mut args)?),
             "--doh2-listen" if dns.doh2.is_none() => dns.doh2 = Some(dns_address_arg(&mut args)?),
             "--doh3-listen" if dns.doh3.is_none() => dns.doh3 = Some(dns_address_arg(&mut args)?),
@@ -408,6 +410,17 @@ fn dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr
         return Err("DNS ingress requires a concrete listen address".into());
     }
     Ok(addr)
+}
+
+fn classic_dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr, String> {
+    #[cfg(target_os = "linux")]
+    {
+        address_arg(args)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        dns_address_arg(args)
+    }
 }
 
 #[tokio::main(flavor = "current_thread")]
