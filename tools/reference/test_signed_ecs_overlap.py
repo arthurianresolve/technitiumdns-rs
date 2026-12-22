@@ -56,3 +56,32 @@ class SignedDohEcsTests(unittest.TestCase):
         with patch.dict(self.trial['cache'][4], selected=exact):
             with self.assertRaisesRegex(ValueError, 'selected cache entry differs'):
                 check_exact(self.trial, True, 'h2')
+
+
+class SignedEcsWireTests(unittest.TestCase):
+    def setUp(self):
+        path = ROOT / 'evidence/s05/resolver-signed-ecs-overlap-dot-999407e.json'
+        self.trial = json.loads(path.read_bytes())['observer']['trials'][0]
+
+    def test_requires_full_client_source_on_overlap_reads(self):
+        row = self.trial['replies'][4]
+        with patch.dict(row, source=25):
+            with self.assertRaisesRegex(ValueError, 'client ECS source differs'):
+                check_trial(self.trial, True, require_wire=True)
+
+    def test_requires_peer_validation_flags(self):
+        query = self.trial['queries'][0]
+        for flag in ('rd', 'cd', 'do'):
+            for value in (False, 1, None):
+                with self.subTest(flag=flag, value=value), patch.dict(query, {flag: value}):
+                    if value is None:
+                        del query[flag]
+                    with self.assertRaisesRegex(ValueError, 'peer validation flags differ'):
+                        check_trial(self.trial, True, require_wire=True)
+
+    def test_requires_explicit_transport_for_current_dot(self):
+        query = self.trial['queries'][0]
+        with patch.dict(query):
+            del query['transport']
+            with self.assertRaisesRegex(ValueError, 'peer source or transport differs'):
+                check_trial(self.trial, True, require_wire=True)

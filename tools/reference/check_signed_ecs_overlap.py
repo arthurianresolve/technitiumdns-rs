@@ -69,10 +69,13 @@ def network(address, prefix):
     return str(ipaddress.ip_network((address, prefix), strict=False))
 
 
-def check_peer(trial, subnets, transport):
+def check_peer(trial, subnets, transport, *, require_wire=False):
     queries = trial['queries']
-    require(all(row['source'] in SOURCES and row.get('transport', 'dot') == transport
+    require(all(row['source'] in SOURCES
+                and row.get('transport', None if require_wire else 'dot') == transport
                 for row in queries), 'encrypted ECS peer source or transport differs')
+    require(all(row.get(flag, not require_wire) is True for row in queries
+                for flag in ('rd', 'cd', 'do')), 'encrypted ECS peer validation flags differ')
     for view, source in enumerate(SOURCES):
         peer = [row for row in queries if row['source'] == source]
         leaf = [row for row in peer if row['type'] == 'A']
@@ -84,18 +87,22 @@ def check_peer(trial, subnets, transport):
                 and all(row['ecs'] is None for row in validation), 'signed ECS trust-chain work differs')
 
 
-def check_trial(trial, observed, transport='dot'):
+def check_trial(trial, observed, transport='dot', *, require_wire=False):
     family, first = trial['family'], trial['first']
     require(type(family) is int and family in SUBNETS and first in TTL, 'overlap profile differs')
     replies = trial['replies']
     require(len(replies) == 8, 'missing overlap reads')
     narrow_time = {}
     previous_time = -1
+    host_prefix = ipaddress.ip_address(SUBNETS[family][0]).max_prefixlen
     for row, (phase, view, client, variant, scope) in zip(replies, steps(family, first), strict=True):
         require(json.dumps([row[k] for k in ('phase', 'view', 'client', 'address', 'scope', 'ad', 'rcode')],
                            sort_keys=True) == json.dumps(
             [phase, view, client, answer(view, variant), scope, True, 0], sort_keys=True),
                 'signed overlap client outcome differs')
+        if require_wire or 'source' in row:
+            require(type(row.get('source')) is int and row['source'] == host_prefix,
+                    'signed overlap client ECS source differs')
         now = row['elapsed_ms']
         require(type(now) is int and now >= previous_time and type(row['ttl']) is int
                 and 0 < row['ttl'] <= TTL[variant], 'signed overlap lifetime differs')
@@ -105,7 +112,8 @@ def check_trial(trial, observed, transport='dot'):
         if phase == 'expiry':
             require(now - narrow_time[view] >= TTL['narrow'] * 1000, 'expiry read preceded narrow TTL')
     lower, upper, _, cap = SUBNETS[family]
-    check_peer(trial, {network(client, cap) for client in (lower, upper)}, transport)
+    check_peer(trial, {network(client, cap) for client in (lower, upper)}, transport,
+               require_wire=require_wire)
     require(all(type(row['peer_queries']) is int and row['peer_queries'] == len(trial['queries'])
                     for row in replies[3:]), 'warm or expiry lookup contacted the peer')
     snapshots = trial['cache']
@@ -125,14 +133,14 @@ def check_trial(trial, observed, transport='dot'):
                 cached_hit=phase != 'cold')), sort_keys=True), 'signed overlap selected cache entry differs')
 
 
-def check_exact(trial, observed, transport):
+def check_exact(trial, observed, transport, *, require_wire=False):
     family = trial['family']
     require(type(family) is int and family in SUBNETS and trial['first'] is None,
             'signed exact-source profile differs')
     cap = SUBNETS[family][3]
     expected = list(exact_steps(family))
     subnets = {network(step.client, min(step.source, cap)) for step in expected if step.cold}
-    check_peer(trial, subnets, transport)
+    check_peer(trial, subnets, transport, require_wire=require_wire)
     peers, entries, previous_time = 0, 0, -1
     for row, step in zip(trial['replies'], expected, strict=True):
         require(json.dumps([row[k] for k in ('phase', 'view', 'client', 'source', 'address', 'scope', 'ad', 'rcode')])
@@ -191,6 +199,7 @@ def verify(record, *, require_current=True):
                     'signed overlap profile, process or anchor differs')
             seen.add(trial['daemon_pid'])
             anchors.add(trial['anchor_sha256'])
-            check(trial, observed, 'h2' if transport == 'doh' else 'dot')
+            check(trial, observed, 'h2' if transport == 'doh' else 'dot',
+                  require_wire=require_current)
     require(record['stock']['daemon_sha256'] != record['observer']['daemon_sha256'],
             'signed overlap observer used the stock executable')

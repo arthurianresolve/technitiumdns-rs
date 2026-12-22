@@ -294,23 +294,24 @@ async def trial(daemon, family, first, observed, transport, schedule):
                           anchor_sha256=hashlib.sha256(anchor).hexdigest(),
                           queries=peer.queries, cache=rows)
             check = check_trial if schedule == 'overlap' else check_exact
-            check(result, observed, 'h2' if transport == 'doh' else 'dot')
+            check(result, observed, 'h2' if transport == 'doh' else 'dot', require_wire=True)
             return result
 
 
-def capture(transport, schedule):
+def capture(profiles):
     commit = git('rev-parse', 'HEAD')
     runtime = capture_runtime_source(ROOT, commit)
     require(not git('status', '--porcelain', '--untracked-files=all', '--', 'tools/reference'),
             'commit signed overlap tools before measuring')
-    schedule_orders = TTL if schedule == 'overlap' else (None,)
-    record = dict(case='S05-ECS-001', transport=transport, schedule=schedule,
-                  source_commit=commit, runtime_source=runtime,
-                  tools_tree=git('rev-parse', f'{commit}:tools/reference'),
-                  dnspython=dns.__version__, cryptography=cryptography.__version__)
-    if transport == 'doh':
-        import h2
-        record['h2'] = h2.__version__
+    metadata = dict(case='S05-ECS-001', source_commit=commit, runtime_source=runtime,
+                    tools_tree=git('rev-parse', f'{commit}:tools/reference'),
+                    dnspython=dns.__version__, cryptography=cryptography.__version__)
+    records = [dict(metadata, transport=transport, schedule=schedule)
+               for transport, schedule in profiles]
+    for record in records:
+        if record['transport'] == 'doh':
+            import h2
+            record['h2'] = h2.__version__
     env = dict(os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net'))
     with tempfile.TemporaryDirectory(prefix='signed-ecs-overlap-') as scratch:
         worktree = Path(scratch) / 'source'
@@ -320,46 +321,65 @@ def capture(transport, schedule):
                 target = worktree / POOL
                 if role == 'observer':
                     target.write_text(overlay(target.read_text(), (worktree / PROBE).read_text()))
-                    record['overlay_sha256'] = sha256(target)
+                    overlay_digest = sha256(target)
+                    for record in records:
+                        record['overlay_sha256'] = overlay_digest
                 daemon = build_daemon(worktree)
                 digest = sha256(daemon)
-                trials = []
-                for family in SUBNETS:
-                    for first in schedule_orders:
-                        for _ in range(2):
-                            command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
-                                       '-B', __file__, '--daemon', daemon, '--family', str(family),
-                                       '--transport', transport, '--schedule', schedule]
-                            if first is not None:
-                                command.extend(['--first', first])
-                            if role == 'observer':
-                                command.append('--observe')
-                            trials.append(json.loads(subprocess.check_output(command, timeout=30, env=env)))
+                for record in records:
+                    transport, schedule = record['transport'], record['schedule']
+                    trials = capture_trials(daemon, transport, schedule, role == 'observer', env)
+                    record[role] = dict(daemon_sha256=digest, trials=trials)
                 require(sha256(daemon) == digest, 'signed overlap daemon executable changed')
-                record[role] = dict(daemon_sha256=digest, trials=trials)
         finally:
             git('worktree', 'remove', '--force', str(worktree))
     require(git('rev-parse', 'HEAD') == commit
             and not git('status', '--porcelain', '--untracked-files=all', '--', 'tools/reference'),
             'signed overlap capture tools changed')
-    verify(record)
-    return record
+    for record in records:
+        verify(record)
+    return records
+
+
+def capture_trials(daemon, transport, schedule, observed, env):
+    orders = TTL if schedule == 'overlap' else (None,)
+    base = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
+            '-B', __file__, '--daemon', daemon, '--transport', transport, '--schedule', schedule]
+    if observed:
+        base.append('--observe')
+    trials = []
+    for family in SUBNETS:
+        for first in orders:
+            command = [*base, '--family', str(family)]
+            if first is not None:
+                command.extend(['--first', first])
+            for _ in range(2):
+                trials.append(json.loads(subprocess.check_output(command, timeout=30, env=env)))
+    return trials
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--transport', choices=('dot', 'doh'), default='dot')
-    parser.add_argument('--schedule', choices=('overlap', 'exact'), default='overlap')
+    parser.add_argument('--transport', choices=('dot', 'doh'))
+    parser.add_argument('--schedule', choices=('overlap', 'exact'))
+    parser.add_argument('--matrix', action='store_true', help='capture both schedules over DoT and DoH')
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--family', type=int, choices=SUBNETS, help=argparse.SUPPRESS)
     parser.add_argument('--first', choices=TTL, help=argparse.SUPPRESS)
     parser.add_argument('--observe', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.daemon:
-        require(args.family is not None and (args.first is not None) == (args.schedule == 'overlap'),
-                'signed ECS child needs a family and an overlap order when applicable')
-        result = asyncio.run(trial(args.daemon.resolve(), args.family, args.first, args.observe,
-                                   args.transport, args.schedule))
+    if args.matrix:
+        if args.daemon or args.transport or args.schedule:
+            parser.error('--matrix captures both transports and schedules')
+        result = capture([(transport, schedule) for transport in ('dot', 'doh')
+                          for schedule in ('overlap', 'exact')])
     else:
-        result = capture(args.transport, args.schedule)
+        transport, schedule = args.transport or 'dot', args.schedule or 'overlap'
+        if args.daemon:
+            require(args.family is not None and (args.first is not None) == (schedule == 'overlap'),
+                    'signed ECS child needs a family and an overlap order when applicable')
+            result = asyncio.run(trial(args.daemon.resolve(), args.family, args.first, args.observe,
+                                       transport, schedule))
+        else:
+            result, = capture([(transport, schedule)])
     print(json.dumps(result, separators=(',', ':')))
