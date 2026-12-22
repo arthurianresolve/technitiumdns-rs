@@ -377,3 +377,26 @@ verified replacement after both deadline orders. Stock and instrumented wire
 results matched, and all six observer controls were rejected. This refresh
 keeps the existing pending Q027 compatibility disposition and does not close
 the broader integrated S05 gate.
+
+## Current-source replay and cache observation at `5bec46c`
+
+The current Rust daemon replay ran in two fresh loopback-only namespaces at
+`5bec46ceb2e35edb9fee62ab3c6efcb0c61d9b1d`. Both matched the earlier client
+and peer observations: after the NS-only referral, Rust returned the stale A
+with EDE 3 at TTL 10, then TTL 9; the original returned empty NOERROR on both
+reads. Both made two total peer requests and none after the first stale reply.
+See the [source-bound stock pair](resolver-stale-referral-current-5bec46c-pair.json).
+
+A disposable instrumented daemon built from the same current runtime source
+observed one 1,134-byte stale-eligible entry with active retry after the
+referral, zero failures and zero flights. Its wire results matched the stock
+pair. The [observer record](resolver-stale-referral-cache-5bec46c.json) also
+binds both stock and instrumented executables, source hashes and independent
+processes, and rejects six mutation controls. Both retry-deadline orders
+replaced the old answer and cleared retry state in the
+[source-bound recovery record](resolver-stale-referral-recovery-5bec46c.json).
+
+This confirms the intentional difference and current cache state. The old A
+remains available while refresh retries are backed off, which preserves
+availability for this case. Independent compatibility adjudication remains
+open; this evidence does not grant Q027 or S05 acceptance.
