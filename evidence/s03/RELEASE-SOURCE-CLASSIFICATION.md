@@ -1,37 +1,49 @@
-# S03 critical release source review in progress
+# S03 critical release mapping and source review
 
-The [source-range map](release-scope-candidates-a7dd593.json) expands the
-default-feature, optimized nightly `tdnsd` mapping from file totals to 188
-scope memberships at 185 distinct Rust line and column locations. The
-[generator](../../tools/decision-coverage/s03_release_scope_map.py) verifies
-the measured binary and runtime crate tree, selects explicit source ranges,
-and records each mapped line, column, nearest function and source text. The
-three repeated locations are `ingress.rs:179:35` in `S03-UDP` and
-`S03-UDP-DEST`, and both conditions on `tls.rs:77` in `S03-EARLY` and
-`S03-TLS-POLICY`. They must be counted once in a reconciled denominator.
-The [source-only obligation review](SOURCE-ONLY-OBLIGATIONS.md) records
-unmapped UDP destination and native TLS setup decisions explicitly. The map
-now carries the native TLS route-mode predicate and `Result` propagation as
-two source-only obligations with zero emitted branch records.
+The [source-range map](release-scope-candidates-a7dd593.json) selects 188
+scope memberships at 185 distinct Rust line and column locations in the
+pinned, default-feature Linux `tdnsd` release binary. The
+[occurrence report](release-occurrences-8c8778e.json) maps those coordinates
+to compiled symbols and replays 12 raw daemon profiles from the
+[UDP destination](udp-destination-daemon-pairs-804d233.json) and
+[recursion](daemon-recursion-pair-e3ab05b.json) cases. Reproduce the report with:
 
-| Scope | Mapped source-range candidates | Source responsibility reviewed | Remaining classification and isolation |
-| --- | ---: | --- | --- |
-| `S03-RECURSE` | 15 | `Dispatcher::dispatch` and `route` permission and referral gates; daemon default-loopback and client-policy selection | Only the two `route` refusal conditions have eligible test-build pairs. Referral, resolver-availability, policy-closure and daemon selection sites remain unpaired. Reconcile `LookupResult` arms and `?` exits. |
-| `S03-UDP` | 25 | `Datagram` UDP encoding, truncation and public-output checks; dispatcher UDP path; UDP ingress admission and reply send | Two glue-retry conditions have eligible test-build pairs. Reconcile `encode_exact` and response-error matches, EDNS removal, `?` exits, transport match arms and ingress cancellation. |
-| `S03-UDP-DEST` | 13 | All ten Linux `udp_destination.rs` branch locations plus ingress invalid-data handling and IPv4-mapped peer canonicalization | `Destination::new` and `send` have eligible test-build pairs. A separate single-receive release-profile harness supplies isolated `receive` and truncation pairs, without daemon credit. The other mapped outcomes remain open. Reconcile packet-info family matches, peer and control-message patterns, `?` exits and send-family selection. [Detailed UDP inventory](UDP-DEST-SITE-INVENTORY.md) |
-| `S03-EGRESS` | 59 | Source validation, address-family binding, deadline, DoT/DoH pool checkout and reuse, resolver encrypted route selection, daemon source configuration | One deadline pair and ten [source-validation condition pairs](EGRESS-SOURCE-PAIR-REVIEW.md) have release-profile harness evidence. Source rotation, reusable connection identity, rejected explicit bind, address family, pool freshness, cancellation and replacement need attributed pairs. Reconcile `Option`/`Result` exits and `tokio::select!`. [Deadline review](RELEASE-PAIR-REVIEW.md) |
-| `S03-EARLY` | 54 | DoT/DoH2/DoH3/DoQ handshake, stream admission, limits, framing and cancellation paths | One [DoT handshake guard pair](LISTENER-TLS-PAIR-REVIEW.md) is owned here, and two shared listener TLS version pairs cover both operands at `tls.rs:77` in a harness; `S03-TLS-POLICY` owns those two. Other early-data dispatch decisions remain unpaired. `max_early_data_size = 0` and `send_half_rtt_data = false` are fixed policy assignments. Reconcile `tokio::select!`, QUIC stream results and cancellation paths with the no-early-dispatch functional cases. |
-| `S03-TLS-POLICY` | 22 | Transport provider and digest, listener TLS versions, DoT/DoH trust, DoQ trust, native resolver client configuration, forwarding selection and daemon CLI/settings | Five release-profile harness pairs cover the provider, client TLS version, digest and both listener version operands. Other mapped policy and route-type sites remain unpaired. `Backend::build`'s `matches!(target.mode, Mode::Tls \| Mode::Https).then(...)` at `backend.rs:488` has no emitted branch record and remains a source-only obligation. |
+```sh
+python3 tools/decision-coverage/s03_release_occurrences.py \
+  --udp-run .reference/s03-daemon-udp.h4wetgex \
+  --recursion-run .reference/s03-daemon-recursion.ho6aycs7 \
+  --output evidence/s03/release-occurrences-8c8778e.json --replay
+```
 
-These are **candidate coordinates**, not 185 reviewed condition occurrences.
-LLVM's file map merges some instantiations and omits some source decisions;
-the nearest-function label is a source-location aid, not a proof of compiled
-symbol identity. The selected ranges also need bidirectional reconciliation
-with shared helpers and configurations outside default Linux features. The
-stable Rust 1.99.1 release export emitted no branch records, and the nightly
-`--help` profile executed no DNS service path. The twenty-five unique eligible pairs come
-from separate test or release-profile harness builds, not the measured
-`tdnsd` binary. The [critical status](critical-coverage-status.json) keeps
-the release denominator and percentage **unmeasured** until every mapped
-and source-only site is classified, isolated where feasible and independently
-reviewed. A reviewed infeasibility gap earns no condition-pair credit.
+The 185 coordinates contain 449 branch records in LLVM's file map and 355
+records in its function map. At 94 coordinates the cardinalities differ;
+these need occurrence attribution before a complete denominator. A different
+cardinality does not by itself prove a missing or infeasible Rust condition.
+Nine compiled occurrences have complementary singleton counts among these
+profiles. Only the individually checked [recursion](RECURSION.md) C1/C2 and
+[UDP destination](UDP-DEST-SITE-INVENTORY.md) D03 pairs currently receive
+eligible daemon-release pair credit, pending independent review. Other
+complementary counts are candidates, not MC/DC proof: application results,
+non-target values, skipped operands, and exact invocation still need review.
+
+| Scope | Candidate coordinates | File/function count differences | Complementary singleton candidates | Open work |
+| --- | ---: | ---: | ---: | --- |
+| `S03-RECURSE` | 15 | 9 | 8 | Attribute daemon start and policy-closure candidates; review referral, resolver availability, `LookupResult` arms and `?` exits. |
+| `S03-UDP` | 25 | 12 | 0 | Isolate UDP encoding, truncation, EDNS, ingress and cancellation decisions. |
+| `S03-UDP-DEST` | 13 | 10 | 1 | Attribute repeated `Destination::new` and `receive` calls; isolate D04 and D06–D10 and source-only socket paths. |
+| `S03-EGRESS` | 59 | 17 | 0 | Bring harness pairs into daemon occurrences; isolate source rotation, binding, pool reuse, deadlines and cancellation. |
+| `S03-EARLY` | 54 | 46 | 0 | Attribute listener harness pairs; review stream admission, limits, framing and cancellation. |
+| `S03-TLS-POLICY` | 22 | 1 | 0 | Attribute listener and egress harness pairs; review route selection, trust, and unsupported native TLS setup. |
+
+Three coordinates belong to two scopes: `ingress.rs:179:35` is shared by
+`S03-UDP` and `S03-UDP-DEST`, and both `tls.rs:77` operands are shared by
+`S03-EARLY` and `S03-TLS-POLICY`. Count each compiled occurrence once in a
+reconciled denominator. The [source-only review](SOURCE-ONLY-OBLIGATIONS.md)
+records known unmapped UDP and TLS constructs, but it does not yet classify
+all source decisions. The selected source ranges and shared helper call paths
+still need bidirectional review. Source text and nearest-function labels in
+the candidate map are location aids, not proof of a compiled occurrence.
+
+The [critical status](critical-coverage-status.json) therefore keeps the
+release denominator and coverage percentage **unmeasured** across all six
+scopes. Review of a gap does not earn coverage credit.

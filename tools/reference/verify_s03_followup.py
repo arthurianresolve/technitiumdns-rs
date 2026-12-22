@@ -11,7 +11,7 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '4816853cfc75fd99bc58b640e95fe5c4c0f983383b868515cc624182cb22f75a',
+    'evidence/s03/critical-coverage-status.json': '7d8fdc4b1cfbece613f71d773df34f1fe6bbff95c1e04d77ca35c203111cc085',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -22,6 +22,7 @@ CHECKSUMS = {
     'evidence/s03/udp-destination-harness-pairs-2ea9ffb.json': 'b0ddd7fdbae1a7e5b837e8886288104dedc6499f1788c4a22065e5c368962e84',
     'evidence/s03/udp-destination-daemon-pairs-804d233.json': '6acfc23285dbf73fae0836a6c8db817019e81a8f75d95d3f0c878105e2f4eff8',
     'evidence/s03/daemon-recursion-pair-e3ab05b.json': '3147926fbd824f04a922da8465c65f546dcf2b1e76dc6e85b427b7759dc95279',
+    'evidence/s03/release-occurrences-8c8778e.json': '4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72',
     'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
     'evidence/s03/egress-source-pairs-e6cfebf.json': '3c15ffefd461af2058fefc6b19988c701191eb1ff9a7e59ae54f51f3093d1be5',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
@@ -673,8 +674,79 @@ def validate_daemon_recursion_pair(root, report, release, crate_tree):
             'S03 daemon recursion pairs differ')
 
 
+def validate_release_occurrences(root, report, candidates, release, udp_daemon, recursion_daemon):
+    require(report['schema'] == 'technitiumdns-rs.s03-release-occurrences.v1'
+            and report['crate_tree'] == release['crate_tree']
+            and report['binary_sha256'] == release['nightly_condition_mapper']['binary_sha256']
+            and report['candidate_map_sha256'] == sha(root / 'evidence/s03/release-scope-candidates-a7dd593.json')
+            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_release_occurrences.py')
+            and report['release_denominator'] is None
+            and report['release_coverage_percent'] is None,
+            'S03 release occurrence identity differs')
+    expected_profiles = []
+    for label, evidence, variants in (
+            ('udp', udp_daemon, ('wildcard', 'concrete')),
+            ('recursion', recursion_daemon, ('rd_on', 'rd_off', 'allowed', 'denied'))):
+        for repetition, trial in enumerate(evidence['repetitions'], 1):
+            expected_profiles.extend({'label': f'{label}:{variant}-{repetition}',
+                                      'sha256': row['profile_sha256']}
+                                     for variant, row in zip(variants, trial, strict=True))
+    require(report['profile_inputs'] == expected_profiles and len(expected_profiles) == 12,
+            'S03 release occurrence profile inputs differ')
+    expected_sites = {}
+    for scope, row in candidates['scopes'].items():
+        for site in row['sites']:
+            key = (site['path'], site['line'], site['column'])
+            if key not in expected_sites:
+                expected_sites[key] = {'source_line': site['source_line'],
+                                       'branch_records': site['branch_records'], 'scopes': []}
+            expected_sites[key]['scopes'].append(scope)
+    actual_sites = {(site['path'], site['line'], site['column']): site
+                    for site in report['sites']}
+    require(len(report['sites']) == len(actual_sites) == len(expected_sites) == 185
+            and actual_sites.keys() == expected_sites.keys(),
+            'S03 release occurrence source coordinates differ')
+    disparities = 0
+    opposites = 0
+    function_records = 0
+    for key, site in actual_sites.items():
+        expected = expected_sites[key]
+        occurrences = site['occurrences']
+        count = len(occurrences)
+        function_records += count
+        disparities += count != expected['branch_records']
+        require(all(site[field] == expected[field] for field in expected)
+                and site['function_branch_records'] == count
+                and site['source_classification'] == 'pending source and pattern review'
+                and site['mapping_status'] == (
+                    'file/function cardinality matches' if count == expected['branch_records']
+                    else 'file/function cardinality differs; attribution open'),
+                'S03 release occurrence mapping differs')
+        slots = set()
+        for occurrence in occurrences:
+            slot = (occurrence['compiled_occurrence'], occurrence['branch_index'])
+            slots.add(slot)
+            counts = occurrence['counts']
+            observed = {(row[0], row[1]) for row in counts}
+            complementary = (1, 0) in observed and (0, 1) in observed
+            opposites += complementary
+            require(len(counts) == 12
+                    and all(len(row) == 3 and all(isinstance(value, int) and value >= 0
+                                              for value in row) for row in counts)
+                    and occurrence['complementary_singleton_observed'] is complementary,
+                    'S03 release occurrence outcome counts differ')
+        require(len(slots) == len(occurrences), 'S03 release occurrence symbol slots differ')
+    require(report['unique_source_locations'] == 185
+            and report['file_branch_records'] == sum(row['branch_records']
+                                                      for row in expected_sites.values()) == 449
+            and report['compiled_branch_records'] == function_records == 355
+            and disparities == 94 and opposites == 9,
+            'S03 release occurrence totals differ')
+
+
 def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
-                    listener_tls, egress_source, daemon_destination, daemon_recursion, current_crates):
+                    listener_tls, egress_source, daemon_destination, daemon_recursion,
+                    release_occurrences, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -719,6 +791,22 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                      scope: (1 if scope == 'S03-UDP-DEST' else 2 if scope == 'S03-RECURSE' else 0)
                      for scope in scoped}
             and status['daemon_release_binary_sha256'] == daemon_destination['binary_sha256']
+            and status['release_occurrence_report'] == 'release-occurrences-8c8778e.json'
+            and status['release_candidate_source_locations'] == release_occurrences['unique_source_locations']
+            and status['release_candidate_file_branch_records'] == release_occurrences['file_branch_records']
+            and status['release_candidate_function_branch_records'] == release_occurrences['compiled_branch_records']
+            and status['release_mapping_disparity_locations'] == 94
+            and status['release_complementary_singleton_candidates'] == 9
+            and all(value['release_candidate_sites'] == len([
+                site for site in release_occurrences['sites'] if scope in site['scopes']])
+                and value['release_mapping_disparity_sites'] == len([
+                    site for site in release_occurrences['sites'] if scope in site['scopes']
+                    and site['mapping_status'].startswith('file/function cardinality differs')])
+                and value['release_complementary_singleton_candidates'] == sum(
+                    occurrence['complementary_singleton_observed']
+                    for site in release_occurrences['sites'] if scope in site['scopes']
+                    for occurrence in site['occurrences'])
+                for scope, value in status['critical_scopes'].items())
             and all(value['inventory'] == 'incomplete' for value in status['critical_scopes'].values())
             and status['release_denominator'] is None
             and status['release_coverage_percent'] is None
@@ -776,9 +864,16 @@ def verify(root):
     validate_daemon_recursion_pair(
         root, daemon_recursion,
         reports['evidence/s03/release-instrumentation-a7dd593.json'], current_crates)
+    release_occurrences = reports['evidence/s03/release-occurrences-8c8778e.json']
+    validate_release_occurrences(
+        root, release_occurrences,
+        reports['evidence/s03/release-scope-candidates-a7dd593.json'],
+        reports['evidence/s03/release-instrumentation-a7dd593.json'],
+        daemon_destination, daemon_recursion)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
-                    listener_tls, egress_source, daemon_destination, daemon_recursion, current_crates)
+                    listener_tls, egress_source, daemon_destination, daemon_recursion,
+                    release_occurrences, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',
