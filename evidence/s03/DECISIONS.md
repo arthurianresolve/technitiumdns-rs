@@ -153,7 +153,24 @@ retain binary, profile and coverage digests. The `Destination::receive`
 branch was seen three and four times per process; without a per-invocation
 trace it has **no pair credit**. Packet-info, peer parsing, IPv6 scope,
 destination validation, retry and send-family sites in the same file remain
-unmeasured.
+unmeasured. The [Linux site inventory](UDP-DEST-SITE-INVENTORY.md) lists the
+ten emitted branch-map sites, their observed counts and the source constructs
+the tested compiler map did not classify. Its
+[site map](udp-destination-site-map-25cdaf3.json) ties all ten rows to the same
+binary and separately exported test profiles.
+
+A locked, default-feature `tdnsd` release build at `a7dd593` with Rust
+1.99.1 produced a valid `--help` profile, but its LLVM export emitted zero
+branch records. A separate pinned nightly build in the same release profile
+emitted 26,876 branch outcomes across the binary, including dependencies;
+63 project crate files account for 4,180 of those mapped outcomes, with 20
+in `udp_destination.rs`. The
+[release instrumentation record](release-instrumentation-a7dd593.json)
+retains binary, build, profile and summary digests and the per-file project
+map. The `--help` execution never enters the DNS service. These are compiler
+mapping counts, not a critical denominator, reviewed source classification,
+or condition-pair coverage. The nightly compiler also differs from the MSRV
+compiler; reconciling its sites against the release source remains open.
 
 The six critical S03 scope rows still have no complete, reconciled release
 decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS

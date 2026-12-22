@@ -1,0 +1,42 @@
+# S03-UDP-DEST · Linux decision-site inventory in progress
+
+This inventory covers the project-owned Linux `tdns-transport` destination
+adapter at crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`.
+It is a source-to-branch-map seed for the default-feature, nightly
+test build in [the attributed observations](udp-destination-decisions-25cdaf3.json).
+The [normalized branch records](udp-destination-site-map-25cdaf3.json) bind
+all ten rows to that build's binary, individual profiles and coverage exports.
+It is **not** a release denominator. The two cases use distinct passing socket
+tests, one wildcard IPv6 and one concrete IPv4, from the same binary. Counts
+below are LLVM true/false branch counts for those two individual profiles.
+
+| Site | Rust occurrence | Wildcard | Concrete | Current evidence state |
+| --- | --- | --- | --- | --- |
+| `S03-UDP-DEST-D01` | `Destination::new`, `udp_destination.rs:18`, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
+| `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | Blocked: repeated evaluations lack invocation identity |
+| `S03-UDP-DEST-D03` | `Destination::send`, line 44, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
+| `S03-UDP-DEST-D04` | `Destination::send`, line 49, short send | 0/1 | 0/1 | Uncovered: no short-send observation |
+| `S03-UDP-DEST-D05` | `receive_with_destination`, line 98, `MSG_TRUNC` | 0/1 | 0/0 | Uncovered: no truncated wildcard packet in this build's attributed cases |
+| `S03-UDP-DEST-D06` | `receive_with_destination`, line 135, link-local scope | 0/1 | 0/0 | Uncovered: Q045 functional link-local capture has no compiled pair here |
+| `S03-UDP-DEST-D07` | `receive_with_destination`, line 148, unspecified local IP | 0/1 | 0/0 | Uncovered: only concrete destinations observed |
+| `S03-UDP-DEST-D08` | `receive_with_destination`, line 148, multicast local IP | 0/1 | 0/0 | Uncovered: only unicast destinations observed |
+| `S03-UDP-DEST-D09` | `receive_with_destination`, line 158, read `WouldBlock` retry guard | 1/0 | 0/0 | Blocked: no attributed opposite invocation |
+| `S03-UDP-DEST-D10` | `send_from_destination`, line 230, write `WouldBlock` retry guard | 0/0 | 0/0 | Uncovered in these cases |
+
+The test binary's LLVM branch map does not assign condition records to every source
+decision. The Linux paths at lines 60, 106–117, 121–147, 156–159, 190–228
+and 228–231 include address-family and control-message patterns, `Option` and
+`Result` exits, `?` propagation, and error arms that require separate source
+review and attribution. They remain **unsupported or unmapped**, not absent
+from the denominator. The non-Linux `cfg` implementations belong to their
+own declared configurations. Before a full-coverage claim, reconcile every
+compiled mapping against these source paths, execute isolated cases for both
+outcomes of each feasible condition, and record independently reviewed gaps
+for paths that cannot be exercised. A reviewed gap earns no coverage credit.
+
+The [critical status](critical-coverage-status.json) therefore remains
+unmeasured across all six S03 scope rows.
+The separate [nightly release mapping](release-instrumentation-a7dd593.json)
+emitted the same ten line and column locations. Its `--help` profile did not
+exercise this adapter, and neither build provides a complete critical
+denominator.

@@ -1,0 +1,199 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-destination-site-map.v1",
+  "source_commit": "25cdaf3ca3620f66f2eece1454dcac5a3747ff9b",
+  "source_sha256": "fafccb2252eb11823a9ac3ef47ac186cb6905e3494561fc23a222a9cfc0e2dc1",
+  "binary_sha256": "895b31a625a012122819a8bd7c0d2fb53d06a84bb4c2cc79b4edad770f655fb7",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "note": "Ten LLVM branch records in one nightly test build; not a complete source inventory or release denominator.",
+  "cases": [
+    {
+      "case": "S03-UDP-DEST-SEL-001",
+      "profile_sha256": "911294e900f5e23d0d75de130b7f2ab27a4a3437327afdc33052ec7869ae9459",
+      "export_sha256": "3998a18e91b793f6f3aecdd6e89be9de2ceb4e992736ff26ac5fe0d459b058ae"
+    },
+    {
+      "case": "S03-UDP-DEST-SEL-002",
+      "profile_sha256": "fec7b07836ac4b2fad99dcf0cf24979dd81f50bdef8f2eecf589ea3773737160",
+      "export_sha256": "53d75829961ebb2807cc4861e873e8fa8d1de0eabbc8d98df46f2dc91193a63a"
+    }
+  ],
+  "sites": [
+    {
+      "id": "S03-UDP-DEST-D01",
+      "line": 18,
+      "column": 12,
+      "compiled_occurrence": "_RNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB2_11Destination3new",
+      "case_counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D02",
+      "line": 29,
+      "column": 12,
+      "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination7receive0Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          3,
+          0
+        ],
+        [
+          0,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D03",
+      "line": 44,
+      "column": 23,
+      "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination4send0Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D04",
+      "line": 49,
+      "column": 12,
+      "compiled_occurrence": "_RNCNvMNtCs1g9SjgmLH3s_14tdns_transport15udp_destinationNtB4_11Destination4send0Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D05",
+      "line": 98,
+      "column": 16,
+      "compiled_occurrence": "_RNCNCNvNtCs1g9SjgmLH3s_14tdns_transport15udp_destination24receive_with_destination00Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D06",
+      "line": 135,
+      "column": 40,
+      "compiled_occurrence": "_RNCNCNvNtCs1g9SjgmLH3s_14tdns_transport15udp_destination24receive_with_destination00Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D07",
+      "line": 148,
+      "column": 16,
+      "compiled_occurrence": "_RNCNCNvNtCs1g9SjgmLH3s_14tdns_transport15udp_destination24receive_with_destination00Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D08",
+      "line": 148,
+      "column": 47,
+      "compiled_occurrence": "_RNCNCNvNtCs1g9SjgmLH3s_14tdns_transport15udp_destination24receive_with_destination00Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D09",
+      "line": 158,
+      "column": 27,
+      "compiled_occurrence": "_RNCNvNtCs1g9SjgmLH3s_14tdns_transport15udp_destination24receive_with_destination0Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "S03-UDP-DEST-D10",
+      "line": 230,
+      "column": 27,
+      "compiled_occurrence": "_RNCNvNtCs1g9SjgmLH3s_14tdns_transport15udp_destination21send_from_destination0Cs8lF0edZJSHI_7ingress",
+      "case_counts": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,326 @@
+{
+  "schema": "technitiumdns-rs.s03-release-instrumentation.v1",
+  "source_commit": "a7dd593bf357f048fe9b74c53cf5ff91dec10c30",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "configuration": "Linux x86_64; Cargo release profile; tdnsd default features; locked offline dependencies",
+  "observation": "--help exits before DNS service starts; counts describe emitted mapping, not runtime condition coverage",
+  "stable_msrv": {
+    "compiler": "rustc 1.99.1; LLVM 23.1.1",
+    "flags": "-C instrument-coverage",
+    "binary_sha256": "7dc830e330a5c3bbd422fe2422de25e02eb9057eac8d43b016093e20ddd3cab0",
+    "build_log_sha256": "ffd1326dba97daf6367f45457d670467032e6f49a64ca3ffae57e82ea0128d7e",
+    "profile_sha256": "189e96a22d754218cb04e92b721caf697c9471247607d5cd00e7bcb6b7572188",
+    "summary_sha256": "3b0a8a5da10bd9667dacd1e821d9b16b607498be3a8a5908b4f5a485d38c049a",
+    "mapped_files": 1780,
+    "mapped_branch_outcomes": 0
+  },
+  "nightly_condition_mapper": {
+    "compiler": "rustc 1.102.0-nightly (2026-11-09); LLVM 23.1.5",
+    "flags": "-C instrument-coverage -Z coverage-options=condition",
+    "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+    "build_log_sha256": "d190daf0f993952d952a947e3388c9268e260bbd1bb1dfe671a05e895930a683",
+    "profile_sha256": "70d73ec857ac3a4ce041243ff9dffebde4fe545c6eb106dce372265d6e00e818",
+    "summary_sha256": "353fdb076dd726caa2318e158d50cfc1c31338cf952ac1606e20ea43a7f85365",
+    "mapped_files": 1667,
+    "mapped_branch_outcomes": 26876,
+    "project_crate_files": [
+      {
+        "path": "crates/tdns-authority/src/lib.rs",
+        "branch_outcomes": 12
+      },
+      {
+        "path": "crates/tdns-authority/src/preview.rs",
+        "branch_outcomes": 2
+      },
+      {
+        "path": "crates/tdns-authority/src/special.rs",
+        "branch_outcomes": 28
+      },
+      {
+        "path": "crates/tdns-authority/src/store.rs",
+        "branch_outcomes": 24
+      },
+      {
+        "path": "crates/tdns-authority/src/zone.rs",
+        "branch_outcomes": 202
+      },
+      {
+        "path": "crates/tdns-cache/src/ecs_cache.rs",
+        "branch_outcomes": 24
+      },
+      {
+        "path": "crates/tdns-cache/src/lib.rs",
+        "branch_outcomes": 110
+      },
+      {
+        "path": "crates/tdns-config/src/blocking.rs",
+        "branch_outcomes": 28
+      },
+      {
+        "path": "crates/tdns-config/src/blocking/advanced.rs",
+        "branch_outcomes": 38
+      },
+      {
+        "path": "crates/tdns-config/src/forwarding.rs",
+        "branch_outcomes": 24
+      },
+      {
+        "path": "crates/tdns-engine/src/blocking.rs",
+        "branch_outcomes": 20
+      },
+      {
+        "path": "crates/tdns-engine/src/blocking/advanced.rs",
+        "branch_outcomes": 38
+      },
+      {
+        "path": "crates/tdns-engine/src/feeds.rs",
+        "branch_outcomes": 8
+      },
+      {
+        "path": "crates/tdns-engine/src/lib.rs",
+        "branch_outcomes": 64
+      },
+      {
+        "path": "crates/tdns-engine/src/waiters.rs",
+        "branch_outcomes": 4
+      },
+      {
+        "path": "crates/tdns-policy/src/forwarding.rs",
+        "branch_outcomes": 40
+      },
+      {
+        "path": "crates/tdns-policy/src/forwarding/adguard.rs",
+        "branch_outcomes": 34
+      },
+      {
+        "path": "crates/tdns-policy/src/forwarding/adguard/endpoint.rs",
+        "branch_outcomes": 44
+      },
+      {
+        "path": "crates/tdns-policy/src/forwarding/config.rs",
+        "branch_outcomes": 8
+      },
+      {
+        "path": "crates/tdns-policy/src/forwarding/index.rs",
+        "branch_outcomes": 28
+      },
+      {
+        "path": "crates/tdns-policy/src/lib.rs",
+        "branch_outcomes": 94
+      },
+      {
+        "path": "crates/tdns-policy/src/patterns.rs",
+        "branch_outcomes": 6
+      },
+      {
+        "path": "crates/tdns-policy/src/refresh.rs",
+        "branch_outcomes": 32
+      },
+      {
+        "path": "crates/tdns-policy/src/selector.rs",
+        "branch_outcomes": 26
+      },
+      {
+        "path": "crates/tdns-resolver/src/backend.rs",
+        "branch_outcomes": 264
+      },
+      {
+        "path": "crates/tdns-resolver/src/backend/child.rs",
+        "branch_outcomes": 78
+      },
+      {
+        "path": "crates/tdns-resolver/src/backend/diagnostics.rs",
+        "branch_outcomes": 258
+      },
+      {
+        "path": "crates/tdns-resolver/src/backend/tls.rs",
+        "branch_outcomes": 2
+      },
+      {
+        "path": "crates/tdns-resolver/src/backend/udp.rs",
+        "branch_outcomes": 62
+      },
+      {
+        "path": "crates/tdns-resolver/src/config.rs",
+        "branch_outcomes": 102
+      },
+      {
+        "path": "crates/tdns-resolver/src/dnssec.rs",
+        "branch_outcomes": 84
+      },
+      {
+        "path": "crates/tdns-resolver/src/dnssec/cache.rs",
+        "branch_outcomes": 2
+      },
+      {
+        "path": "crates/tdns-resolver/src/dnssec/delegation.rs",
+        "branch_outcomes": 6
+      },
+      {
+        "path": "crates/tdns-resolver/src/health.rs",
+        "branch_outcomes": 46
+      },
+      {
+        "path": "crates/tdns-resolver/src/lib.rs",
+        "branch_outcomes": 380
+      },
+      {
+        "path": "crates/tdns-resolver/src/native.rs",
+        "branch_outcomes": 134
+      },
+      {
+        "path": "crates/tdns-resolver/src/pool.rs",
+        "branch_outcomes": 214
+      },
+      {
+        "path": "crates/tdns-resolver/src/reply.rs",
+        "branch_outcomes": 288
+      },
+      {
+        "path": "crates/tdns-transport/src/crypto.rs",
+        "branch_outcomes": 4
+      },
+      {
+        "path": "crates/tdns-transport/src/doh.rs",
+        "branch_outcomes": 52
+      },
+      {
+        "path": "crates/tdns-transport/src/doh3.rs",
+        "branch_outcomes": 18
+      },
+      {
+        "path": "crates/tdns-transport/src/doh3/quinn_adapter.rs",
+        "branch_outcomes": 8
+      },
+      {
+        "path": "crates/tdns-transport/src/doh_client.rs",
+        "branch_outcomes": 50
+      },
+      {
+        "path": "crates/tdns-transport/src/doh_pool.rs",
+        "branch_outcomes": 16
+      },
+      {
+        "path": "crates/tdns-transport/src/doq.rs",
+        "branch_outcomes": 24
+      },
+      {
+        "path": "crates/tdns-transport/src/doq_client.rs",
+        "branch_outcomes": 18
+      },
+      {
+        "path": "crates/tdns-transport/src/dot_pool.rs",
+        "branch_outcomes": 22
+      },
+      {
+        "path": "crates/tdns-transport/src/egress.rs",
+        "branch_outcomes": 60
+      },
+      {
+        "path": "crates/tdns-transport/src/feed.rs",
+        "branch_outcomes": 26
+      },
+      {
+        "path": "crates/tdns-transport/src/ingress.rs",
+        "branch_outcomes": 74
+      },
+      {
+        "path": "crates/tdns-transport/src/proxy.rs",
+        "branch_outcomes": 44
+      },
+      {
+        "path": "crates/tdns-transport/src/quic.rs",
+        "branch_outcomes": 8
+      },
+      {
+        "path": "crates/tdns-transport/src/tls.rs",
+        "branch_outcomes": 8
+      },
+      {
+        "path": "crates/tdns-transport/src/udp_destination.rs",
+        "branch_outcomes": 20
+      },
+      {
+        "path": "crates/tdns-wire/src/datagram.rs",
+        "branch_outcomes": 370
+      },
+      {
+        "path": "crates/tdns-wire/src/datagram/ecs_wire.rs",
+        "branch_outcomes": 12
+      },
+      {
+        "path": "crates/tdns-wire/src/datagram/policy.rs",
+        "branch_outcomes": 50
+      },
+      {
+        "path": "crates/tdnsd/src/authority.rs",
+        "branch_outcomes": 24
+      },
+      {
+        "path": "crates/tdnsd/src/blocking.rs",
+        "branch_outcomes": 6
+      },
+      {
+        "path": "crates/tdnsd/src/dns.rs",
+        "branch_outcomes": 72
+      },
+      {
+        "path": "crates/tdnsd/src/forwarding.rs",
+        "branch_outcomes": 72
+      },
+      {
+        "path": "crates/tdnsd/src/lifecycle.rs",
+        "branch_outcomes": 16
+      },
+      {
+        "path": "crates/tdnsd/src/main.rs",
+        "branch_outcomes": 248
+      }
+    ],
+    "udp_destination_export_sha256": "6383ad533216c46e356adf12d6af8f245a2daacc140df84f1c9fe61f35967613",
+    "udp_destination_sites": [
+      {
+        "line": 18,
+        "column": 12
+      },
+      {
+        "line": 29,
+        "column": 12
+      },
+      {
+        "line": 44,
+        "column": 23
+      },
+      {
+        "line": 49,
+        "column": 12
+      },
+      {
+        "line": 98,
+        "column": 16
+      },
+      {
+        "line": 135,
+        "column": 40
+      },
+      {
+        "line": 148,
+        "column": 16
+      },
+      {
+        "line": 148,
+        "column": 47
+      },
+      {
+        "line": 158,
+        "column": 27
+      },
+      {
+        "line": 230,
+        "column": 27
+      }
+    ]
+  },
+  "release_critical_denominator": null,
+  "review_status": "candidate mapping only; source classification and independent review pending"
+}

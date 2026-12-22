@@ -15,6 +15,8 @@ CHECKSUMS = {
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
+    'evidence/s03/udp-destination-site-map-25cdaf3.json': '147d15040f15ac0be12aef0fec9742cb9fc28ee41d112e40e8f21a9f5a86cbc6',
+    'evidence/s03/release-instrumentation-a7dd593.json': '291e38499ef151fe50c07b6cbd2251cd152e3c3c08eeab425b666201f84ed12d',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
     'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
     'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
@@ -124,6 +126,78 @@ def validate_decisions(recursion, udp, destination):
             'S03 repeated receive gap differs')
 
 
+def validate_site_map(site_map, destination):
+    expected_sites = (
+        (18, 12, ((1, 0), (0, 1))),
+        (29, 12, ((3, 0), (0, 4))),
+        (44, 23, ((1, 0), (0, 1))),
+        (49, 12, ((0, 1), (0, 1))),
+        (98, 16, ((0, 1), (0, 0))),
+        (135, 40, ((0, 1), (0, 0))),
+        (148, 16, ((0, 1), (0, 0))),
+        (148, 47, ((0, 1), (0, 0))),
+        (158, 27, ((1, 0), (0, 0))),
+        (230, 27, ((0, 0), (0, 0))),
+    )
+    require(site_map['schema'] == 'technitiumdns-rs.s03-udp-destination-site-map.v1'
+            and site_map['source_commit'] == destination['commit']
+            and site_map['source_sha256'] == destination['inputs']['crates/tdns-transport/src/udp_destination.rs']
+            and site_map['binary_sha256'] == destination['binary_sha256']
+            and site_map['build'] == destination['build']
+            and site_map['cases'] == [
+                {key: observation[key] for key in ('case', 'profile_sha256', 'export_sha256')}
+                for observation in destination['observations']
+            ]
+            and [(site['id'], site['line'], site['column'],
+                  tuple(tuple(counts) for counts in site['case_counts']))
+                 for site in site_map['sites']]
+            == [(f'S03-UDP-DEST-D{index:02}', line, column, counts)
+                for index, (line, column, counts) in enumerate(expected_sites, 1)],
+            'S03 destination compiled site map differs from attributed profiles')
+    markers = ('Destination3new', 'Destination7receive', 'Destination4send',
+               'Destination4send', *(['receive_with_destination'] * 5),
+               'send_from_destination')
+    require(all(marker in site['compiled_occurrence']
+                for marker, site in zip(markers, site_map['sites'], strict=True)),
+            'S03 destination compiled site map has wrong owning functions')
+    for symbol, index in (('Destination::new', 0), ('Destination::receive', 1),
+                          ('Destination::send', 2)):
+        require(all(site_map['sites'][index]['compiled_occurrence']
+                    == observation['sites'][symbol]['compiled_occurrence']
+                    and site_map['sites'][index]['case_counts'][case_index]
+                    == [observation['sites'][symbol]['true_count'],
+                        observation['sites'][symbol]['false_count']]
+                    for case_index, observation in enumerate(destination['observations'])),
+                'S03 destination compiled site map disagrees with credited observations')
+
+
+def validate_release_mapping(root, release, crate_tree, site_map):
+    stable = release['stable_msrv']
+    nightly = release['nightly_condition_mapper']
+    files = nightly['project_crate_files']
+    paths = [row['path'] for row in files]
+    require(release['schema'] == 'technitiumdns-rs.s03-release-instrumentation.v1'
+            and release['source_commit'] == 'a7dd593bf357f048fe9b74c53cf5ff91dec10c30'
+            and release['crate_tree'] == crate_tree
+            and stable['mapped_branch_outcomes'] == 0
+            and stable['mapped_files'] == 1780
+            and nightly['mapped_branch_outcomes'] == 26876
+            and nightly['mapped_files'] == 1667
+            and len(files) == 63
+            and sum(row['branch_outcomes'] for row in files) == 4180
+            and paths == sorted(set(paths))
+            and all(path.startswith('crates/') and (root / path).is_file()
+                    and row['branch_outcomes'] > 0 for path, row in zip(paths, files, strict=True))
+            and {row['path']: row['branch_outcomes'] for row in files}.get(
+                'crates/tdns-transport/src/udp_destination.rs') == 20
+            and nightly['udp_destination_sites'] == [
+                {key: site[key] for key in ('line', 'column')} for site in site_map['sites']
+            ]
+            and release['release_critical_denominator'] is None
+            and release['review_status'].startswith('candidate mapping only'),
+            'S03 release mapping or unmeasured denominator differs')
+
+
 def validate_status(root, status, recursion, udp, destination, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
@@ -173,6 +247,10 @@ def verify(root):
     udp = reports['evidence/s03/udp-counter-replay-25cdaf3.json']
     destination = reports['evidence/s03/udp-destination-decisions-25cdaf3.json']
     validate_decisions(recursion, udp, destination)
+    site_map = reports['evidence/s03/udp-destination-site-map-25cdaf3.json']
+    validate_site_map(site_map, destination)
+    validate_release_mapping(root, reports['evidence/s03/release-instrumentation-a7dd593.json'],
+                             current_crates, site_map)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, current_crates)
     for report, paths in (
