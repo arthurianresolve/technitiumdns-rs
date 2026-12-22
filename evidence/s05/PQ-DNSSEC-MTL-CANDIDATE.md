@@ -352,3 +352,11 @@ automation and independent policy review remain open.
 python3 -B tools/reference/check_mtl_ksk.py --nsd "$STOCK_BUILD/src/nsd"
 python3 -B tools/reference/verify_evidence.py
 ```
+
+## Current-source VeriSign fork replay at `f79c439`
+
+The native Rust resolver and pinned MTL-NSD/MTL-Unbound fork builds were replayed against the current committed runtime at `f79c43997c921c371a680e34197d259f09bbd21a`. Twelve fresh isolated trials covered valid and altered A data for Rust, Unbound, and Unbound with SigTag enabled, with two repetitions per profile. The signed authority returned a truncated UDP response and complete TCP data; Rust validated positive and authenticated denial responses, rejected altered data, and its compact denial output validated through downstream Unbound with the correct anchor while a wrong anchor failed. The capture records 60 direct client replies and 24 downstream replies. All twelve trials passed the source, process, fixture, proof-form and typed-response checks.
+
+[Current-source report](pq-dnssec-mtl-forks-f79c439.json) · [Capture and verifier](../../tools/reference/check_mtl_forks.py)
+
+This refreshes algorithm-19 implementation evidence after later resolver changes. Cross-key rollover, full mixed-zone policy transitions, independent review and integrated S05 acceptance remain open.

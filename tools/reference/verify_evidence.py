@@ -3718,6 +3718,13 @@ for revision, expected_digest in [
     verify_group(ROOT, [path], expected_digest, 'S05 algorithm-19 downstream responses')
     verify_mtl_forks(json.loads(path.read_bytes()), compact=True, require_current=False)
 
+mtl_forks_current_path = s05 / 'pq-dnssec-mtl-forks-f79c439.json'
+verify_group(ROOT, [mtl_forks_current_path],
+             '04f40633dcbf36e5dc17bde1c69d236cf2acaa710c3cf2727b52fde37874cd99',
+             'S05 current-source VeriSign MTL fork interoperability')
+verify_mtl_forks(json.loads(mtl_forks_current_path.read_bytes()), compact=True, require_current=True)
+print('S05 current-source algorithm-19 MTL-NSD and MTL-Unbound replay passed 12 trials, 60 direct and 24 downstream replies.')
+
 rollover_paths = [s05 / 'pq-dnssec-mtl-rollover-7e1a6c7.json',
                   s05 / f'pq-dnssec-mtl-rollover-{archived_s05_short}.json']
 verify_group(ROOT, rollover_paths, 'd9f4852dd4067b9ac37d3304d4796cb5fef73508f25be62ddba1e1bd73fa2a52',
