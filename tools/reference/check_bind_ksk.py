@@ -50,6 +50,9 @@ PHASES = (
 )
 TOOLS = ('named', 'dnssec-keygen', 'dnssec-signzone', 'dnssec-verify')
 TRANSPORTS = ('tls', 'https')
+NSEC_PROFILE = 'encrypted-denial'
+NSEC3_PROFILE = 'encrypted-nsec3'
+NSEC3_PARAMS = b'\x01\x00\x00\x00\x00'
 QUERY = re.compile(r'#\d+ \(.*?\): query: (\S+) IN (\S+) (\S+) \(([^)]+)\)')
 
 
@@ -67,7 +70,7 @@ def child_ds(key):
     return key_tag(key).to_bytes(2, 'big') + b'\x12\x02' + digest
 
 
-def generate_zones(folder, binaries):
+def generate_zones(folder, binaries, *, nsec3=False):
     def run(tool, *args):
         return subprocess.check_output([binaries[tool], *args], cwd=folder, text=True, timeout=15)
 
@@ -88,6 +91,8 @@ def generate_zones(folder, binaries):
         unsigned.write_text(f'$TTL {TTL}\n{name} IN SOA {nameserver} hostmaster.{ZONE} '
                             f'{serial} 60 60 3600 {TTL}\n' + body + ''.join(k[1] for k in keys))
         flags = ['-x']
+        if nsec3 and name == ZONE:
+            flags.extend(('-3', '-', '-H', '0'))
         for key in signers:
             flags.extend(('-k', key[0]))
         run('dnssec-signzone', '-n', '1', '-a', '-o', name, '-f', output, *flags, unsigned, zsk[0])
@@ -140,7 +145,15 @@ def serial(name, ident):
     return int.from_bytes(soa.data[-20:-16], 'big')
 
 
-def authority_read(*, encrypted):
+def denial_summary(wire, *, nsec3):
+    reply = summary(wire)
+    if nsec3:
+        _, authority, _ = record_sections(wire)
+        reply['nsec3'] = sorted([rr.owner, rr.data.hex(), rr.ttl] for rr in authority if rr.kind == 50)
+    return reply
+
+
+def authority_read(*, encrypted, nsec3):
     ds = ask(PEER, ZONE, 43, 61)
     keys = ask(PEER, ZONE, 48, 62)
     leaf = ask(PEER, LEAF, 1, 63)
@@ -152,7 +165,7 @@ def authority_read(*, encrypted):
                   sigs=summary(keys)['signatures'], leaf=summary(leaf))
     if encrypted:
         result['denials'] = {
-            label: summary(ask(PEER, name, kind, ident))
+            label: denial_summary(ask(PEER, name, kind, ident), nsec3=nsec3)
             for ident, (label, (name, kind, _)) in enumerate(DENIALS.items(), 64)
         }
     return result
@@ -183,7 +196,7 @@ def resolver(daemon, folder, endpoint, env, *, encrypted):
         yield process
 
 
-def trial(folder, tools, daemon, anchor, transport):
+def trial(folder, tools, daemon, anchor, transport, *, nsec3):
     require_isolated_namespace()
     subprocess.run(['ip', 'addr', 'add', PEER[0] + '/32', 'dev', 'lo'], check=True)
     encrypted = transport in TRANSPORTS
@@ -247,17 +260,18 @@ zone "{ZONE}" {{ type primary; file "child.zone"; }};
         start = time.monotonic()
         pids = [bind.pid, warm.pid]
 
-        def read_one(listener, name, kind, ident):
+        def read_one(listener, name, kind, ident, *, denial=False):
             before = len(resolver_queries(log, upstream))
             wire = ask(listener, name, kind, ident)
             stamp = round((time.monotonic() - start) * 1000)
-            return dict(client=summary(wire), queries=resolver_queries(log, upstream)[before:], ms=stamp)
+            reply = denial_summary(wire, nsec3=nsec3) if denial else summary(wire)
+            return dict(client=reply, queries=resolver_queries(log, upstream)[before:], ms=stamp)
 
         def read(listener, ident):
             leaf = read_one(listener, LEAF, 1, ident)
             if encrypted:
                 leaf['denials'] = {
-                    label: read_one(listener, name, kind, ident + offset)
+                    label: read_one(listener, name, kind, ident + offset, denial=True)
                     for offset, (label, (name, kind, _)) in enumerate(DENIALS.items(), 1)
                 }
             return leaf
@@ -270,7 +284,7 @@ zone "{ZONE}" {{ type primary; file "child.zone"; }};
             while (serial('.', 59), serial(ZONE, 60)) != (index, index):
                 require(bind.poll() is None and time.monotonic() < deadline, 'BIND did not reload both serials')
                 time.sleep(0.03)
-            observed = authority_read(encrypted=encrypted)
+            observed = authority_read(encrypted=encrypted, nsec3=nsec3)
             fresh = None
             if phase == 'replacement':
                 during_backoff = read(PERSISTENT, index * 16)
@@ -299,7 +313,18 @@ zone "{ZONE}" {{ type primary; file "child.zone"; }};
     return result
 
 
-def verify_trial(result, keys):
+def check_nsec3(rows, *, ttl):
+    for owner, wire, remaining in rows:
+        labels = owner.split('.', 1)
+        data = bytes.fromhex(wire)
+        require(len(labels) == 2 and labels[1] + '.' == ZONE
+                and re.fullmatch('[0-9a-v]{32}', labels[0])
+                and data.startswith(NSEC3_PARAMS + b'\x14') and len(data) > 26
+                and type(remaining) is int and 0 < remaining <= ttl,
+                'NSEC3 parameters, owner or TTL differ')
+
+
+def verify_trial(result, keys, *, nsec3):
     transport = result.get('transport')
     if transport is not None:
         require(transport in TRANSPORTS
@@ -326,13 +351,20 @@ def verify_trial(result, keys):
         require(set(denials) == (DENIALS.keys() if transport else set()),
                 f'{phase} BIND denial profiles differ')
         for label, reply in denials.items():
+            proof_field, proof_type = ('nsec3', 50) if nsec3 else ('nsecs', 47)
+            proofs = reply[proof_field]
             require(reply['aa'] is True and not reply['tc'] and not reply['answer']
-                    and reply['rcode'] == DENIALS[label][2] and reply['nsecs']
-                    and all(row[2] == TTL for row in reply['nsecs'])
-                    and {sig['covered'] for sig in reply['signatures']} == {6, 47}
+                    and reply['rcode'] == DENIALS[label][2] and proofs
+                    and all(row[2] == TTL for row in proofs)
+                    and {sig['covered'] for sig in reply['signatures']} == {6, proof_type}
+                    and sorted(sig['owner'] for sig in reply['signatures'] if sig['covered'] == proof_type)
+                        == sorted(proof[0] for proof in proofs)
                     and all((sig['alg'], sig['tag'], sig['size']) == (18, tags['zsk'], 2420)
                             for sig in reply['signatures']),
                     f'{phase}/{label} BIND denial proof differs')
+            if nsec3:
+                require(not reply['nsecs'], 'NSEC returned in the NSEC3 schedule')
+                check_nsec3(proofs, ttl=TTL)
 
         def read(label, record, *, bogus=False, upstream=False):
             reply = record['client']
@@ -351,6 +383,9 @@ def verify_trial(result, keys):
             for denial, observed in reads.items():
                 expected = denials[denial]
                 client = observed['client']
+                field = 'nsec3' if nsec3 else 'nsecs'
+                client_proofs = client[field]
+                expected_proofs = [] if bogus else expected[field]
                 require(client['rcode'] == (2 if bogus else expected['rcode'])
                         and client['ad'] is not bogus and not client['tc']
                         and not client['aa'] and not client['cd']
@@ -358,8 +393,9 @@ def verify_trial(result, keys):
                         and not client['answer']
                         and client['authority'] == ([] if bogus else expected['authority'])
                         and client['signatures'] == ([] if bogus else expected['signatures'])
-                        and [r[:2] for r in client['nsecs']] == ([] if bogus else [r[:2] for r in expected['nsecs']])
-                        and all(0 < row[2] <= TTL for row in client['nsecs']),
+                        and [r[:2] for r in client_proofs] == [r[:2] for r in expected_proofs]
+                        and all(0 < row[2] <= TTL for row in client_proofs)
+                        and (not nsec3 or not client['nsecs']),
                         f'{phase}/{label}/{denial} signed denial differs: {client}')
                 owner, kind, _ = DENIALS[denial]
                 queries = {tuple(query) for query in observed['queries']}
@@ -413,7 +449,7 @@ def verify(record):
         len(key) == 1316 and key[:4] == (b'\x01\x00' if role == 'zsk' else b'\x01\x01') + b'\x03\x12'
         for role, key in keys.items()), 'fixture DNSKEY roles differ')
     profile = record.get('profile')
-    require(profile in (None, 'encrypted-denial'), 'unexpected BIND rollover profile')
+    require(profile in (None, NSEC_PROFILE, NSEC3_PROFILE), 'unexpected BIND rollover profile')
     schedule = TRANSPORTS * 2 if profile else (None, None)
     pids = []
     namespaces = set()
@@ -424,7 +460,7 @@ def verify(record):
                 and result['namespace'] not in namespaces, 'rollover network namespace reused')
         namespaces.add(result['namespace'])
         pids.extend(result['processes'])
-        verify_trial(result, keys)
+        verify_trial(result, keys, nsec3=profile == NSEC3_PROFILE)
     require(len(set(pids)) == len(schedule) * 4 and all(type(pid) is int and pid > 0 for pid in pids),
             'reused or invalid rollover process ID')
 
@@ -458,15 +494,23 @@ def verify_record(record):
            change_at('replacement', lambda row: row['during_backoff']['client'].update(rcode=0)))
     reject('reused or invalid rollover process ID',
            lambda bad: bad['runs'][1]['processes'].__setitem__(0, bad['runs'][0]['processes'][0]))
-    if record.get('profile') == 'encrypted-denial':
+    profile = record.get('profile')
+    if profile in (NSEC_PROFILE, NSEC3_PROFILE):
+        proof_field = 'nsec3' if profile == NSEC3_PROFILE else 'nsecs'
         reject('rollover network namespace reused',
                lambda bad: bad['runs'][1].update(namespace=bad['runs'][0]['namespace']))
         reject('BIND rollover TLS negotiation differs',
                lambda bad: bad['runs'][0]['tls_control'].update(group='X25519'))
         reject('initial/warm/nxdomain signed denial differs',
-               change_at('initial', lambda row: row['warm']['denials']['nxdomain']['client']['nsecs'].clear()))
+               change_at('initial', lambda row: row['warm']['denials']['nxdomain']['client'][proof_field].clear()))
         reject('retired-signature/cold/nodata signed denial differs',
                change_at('retired-signature', lambda row: row['cold']['denials']['nodata']['client'].update(ad=True)))
+    if profile == NSEC3_PROFILE:
+        def altered_nsec3(row):
+            proof = row['authority']['denials']['nodata']['nsec3'][0]
+            proof[1] = '02' + proof[1][2:]
+
+        reject('NSEC3 parameters, owner or TTL differ', change_at('initial', altered_nsec3))
 
 
 @contextmanager
@@ -497,11 +541,14 @@ def main():
     mode.add_argument('--bind-build', type=Path)
     mode.add_argument('--verify', type=Path)
     parser.add_argument('--encrypted-named', type=Path, help='BIND named built with DoH support')
+    parser.add_argument('--nsec3', action='store_true', help='use NSEC3 for the encrypted rollover zones')
     parser.add_argument('--trial', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--transport', choices=('tcp', *TRANSPORTS), default='tcp', help=argparse.SUPPRESS)
     parser.add_argument('--hold-namespace', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.nsec3 and not args.encrypted_named:
+        parser.error('--nsec3 requires --encrypted-named')
     if args.verify:
         verify_record(json.loads(args.verify.read_bytes()))
         return
@@ -510,7 +557,7 @@ def main():
         tools['named'] = args.encrypted_named.resolve()
     if args.trial:
         anchor = (args.trial / 'root-anchor.public').read_bytes()
-        print(json.dumps(trial(args.trial, tools, args.daemon, anchor, args.transport)), flush=True)
+        print(json.dumps(trial(args.trial, tools, args.daemon, anchor, args.transport, nsec3=args.nsec3)), flush=True)
         if args.hold_namespace:
             sys.stdin.read(1)
         return
@@ -525,11 +572,13 @@ def main():
     runs = []
     with tempfile.TemporaryDirectory(prefix='bind.', dir=storage) as temp, ExitStack() as workers:
         folder = Path(temp)
-        anchor, keys = generate_zones(folder, tools)
+        anchor, keys = generate_zones(folder, tools, nsec3=args.nsec3)
         (folder / 'root-anchor.public').write_bytes(anchor)
         env = dict(os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net'))
         modes = TRANSPORTS * 2 if args.encrypted_named else ('tcp', 'tcp')
         extra_args = ['--encrypted-named', str(tools['named'])] if args.encrypted_named else []
+        if args.nsec3:
+            extra_args.append('--nsec3')
         for transport in modes:
             command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B',
                        str(Path(__file__).resolve()), '--bind-build', str(args.bind_build.resolve()),
@@ -544,7 +593,7 @@ def main():
                   bind_version=subprocess.check_output([tools['named'], '-v'], text=True).strip(),
                   public_keys=keys, runs=runs)
     if args.encrypted_named:
-        record['profile'] = 'encrypted-denial'
+        record['profile'] = NSEC3_PROFILE if args.nsec3 else NSEC_PROFILE
     verify_record(record)
     print(json.dumps(record, indent=2))
 
