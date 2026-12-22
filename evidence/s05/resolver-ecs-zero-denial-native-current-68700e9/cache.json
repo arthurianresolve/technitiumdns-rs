@@ -1,0 +1,408 @@
+[
+  {
+    "pid": 547475,
+    "rows": [
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": false,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.100.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": false,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.100.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      }
+    ],
+    "controls": 6,
+    "binary": "879f8ea11db5521149ea8018a27ee95dc65f472e0a298e1bcea13ba847ac8b9b",
+    "source": "68700e9a678ef7210f8fe5c0a155d46631fb4cff",
+    "probe": "14659ce23dd94edf4e1d949049e7e1fe2a32eed6be957b2595124ed6f594b638",
+    "instrumented_pool": "14db32bcc7338375aa76a43c95aaf1cfc7fcc1bbb66511263b667ae64b2ae3aa",
+    "stock": "ef3979fee80f230a72b36757bd7cc9801d94bd9a50f16b762dfa7de95bc2086f"
+  },
+  {
+    "pid": 548018,
+    "rows": [
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": false,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.100.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-nx.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.0.0/16",
+            "retry": false,
+            "stale_until_secs": 21,
+            "ttl": 1,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": false,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      },
+      {
+        "entries": [
+          {
+            "fresh": true,
+            "network": "198.51.100.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          },
+          {
+            "fresh": true,
+            "network": "203.0.113.0/24",
+            "retry": false,
+            "stale_until_secs": 80,
+            "ttl": 60,
+            "validating": false
+          }
+        ],
+        "exact": true,
+        "failure": false,
+        "flight": false,
+        "generation": 0,
+        "name": "zero-no.example.",
+        "outbound": 24,
+        "route": 0,
+        "source": 25
+      }
+    ],
+    "controls": 6,
+    "binary": "879f8ea11db5521149ea8018a27ee95dc65f472e0a298e1bcea13ba847ac8b9b",
+    "source": "68700e9a678ef7210f8fe5c0a155d46631fb4cff",
+    "probe": "14659ce23dd94edf4e1d949049e7e1fe2a32eed6be957b2595124ed6f594b638",
+    "instrumented_pool": "14db32bcc7338375aa76a43c95aaf1cfc7fcc1bbb66511263b667ae64b2ae3aa",
+    "stock": "e37c1677552763eaea40d9285a929d7cd3f4969d77491203345f9691661bcd1c"
+  }
+]

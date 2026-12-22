@@ -215,8 +215,9 @@ These optional controls are disabled by default.
   records the current loopback test and open original-server comparison.
 * With `--forwarding-config`, enable `--forwarder-doq-reuse` to send concurrent
 queries on separate streams of one authenticated QUIC connection. Reuse is off by
-default. Each explicit forwarder retains up to 16 sessions, separates views and
-source bindings, and replaces sessions older than 60 seconds at the next checkout.
+default. Each explicit forwarder keeps up to 16 reusable slots, separates views and
+source bindings, and retires a slot after 60 seconds at the next checkout. Active
+streams can finish after their slot is retired.
 * With `--resolver-config`, a native cache admission under entry or byte pressure
 examines up to 16 entries at the FIFO head for answers past their TTL and permitted
 stale window. It falls back to FIFO for the remaining space. [Peer work and admission cost](evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)

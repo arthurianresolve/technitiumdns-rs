@@ -1,12 +1,16 @@
 # Scoped DoQ connections and native cache admission
 
-At `94c5de4`, S03 owns QUIC session and stream lifetime, S05 owns forwarder selection, session identity and cache admission, and S06 exercises the native resolver alongside local authority. S15 records the operating costs. The implementation uses the project's existing Quinn client and Rust cache. Xray supplied two design ideas, reuse of a QUIC connection for multiple DNS exchanges and reclamation of expired records. [Xray QUIC nameserver](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/nameserver_quic.go) · [Xray DNS cache controller](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/cache_controller.go)
+At `68700e9`, S03 owns QUIC session and stream lifetime, S05 owns forwarder selection, session identity and cache admission, and S06 exercises the native resolver alongside local authority. S15 records the operating costs. The implementation uses the project's existing Quinn client and Rust cache. Xray supplied two design ideas, reuse of a QUIC connection for multiple DNS exchanges and reclamation of expired records. [Xray QUIC nameserver](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/nameserver_quic.go) · [Xray DNS cache controller](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/cache_controller.go)
 
 ## S05-FORWARD-005
 
 Two independent pinned Technitium processes each answered two distinct cold names and an immediate repeat of the first name. Both accepted one QUIC connection, negotiated ALPN `doq`, sent DNS ID zero to the peer and produced per-step peer counts of 1, 1 and 0. The comparator checks the full DNS messages before normalizing ephemeral ports. The synthetic peer for the Rust daemon replays the original response bytes and the client checks the complete original reply. [Inputs](resolver-doq-reuse-inputs.json) · [Pinned original](resolver-doq-reuse-reference.json) · [Comparator](../../tools/reference/compare_resolver_pressure_reuse.py) · [Daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)
 
-Enabled reuse gave two distinct source endpoints for four cold requests across two views. The default gave four. Both warm repeats stayed off the wire. The transport regression holds two streams open on one connection, cancels one, observes the stop on the peer, completes the other and exchanges another query after the peer closes the connection. A single deadline covers checkout, handshake and exchange. Replacement after an open failure precedes any stream write. View, namespace generations, TLS name, trust policy, destination and configured source binding constrain reuse. Each forwarder retains at most 16 slots and expires them on checkout after 60 seconds. In-flight streams keep their connection handle. [Transport](../../crates/tdns-transport/src/doq_client.rs) · [Resolver](../../crates/tdns-resolver/src/lib.rs)
+Enabled reuse gave two distinct source endpoints for four cold requests across two views. The default gave four. The warm repeat stayed off the wire in each mode. The transport regression holds two streams open on one connection, cancels one, observes the stop on the peer, completes the other and exchanges another query after the peer closes the connection. A single deadline covers checkout, handshake and exchange. Replacement after an open failure precedes any stream write. View, namespace generations, TLS name, trust policy, destination and configured source binding constrain reuse. Each forwarder retains at most 16 slots and expires them on checkout after 60 seconds. In-flight streams keep their connection handle. [Transport](../../crates/tdns-transport/src/doq_client.rs) · [Resolver](../../crates/tdns-resolver/src/lib.rs)
+
+Two independently started Advanced Forwarding instances routed clients in separate /32 network groups to the same authenticated DoQ destination. Per-step peer counts were 1, 1, 1, 1, 0, 1, 0. Querying the same name from the second group was cold. Both groups used **one** accepted QUIC connection. Route traces identify both client addresses, private /32 shadow scopes and the selected forwarder. Four fresh Rust daemon processes replayed all seven client packets. All 28 replies matched the original byte for byte, including both warm reads in each process. The independent DoQ peer verified every forwarded query and returned the original peer response bytes. It accepted five connections with default settings and two with reuse enabled. Each group reused its own connection on subsequent cold misses. [Two-group inputs](resolver-doq-views-inputs.json) · [Paired reference](resolver-doq-views-reference.json) · [Rust replay](resolver-doq-views-rust-68700e9.json) · [Replay driver](../../tools/reference/replay_doq_views.py)
+
+The CLI rejects the switch without a forwarding configuration before opening listeners. The first implementation started and announced both DNS and admin listeners for that unsupported combination. Pool tests now exercise LRU eviction after a hit, absolute expiry of a hot slot and differences in peer address, TLS name, trust and source binding. [CLI regression](../../crates/tdnsd/src/main.rs) · [Pool regressions](../../crates/tdns-transport/src/doq_client.rs)
 
 ## S05-CACHE-MAINTENANCE-001
 
@@ -16,17 +20,29 @@ On the previous Rust FIFO, the same pressure sequence evicted the still-live fir
 
 On pressure the native FIFO examines at most 16 entries per publication for a retention deadline that has passed. It then uses FIFO for any further space. Replacement updates the deadline. Removal updates the cache, reserved bytes and ECS scope index under the same lock. Stale-eligible answers remain eligible for ordinary resolution until their stale deadline, subject to normal FIFO pressure. The reserved-byte estimate includes the deadline. Separate unit cases cover refresh, stale eligibility, byte pressure and index consistency. [Admission](../../crates/tdns-resolver/src/pool.rs) · [Regressions](../../crates/tdns-resolver/src/pool/tests.rs)
 
+At `68700e9`, admissions skip the scan when deadlines are already in FIFO order. Appending a shorter-lived entry records where the ordered suffix begins. Pressure proceeds through the original 16 positions once, including when a byte-limited admission needs several victims. Regressions cover two eligible victims at positions 7 and 16 and the FIFO fallback for an aged entry at position 17. The co-hosted authority replay also matched 21 client and peer observations twice. Both route replays matched 80 cold/warm pairs and both referral passes retained the six documented stricter refusals in each view. [S06 comparison drivers](../../tools/reference/replay_native.sh)
+
 ## Reproduction and review
 
-Run the two original captures on the pinned .NET checkout and the Rust regressions on Rust 1.99.1.
+Run the original captures on the pinned .NET checkout and the Rust regressions on Rust 1.99.1.
 
 ```sh
 bash tools/reference/capture_resolver_reply.sh --doq-reuse
 bash tools/reference/capture_resolver_reply.sh --cache-pressure
+bash tools/reference/capture_resolver_views.sh --doq-views
 cargo +1.99.1 test --locked --offline -p tdns-transport concurrent_doq_streams
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_forward_005
 cargo +1.99.1 test --locked --offline -p tdnsd --test authority s05_cache_maintenance_001
 cargo +1.99.1 test --locked --offline -p tdns-resolver pressure_rechecks_refreshed_expiry
 ```
 
-Q033 remains open for original cross-view connection observations and independent review. S03 release occurrence mapping and integrated S05/S06 acceptance require review on the changed binary. Mixed production traffic, loss and long-running cache pressure remain S15 work. [Adjudication](COMPATIBILITY-ADJUDICATION.md) · [S15 measurements](../s15/DOQ-CACHE-PROFILE.md)
+The seven-packet Rust replay takes a release binary and uses the optional development peer `aioquic==1.3.0`. Run it in a fresh loopback namespace with the parent namespace recorded.
+
+```sh
+export TDNS_STALE_PARENT_NETNS=$(readlink /proc/self/ns/net)
+unshare -Urn python3 -B tools/reference/replay_doq_views.py target/release/tdnsd
+```
+
+The locked workspace passed 995 tests with default features and 1,000 with DNSCrypt enabled (15 ignored in each run). Both feature sets passed strict Clippy on Rust 1.99.1. The updated runtime repeated cache publication, scoped negative answers, signed ECS, resolution across zones, and stale recovery in both deadline orders. The offline verifier checks recorded sources against the measured commits. [Cache admission](resolver-admission-cache-68700e9.json) · [Zero-TTL denials](resolver-ecs-zero-denial-native-current-68700e9/) · [Stale recovery](resolver-stale-referral-recovery-b270ae2.json) · [Algorithm suite](pq-dnssec-algorithms-68700e9.json) · [Policy suite](pq-dnssec-policy-68700e9.json)
+
+Q033 remains open for independent adjudication of the measured session isolation difference and its other forwarding cases. S03 release occurrence mapping and integrated S05/S06 acceptance require review on the changed binary. Mixed production traffic, loss and long-running cache pressure remain S15 work. [Adjudication](COMPATIBILITY-ADJUDICATION.md) · [S15 measurements](../s15/DOQ-CACHE-PROFILE.md)

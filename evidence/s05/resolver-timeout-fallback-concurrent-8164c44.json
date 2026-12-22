@@ -1,0 +1,111 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      }
+    ],
+    "quiet_window_ms": 150,
+    "client_timeout_ms": 2900,
+    "forwarder_timeout_ms": 1000,
+    "forwarder_retries": 1,
+    "concurrent": true
+  },
+  "trial": {
+    "replies": {
+      "first": {
+        "id": 54340,
+        "rcode": 0,
+        "address": "192.0.2.32",
+        "ttl": 60,
+        "response_do": false
+      },
+      "second": {
+        "id": 54341,
+        "rcode": 0,
+        "address": "192.0.2.32",
+        "ttl": 60,
+        "response_do": false
+      },
+      "warm_do": {
+        "id": 54342,
+        "rcode": 0,
+        "address": "192.0.2.32",
+        "ttl": 60,
+        "response_do": false
+      },
+      "warm_plain": {
+        "id": 54343,
+        "rcode": 0,
+        "address": "192.0.2.32",
+        "ttl": 60,
+        "response_do": false
+      }
+    },
+    "published": {
+      "rcode": 0,
+      "records": [
+        {
+          "type": 1,
+          "ttl": 60
+        }
+      ],
+      "ede": []
+    },
+    "first_peer": [
+      {
+        "edns": true
+      },
+      {
+        "edns": false
+      }
+    ],
+    "while_held_peer_queries": 0,
+    "warm_peer_queries": 0
+  },
+  "source": {
+    "source_commit": "8164c4414ebab21034e6f2bfc3becac9177a14a5",
+    "source_sha256": {
+      "tools/reference/capture_resolver_reply.sh": "a3305c212598ee6d80e3ce8e1ec9af3ba0ca34e396d5b23c78da005590137a47",
+      "tools/reference/ResolverReply/ResolverReply.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "tools/reference/ResolverReply/Program.cs": "531ecc1e170c49d23512a9aaaf382d47fe356c7306cc6463f312f4a92e5751dd",
+      "tools/reference/ResolverReply/ResolverTimeout.cs": "c9c3d3465d8f054eb0618d215e37c0835d63497fb70b7328f8c322e63d962534",
+      "tools/reference/compare_resolver_timeout_fallback_concurrent.py": "d538915648e9ce3e54224a8eb291f9988bc8137b3010a643dce4e980b2a680fb",
+      "tools/reference/compare_resolver_timeout.py": "b907b06254939c0e3a2564ebe36cac015e82e83435384201a063e86ca663a8dd",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-timeout-fallback-concurrent-inputs.json": "d788a24792c45d10cd6e7970796a1cad74458aee6091f51d30e0130ebba763cf"
+    },
+    "runner_sha256": "1c698ce2ae88034b264ccc1e8d3d205de32fc89c51e056aeb224c2f925663411"
+  },
+  "process_ids": [
+    651391,
+    651433
+  ],
+  "raw_sha256": {
+    "a": "f7c49621e26b274dc8db4562aa9e70612e609f8100954c27b9ceab27e1fdc55c",
+    "b": "755fe53d8ed3bac393e4720450127fdfe7fc8cfe9a48a500c51762ce4e6837e3"
+  },
+  "input_sha256": "d788a24792c45d10cd6e7970796a1cad74458aee6091f51d30e0130ebba763cf",
+  "controls_rejected": [
+    "concurrent DO bit removed",
+    "concurrent client answer changed",
+    "second peer request added",
+    "plain retry removed",
+    "published answer changed",
+    "warm peer request added",
+    "loaded assembly digest changed",
+    "reference process reused"
+  ]
+}
