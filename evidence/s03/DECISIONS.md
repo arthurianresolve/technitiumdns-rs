@@ -204,12 +204,21 @@ TLS setup obligations with no emitted branch records. Its source-range map is
 tied to the nightly `tdnsd` release binary, but classification and isolated
 evaluations are still incomplete. Candidate counts do not supply a denominator.
 
-The six critical S03 scope rows still have no complete, reconciled release
-decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
-policy conditions remain open. The only current structural claims are the
-twenty-five unique eligible test-build and release-profile harness condition pairs above;
-they do not establish full
-critical or release MC/DC coverage. The denominator and percentage remain
-**unmeasured** in the [checked scope status](critical-coverage-status.json),
-pending full site mapping, isolated cases and independent
-review under the [decision protocol](../../technitiumdns-rs/Technitium-Rust-Decision-Coverage.md).
+## S03 pair counts by build
+
+The [checked status](critical-coverage-status.json) distinguishes six eligible
+nightly test-build pairs from 19 release-profile harness pairs. The two
+listener TLS pairs shared with early-data handling count once under TLS policy.
+
+At `ed0664f`, the [release daemon](RELEASE-SOURCE-CLASSIFICATION.md) had 21
+eligible pairs pending independent review. Ten cover [recursion](RECURSION.md),
+including [resolver availability](RECURSION.md#resolver-availability-after-client-admission),
+two cover [UDP destination initialization and sending](UDP-DEST-SITE-INVENTORY.md)
+and nine cover [outbound source validation](EGRESS-SOURCE-PAIR-REVIEW.md).
+The D01 attribution accounts for both calls to `Destination::new` per process.
+The IPv6 flow-information check remains specific to the harness.
+
+Keep the three build counts separate. The six critical scopes still lack a
+complete release decision inventory. The release denominator and MC/DC
+percentage remain **unmeasured** under the
+[decision protocol](../../technitiumdns-rs/Technitium-Rust-Decision-Coverage.md).

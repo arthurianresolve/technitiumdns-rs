@@ -1,4 +1,4 @@
-# Current-source algorithm and policy replay at `a2292be`
+# Historical algorithm and policy replay at `a2292be`
 
 Two isolated runs at `a2292be84a20d0d7495fc2b2f0718c7874e313e5` passed the
 S05 algorithm and advertised-PQ policy suites on Rust 1.99.1. The source-bound
@@ -17,11 +17,10 @@ binary SHA-256
 `deccc64cfc26f3442215d14d5f648283a211a2729b9d3e3eb1e4626853d85f43`, and
 peer binary SHA-256
 `72dd45229e7d4cf6e340cabcbad1cb9d1ea9c4bb6905f4829946cc180c695f3f`.
-The source-bound record verifier passed for both suites, and the complete
-repository evidence verifier now checks these records as the current Q044
-algorithm and policy replay.
-
-This refresh establishes repeatable current-candidate outcomes. It does not
-close Q044: pinned-Technitium policy observations, independent review, MC/DC,
+The source-bound verifier passed both suites at this revision.
+The offline verifier retains these records for comparison with the
+[algorithm](pq-dnssec-algorithms-726bd27.json) and
+[policy](pq-dnssec-policy-726bd27.json) replays at `726bd27`.
+Pinned-Technitium policy observations, independent review, MC/DC,
 remaining mixed-zone policy and rollover transitions, and integrated S05
-acceptance remain open.
+acceptance remain open under Q044.

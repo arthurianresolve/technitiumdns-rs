@@ -1,8 +1,47 @@
 # S05-STALE-002: TTL-zero scoped denial during stale refresh
 
-Status: Rust candidate correction, paired pinned-original capture and matched
-two-process Rust daemon replay independently reviewed. Behavioral adjudication
-and integrated acceptance remain required. Q027 and S05 remain open.
+## Integrated replay at `bee5a1e`
+
+For Q027 and Q043, two stock daemons and two disposable instrumented daemons
+replayed the unsigned UDP NXDOMAIN and NODATA schedules in four separate
+loopback-only Linux network namespaces. The [first run](resolver-ecs-zero-denial-native-current-bee5a1e/candidate-a.json)
+and [repeat](resolver-ecs-zero-denial-native-current-bee5a1e/candidate-b.json)
+used Rust 1.99.1, the locked default-feature build and the same
+[pinned Technitium observations](resolver-ecs-zero-denial-reference.json).
+Each stock process handled ten client queries. Each schedule produced peer
+counts `[1, 1, 1, 1, 0]`. The [comparison](resolver-ecs-zero-denial-native-current-bee5a1e/comparison.json)
+rejected all nine controls and reproduced the 18 differences at `67341aa`.
+
+| Field | Technitium | Rust | Differences per replay |
+| --- | --- | --- | ---: |
+| Client ECS source prefix | /24 | /25 | 8 |
+| Peer query DO | Clear | Set | 8 |
+| Denial SOA TTL | 30 | 0 | 2 |
+
+The separate [cache observations](resolver-ecs-zero-denial-native-current-bee5a1e/cache.json)
+matched the stock replies and peer work. Each observer checked eight
+publications and rejected six controls. Both denials removed the covering
+/16 A without storing an exact negative entry. The disjoint /24 remained
+warm. The next covered read fetched `192.0.2.99` and the disjoint read
+returned `192.0.2.113` without another peer query.
+
+The first observer build reused the stock executable from a shared Cargo
+target and produced no cache observations. That attempt was excluded.
+Cleaning the resolver package and rebuilding the instrumented worktree
+produced a distinct executable for both successful runs. The
+[workflow](../../.github/workflows/denial-replay.yml) documents the build
+and capture steps. To check the published stock pair offline, run
+
+```sh
+python3 -B tools/reference/replay_native_ecs_zero_denial.py --verify-export evidence/s05/resolver-ecs-zero-denial-native-current-bee5a1e
+```
+
+The [full verifier](../../tools/reference/verify_evidence.py) also checks
+the observer source, binary and stock-report bindings. Earlier reviews
+apply to their recorded revisions. Signed scoped denials, independent
+review of both deviations and integrated S05/S06 acceptance remain open.
+
+## Original correction
 
 The native resolver previously invalidated overlapping ECS covering entries
 when a positive refresh had TTL zero, but left them eligible when the refresh
@@ -100,7 +139,7 @@ explanation of the measured result, not a substitute for the observation.
 
 The [historical source-bound pair](resolver-ecs-zero-denial-native/comparison.json)
 was captured at `6a8cc8c305c42cab49d9b1e4d829ca470e9b176e`. The prior
-[current-source pair](resolver-ecs-zero-denial-native-current/comparison.json)
+[archived pair](resolver-ecs-zero-denial-native-current/comparison.json)
 was captured at `b32c08ba27d53cb252e9055f2ae8c151f4902b40` and remains
 unchanged as historical evidence. The [intermediate pair](resolver-ecs-zero-denial-native-current-29bcf53/comparison.json)
 was captured at `29bcf537eca938eadd5cf5df5a407d1569aa1d4c` after isolating
@@ -113,7 +152,7 @@ executable digest remained unchanged. The typed comparison preserves all
 measured TTL, ECS and upstream DO differences. These records retain their
 original source identities.
 
-### Current candidate at `c0f66df`
+### Historical candidate at `c0f66df`
 
 The [candidate pair](resolver-ecs-zero-denial-native-current-c0f66df/comparison.json)
 records source `c0f66dfd6dca8a2be1fc4642aefad979ccf29622` and stock daemon
@@ -164,7 +203,7 @@ DO=0 versus Rust DO=1 on four peer queries per scenario. The DO difference
 follows Rust's shared signed-data cache path; this fixture's peer replies
 contain no signatures. Rust's denial TTL preserves the peer's zero lifetime
 and avoids advertising reuse. The historical clean-daemon replay establishes
-the next-read effect without exposing cache metadata. The current candidate's
+the next-read effect without exposing cache metadata. The `c0f66df` candidate's
 disposable publication observer narrows that state gap for the two schedules
 above. Individual compatibility adjudication remains pending.
 
@@ -178,12 +217,9 @@ verification, checked the binary and source digests and found no evidence
 integrity defect. Reproduce the Rust capture and export using the
 [reference instructions](../../tools/reference/README.md#q027-ttl-zero-ecs-denial-replay).
 
-The historical public A/B reports and comparisons retain their recorded
-verification results. The `c0f66df` candidate passed the focused typed, raw
-binding and cache-publication checks above; integration into a fully
-source-fresh `tools/reference/verify_evidence.py` run remains pending. Its
-publication-state observations leave the individual TTL, ECS-source, DO-bit
-and retained-state adjudications open.
+The `c0f66df` typed comparison, raw-capture checks and cache publications
+remain historical evidence. Individual TTL, ECS-source, DO-bit and
+retained-state adjudications remain open.
 
 The historical [integrated candidate run](INTEGRATION-2026-12-18-8E0773D.md)
 passed the zero-denial evidence verifier, then stopped at the DNSSEC matrix
@@ -192,22 +228,21 @@ It does not accept this deviation or S05. Independently adjudicate the client
 TTL, ECS source, DO-bit and retained-state differences before approving Q027
 or the deviation.
 
-## Current candidate at 1dae11e
+## Historical candidate at `1dae11e`
 
-The [new source-bound pair](resolver-ecs-zero-denial-native-current-1dae11e/comparison.json) and [cache observations](resolver-ecs-zero-denial-native-current-1dae11e/cache.json) supersede the earlier current-candidate replay for source freshness. Both clean and instrumented process pairs passed; see the [refresh record](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md). This adds no behavioral approval or wider cache-state coverage.
+The [new source-bound pair](resolver-ecs-zero-denial-native-current-1dae11e/comparison.json) and [cache observations](resolver-ecs-zero-denial-native-current-1dae11e/cache.json) record the runtime at that revision. Both clean and instrumented process pairs passed; see the [refresh record](NATIVE-TLS-AND-S05-REFRESH-1DAE11E.md). This adds no behavioral approval or wider cache-state coverage.
 
 The [later `fc8a9ac` pair](resolver-ecs-zero-denial-native-current-fc8a9ac/comparison.json)
 and [cache record](resolver-ecs-zero-denial-native-current-fc8a9ac/cache.json)
-are now the current-source checks after the DNSKEY verifier correction. See
+record the checks after the DNSKEY verifier correction. See
 the [refresh record](PQ-DNSSEC-AND-S05-REFRESH-FC8A9AC.md). The previous
 pair remains historical evidence; individual review and broader cache-state
 coverage remain open.
 
-## Current source-bound wire pair at `f689781`
+## Historical wire pair at `f689781`
 
-The [source-current candidate pair](resolver-ecs-zero-denial-native-current-f689781/comparison.json)
-binds to `f6897816d3a06a0ceb04c12195670e1df2a0b302`, which is an ancestor of
-the current `dev` tip and has matching crate and helper digests. Two fresh
+The [archived pair](resolver-ecs-zero-denial-native-current-f689781/comparison.json)
+binds to `f6897816d3a06a0ceb04c12195670e1df2a0b302`. Two fresh
 isolated daemon processes (PIDs 2790654 and 2790870) each replayed ten client
 queries and eight peer reply templates. The comparison rejected all nine
 mutation controls. It records the same 18 field differences as the previous
@@ -215,9 +250,8 @@ pair: client ECS source `/24` versus `/25`, outbound peer DO clear versus set,
 and the client denial SOA TTL 30 versus 0. The daemon executable SHA-256 is
 `e6f52e4cd748c392b31229740bd43c25abbf4a0bf75780d9a878ffc8b8e228f9`.
 
-`tools/reference/verify_evidence.py` now retains the `63f278f` reports as an
-archived pair and verifies this `f689781` pair as the current source-bound
-wire run. The pair does not observe direct cache metadata, approve any
+The verifier checks both `63f278f` and `f689781` against their archived
+sources. The pair does not observe direct cache metadata, approve any
 compatibility deviation, or extend S05 acceptance. The independent review and
 the broader cache-state and integrated S05/S06 gates remain open.
 

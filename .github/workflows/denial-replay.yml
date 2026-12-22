@@ -42,6 +42,8 @@ jobs:
           record=$(mktemp -d .reference/native-ecs-zero-denial-runs/capture.XXXXXX)
           cp target/debug/tdnsd "$record/tdnsd"
           for part in first second; do
+            # The inner shell expands its own positional arguments.
+            # shellcheck disable=SC2016
             timeout 75 sudo unshare --net -- sh -ec '
               ip link set lo up
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
@@ -67,6 +69,8 @@ jobs:
           python3 -B "$tool" --check-sources
           record=$(mktemp -d)
           for part in a b; do
+            # The inner shell expands its own positional arguments.
+            # shellcheck disable=SC2016
             result=$(timeout 60 sudo unshare --net -- sh -ec '
               ip link set lo up
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
@@ -90,8 +94,16 @@ jobs:
           git worktree add --detach "$work/source" HEAD
           cd "$work/source"
           python3 -B tools/reference/observe_cache.py --instrument
+          # The shared target can reuse the stock resolver across worktrees.
+          cargo +1.99.1 clean --locked --offline -p tdns-resolver
           cargo +1.99.1 build --locked --offline -p tdnsd
+          if cmp -s "$STOCK/../tdnsd" "$CARGO_TARGET_DIR/debug/tdnsd"; then
+            echo "Cache observer build reused the stock daemon" >&2
+            exit 1
+          fi
           for part in a b; do
+            # The inner shell expands its own positional arguments.
+            # shellcheck disable=SC2016
             timeout 65 sudo unshare --net -- sh -ec '
               ip link set lo up
               exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \

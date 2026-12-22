@@ -19,7 +19,7 @@ Cold leaf queries reached the authority over UDP and retried over TCP. On this s
 
 On the same Rust runtime tree, the algorithms 14–19 and advertised-PQ suites each passed twice at `6b4d61c`. The live Recursor comparison covers algorithm 18 over UDP with TCP fallback. Cross-zone mixed-policy aliases, algorithm-18 DNSKEY/DS rollover, equivalent encrypted routes and independent compatibility review remain open. [42 algorithm workloads](pq-dnssec-algorithms-6b4d61c.json) · [55 policy scenarios](pq-dnssec-policy-6b4d61c.json)
 
-Later adapter and DNSSEC changes make the `244aff0` comparison historical for the current candidate. Its verifier still checks its recorded source and outcomes without claiming current-source coverage. Repeat the paired comparison after the next source-bound algorithm and policy runs.
+Later adapter and DNSSEC changes make the `244aff0` comparison historical for the current candidate. Its verifier still checks its recorded source and outcomes without claiming current-source coverage. The integrated rerun is linked below.
 
 The [cross-zone follow-up at `0ead5a3`](PQ-DNSSEC-CROSS-ZONE-0EAD5A3.md) matched PowerDNS and Rust replies for aliases among classical, PQ, and unsigned zones. It records cold peer work and separate warm reads from both Rust views.
 
@@ -35,10 +35,16 @@ python3 -B tools/reference/check_powerdns_recursor.py \
 python3 -B tools/reference/verify_evidence.py
 ```
 
-## Current-source Recursor comparison at `f8a8459`
+## Historical Recursor comparison at `f8a8459`
 
-The pinned PowerDNS Recursor and Authoritative builds were replayed against the current Rust runtime in ten scenarios, each repeated in independent isolated processes. The schedule covered algorithm-18 valid and altered signatures, dual and PQ-only DS, signed CNAME denial, NSEC/NSEC3, UDP-to-TCP fallback, ordinary and strict advertised-PQ views, CD, and warm cache behavior. The comparator verified 444 replies across both repetitions, including 148 each from the Recursor, ordinary Rust view and strict Rust view. It also checked the recorded EDE differences and peer work. The evidence binds package and executable digests, fixture inputs, resolver runtime tree, process identities and authority counters.
+The pinned PowerDNS Recursor and Authoritative builds were replayed against the Rust runtime at `f8a8459` in ten scenarios, each repeated in independent isolated processes. The schedule covered algorithm-18 valid and altered signatures, dual and PQ-only DS, signed CNAME denial, NSEC/NSEC3, UDP-to-TCP fallback, ordinary and strict advertised-PQ views, CD, and warm cache behavior. The comparator verified 444 replies across both repetitions, including 148 each from the Recursor, ordinary Rust view and strict Rust view. It also checked the recorded EDE differences and peer work. The evidence binds package and executable digests, fixture inputs, resolver runtime tree, process identities and authority counters.
 
-[Current-source report](pq-dnssec-powerdns-recursor-f8a8459.json) · [Capture and verifier](../../tools/reference/check_powerdns_recursor.py)
+[Historical report](pq-dnssec-powerdns-recursor-f8a8459.json) · [Capture and verifier](../../tools/reference/check_powerdns_recursor.py)
 
 Cross-zone mixed-policy transitions, equivalent encrypted routes, pinned-Technitium compatibility and independent review remain open.
+
+## Integrated replay at `f81a7e3`
+
+The integrated runtime repeated ten scenarios twice. The comparator verified 444 replies across the Recursor and both Rust policy views.
+See the [verified report](pq-dnssec-powerdns-recursor-f81a7e3.json)
+and [Q044 review status](../../technitiumdns-rs/Technitium-Rust-PQ-DNSSEC.md#current-status).

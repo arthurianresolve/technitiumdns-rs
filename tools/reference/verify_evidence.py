@@ -586,18 +586,21 @@ zero_denial_native_current_paths = [zero_denial_native_current_dir / name for na
                                     ('candidate-a.json', 'candidate-b.json', 'comparison.json')]
 verify_group(ROOT, zero_denial_native_current_paths,
              'a828c22cced5bae0f40b91b3c97928ca216be831985e1fed17c7c960a071a613',
-             'S05 current cd5aa23 native TTL-zero scoped denial pair including vendored runtime')
+             'S05 archived cd5aa23 native TTL-zero scoped denial pair including vendored runtime')
 verify_native_zero_denial_export(zero_denial_native_current_dir,
                                  zero_denial_spec, zero_denial_reference,
                                  require_current=False)
-denial_publication = s05 / 'resolver-ecs-zero-denial-native-current-67341aa'
-denial_files = [denial_publication / name for name in ('candidate-a.json', 'candidate-b.json',
-                                                      'comparison.json', 'cache.json')]
-verify_group(ROOT, denial_files, 'd75cbe6bb58026c7a781275b49ae4baf6fa6df426a114c6ef70cc768f4328082',
-             'S05 TTL-zero denial stock and cache publications')
-verify_native_zero_denial_export(denial_publication, zero_denial_spec, zero_denial_reference, require_current=False)
-verify_cache_pair(denial_files[3], zero_denial_spec, denial_files[:2])
-print('S05 TTL-zero scoped denial matched both stock replays and 16 cache publications at 67341aa.')
+for revision, expected_digest, current in [
+        ('67341aa', 'd75cbe6bb58026c7a781275b49ae4baf6fa6df426a114c6ef70cc768f4328082', False),
+        ('bee5a1e', '8d08a13495b1cd56a69cfeef5f490b129fdacf77f40a67e11847eb92f957dc7c', True)]:
+    denial_publication = s05 / f'resolver-ecs-zero-denial-native-current-{revision}'
+    denial_files = [denial_publication / name for name in
+                    ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')]
+    verify_group(ROOT, denial_files, expected_digest, f'S05 TTL-zero denial and cache publications at {revision}')
+    verify_native_zero_denial_export(denial_publication, zero_denial_spec, zero_denial_reference,
+                                     require_current=current)
+    verify_cache_pair(denial_files[3], zero_denial_spec, denial_files[:2])
+    print(f'S05 TTL-zero scoped denial matched both stock replays and 16 cache publications at {revision}.')
 signed_ecs_paths = [s05 / name for name in (
     'resolver-validation-ecs-inputs.json',
     'resolver-validation-ecs-reference.json',

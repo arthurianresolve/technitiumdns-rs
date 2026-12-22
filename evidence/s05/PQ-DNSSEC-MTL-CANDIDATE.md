@@ -92,7 +92,7 @@ At the same source revision, two fresh runs passed each of:
   using a disposable instrumented daemon. Both processes retained one fresh
   complete entry after the late plain reply; all six controls rejected changes.
 
-Earlier records remain historical. Current evidence now binds the complete
+Earlier records remain historical. This capture binds the complete
 `crates` and `vendor` trees, Cargo files, toolchain, optional `.cargo` settings
 and provenance checker. Four focused checker regressions cover modified and
 untracked vendor code, build settings, missing snapshots and historical
@@ -133,8 +133,7 @@ The same committed runtime passed fresh paired
 and [EDNS timeout fallback](resolver-timeout-fallback-native-current-edd819d/comparison.json)
 captures, each with nine rejected controls, and a fresh two-process
 [late plain-reply cache observation](resolver-plain-late-cache-current-edd819d.json)
-with six rejected controls. The offline verifier keeps the `e55fb8f` records
-historical and requires these new records to match current runtime sources.
+with six rejected controls. The verifier checks both revisions against their recorded runtime sources.
 Historical lockfiles are checked against their recorded commits.
 
 Locked offline Rust 1.99.1 workspace build and tests pass: **954 passed,
@@ -149,13 +148,12 @@ independent review, signing, rollover, require-PQ policy or release gates.
 The [42-workload record at `497990e`](pq-dnssec-mtl-497990e.json) is now
 historical. At `cd5aa234382f98e50b418ce51c82af1401e42964`, two fresh isolated
 processes passed all 42 workloads again with byte-identical typed summaries
-and unchanged outcomes from `497990e`. The [current source-bound record](pq-dnssec-mtl-cd5aa23.json)
+and unchanged outcomes from `497990e`. The [archived record](pq-dnssec-mtl-cd5aa23.json)
 retains both manifests, executable digests, network isolation and complete
 runtime source binding. The same source has two passing 55-scenario
 [advertised-PQ policy runs](PQ-DNSSEC-POLICY-CANDIDATE.md) across forwarding, conditional forwarding,
 iteration, DoT and conditional DoT with hybrid TLS and capped ECS. The
-offline verifier keeps earlier records historical and requires the `cd5aa23`
-MTL and policy records to match current runtime sources. Policy review,
+offline verifier checks these records against the `cd5aa23` runtime. Policy review,
 rollover, live fork interoperability and production qualification remain open.
 
 ## Live VeriSign fork comparison
@@ -353,26 +351,36 @@ python3 -B tools/reference/check_mtl_ksk.py --nsd "$STOCK_BUILD/src/nsd"
 python3 -B tools/reference/verify_evidence.py
 ```
 
-## Current-source VeriSign fork replay at `f79c439`
+## Historical VeriSign fork replay at `f79c439`
 
-The native Rust resolver and pinned MTL-NSD/MTL-Unbound fork builds were replayed against the current committed runtime at `f79c43997c921c371a680e34197d259f09bbd21a`. Twelve fresh isolated trials covered valid and altered A data for Rust, Unbound, and Unbound with SigTag enabled, with two repetitions per profile. The signed authority returned a truncated UDP response and complete TCP data; Rust validated positive and authenticated denial responses, rejected altered data, and its compact denial output validated through downstream Unbound with the correct anchor while a wrong anchor failed. The capture records 60 direct client replies and 24 downstream replies. All twelve trials passed the source, process, fixture, proof-form and typed-response checks.
+The native Rust resolver and pinned MTL-NSD/MTL-Unbound fork builds were replayed against the committed runtime at `f79c43997c921c371a680e34197d259f09bbd21a`. Twelve fresh isolated trials covered valid and altered A data for Rust, Unbound, and Unbound with SigTag enabled, with two repetitions per profile. The signed authority returned a truncated UDP response and complete TCP data; Rust validated positive and authenticated denial responses, rejected altered data, and its compact denial output validated through downstream Unbound with the correct anchor while a wrong anchor failed. The capture records 60 direct client replies and 24 downstream replies. All twelve trials passed the source, process, fixture, proof-form and typed-response checks.
 
-[Current-source report](pq-dnssec-mtl-forks-f79c439.json) · [Capture and verifier](../../tools/reference/check_mtl_forks.py)
+[Historical report](pq-dnssec-mtl-forks-f79c439.json) · [Capture and verifier](../../tools/reference/check_mtl_forks.py)
 
 This refreshes algorithm-19 implementation evidence after later resolver changes. Cross-key rollover, full mixed-zone policy transitions, independent review and integrated S05 acceptance remain open.
 
-## Current-source algorithm-19 ZSK rollover at `64939a4`
+## Historical algorithm-19 ZSK rollover at `64939a4`
 
-Two isolated runs exercised the five signed-child publications across old key, prepublish, activation, retirement, and recovery while one resolver stayed warm. Rust authenticated old and newly signed A data through overlap, rejected the retired-only signature with SERVFAIL and EDE 6, recovered on the replacement signature, and authenticated signed NXDOMAIN at every phase. The run record binds the current runtime source and exact MTL-NSD, MTL-Unbound, daemon, and fixture digests.
+Two isolated runs exercised the five signed-child publications across old key, prepublish, activation, retirement, and recovery while one resolver stayed warm. Rust authenticated old and newly signed A data through overlap, rejected the retired-only signature with SERVFAIL and EDE 6, recovered on the replacement signature, and authenticated signed NXDOMAIN at every phase. The run record binds the recorded runtime source and exact MTL-NSD, MTL-Unbound, daemon, and fixture digests.
 
-[Current-source rollover report](pq-dnssec-mtl-rollover-64939a4.json) · [Capture and verifier](../../tools/reference/check_mtl_rollover.py)
+[Historical rollover report](pq-dnssec-mtl-rollover-64939a4.json) · [Capture and verifier](../../tools/reference/check_mtl_rollover.py)
 
 The existing live KSK and parent-DS transition records are separate and remain historical. Mixed-zone transitions, original-server rollover comparison, independent review, MC/DC and integrated S05 acceptance remain open.
 
-## Current-source algorithm-19 KSK and parent-DS transition at `82b0d6b`
+## Historical algorithm-19 KSK and parent-DS transition at `82b0d6b`
 
 Four isolated DoT trials covered IPv4 and IPv6 clients with a persistent resolver and a resolver restarted during dual-DS publication. Across six parent/child states, the candidate authenticated the original and replacement keys, survived dual publication and DS cutover, rejected the replacement-DS state whose DNSKEY RRset was signed only by the retired key, and recovered when the replacement KSK signed the RRset. Each state also exercised authenticated denial. The source-bound report contains 144 client replies and direct observations of parent DS, child DNSKEYs, signatures, TLS hybrid group, process identities and phase timing.
 
-[Current-source report](pq-dnssec-mtl-ksk-82b0d6b.json) · [Capture and verifier](../../tools/reference/check_mtl_ksk.py)
+[Historical report](pq-dnssec-mtl-ksk-82b0d6b.json) · [Capture and verifier](../../tools/reference/check_mtl_ksk.py)
 
-This confirms the algorithm-19 KSK transition on current runtime code. Original-server rollover comparison, broader mixed-zone policy transitions, independent review, MC/DC and integrated S05 acceptance remain open.
+This confirms the algorithm-19 KSK transition at `82b0d6b`. Original-server rollover comparison, broader mixed-zone policy transitions, independent review, MC/DC and integrated S05 acceptance remain open.
+
+## Integrated algorithm-19 replay at `f81a7e3`
+
+The verifier checks the [fork comparison](pq-dnssec-mtl-forks-f81a7e3.json),
+[ZSK rollover](pq-dnssec-mtl-rollover-f81a7e3.json) and
+[KSK and parent DS transition](pq-dnssec-mtl-ksk-f81a7e3.json) against the
+integrated runtime. The [algorithm](pq-dnssec-algorithms-726bd27.json) and
+[policy](pq-dnssec-policy-726bd27.json) reports cover the updated peer.
+Independent review and the remaining [Q044 gates](../../technitiumdns-rs/Technitium-Rust-PQ-DNSSEC.md#current-status)
+remain open.

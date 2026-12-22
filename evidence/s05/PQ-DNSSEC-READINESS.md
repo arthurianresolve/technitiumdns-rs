@@ -2,46 +2,43 @@
 
 ## Scope and pinned state
 
-Case: `S05-PQ-DNSSEC-001`. This assessment began before the ML-DSA patch; its
-observations below remain historical. The current candidate patches Hickory
-`0.26.4` to verify algorithm 18 and passed two source-bound integrated daemon
-replays. See [current replay evidence](PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md).
-At that historical baseline algorithm 19 remained `Unknown` and unsupported.
-The current candidate separately implements draft-07 algorithm-19
-verification; see the [MTL candidate](PQ-DNSSEC-MTL-CANDIDATE.md) and
-[algorithm-14–19 replay](pq-dnssec-algorithms-380dab5.json). This is not S05
-acceptance.
-The Rust DNSSEC implementation must not claim PQ verification based on parsing
-the algorithm number or accepting an insecure delegation.
+The integrated resolver uses the patched Hickory 0.26.4 validator for
+algorithm 18 (ML-DSA-44) and the [draft-07 verifier](PQ-DNSSEC-MTL-CANDIDATE.md)
+for algorithm 19. At `726bd27` the [42 algorithm workloads](pq-dnssec-algorithms-726bd27.json)
+and [55 advertised-PQ policy scenarios](pq-dnssec-policy-726bd27.json)
+each passed twice. These are candidate results for `S05-PQ-DNSSEC-001` and
+`S05-PQ-DNSSEC-002`. See the [Q044 status](../../technitiumdns-rs/Technitium-Rust-PQ-DNSSEC.md#current-status)
+for interoperability evidence and remaining gates.
 
-The current candidate regressions at
-[`tools/resolver-spike/src/validation_trials/pq.rs`](../../tools/resolver-spike/src/validation_trials/pq.rs)
-use signed synthetic peers and an Ed25519 root anchor. The algorithms 14/15
-case builds a valid synthetic chain once with ECDSA P-384 and once with
-Ed25519, confirms both validate, then corrupts each signature and confirms
-both are rejected. The separate 16–19 case checks each algorithm as an
-unknown-only authenticated DS entry, alongside a supported DS, and as an
-RRSIG algorithm under a supported DS path. It also retains an unsupported
-digest control.
+## Adapter regressions
 
-Command run with Rust 1.99.1:
+The [validation trials](../../tools/resolver-spike/src/validation_trials/pq.rs)
+check valid and altered signatures for algorithms 14, 15, 18 and 19.
+Unsupported-only DS algorithms 16 and 17 and the unsupported digest produce
+an insecure result. Mismatched supported DS records for 18 and 19 produce
+a bogus result. The mixed DS cases retain a valid path, and the mismatched
+signature cases fail validation.
+
+Run the two filters below from the repository root with the locked
+dependencies available offline. Each must select one passing test.
 
 ```sh
-cargo +1.99.1 fmt --manifest-path tools/resolver-spike/Cargo.toml -- --check
-cargo +1.99.1 test --manifest-path tools/resolver-spike/Cargo.toml --features validation s05_dnssec_alg_001_supported_algorithms_14_and_15_validate_and_reject_bogus_signatures -- --nocapture
-cargo +1.99.1 test --manifest-path tools/resolver-spike/Cargo.toml --features validation s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy_separately -- --nocapture
+unshare --user --map-root-user --net -- sh -ec '
+  ip link set lo up
+  cargo +1.99.1 test --manifest-path tools/resolver-spike/Cargo.toml --locked --offline --features validation s05_dnssec_alg_001_supported_algorithms_14_15_18_19_validate_and_reject_bogus_signatures
+  cargo +1.99.1 test --manifest-path tools/resolver-spike/Cargo.toml --locked --offline --features validation s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy_separately
+'
 ```
 
-Observed: formatting and both targeted tests passed. Algorithms 14 and 15
-each validated a correct signed synthetic chain and rejected its corrupted
-signature. For each of 16, 17, 18 and 19, unknown-only DS returned the signed
-A as insecure, `NOERROR`, AD clear; mixed supported-plus-unknown DS validated
-through the supported DS; and an RRSIG using that unsupported algorithm
-below a supported DS path was rejected as bogus. Peer counts are adapter
-fixture workload, not an interoperability target. These tests do not route
-through `tdnsd`, prove algorithm-18 or 19 cryptographic support, exercise a
-working PQ signature, evaluate authenticated-PQ downgrade policy, or verify
-full-size UDP/TCP behavior.
+## Historical baseline
+
+Before the ML-DSA patch, the adapter validated algorithms 14 and 15 and
+rejected their corrupted signatures. Unknown-only DS records for 16–19
+returned insecure NOERROR with AD clear. Mixed records validated through
+the supported path and unsupported signatures below a supported DS failed.
+The [first integrated algorithm-18 replay](PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
+subsequently covered 18 while 19 was still unsupported. These observations
+apply to those earlier builds only.
 
 ## External evidence reviewed
 
