@@ -33,7 +33,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
     [--dns-request-timeout-ms 100..60000]\n\
-    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-doh-reuse]
+    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse]
     [--forwarder-edns-padding]\n\
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]\n\
     tdnsd authority preview --state DIR --manifest JSON_PATH [--resolver-config JSON_PATH]\n\
@@ -50,6 +50,8 @@ struct Args {
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
     health: bool,
+    question_backoff: bool,
+    sieve: bool,
     doh_reuse: bool,
     edns_padding: bool,
     proxy_waiters: Option<NonZeroUsize>,
@@ -78,6 +80,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut forwarding = None;
     let mut forwarding_ca = None;
     let mut health = false;
+    let mut question_backoff = false;
+    let mut sieve = false;
     let mut doh_reuse = false;
     let mut edns_padding = false;
     let mut proxy_waiters = None;
@@ -175,6 +179,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--forwarding-config" if forwarding.is_none() => {
                 forwarding = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--forwarder-question-backoff" if !question_backoff => question_backoff = true,
+            "--forwarder-cache-sieve" if !sieve => sieve = true,
             "--forwarder-health" if !health => health = true,
             "--forwarder-doh-reuse" if !doh_reuse => doh_reuse = true,
             "--forwarder-edns-padding" if !edns_padding => edns_padding = true,
@@ -266,6 +272,12 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     dns.validate()?;
     let outbound_sources =
         OutboundSources::new(outbound_v4, outbound_v6).map_err(|error| error.to_string())?;
+    if question_backoff && forwarding.is_none() {
+        return Err("--forwarder-question-backoff requires --forwarding-config".into());
+    }
+    if sieve && forwarding.is_none() && dns.upstream_udp.is_none() {
+        return Err("--forwarder-cache-sieve requires an explicit resolver peer".into());
+    }
     if health && forwarding.is_none() {
         return Err("--forwarder-health requires --forwarding-config".into());
     }
@@ -348,6 +360,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         forwarding,
         forwarding_ca,
         health,
+        question_backoff,
+        sieve,
         doh_reuse,
         edns_padding,
         proxy_waiters,
@@ -770,6 +784,8 @@ async fn run(config: Args) -> io::Result<()> {
             limits,
             dns::ResolverConfig {
                 health: config.health,
+                sieve: config.sieve,
+                question_backoff: config.question_backoff,
                 doh_reuse: config.doh_reuse,
                 edns_padding: config.edns_padding,
                 forwarding,

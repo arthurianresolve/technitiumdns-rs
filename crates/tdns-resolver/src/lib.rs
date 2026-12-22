@@ -89,6 +89,7 @@ struct WorkContext<'a> {
     admission: WorkAdmission,
     shared_worker: bool,
     selection: Option<&'a Mutex<bool>>,
+    observation: Option<&'a health::Observation>,
     route_cache_only: bool,
 }
 
@@ -287,6 +288,7 @@ pub struct PeerForwarder {
     doh: Option<Arc<DohPool<Namespace>>>,
     edns_padding: bool,
     health: Option<Arc<health::Health>>,
+    question_backoff: Option<Arc<health::QuestionBackoff>>,
     sources: OutboundSources,
     limits: ForwarderLimits,
     stale: Option<StalePolicy>,
@@ -566,21 +568,31 @@ async fn resolve_multi_direct(
     let udp_payload = candidates[0].0.limits.udp_payload;
     let mut tasks = JoinSet::new();
     let winner = Arc::new(Mutex::new(false));
-    let (delayed, retry_at) = health::schedule(&candidates, Instant::now(), deadline);
+    let observations = health::observations(&candidates, request);
+    let (delayed, retry_at) =
+        health::schedule(&candidates, &observations, Instant::now(), deadline);
+    let mut observations = observations.into_iter();
     for (index, (peer, namespace)) in candidates.into_iter().enumerate() {
         let query = request.clone();
+        let observation = observations.next().flatten();
         let selection = Arc::clone(&winner);
         tasks.spawn(async move {
             if delayed & (1_u64 << index) != 0 {
                 sleep_until(retry_at).await;
             }
-            peer.resolve_direct(
+            let admission = peer.admit_work()?;
+            peer.resolve_inner(
                 &query,
                 client_ip,
                 namespace,
                 deadline,
-                &selection,
-                route_cache_only,
+                WorkContext {
+                    admission,
+                    shared_worker: false,
+                    selection: Some(&selection),
+                    observation: observation.as_ref(),
+                    route_cache_only,
+                },
             )
             .await
         });
@@ -661,31 +673,6 @@ impl PeerForwarder {
         u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
     }
 
-    async fn resolve_direct(
-        &self,
-        request: &Datagram,
-        client_ip: IpAddr,
-        namespace: Namespace,
-        deadline: Instant,
-        selection: &Mutex<bool>,
-        route_cache_only: bool,
-    ) -> Result<Datagram, ResolveError> {
-        let admission = self.admit_work()?;
-        self.resolve_inner(
-            request,
-            client_ip,
-            namespace,
-            deadline,
-            WorkContext {
-                admission,
-                shared_worker: false,
-                selection: Some(selection),
-                route_cache_only,
-            },
-        )
-        .await
-    }
-
     pub fn new(
         peer: SocketAddr,
         sources: OutboundSources,
@@ -699,6 +686,17 @@ impl PeerForwarder {
         protocol: PeerProtocol,
         sources: OutboundSources,
         limits: ForwarderLimits,
+    ) -> Result<Self, ResolveError> {
+        Self::with_protocol_and_eviction(peer, protocol, sources, limits, false)
+    }
+
+    /// Select SIEVE or the default FIFO policy before publishing the shared cache.
+    pub fn with_protocol_and_eviction(
+        peer: SocketAddr,
+        protocol: PeerProtocol,
+        sources: OutboundSources,
+        limits: ForwarderLimits,
+        sieve: bool,
     ) -> Result<Self, ResolveError> {
         if matches!(
             protocol,
@@ -729,12 +727,17 @@ impl PeerForwarder {
             doh: None,
             edns_padding: false,
             health: None,
+            question_backoff: None,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             queued: Arc::new(Semaphore::new(queued_capacity)),
             queued_capacity,
             waiters: Arc::new(Semaphore::new(limits.waiters.get())),
-            cache: Arc::new(Mutex::new(ScopedCache::new(limits.cache))),
+            cache: Arc::new(Mutex::new(if sieve {
+                ScopedCache::with_sieve(limits.cache)
+            } else {
+                ScopedCache::new(limits.cache)
+            })),
             invalid_responses: Arc::new(Mutex::new(InvalidResponseCache::default())),
             flights: Arc::new(Mutex::new(HashMap::new())),
             multi_flights: Arc::new(Mutex::new(HashMap::new())),
@@ -981,6 +984,7 @@ impl PeerForwarder {
                 admission,
                 shared_worker: false,
                 selection: None,
+                observation: None,
                 route_cache_only: false,
             },
         )
@@ -1350,6 +1354,7 @@ impl PeerForwarder {
                                 admission,
                                 shared_worker: true,
                                 selection: None,
+                                observation: None,
                                 route_cache_only: false,
                             },
                         )
@@ -1483,6 +1488,7 @@ impl PeerForwarder {
             admission,
             shared_worker,
             selection,
+            observation,
             route_cache_only,
         } = work;
         if deadline <= Instant::now() {
@@ -1551,14 +1557,22 @@ impl PeerForwarder {
             } else {
                 None
             };
+            let mut sent = false;
             let result = self
                 .exchange(
                     &upstream_query,
                     padded.as_deref().unwrap_or(&query_bytes),
                     namespace,
                     deadline,
+                    &mut sent,
                 )
                 .await;
+            if let Some(observation) = observation
+                && sent
+                && matches!(result, Err(ResolveError::TimedOut))
+            {
+                observation.record(true);
+            }
             self.observe_exchange(namespace, result.as_ref().err());
             let (mut response, mut size) = result?;
             if !response.is_answer_to(&upstream_query) || response.is_truncated() {
@@ -1618,6 +1632,15 @@ impl PeerForwarder {
         }
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
+        }
+        if let Some(observation) = observation {
+            match client_response.response_code() {
+                ResponseCode::ServFail => observation.record(true),
+                ResponseCode::NoError | ResponseCode::NXDomain | ResponseCode::YXDomain => {
+                    observation.record(false)
+                }
+                _ => {}
+            }
         }
         let mut winner_guard = if let Some(selection) = selection.filter(|_| {
             matches!(
@@ -1722,6 +1745,7 @@ impl PeerForwarder {
         query_bytes: &[u8],
         namespace: Namespace,
         deadline: Instant,
+        sent: &mut bool,
     ) -> Result<(Datagram, usize), ResolveError> {
         match self.protocol {
             PeerProtocol::Udp => {
@@ -1734,6 +1758,7 @@ impl PeerForwarder {
                     .await
                     .map_err(map_io)?;
                 before_deadline(deadline, socket.send(query_bytes)).await?;
+                *sent = true;
                 let mut buffer = vec![0; u16::MAX as usize];
                 let udp_answer = loop {
                     let size = before_deadline(deadline, socket.recv(&mut buffer)).await?;
@@ -1764,12 +1789,15 @@ impl PeerForwarder {
                 drop(socket);
                 match udp_answer {
                     Some((size, response)) if !response.is_truncated() => Ok((response, size)),
-                    _ => self.tcp_exchange(query_bytes, deadline).await,
+                    _ => {
+                        *sent = false;
+                        self.tcp_exchange(query_bytes, deadline, sent).await
+                    }
                 }
             }
-            PeerProtocol::Tcp => self.tcp_exchange(query_bytes, deadline).await,
+            PeerProtocol::Tcp => self.tcp_exchange(query_bytes, deadline, sent).await,
             PeerProtocol::Tls => {
-                self.tls_exchange(query, query_bytes, namespace, deadline)
+                self.tls_exchange(query, query_bytes, namespace, deadline, sent)
                     .await
             }
             PeerProtocol::Https => {
@@ -1784,13 +1812,14 @@ impl PeerForwarder {
         &self,
         query_bytes: &[u8],
         deadline: Instant,
+        sent: &mut bool,
     ) -> Result<(Datagram, usize), ResolveError> {
         let stream = self
             .sources
             .connect_tcp(self.peer, deadline)
             .await
             .map_err(map_io)?;
-        framed_exchange(stream, query_bytes, deadline).await
+        framed_exchange(stream, query_bytes, deadline, sent).await
     }
 
     async fn tls_exchange(
@@ -1799,6 +1828,7 @@ impl PeerForwarder {
         query_bytes: &[u8],
         namespace: Namespace,
         deadline: Instant,
+        sent: &mut bool,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
         let EncryptedTrust::Stream(trust) = &route.trust else {
@@ -1816,7 +1846,7 @@ impl PeerForwarder {
             )
             .await
             .map_err(map_io)?;
-        let result = framed_exchange(lease.stream(), query_bytes, deadline).await?;
+        let result = framed_exchange(lease.stream(), query_bytes, deadline, sent).await?;
         if result.0.is_answer_to(query) && !result.0.is_truncated() {
             lease.recycle();
         }
@@ -1940,10 +1970,12 @@ async fn framed_exchange(
     mut stream: impl AsyncRead + AsyncWrite + Unpin,
     query_bytes: &[u8],
     deadline: Instant,
+    sent: &mut bool,
 ) -> Result<(Datagram, usize), ResolveError> {
     let length = u16::try_from(query_bytes.len()).map_err(|_| ResolveError::Unsupported)?;
     before_deadline(deadline, stream.write_all(&length.to_be_bytes())).await?;
     before_deadline(deadline, stream.write_all(query_bytes)).await?;
+    *sent = true;
     let mut prefix = [0; 2];
     before_deadline(deadline, stream.read_exact(&mut prefix)).await?;
     let size = usize::from(u16::from_be_bytes(prefix));

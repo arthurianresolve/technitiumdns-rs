@@ -162,8 +162,11 @@ internal static class ResolverMultiTargetSharing
 
         async Task<Exchange> QueryAsync(UdpClient client, ushort identifier, ushort payloadSize)
         {
+            var callerQuestion = spec.TryGetProperty("question_names", out var names)
+                ? new DnsQuestionRecord(names[identifier - firstId].GetString()!, DnsResourceRecordType.A, DnsClass.IN)
+                : question;
             var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
-                false, false, true, false, false, false, DnsResponseCode.NoError, [question],
+                false, false, true, false, false, false, DnsResponseCode.NoError, [callerQuestion],
                 udpPayloadSize: payloadSize);
             byte[] sent = Wire(request);
             long start = Stopwatch.GetTimestamp();

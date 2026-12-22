@@ -1,0 +1,117 @@
+{
+  "cache": {
+    "assemblies": {
+      "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+      "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+      "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+    },
+    "runtime": "10.0.16",
+    "process": 1801507,
+    "phases": {
+      "prime": {
+        "answers": 32,
+        "hot_peer_calls": 32,
+        "unique_peer_calls": 0,
+        "p99_us": 76670
+      },
+      "pressure": {
+        "answers": 4096,
+        "hot_peer_calls": 0,
+        "unique_peer_calls": 1024,
+        "p99_us": 1105
+      },
+      "recovery": {
+        "answers": 128,
+        "hot_peer_calls": 0,
+        "unique_peer_calls": 0,
+        "p99_us": 186
+      }
+    },
+    "peak_rss_kib": 86264,
+    "retained_entries": 1056
+  },
+  "backoff": {
+    "assemblies": {
+      "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+      "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+      "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+    },
+    "runtime": "10.0.16",
+    "process": 1801562,
+    "rows": [
+      {
+        "step": "record SERVFAIL",
+        "key": 1,
+        "view": "127.0.0.1",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "b",
+        "ttl": 30,
+        "elapsed_us": 82273
+      },
+      {
+        "step": "same question",
+        "key": 1,
+        "view": "127.0.0.1",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "b",
+        "ttl": 30,
+        "elapsed_us": 15309
+      },
+      {
+        "step": "different question",
+        "key": 2,
+        "view": "127.0.0.1",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "a",
+        "ttl": 30,
+        "elapsed_us": 2185
+      },
+      {
+        "step": "different view",
+        "key": 1,
+        "view": "127.0.0.2",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "a",
+        "ttl": 30,
+        "elapsed_us": 2036
+      },
+      {
+        "step": "sibling silent",
+        "key": 1,
+        "view": "127.0.0.1",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "a",
+        "ttl": 30,
+        "elapsed_us": 2435
+      },
+      {
+        "step": "success clears delay",
+        "key": 1,
+        "view": "127.0.0.1",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "b",
+        "ttl": 30,
+        "elapsed_us": 12955
+      },
+      {
+        "step": "retry interval expired",
+        "key": 1,
+        "view": "127.0.0.1",
+        "peer_a": 1,
+        "peer_b": 1,
+        "winner": "a",
+        "ttl": 30,
+        "elapsed_us": 2243
+      }
+    ],
+    "retained_entries": 3
+  }
+}

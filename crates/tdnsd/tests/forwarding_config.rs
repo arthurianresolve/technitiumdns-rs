@@ -4626,12 +4626,12 @@ fn s05_forward_002_multi_target_first_success_and_held_failure_match_reference()
 
 #[test]
 fn s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout() {
-    run_multi_target_daemon_sharing("127.0.0.1");
+    run_multi_target_daemon_sharing("127.0.0.1", false);
 }
 
 #[test]
 fn s05_sharing_001_multi_target_daemon_separates_private_client_addresses() {
-    run_multi_target_daemon_sharing("127.0.0.2");
+    run_multi_target_daemon_sharing("127.0.0.2", false);
 }
 
 #[test]
@@ -4780,11 +4780,35 @@ fn s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads() {
     stop(&mut daemon);
 }
 
-fn run_multi_target_daemon_sharing(second_address: &str) {
-    let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../evidence/s05/resolver-multi-target-sharing-reference.json"
+#[test]
+fn s05_sharing_001_multi_target_daemon_mixed_case() {
+    for client in ["127.0.0.1", "127.0.0.2"] {
+        run_multi_target_daemon_sharing(client, true);
+    }
+}
+
+fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
+    let reference: serde_json::Value = serde_json::from_str(if mixed_case {
+        include_str!("../../../evidence/s05/resolver-mixed-case-reference.json")
+    } else {
+        include_str!("../../../evidence/s05/resolver-multi-target-sharing-reference.json")
+    })
+    .unwrap();
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-mixed-case-inputs.json"
     ))
     .unwrap();
+    let name = |index: usize| {
+        if mixed_case {
+            Name::from_ascii(format!(
+                "{}.",
+                inputs["question_names"][index].as_str().unwrap()
+            ))
+            .unwrap()
+        } else {
+            Name::from_ascii("sharing.lab.example.com.").unwrap()
+        }
+    };
     let expected = &reference["trials"][usize::from(second_address != "127.0.0.1")];
     let scratch = Scratch::new();
     let config = scratch.0.join("multi-sharing.json");
@@ -4798,7 +4822,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
     let document = serde_json::json!({
         "networkGroupMap": {"127.0.0.1/32":"one", "127.0.0.2/32":"one"},
         "forwarders": [{"name":"both","forwarderProtocol":"Udp","forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),"dnssecValidation":false}],
-        "groups": [{"name":"one","forwardings":[{"domains":["sharing.lab.example.com"],"forwarders":["both"]}]}]
+        "groups": [{"name":"one","forwardings":[{"domains":[name(0).to_lowercase().to_ascii().trim_end_matches('.')],"forwarders":["both"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
     let (mut daemon, listener) = start(&config, None);
@@ -4811,10 +4835,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
     }
     let mut query = Message::new(47000, MessageType::Query, OpCode::Query);
     query.metadata.recursion_desired = true;
-    query.add_query(Query::query(
-        Name::from_ascii("sharing.lab.example.com.").unwrap(),
-        RecordType::A,
-    ));
+    query.add_query(Query::query(name(0), RecordType::A));
     query.set_edns(Edns::new());
     first.send_to(&query.to_vec().unwrap(), listener).unwrap();
     let mut buffer = [0; 4096];
@@ -4823,9 +4844,11 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
         let (size, source) = peer.recv_from(&mut buffer).unwrap();
         let upstream = Message::from_vec(&buffer[..size]).unwrap();
         assert_eq!(upstream.queries, query.queries);
+        assert!(upstream.queries[0].name.eq_case(&query.queries[0].name));
         observed.push(vec![(upstream, source)]);
     }
     thread::sleep(Duration::from_secs(1));
+    query.queries[0].set_name(name(1));
     query.metadata.id = 47001;
     second.send_to(&query.to_vec().unwrap(), listener).unwrap();
     if second_address != "127.0.0.1" {
@@ -4833,6 +4856,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
             let (size, source) = peer.recv_from(&mut buffer).unwrap();
             let upstream = Message::from_vec(&buffer[..size]).unwrap();
             assert_eq!(upstream.queries, query.queries);
+            assert!(upstream.queries[0].name.eq_case(&query.queries[0].name));
             observed[index].push((upstream, source));
         }
     }
@@ -4845,6 +4869,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
     assert_eq!(observed[1].len(), observed[0].len());
     let (size, _) = first.recv_from(&mut buffer).unwrap();
     let timed_out = Message::from_vec(&buffer[..size]).unwrap();
+    assert!(timed_out.queries[0].name.eq_case(&name(0)));
     assert_eq!(timed_out.metadata.id, 47000);
     assert_eq!(timed_out.metadata.response_code, ResponseCode::ServFail);
     let Some(EdnsOption::Unknown(15, ede)) = timed_out
@@ -4887,6 +4912,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
     }
     let (size, _) = second.recv_from(&mut buffer).unwrap();
     let survived = Message::from_vec(&buffer[..size]).unwrap();
+    assert!(survived.queries[0].name.eq_case(&name(1)));
     assert_eq!(survived.metadata.id, 47001);
     assert_eq!(
         survived.answers[0].data,
@@ -4896,6 +4922,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
             .parse()
             .unwrap()))
     );
+    query.queries[0].set_name(name(2));
     if second_address == "127.0.0.1" {
         query.metadata.id = 47002;
         first.send_to(&query.to_vec().unwrap(), listener).unwrap();
@@ -4909,6 +4936,7 @@ fn run_multi_target_daemon_sharing(second_address: &str) {
         second.recv_from(&mut buffer).unwrap()
     };
     let warm = Message::from_vec(&buffer[..size]).unwrap();
+    assert!(warm.queries[0].name.eq_case(&name(2)));
     assert_eq!(warm.metadata.id, 47002);
     assert_eq!(warm.answers[0].data, survived.answers[0].data);
     for peer in &peers {

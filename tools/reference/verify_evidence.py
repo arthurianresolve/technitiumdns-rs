@@ -214,6 +214,7 @@ from compare_resolver_multi_stale_negative import validate_reference as validate
 from compare_resolver_multi_stale_views import validate_reference as validate_multi_stale_views_reference
 from compare_resolver_multi_stale_disconnect import validate_reference as validate_multi_stale_disconnect_reference
 from compare_resolver_multi_stale_joined_disconnect import validate_reference as validate_multi_stale_joined_disconnect_reference
+from capture_forwarder_trials import validate_pair as validate_forwarder_trial_reference
 from compare_resolver_multi_target_sharing import validate_report as validate_multi_target_sharing_report
 from compare_resolver_multi_target_edns_sharing import validate_reference as validate_multi_target_edns_sharing_reference
 from compare_resolver_doh_forwarding import validate_report as validate_doh_forwarding_report
@@ -3670,6 +3671,15 @@ verify_group(ROOT, [multi_share_input_path, multi_share_report_path],
              '2182ca74f234be7d2ef12c7091a46c8e2e8e5de141790335a4480a878ebf1841',
              'S05 original multi-target client sharing reference')
 print('S05 same-address clients shared one two-peer worker; different private client addresses kept two workers. Different-address warm state was not captured.')
+
+mixed_case_inputs = (s05 / 'resolver-mixed-case-inputs.json').read_bytes()
+validate_multi_target_sharing_report(json.loads((s05 / 'resolver-mixed-case-reference.json').read_bytes()),
+                                    json.loads(mixed_case_inputs), mixed_case_inputs)
+
+trial_reference = [s05 / f'forwarder-trials-reference-{part}.json' for part in ('a', 'b')]
+validate_forwarder_trial_reference(*(json.loads(path.read_bytes()) for path in trial_reference))
+verify_group(ROOT, [s05 / 'resolver-mixed-case-inputs.json', s05 / 'resolver-mixed-case-reference.json', *trial_reference],
+             '593c931f42692b52195afcac4705cd87503f0e30a1a34bc921d46005305402d7', 'S05 mixed-case, cache pressure and scoped backoff references')
 
 multi_edns_input_path = s05 / 'resolver-multi-target-edns-sharing-inputs.json'
 multi_edns_report_path = s05 / 'resolver-multi-target-edns-sharing-reference.json'

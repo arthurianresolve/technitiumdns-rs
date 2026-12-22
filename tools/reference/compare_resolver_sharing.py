@@ -52,7 +52,7 @@ def packet(exchange, inputs, ident, expected_rcode, name=None, address=None):
             and received[12:12 + len(suffix)] == suffix, 'shared-work reply is uncorrelated')
     flags = struct.unpack_from('!H', received, 2)[0]
     require(flags == 0x8180 | expected_rcode, 'shared-work reply header differs')
-    answers, authority, additional = sections(received, answer_owner=name)
+    answers, authority, additional = sections(received, answer_owner=name.lower())
     require(not authority and len(additional) == 1 and additional[0][:2] == (41, 0),
             'shared-work reply sections differ')
     options = additional[0][2]

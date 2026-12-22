@@ -26,11 +26,12 @@ bool multiStaleNegative = args.Length == 8 && args[7] == "--multi-stale-negative
 bool multiStaleViews = args.Length == 8 && args[7] == "--multi-stale-views";
 bool multiStaleDisconnect = args.Length == 8 && args[7] == "--multi-stale-disconnect";
 bool multiStaleJoinedDisconnect = args.Length == 8 && args[7] == "--multi-stale-joined-disconnect";
+bool forwarderTrial = args.Length == 8 && args[7] == "--forwarder-trial";
 bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
 bool multiEdnsSharing = args.Length == 8 && args[7] == "--multi-target-edns-sharing";
 bool dohForwarding = args.Length == 8 && args[7] == "--doh-forwarding";
 bool dotForwarding = args.Length == 8 && args[7] == "--dot-forwarding";
-if ((args.Length != 7 && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 7 && !forwarderTrial && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -58,6 +59,11 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
     return new { identity = assembly.FullName, sha256 };
 }).ToArray();
 
+if (forwarderTrial)
+{
+    await ForwarderTrial.RunAsync(spec, args[6], assemblies);
+    return;
+}
 if (admission)
 {
     await ResolverViewAdmission.CaptureAsync(spec, args[6], assemblies);

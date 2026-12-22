@@ -8,6 +8,7 @@ use std::hash::Hash;
 use std::net::IpAddr;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use ecs_cache::{
     ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, public_response_scope,
@@ -81,6 +82,8 @@ pub struct StaleHit<'a, V> {
 /// insertion and two deadline indexes, with room for their tree links.
 pub const fn entry_overhead<V>() -> usize {
     std::mem::size_of::<ScopedEntry<CacheValue<V>>>() - std::mem::size_of::<V>()
+        + (std::mem::size_of::<(IndexedScope<()>, AtomicBool)>()
+            - std::mem::size_of::<IndexedScope<()>>())
         + 3 * (std::mem::size_of::<IndexedScope<()>>()
             + std::mem::size_of::<(u64, u128)>()
             + 2 * std::mem::size_of::<usize>())
@@ -91,9 +94,11 @@ pub const fn entry_overhead<V>() -> usize {
 pub struct ScopedCache<Q, V> {
     limits: CacheLimits,
     entries: HashMap<Arc<CacheKey<Q>>, Vec<ScopedEntry<CacheValue<V>>>>,
-    oldest: BTreeMap<u128, IndexedScope<Q>>,
+    oldest: BTreeMap<u128, (IndexedScope<Q>, AtomicBool)>,
     fresh_deadlines: BTreeMap<(u64, u128), IndexedScope<Q>>,
     stale_deadlines: BTreeMap<(u64, u128), IndexedScope<Q>>,
+    // The next insertion sequence to inspect; None selects FIFO.
+    sieve_hand: Option<u128>,
     next_sequence: u128,
     entry_count: usize,
     byte_count: usize,
@@ -107,9 +112,18 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             oldest: BTreeMap::new(),
             fresh_deadlines: BTreeMap::new(),
             stale_deadlines: BTreeMap::new(),
+            sieve_hand: None,
             next_sequence: 0,
             entry_count: 0,
             byte_count: 0,
+        }
+    }
+
+    /// Give fresh hits a second chance under live-entry pressure.
+    pub fn with_sieve(limits: CacheLimits) -> Self {
+        Self {
+            sieve_hand: Some(0),
+            ..Self::new(limits)
         }
     }
 
@@ -154,8 +168,24 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         true
     }
 
-    fn evict_oldest(&mut self) -> bool {
-        let Some((_, scope)) = self.oldest.first_key_value() else {
+    fn evict_live(&mut self) -> bool {
+        while let Some(hand) = self.sieve_hand {
+            let mut candidates = self.oldest.range(hand..);
+            let candidate = candidates.next().or_else(|| {
+                candidates = self.oldest.range(..);
+                candidates.next()
+            });
+            let Some((_, (scope, visited))) = candidate else {
+                return false;
+            };
+            // Wrap before insertion so a newly admitted tail cannot monopolize the scan.
+            self.sieve_hand = Some(candidates.next().map_or(0, |(&sequence, _)| sequence));
+            if !visited.swap(false, Ordering::Relaxed) {
+                let scope = scope.clone();
+                return self.remove_scope(&scope.key, scope.network, scope.use_as);
+            }
+        }
+        let Some((_, (scope, _))) = self.oldest.first_key_value() else {
             return false;
         };
         let scope = scope.clone();
@@ -306,7 +336,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         while self.entry_count >= self.limits.entries.get()
             || self.byte_count > self.limits.bytes.get() - bytes
         {
-            if !self.evict_oldest() {
+            if !self.evict_live() {
                 return false;
             }
         }
@@ -334,7 +364,8 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             network,
             use_as: scope.use_as,
         };
-        self.oldest.insert(sequence, index.clone());
+        self.oldest
+            .insert(sequence, (index.clone(), AtomicBool::new(false)));
         self.fresh_deadlines
             .insert((expires_at, sequence), index.clone());
         self.stale_deadlines.insert((stale_until, sequence), index);
@@ -355,6 +386,11 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             return None;
         }
         let entry = select_scope(self.entries.get(key)?, client, client_source, now)?;
+        if self.sieve_hand.is_some()
+            && let Some((_, visited)) = self.oldest.get(&entry.value.sequence)
+        {
+            visited.store(true, Ordering::Relaxed);
+        }
         Some(CacheHit {
             answer: &entry.value.answer,
             public_scope: public_response_scope(client_source, entry.value.upstream_ecs),
@@ -906,6 +942,51 @@ mod tests {
             "new"
         );
         assert_eq!((cache.len(), cache.bytes()), (1, 11));
+    }
+
+    #[test]
+    fn sieve_preserves_fresh_hits_under_entry_and_byte_pressure() {
+        let limits = CacheLimits {
+            entries: NonZeroUsize::new(4).unwrap(),
+            bytes: NonZeroUsize::new(40).unwrap(),
+        };
+        let mut cache = ScopedCache::with_sieve(limits);
+        let client = "192.0.2.1".parse().unwrap();
+        for view in 1..=4 {
+            assert!(cache.insert(
+                key(view),
+                client,
+                0,
+                0,
+                UpstreamEcsScope::Absent,
+                120,
+                10,
+                view
+            ));
+        }
+        let hot = cache.lookup(&key(1), client, None, 1).unwrap();
+        assert_eq!((*hot.answer, hot.remaining_ttl), (1, 119));
+        assert!(cache.insert(key(5), client, 0, 0, UpstreamEcsScope::Absent, 120, 20, 5));
+        assert_eq!((cache.len(), cache.bytes()), (3, 40));
+        assert!(cache.lookup(&key(2), client, None, 2).is_none());
+        assert!(cache.lookup(&key(3), client, None, 2).is_none());
+        // Mark every survivor. A complete traversal must still make progress.
+        for view in [1, 4, 5] {
+            assert_eq!(
+                cache
+                    .lookup(&key(view), client, None, 2)
+                    .unwrap()
+                    .remaining_ttl,
+                118
+            );
+        }
+        assert!(cache.insert(key(6), client, 0, 0, UpstreamEcsScope::Absent, 120, 40, 6));
+        assert_eq!((cache.len(), cache.bytes()), (1, 40));
+        assert!(!cache.insert(key(7), client, 0, 0, UpstreamEcsScope::Absent, 120, 41, 7));
+        assert!(cache.lookup(&key(6), client, None, 120).is_none());
+        cache.purge_expired(120);
+        assert!(cache.is_empty());
+        assert_eq!(cache.bytes(), 0);
     }
 
     #[test]

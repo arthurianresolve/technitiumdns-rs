@@ -557,6 +557,8 @@ pub(crate) struct DispatchLimits {
 
 pub(crate) struct ResolverConfig {
     pub(crate) health: bool,
+    pub(crate) sieve: bool,
+    pub(crate) question_backoff: bool,
     pub(crate) doh_reuse: bool,
     pub(crate) edns_padding: bool,
     pub(crate) forwarding: Option<Prepared>,
@@ -580,6 +582,8 @@ pub(crate) fn start(
 ) -> io::Result<()> {
     let ResolverConfig {
         health,
+        sieve,
+        question_backoff,
         doh_reuse,
         edns_padding,
         forwarding,
@@ -605,7 +609,7 @@ pub(crate) fn start(
         .or(first_route);
     let resolver = base_peer
         .map(|peer| {
-            let forwarder = PeerForwarder::with_protocol(
+            let forwarder = PeerForwarder::with_protocol_and_eviction(
                 peer.address,
                 if matches!(
                     peer.protocol,
@@ -628,9 +632,11 @@ pub(crate) fn start(
                     max_ecs_v4: ecs_max_v4,
                     max_ecs_v6: ecs_max_v6,
                 },
+                sieve,
             )
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?
             .with_endpoint_health(health)
+            .with_question_backoff(question_backoff)
             .with_doh_reuse(doh_reuse)
             .with_edns_padding(edns_padding);
             match stale_window {

@@ -11,3 +11,4 @@ mkdir "$record/raw"
 python3 -Bu tools/perf/profile_forwarding_tls.py --binary "$binary" --runs 3 --questions 64 > "$record/raw/dot.jsonl"
 python3 -Bu tools/perf/run_operational_trials.py --binary "$binary" --cache-trial "$trial" \
     --profile "$record/raw/dot.jsonl" --output-dir "$record/published" > "$record/raw/operations.jsonl"
+python3 -Bu tools/perf/forwarder_trials.py --binary "$binary" > "$record/raw/forwarder-trials.json"

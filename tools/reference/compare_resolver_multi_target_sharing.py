@@ -62,20 +62,23 @@ def validate(row, inputs, trial):
                        else [clients[0], clients[1]])
     ], "multi-target sharing route or shadow marker differs")
 
-    first = packet(row["first"], inputs, first_id, 2)
-    second = packet(row["second"], inputs, first_id + 1, 0)
-    warm = packet(row["warm"], inputs, first_id + 2, 0) if same_client else None
+    names = inputs.get("question_names", [inputs["name"]] * 3)
+    require(len(names) == 3 and all(name.lower() == inputs["name"] for name in names),
+            "sharing case variants differ in more than spelling")
+    first = packet(row["first"], inputs, first_id, 2, names[0])
+    second = packet(row["second"], inputs, first_id + 1, 0, names[1])
+    warm = packet(row["warm"], inputs, first_id + 2, 0, names[2]) if same_client else None
     require(row["second_pending_at_first_reply"] is True
             and row["pending_workers_at_first_reply"] == count
             and row["peer_requests_before_release"] == [count, count]
             and row["peer_requests_after_release"] == ([0, 0] if same_client else None),
             "multi-target sharing peer or worker count changed")
 
-    expected_question = question(inputs)
     require(len(row["peer_queries"]) == 2, "multi-target sharing peer count differs")
     for index, observed in enumerate(row["peer_queries"]):
         require(len(observed) == count, "multi-target sharing peer request count changed")
-        for query in observed:
+        for variant, query in enumerate(observed):
+            expected_question = question(inputs, names[variant])
             source, port = query["source"].rsplit(":", 1)
             identifier = query["query_id"]
             require(query["peer"] == inputs["peers"][index] and source == "127.0.0.1"
@@ -87,7 +90,8 @@ def validate(row, inputs, trial):
             require(bytes.fromhex(query["query_hex"]) == expected,
                     "multi-target sharing upstream query wire differs")
     require(len(row["peer_replies"]) == count, "multi-target sharing synthetic reply count differs")
-    for reply, query in zip(row["peer_replies"], row["peer_queries"][1], strict=True):
+    for variant, (reply, query) in enumerate(zip(row["peer_replies"], row["peer_queries"][1], strict=True)):
+        expected_question = question(inputs, names[variant])
         answer = (b"\xc0\x0c\x00\x01\x00\x01" + struct.pack("!IH", inputs["ttl"], 4)
                   + ipaddress.IPv4Address(inputs["address"]).packed)
         expected = (struct.pack("!6H", query["query_id"], 0x8180, 1, 1, 0, 1)
@@ -105,6 +109,7 @@ def validate(row, inputs, trial):
         "pending_workers_at_first_reply": count,
         "peer_requests_before_release": [count, count],
         "peer_requests_after_release": [0, 0] if same_client else None,
+        **({"echoed_names": names if same_client else names[:2]} if "question_names" in inputs else {}),
         "route_shadows": [f"{client}/32" for client in
                           ([clients[0], clients[1], clients[warm_index]] if same_client
                            else [clients[0], clients[1]])],
@@ -185,6 +190,8 @@ def validate_report(report, inputs, input_bytes):
                 "route_shadows": [f"{client}/32" for client in
                                   ([clients[0], clients[1], clients[warm_index]] if same
                                    else [clients[0], clients[1]])]}
+        if "question_names" in inputs:
+            base["echoed_names"] = inputs["question_names"] if same else inputs["question_names"][:2]
         expected_first = {"id": inputs["first_id"], "rcode": 2, "answer": None, "ttl": None,
                           "ede": [{"code": 0, "text": "Waiting for resolver. Please try again."}]}
         expected_answer = lambda ident: {"id": ident, "rcode": 0, "answer": inputs["address"],

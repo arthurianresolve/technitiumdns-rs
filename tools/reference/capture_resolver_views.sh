@@ -21,12 +21,13 @@ case "${1:-}" in
     --multi-stale-views) fixture=resolver-multi-stale-views; comparator=compare_resolver_multi_stale_views; mode=(--multi-stale-views) ;;
     --multi-stale-disconnect) fixture=resolver-multi-stale-disconnect; comparator=compare_resolver_multi_stale_disconnect; mode=(--multi-stale-disconnect) ;;
     --multi-stale-joined-disconnect) fixture=resolver-multi-stale-joined-disconnect; comparator=compare_resolver_multi_stale_joined_disconnect; mode=(--multi-stale-joined-disconnect) ;;
+    --mixed-case) fixture=resolver-mixed-case; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --multi-target-edns-sharing) fixture=resolver-multi-target-edns-sharing; comparator=compare_resolver_multi_target_edns_sharing; mode=(--multi-target-edns-sharing) ;;
     --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
     --doh-hostname) fixture=resolver-doh-hostname; comparator=compare_resolver_doh_hostname; mode=(--doh-forwarding) ;;
     --dot-forwarding) fixture=resolver-dot-forwarding; comparator=compare_resolver_dot_forwarding; mode=(--dot-forwarding) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-ecs-unsolicited|--multi-ecs-unsolicited-all-invalid|--multi-ecs-mixed-io|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-stale-disconnect|--multi-stale-joined-disconnect|--multi-target-sharing|--multi-target-edns-sharing|--doh-forwarding|--doh-hostname|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-ecs-unsolicited|--multi-ecs-unsolicited-all-invalid|--multi-ecs-mixed-io|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-stale-disconnect|--multi-stale-joined-disconnect|--mixed-case|--multi-target-sharing|--multi-target-edns-sharing|--doh-forwarding|--doh-hostname|--dot-forwarding]\n' "$0" >&2; exit 2 ;;
 esac
 mkdir -p ".reference/$fixture-runs"
 record=$(mktemp -d "$root/.reference/$fixture-runs/run.XXXXXX")
@@ -44,8 +45,13 @@ git -C .reference/DnsServer diff --exit-code HEAD -- Apps/AdvancedForwardingApp 
 
 reference="$root/.reference/DnsServer/DnsServerCore/bin/Release"
 options=(-c Release -p:RestoreLockedMode=true -p:Deterministic=true -p:EnableSourceLink=false "-p:PathMap=$root=/_/project")
-"$dotnet" build .reference/DnsServer/Apps/AdvancedForwardingApp/AdvancedForwardingApp.csproj \
-    "${options[@]}" -o "$record/app" >"$record/app-build.log" 2>&1
+if [[ -n ${REFERENCE_FORWARDING_APP_DIR:-} ]]; then
+    mkdir "$record/app"
+    cp "$REFERENCE_FORWARDING_APP_DIR/AdvancedForwardingApp.dll" "$record/app/"
+else
+    "$dotnet" build .reference/DnsServer/Apps/AdvancedForwardingApp/AdvancedForwardingApp.csproj \
+        "${options[@]}" -o "$record/app" >"$record/app-build.log" 2>&1
+fi
 cp "$reference/DnsServerCore.ApplicationCommon.dll" "$record/app/"
 "$dotnet" build tools/reference/ResolverViews/ResolverViews.csproj "${options[@]}" \
     -p:ReferenceBin="$reference" -p:AppBin="$record/app" -o "$record/bin" >"$record/build.log" 2>&1

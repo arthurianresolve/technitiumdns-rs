@@ -1,0 +1,44 @@
+{
+  "case_id": "S05-SHARING-001",
+  "route_case_id": "S05-FORWARD-002",
+  "scenario": "staggered-two-client-forwarders",
+  "name": "multi-share.lab.example.com",
+  "server": "127.0.0.10:53054",
+  "peers": [
+    "127.0.0.11:53011",
+    "127.0.0.12:53012"
+  ],
+  "first_id": 32200,
+  "join_delay_ms": 400,
+  "client_timeout_ms": 1000,
+  "forwarder_timeout_ms": 4000,
+  "quiet_ms": 50,
+  "udp_limit": 1232,
+  "address": "192.0.2.12",
+  "ttl": 60,
+  "trials": [
+    {
+      "case_id": "S05-SHARING-001",
+      "scenario": "same-client-address",
+      "clients": [
+        "127.0.0.31:0",
+        "127.0.0.31:0"
+      ],
+      "warm_client_index": 0
+    },
+    {
+      "case_id": "S05-SHARING-001",
+      "scenario": "different-client-addresses",
+      "clients": [
+        "127.0.0.31:0",
+        "127.0.0.32:0"
+      ],
+      "warm_client_index": null
+    }
+  ],
+  "question_names": [
+    "MuLtI-share.lab.example.com",
+    "multi-SHARE.lab.example.com",
+    "MULTI-share.LAB.example.com"
+  ]
+}

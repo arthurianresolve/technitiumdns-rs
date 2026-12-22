@@ -993,8 +993,8 @@ impl Datagram {
         Some(reply)
     }
 
-    /// Multi-target work can share callers whose only difference is an EDNS
-    /// payload larger than the server's own limit. Smaller limits stay distinct
+    /// Multi-target work can share case variants and EDNS payloads at or above
+    /// the server limit. Smaller limits stay distinct
     /// because they can change the client's encoded UDP response.
     pub fn unsigned_a_sharing_key_at_limit(&self, server_limit: u16) -> Result<Vec<u8>, WireError> {
         if server_limit < 512 {
@@ -1004,6 +1004,12 @@ impl Datagram {
             return Err(WireError::InvalidMessage);
         }
         let mut request = self.clone();
+        let question = request
+            .0
+            .queries
+            .first_mut()
+            .ok_or(WireError::InvalidMessage)?;
+        question.set_name(question.name().to_lowercase());
         if let Some(edns) = request.0.edns.as_mut()
             && edns.max_payload() >= server_limit
         {

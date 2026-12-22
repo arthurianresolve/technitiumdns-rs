@@ -149,7 +149,7 @@ def query_wire(index):
     return struct.pack("!HHHHHH", index + 1, 0x0100, 1, 0, 0, 0) + labels + b"\0\0\1\0\1"
 
 
-def verify_reply(query, response):
+def verify_reply(query, response, *, min_ttl=1, max_ttl=60):
     if len(response) < 33 or response[:2] != query[:2]:
         raise ValueError("wrong response ID or length")
     flags, questions, answers = struct.unpack_from("!HHH", response, 2)
@@ -162,7 +162,7 @@ def verify_reply(query, response):
     answer, = records
     if (answer.owner, answer.kind, answer.dns_class, answer.data) != (name, 1, 1, ADDRESS):
         raise ValueError("wrong answer owner, type, class or address")
-    if not 1 <= answer.ttl <= 60:
+    if not min_ttl <= answer.ttl <= max_ttl:
         raise ValueError("wrong answer TTL")
 
 
