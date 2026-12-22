@@ -25,9 +25,14 @@ REQUIRED_S05 = frozenset({
     'S05-NEG-ADMISSION', 'S05-POS-EDE-ADMISSION', 'S05-STALE-REFERRAL',
     'S05-VAL-SIG-PROOF',
 })
+REQUIRED_S03 = frozenset({
+    'S03-SOA-RDLENGTH', 'S03-PROXY-V1-UDP', 'S03-DOH-NO-STORE',
+    'S03-UDP-LINK-LOCAL',
+})
+REQUIRED_DEVIATIONS = REQUIRED_S03 | REQUIRED_S05
 
 
-def check(root: Path, register: Path | None = None, required: frozenset[str] = REQUIRED_S05) -> int:
+def check(root: Path, register: Path | None = None, required: frozenset[str] = REQUIRED_DEVIATIONS) -> int:
     root = root.resolve()
     register = register or root / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
     with register.open(newline='') as source:

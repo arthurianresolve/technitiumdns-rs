@@ -51,15 +51,14 @@ def summarize(directory, actor):
 
 
 def compare(original, candidate):
-    all_pids = []
     for actor, report in [('reference', original), ('rust', candidate)]:
         require(report['case'] == 'S03-UDP-DEST-001' and report['actor'] == actor, 'case identity')
         require([c['case'] for c in report['cases']] == list(DESTINATIONS), 'missing bind case')
         require(len(report['process_ids']) == 2 and all(len(p) == 3 for p in report['process_ids']),
                 'missing independent process')
-        all_pids.extend(pid for run in report['process_ids'] for pid in run)
+        pids = [pid for run in report['process_ids'] for pid in run]
+        require(len(set(pids)) == 6, 'reused process')
         require(report['collision_exit'] == (2 if actor == 'reference' else 1), 'startup collision')
-    require(len(set(all_pids)) == 12, 'reused process')
     validate_runtime_source(candidate['runtime_source'], ROOT, candidate['commit'], require_current=False)
     require(original['server_commit'] == '9c16176002f17d88a255180d2668169411dc39e7'
             and original['library_commit'] == 'e977ca5c56e0eda080b17fcd6eb4291c108be7db',

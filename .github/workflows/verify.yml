@@ -25,6 +25,23 @@ jobs:
       - run: cargo +1.99.1 build --workspace --locked --offline
       - run: cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
       - run: cargo +1.99.1 test --workspace --locked --offline
+      - name: Replay wildcard UDP destination identity twice
+        run: |
+          set -euo pipefail
+          record=$(mktemp -d)
+          outer=$(readlink /proc/self/ns/net)
+          for pass in a b; do
+            # The positional parameters expand in the nested shell.
+            # shellcheck disable=SC2016
+            timeout 65 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              ip -6 addr add fe80::53/64 dev lo nodad
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                python3 -B tools/reference/capture_wildcard_udp.py rust "$3/rust-$4" "$5" \
+                  /dev/null /dev/null "$6"
+            ' sh "$(id -u)" "$(id -g)" "$record" "$pass" "$outer" "$PWD/target/debug/tdnsd"
+          done
+          python3 -B tools/reference/replay_wildcard_udp.py "$record" target/debug/tdnsd --require-current
       - name: Compare DNS record boundaries and decoder work twice
         run: bash tools/reference/replay_decode.sh
       - name: Record service replay source and binary

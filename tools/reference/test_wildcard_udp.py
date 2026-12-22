@@ -17,6 +17,28 @@ class WildcardUdpComparison(unittest.TestCase):
     def test_recorded_comparison(self):
         compare(self.original, self.candidate)
 
+    def test_pids_from_separate_hosts_may_overlap(self):
+        candidate = copy.deepcopy(self.candidate)
+        candidate_pids = {pid for run in candidate['process_ids'] for pid in run}
+        reference_pid = next(pid for run in self.original['process_ids']
+                             for pid in run if pid not in candidate_pids)
+        candidate['process_ids'][0][0] = reference_pid
+        compare(self.original, candidate)
+
+    def test_current_source_recapture(self):
+        reports = []
+        for actor, digest in (
+                ('reference', '8f524c6ff43ea3cac8ec0064b1b696969494fe52f01ec1ba5bc3f8456d965d90'),
+                ('rust', '5065cf92ceae0daa37bd6604f246fa5e06ce9d6be0156332346dffa6a450a2d9')):
+            data = (EVIDENCE / f'source-09c84d3-{actor}.json').read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
+            reports.append(json.loads(data))
+        original, candidate = reports
+        compare(original, candidate)
+        self.assertEqual(candidate['commit'], '09c84d366d3c75506626f30b181ced7d58eae902')
+        for field in ('cases', 'assemblies', 'server_commit', 'library_commit', 'collision_exit'):
+            self.assertEqual(original[field], self.original[field])
+
     def test_reject_controls(self):
         for label, change in (
                 ('completion order', lambda r: r['cases'][0]['replies'].reverse()),

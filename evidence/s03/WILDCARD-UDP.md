@@ -25,3 +25,7 @@ python3 -B -m unittest discover -s tools/reference -p 'test_wildcard_udp.py'
 ```
 
 Set `TDNS_REFERENCE_ROOT` to an existing project-owned reference directory when using a separate worktree. The live capture requires Linux user and network namespaces and iproute2. It writes raw observations under the ignored `.reference/` directory. The offline checks use the committed synthetic summaries. Independent review of the deviation and the S03 decision coverage inventory remains open.
+
+The [current-source follow-up](FOLLOWUP-2026-12-22.md) repeated the paired
+capture on `09c84d3` and records the unchanged link-local difference, source
+binding and pending review.
