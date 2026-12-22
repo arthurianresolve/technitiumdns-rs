@@ -194,7 +194,7 @@ denied. TCP accepts PROXY v1 and v2. UDP requires a PROXY v2 header on every dat
 replies to the immediate proxy. The dispatcher sees the forwarded client
 while transport admission and UDP routing use the kernel peer.
 
-Two optional controls are disabled by default.
+These optional controls are disabled by default.
 
 * With a trusted proxy listener, `--proxy-client-waiters N` permits 1 to 127 pending recursive
   requests per canonical client IP across proxy listeners. Choose a value below
@@ -203,6 +203,11 @@ Two optional controls are disabled by default.
 * With `--forwarding-config`, `--forwarder-health` delays a repeatedly failing target
   by 50 ms when a sibling can start immediately. A recovering target can take longer
   to win. See the [loopback results and limitations](evidence/s05/ROUTE-AND-CACHE-TRIALS.md).
+* With `--forwarding-config`, `--forwarder-question-backoff` delays a peer that
+  recently failed this question in the same resolver namespace. The retry window
+  doubles from 1 to 30 seconds. When a sibling can start and more than 100 ms
+  remain, the impaired peer starts 50 ms later. All peers start immediately
+  if all are impaired. [Resolver trials](evidence/s05/ETCHDNS-FORWARDING.md)
 * With `--forwarding-config`, `--forwarder-doh-reuse` keeps a bounded idle HTTP/2
   connection for explicit HTTPS forwarders. It shares sessions across matched domains
   within one policy view and isolates views, peer identity, TLS name, trust and source
@@ -244,8 +249,10 @@ list. The default positive A cache is bounded to 4096 entries and 16 MiB of
 declared retained bytes, with 64 active upstream requests and 256 waiters.
 `--resolver-active 1..64` and `--resolver-waiters 1..256` lower those two
 independent limits for a configured peer. `--forwarder-cache-entries 1..1048576`
-sets the explicit-peer answer limit; admission evicts the oldest retained
-entry when full. Each active slot permits up to 50
+sets the explicit-peer answer limit. By default, admission evicts the oldest
+retained live entry when the cache is full. Use `--forwarder-cache-sieve` to give
+recently reused fresh entries a second chance under the same entry and byte limits.
+Each active slot permits up to 50
 queued distinct lookup keys. Warm cache hits bypass both limits. A full work
 queue or waiter limit drops a new cold request without a DNS reply.
 `--dns-request-timeout-ms 100..60000` sets each DNS client's deadline across

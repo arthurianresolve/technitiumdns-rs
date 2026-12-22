@@ -9,7 +9,7 @@ from check_iterative_nxdomain import ROOT, controls, verify_before, verify_cases
 
 class IterativeNegativeTests(unittest.TestCase):
     def setUp(self):
-        self.first, self.second = [json.loads((ROOT / f'evidence/s05/resolver-iterative-nxdomain-a3d859a-{part}.json').read_bytes())
+        self.first, self.second = [json.loads((ROOT / f'evidence/s05/resolver-iterative-nxdomain-f81a7e3-{part}.json').read_bytes())
                                    for part in ('a', 'b')]
 
     def test_pair_and_all_controls(self):
@@ -35,7 +35,7 @@ class IterativeNegativeTests(unittest.TestCase):
             verify_pair(self.first, altered, require_current=False)
 
     def test_baseline_requires_the_observed_failure_and_both_validation_modes(self):
-        before = json.loads((ROOT / 'evidence/s05/resolver-iterative-nxdomain-before-eca6ffa.json').read_bytes())
+        before = json.loads((ROOT / 'evidence/s05/resolver-iterative-nxdomain-before-eca6ffa-peer-f81a7e3.json').read_bytes())
         verify_before(before, self.first)
         for change in (
             lambda record: record['cases'][0]['reply'].update(rcode=3),

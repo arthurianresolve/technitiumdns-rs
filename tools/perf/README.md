@@ -89,11 +89,11 @@ A separate ordered-map model verifies the hit and write counts.
 | Unique sequential keys | 32,768 / 32,768 | 32,768 / 32,768 |
 | 32 hot keys with a unique key every fourth access | 14,336 / 14,336 | 8,224 / 32,768 |
 
-Retain insertion-order eviction in the daemon. Promotion by reinsertion
+Keep insertion-order eviction as the default. Promotion by reinsertion
 saved 6,112 synthetic fills on the mixed trace but did 18,432 additional cache
 writes there. It also replaced entries on 32,736 resident hits without saving
 a fill. The report retains elapsed time for every run. Production adoption
 would require representative access traces, resolver-level upstream latency
 and lock contention measurements. This trial covers live, unscoped positive
-answers. The pinned original's eventual eviction order remains unmeasured.
+answers. The later bounded SIEVE trial uses a visited bit on fresh hits. Four paired daemon runs observed 736 fewer hot peer calls per 4,096 requests. The operator flag, reference cache counts, latency ranges and replay command are in the [EtchDNS forwarding trials](../../evidence/s05/ETCHDNS-FORWARDING.md).
 [Existing admission observations](../../evidence/s05/CACHE-ADMISSION-REVIEW.md)
