@@ -163,10 +163,6 @@ if [[ -n ${compare_clients:-} ]]; then
     exit 0
 fi
 diff -u "$record/observations-a.json" "$record/observations-b.json"
-if [[ ${1:-} == --forwarded-validation || ${1:-} == --validation ]]; then
-    baseline="$record/expected.json"
-    python3 -B "$root/tools/reference/resolver_spike_expected.py" "${1#--}" > "$baseline"
-fi
 diff -u "$baseline" "$record/observations-a.json"
 if [[ ${1:-} == --admission ]]; then
     python3 -B "$directory/check_admission.py"
