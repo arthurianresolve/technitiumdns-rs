@@ -11,11 +11,12 @@ from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
 from verify_s03_recursion_availability import validate as validate_recursion_availability
 from verify_s03_loopback_policy import validate as validate_loopback_policy
 from verify_s03_any_udp import validate as validate_any_udp
+from verify_s03_dot_policy import validate as validate_dot_policy
 
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '82c00f28b6ad856edd8b531d273704fcdc86cb465bcde53d4ab6ff0ee84d5959',
+    'evidence/s03/critical-coverage-status.json': 'ece68da4dd194e53d81a1130b1c986a82696add873f6d5410fe52d67e09fd051',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -33,6 +34,7 @@ CHECKSUMS = {
     'evidence/s03/recursion-availability-pairs-bee5a1e.json': 'af48dad64c44d710f594b1e5533fec02ef912f2d8820ffbd3301b5016daef0f5',
     'evidence/s03/recursion-loopback-daemon-pair-ed0664f.json': '4921e745348a7c809867932f469b03cd23b7d94290ae35803596be60b958967e',
     'evidence/s03/udp-any-daemon-pairs-eba08a9.json': 'cab199ef4a777e06e9462411419593eed2d6875d4a5652c4ca61f8d0a0341004',
+    'evidence/s03/dot-policy-daemon-pairs-6398c15.json': '2ba46e9c2e31b44e4803cf4459e5e7f89d97619d2bdc3beb744b04c541ac8ef1',
     'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
     'evidence/s03/egress-source-pairs-e6cfebf.json': '3c15ffefd461af2058fefc6b19988c701191eb1ff9a7e59ae54f51f3093d1be5',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
@@ -880,6 +882,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
                     daemon_egress_source, recursion_availability, loopback_policy, any_udp,
+                    dot_policy,
                     current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
@@ -920,12 +923,14 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             and {key: value['observed_daemon_release_pairs'] for key, value
                  in status['critical_scopes'].items()} == {
                      scope: (2 if scope in ('S03-UDP-DEST', 'S03-UDP') else 11 if scope == 'S03-RECURSE'
-                             else 9 if scope == 'S03-EGRESS' else 0)
+                             else 9 if scope == 'S03-EGRESS'
+                             else 1 if scope in ('S03-EARLY', 'S03-TLS-POLICY') else 0)
                      for scope in scoped}
             and {key: value['eligible_daemon_release_pairs'] for key, value
                  in status['critical_scopes'].items()} == {
                      scope: (2 if scope in ('S03-UDP-DEST', 'S03-UDP') else 11 if scope == 'S03-RECURSE'
-                             else 9 if scope == 'S03-EGRESS' else 0)
+                             else 9 if scope == 'S03-EGRESS'
+                             else 1 if scope in ('S03-EARLY', 'S03-TLS-POLICY') else 0)
                      for scope in scoped}
             and status['daemon_release_binary_sha256'] == daemon_destination['binary_sha256']
             and status['udp_d01_callsite_report'] == 'udp-d01-callsite-pair-d43ed0b.json'
@@ -936,6 +941,8 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             and loopback_policy['pair']['id'] == 'S03-RECURSE.client.loopback.C2'
             and status['udp_any_report'] == 'udp-any-daemon-pairs-eba08a9.json'
             and len(any_udp['pairs']) == 2
+            and status['dot_policy_report'] == 'dot-policy-daemon-pairs-6398c15.json'
+            and len(dot_policy['pairs']) == 2
             and udp_d01_callsite['pair']['site'] == 'S03-UDP-DEST-D01'
             and status['recursion_start_pair_report'] == 'recursion-start-pairs-d43ed0b.json'
             and len(recursion_start_pairs['pairs']) == 6
@@ -1046,11 +1053,16 @@ def verify(root):
     validate_any_udp(
         root, any_udp,
         reports['evidence/s03/release-instrumentation-a7dd593.json'])
+    dot_policy = reports['evidence/s03/dot-policy-daemon-pairs-6398c15.json']
+    validate_dot_policy(
+        root, dot_policy,
+        reports['evidence/s03/release-instrumentation-a7dd593.json'])
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
                     daemon_egress_source, recursion_availability, loopback_policy, any_udp,
+                    dot_policy,
                     current_crates)
     for report, paths in (
         (recursion, {

@@ -31,8 +31,9 @@ one-evaluation validation pairs; [resolver availability
 cases](recursion-availability-pairs-bee5a1e.json) add two more, for 21
 eligible daemon release pairs in those records. The
 [client loopback pair](recursion-loopback-daemon-pair-ed0664f.json) adds one,
-and the [UDP ANY query review](UDP-ANY-PAIR-REVIEW.md) adds two, for
-24 eligible daemon release pairs in all.
+the [UDP ANY query review](UDP-ANY-PAIR-REVIEW.md) adds two, and the
+[DoT daemon review](DOT-DAEMON-PAIR-REVIEW.md) adds two, for 26 eligible
+daemon release pairs in all.
 These records check application results, non-target values, skipped operands
 and exact invocation.
 Other mapped and source-only decisions remain open.
@@ -47,8 +48,8 @@ record and are not included in that column.
 | `S03-UDP` | 25 | 12 | 0 | Two daemon pairs now isolate the ANY query-type operand and route guard; UDP encoding, EDNS, ingress and cancellation decisions remain open. |
 | `S03-UDP-DEST` | 13 | 10 | 1 | D01 and D03 have attributed daemon pairs; attribute repeated `receive` calls and isolate D04 and D06–D10 and source-only socket paths. |
 | `S03-EGRESS` | 59 | 17 | 0 | Nine source-validation pairs are attributed in the daemon; IPv6 flow information remains harness-only. Isolate source rotation, actual binding, pool reuse, deadlines and cancellation. |
-| `S03-EARLY` | 54 | 46 | 0 | Attribute listener harness pairs; review stream admission, limits, framing and cancellation. |
-| `S03-TLS-POLICY` | 22 | 1 | 0 | Attribute listener and egress harness pairs; review route selection, trust, and unsupported native TLS setup. |
+| `S03-EARLY` | 54 | 46 | 0 | One DoT handshake pair is attributed in the daemon; review early dispatch, stream admission, limits, framing and cancellation. |
+| `S03-TLS-POLICY` | 22 | 1 | 0 | One DoT version-policy pair is attributed in the daemon; review DoQ, route selection, trust and native TLS setup. |
 
 Three coordinates belong to two scopes: `ingress.rs:179:35` is shared by
 `S03-UDP` and `S03-UDP-DEST`, and both `tls.rs:77` operands are shared by

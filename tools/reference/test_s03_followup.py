@@ -18,6 +18,7 @@ from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
 from verify_s03_recursion_availability import validate as validate_recursion_availability
 from verify_s03_loopback_policy import validate as validate_loopback_policy
 from verify_s03_any_udp import validate as validate_any_udp
+from verify_s03_dot_policy import validate as validate_dot_policy
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +52,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.recursion_availability = record('recursion-availability-pairs-bee5a1e.json')
         self.loopback_policy = record('recursion-loopback-daemon-pair-ed0664f.json')
         self.any_udp = record('udp-any-daemon-pairs-eba08a9.json')
+        self.dot_policy = record('dot-policy-daemon-pairs-6398c15.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -89,7 +91,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
                             self.daemon_egress_source, self.recursion_availability,
-                            self.loopback_policy, self.any_udp,
+                            self.loopback_policy, self.any_udp, self.dot_policy,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -101,7 +103,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
                             self.daemon_egress_source, self.recursion_availability,
-                            self.loopback_policy, self.any_udp,
+                            self.loopback_policy, self.any_udp, self.dot_policy,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -113,7 +115,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
                             self.daemon_egress_source, self.recursion_availability,
-                            self.loopback_policy, self.any_udp,
+                            self.loopback_policy, self.any_udp, self.dot_policy,
                             self.handler['crate_tree'])
 
     def test_reject_recursion_availability_miscredit(self):
@@ -155,6 +157,17 @@ class S03FollowupEvidence(unittest.TestCase):
         report['trials'][1][0]['sites']['kind_any']['false_count'] = 0
         with self.assertRaisesRegex(ValueError, 'compiled counts differ'):
             validate_any_udp(ROOT, report, self.release)
+
+    def test_reject_dot_policy_miscredit(self):
+        report = copy.deepcopy(self.dot_policy)
+        report['trials'][0][1]['upstream_request_count'] = 1
+        with self.assertRaisesRegex(ValueError, 'application observation differs'):
+            validate_dot_policy(ROOT, report, self.release)
+
+        report = copy.deepcopy(self.dot_policy)
+        report['trials'][1][2]['sites']['handshake']['false_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'compiled counts differ'):
+            validate_dot_policy(ROOT, report, self.release)
 
     def test_reject_daemon_egress_source_miscredit(self):
         report = copy.deepcopy(self.daemon_egress_source)
