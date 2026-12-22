@@ -357,3 +357,23 @@ were reproduced. The pinned empty-NOERROR difference remains pending review.
 [Stock B](resolver-stale-referral-daemon-current-380dab5-b.json) ·
 [Cache publication](resolver-stale-referral-cache-380dab5.json) ·
 [Deadline recovery](resolver-stale-referral-recovery-380dab5.json)
+
+
+## Current-source daemon and cache replay at `29400f9`
+
+After the authority operator CLI changed the daemon entry point, the stock
+stale-referral replay ran again at source `29400f9` in two fresh loopback-only
+network namespaces. The [first report](resolver-stale-referral-daemon-current-29400f9-a.json)
+and [independent repeat](resolver-stale-referral-daemon-current-29400f9-b.json)
+matched the typed client and peer outcomes, and rejected all six mutation
+controls, including process reuse.
+
+The [disposable cache observer](resolver-stale-referral-cache-29400f9.json)
+rebuilt an instrumented resolver overlay from the same commit. In both runs,
+the prime produced one fresh stale-eligible entry with no retry. The NS-only
+refresh left one entry with retry active and no failure entry or in-flight
+work. The [recovery record](resolver-stale-referral-recovery-29400f9.json)
+verified replacement after both deadline orders. Stock and instrumented wire
+results matched, and all six observer controls were rejected. This refresh
+keeps the existing pending Q027 compatibility disposition and does not close
+the broader integrated S05 gate.

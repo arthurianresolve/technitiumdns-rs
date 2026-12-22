@@ -942,7 +942,7 @@ native_ecs_cap_zero_pair = compare_native_ecs_cap_zero(
 if native_ecs_cap_zero_pair != json.loads(native_ecs_cap_zero_pair_path.read_bytes()):
     raise ValueError('S05 current native ECS zero-cap pair changed')
 verify_group(ROOT, [*native_ecs_cap_zero_paths, native_ecs_cap_zero_pair_path],
-             '60c89e843d1874e50773ff2a31cf3d8df717b8bee35bf85b41aa667edfe557b9',
+             '073c2f206e207c7ee7b5e56b5999fa360ce2a8cc73a57d3bf2e1350ae62bbec5',
              'S05 current native ECS zero-cap daemon replay')
 print('S05 current native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
 zero_cap_cache_path = s05 / 'resolver-ecs-cap-zero-cache-7d7a80e.json'
@@ -2061,7 +2061,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('380dab5', '26aef942f143718bf568f541d72443523584f12af893fde20b5f803689442e06',
          '22f932dc49ee0653706eba0644f9440eb9465b2c8577240ebf74503cab7129b7', False),
         (LATEST_PQ_REPLAY[:7], 'b78de997530d4b3582532538afc98b2ab0d462bb17b3d492be2bec09677861d7',
-         'f6fe8818634a37f81f644c24647e7ca4783558060ca43ea06cf64db5802c23eb', True)):
+         'f6fe8818634a37f81f644c24647e7ca4783558060ca43ea06cf64db5802c23eb', False),
+        ('29400f9', '56c9408265b9a3974e1bfef9025c5a121bd0635c55cdc2bc66ec7947faf0179e',
+         'f93afed30d04ecd7f393efb2c8ae2e97094494a6153a3efc57a467b8004da179', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)
