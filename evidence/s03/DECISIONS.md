@@ -172,10 +172,18 @@ mapping counts, not a critical denominator, reviewed source classification,
 or condition-pair coverage. The nightly compiler also differs from the MSRV
 compiler; reconciling its sites against the release source remains open.
 
+A separate [release-profile harness review](RELEASE-PAIR-REVIEW.md) adds one
+eligible EGRESS deadline pair and three TLS policy pairs. Two independently
+run synthetic-certificate trials and raw-profile replay agreed. Their
+compiled occurrences belong to the harness-linked transport library, not
+the measured `tdnsd` binary. The offline verifier checks source and binary
+identities, per-case profiles, application outcomes and pair attribution.
+
 The six critical S03 scope rows still have no complete, reconciled release
 decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
 policy conditions remain open. The only current structural claims are the
-six eligible test-build condition pairs above; they do not establish full
+ten eligible test-build and release-profile harness condition pairs above;
+they do not establish full
 critical or release MC/DC coverage. The denominator and percentage remain
 **unmeasured** in the [checked scope status](critical-coverage-status.json),
 pending full site mapping, isolated cases and independent

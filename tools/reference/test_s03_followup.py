@@ -4,8 +4,8 @@ from pathlib import Path
 import unittest
 
 from verify_s03_followup import (validate_counter_records, validate_decisions,
-                                 validate_release_mapping, validate_site_map,
-                                 validate_status, verify)
+                                 validate_release_mapping, validate_release_pairs,
+                                 validate_site_map, validate_status, verify)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +25,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.destination = record('udp-destination-decisions-25cdaf3.json')
         self.site_map = record('udp-destination-site-map-25cdaf3.json')
         self.release = record('release-instrumentation-a7dd593.json')
+        self.release_pairs = record('release-profile-pairs-64944a7.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -58,7 +59,7 @@ class S03FollowupEvidence(unittest.TestCase):
         status['release_coverage_percent'] = 100
         with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
             validate_status(ROOT, status, self.recursion, self.udp,
-                            self.destination, self.handler['crate_tree'])
+                            self.destination, self.release_pairs, self.handler['crate_tree'])
 
     def test_reject_wrong_compiled_site_map(self):
         site_map = copy.deepcopy(self.site_map)
@@ -76,6 +77,23 @@ class S03FollowupEvidence(unittest.TestCase):
         release['release_critical_denominator'] = 2090
         with self.assertRaisesRegex(ValueError, 'unmeasured denominator differs'):
             validate_release_mapping(ROOT, release, self.handler['crate_tree'], self.site_map)
+
+    def test_reject_release_profile_pair_miscredit(self):
+        report = copy.deepcopy(self.release_pairs)
+        report['observations'][3]['sites']['S03-TLS-POLICY.provider.C1']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'not bound to isolated condition'):
+            validate_release_pairs(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.release_pairs)
+        report['repetition']['cases'][1]['site_counts']['S03-EGRESS.deadline.C1'] = [0, 0]
+        with self.assertRaisesRegex(ValueError, 'repeated condition counts'):
+            validate_release_pairs(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.release_pairs)
+        report['observations'][3]['peer_observation'] = (
+            'tls12 rejected incompatible handshake\nclassical13 accepted TLSv1.3 dot')
+        with self.assertRaisesRegex(ValueError, 'application or peer observations'):
+            validate_release_pairs(ROOT, report, self.handler['crate_tree'])
 
 
 if __name__ == '__main__':

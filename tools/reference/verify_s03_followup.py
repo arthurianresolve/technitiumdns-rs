@@ -11,12 +11,13 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '9bc39cd989e49ff9c1214d862c474ee86a19084a065e942ff4bf5292a2b9aa8a',
+    'evidence/s03/critical-coverage-status.json': 'ed8d410dd4aac005d4ae81b52d1cdfa7a71c32dc597f03b7752780792c9c7909',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
     'evidence/s03/udp-destination-site-map-25cdaf3.json': '147d15040f15ac0be12aef0fec9742cb9fc28ee41d112e40e8f21a9f5a86cbc6',
     'evidence/s03/release-instrumentation-a7dd593.json': '291e38499ef151fe50c07b6cbd2251cd152e3c3c08eeab425b666201f84ed12d',
+    'evidence/s03/release-profile-pairs-64944a7.json': '858b2e3bd31644fb4c92350af587e13a9c19d84210dfddd11aa2cc96597b3c6f',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
     'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
     'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
@@ -198,7 +199,77 @@ def validate_release_mapping(root, release, crate_tree, site_map):
             'S03 release mapping or unmeasured denominator differs')
 
 
-def validate_status(root, status, recursion, udp, destination, current_crates):
+def validate_release_pairs(root, report, crate_tree):
+    cases = ('S03-EGRESS-DEADLINE-001', 'S03-EGRESS-DEADLINE-002',
+             'S03-TLS-POLICY-001', 'S03-TLS-POLICY-002')
+    pair_ids = ('S03-EGRESS.deadline.C1', 'S03-TLS-POLICY.provider.C1',
+                'S03-TLS-POLICY.version.C1', 'S03-TLS-POLICY.digest.C1')
+    require(report['schema'] == 'technitiumdns-rs.s03-release-profile-pairs.v1'
+            and report['runtime_commit'] == '64944a7e0e51c0e280dcbe304e71160aa661d0c6'
+            and report['crate_tree'] == crate_tree
+            and report['build']['flags'] == '-C instrument-coverage -Z coverage-options=condition'
+            and report['build']['profile'] == 'release'
+            and report['build']['target'] == 'x86_64-unknown-linux-gnu'
+            and [row['case'] for row in report['observations']] == list(cases)
+            and [row['id'] for row in report['pairs']] == list(pair_ids)
+            and report['controls_rejected'] == ['wrong binary', 'same case', 'reused profile',
+                                                'wrong occurrence', 'lost outcome',
+                                                'failed application', 'merged cases']
+            and report['scope_limit'].startswith('Separate release-profile harness binary;')
+            and report['review_status'] == 'pending independent review',
+            'S03 release-profile pair identity or scope differs')
+    for path, digest in report['inputs'].items():
+        require(sha(root / path) == digest, f'S03 release-profile input differs: {path}')
+    observations = report['observations']
+    require(all(row['application'] == 'pass'
+                and row['binary_sha256'] == report['build']['binary_sha256']
+                for row in observations)
+            and len({row['profile_sha256'] for row in observations}) == len(cases)
+            and observations[0]['application_output'] ==
+            'S03-EGRESS-DEADLINE-001 connected 127.0.0.1:54099'
+            and observations[1]['application_output'] ==
+            'S03-EGRESS-DEADLINE-002 timeout no-connection 127.0.0.1:54099'
+            and observations[2]['application_output'] ==
+            f'S03-TLS-POLICY-001 accepted-tls12 accepted-classical13 digest {report["build"]["certificate_sha256"]}'
+            and observations[3]['application_output'].startswith(
+                'S03-TLS-POLICY-002 rejected-tls12 rejected-classical13 digest ')
+            and [row['peer_observation'] for row in observations] ==
+            [None, None,
+             'tls12 accepted TLSv1.2 dot\nclassical13 accepted TLSv1.3 dot',
+             'tls12 rejected incompatible handshake\nclassical13 rejected incompatible handshake'],
+            'S03 release-profile application or peer observations differ')
+    for pair_record, (left, right) in zip(report['pairs'],
+                                          ((0, 1), (2, 3), (2, 3), (2, 3)), strict=True):
+        first = observations[left]['sites'][pair_record['id']]
+        second = observations[right]['sites'][pair_record['id']]
+        require(pair_record['cases'] == [cases[left], cases[right]]
+                and pair_record['compiled_occurrence'] == first['compiled_occurrence']
+                == second['compiled_occurrence']
+                and [first['true_count'], first['false_count']] == [0, 1]
+                and [second['true_count'], second['false_count']] == [1, 0]
+                and pair_record['verdict'] ==
+                'eligible release-profile harness pair; independent review pending',
+                'S03 release-profile pair not bound to isolated condition occurrences')
+    repeated = report['repetition']
+    require(repeated['pair_ids'] == list(pair_ids)
+            and repeated['binary_sha256'] != report['build']['binary_sha256']
+            and repeated['certificate_sha256'] != report['build']['certificate_sha256']
+            and [row['case'] for row in repeated['cases']] == list(cases)
+            and len({row['profile_sha256'] for row in repeated['cases']}) == len(cases),
+            'S03 independent release-profile repetition differs')
+    for original, repeat in zip(observations, repeated['cases'], strict=True):
+        require(repeat['site_counts'] == {site: [value['true_count'], value['false_count']]
+                                           for site, value in original['sites'].items()}
+                and repeat['peer_observation'] == original['peer_observation'],
+                'S03 repeated condition counts or peer observations differ')
+    require(repeated['cases'][2]['application_output'].endswith(
+                repeated['certificate_sha256'])
+            and repeated['cases'][3]['application_output'].startswith(
+                'S03-TLS-POLICY-002 rejected-tls12 rejected-classical13 digest '),
+            'S03 repeated TLS policy application result differs')
+
+
+def validate_status(root, status, recursion, udp, destination, release_pairs, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -208,10 +279,12 @@ def validate_status(root, status, recursion, udp, destination, current_crates):
     expected_pairs = {'S03-RECURSE': len(recursion['pairs']),
                       'S03-UDP-DEST': len(destination['pairs']),
                       'S03-UDP': len(udp['pairs']),
-                      'S03-EGRESS': 0, 'S03-EARLY': 0, 'S03-TLS-POLICY': 0}
+                      'S03-EGRESS': 1, 'S03-EARLY': 0, 'S03-TLS-POLICY': 3}
     require(status['schema'] == 'technitiumdns-rs.s03-critical-coverage.v1'
             and status['source_commit'] == COMMIT
             and status['crate_tree'] == current_crates
+            and status['release_profile_harness_source_commit'] == release_pairs['runtime_commit']
+            and len(release_pairs['pairs']) == 4
             and scoped == set(expected_pairs) == set(status['critical_scopes'])
             and {key: value['eligible_test_build_pairs'] for key, value in status['critical_scopes'].items()}
             == expected_pairs
@@ -251,8 +324,10 @@ def verify(root):
     validate_site_map(site_map, destination)
     validate_release_mapping(root, reports['evidence/s03/release-instrumentation-a7dd593.json'],
                              current_crates, site_map)
+    release_pairs = reports['evidence/s03/release-profile-pairs-64944a7.json']
+    validate_release_pairs(root, release_pairs, current_crates)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
-                    recursion, udp, destination, current_crates)
+                    recursion, udp, destination, release_pairs, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',

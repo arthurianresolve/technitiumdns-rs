@@ -1,0 +1,37 @@
+# S03 release-profile harness observations
+
+At runtime crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`, a
+development-only Rust runner linked `tdns-transport` under Cargo's optimized
+release profile with pinned nightly condition mapping. The runtime crate tree
+did not change. The [case source](../../tools/decision-coverage/s03_release_cases.rs),
+[collector](../../tools/decision-coverage/s03_release_cases.py), and
+[TLS 1.2 and classical TLS 1.3 peer](../../tools/decision-coverage/s03_tls12_peer.py) are outside the
+daemon. The [observations](release-profile-pairs-64944a7.json) retain the
+binary and build digests, source digests, one raw-profile digest per case,
+export digests, application observations, a second isolated run, and seven
+rejected negative controls. The first run was reconstructed from raw profiles
+after the second build replaced the shared Cargo target binary; its own
+measured binary was retained separately.
+
+| Scope and condition occurrence | Cases | Application result | Pair state |
+| --- | --- | --- | --- |
+| `S03-EGRESS` · `connect_before`, `egress.rs:302`, deadline expired | `S03-EGRESS-DEADLINE-001/002` | Same default source and `127.0.0.1:54099` peer: one accepted TCP connection versus a timeout with no accept | Eligible singleton pair; independent review pending |
+| `S03-TLS-POLICY` · `aws_lc_provider`, `crypto.rs:18`, require hybrid | `S03-TLS-POLICY-001/002` | Same synthetic certificate: default negotiated `dot` with a TLS 1.3 X25519-only peer; required hybrid rejected its classical group | Eligible singleton pair; independent review pending |
+| `S03-TLS-POLICY` · `TlsTrust::from_pem_with_alpn`, `egress.rs:82`, TLS 1.3-only version selection | same | Default negotiated TLS 1.2 and `dot` with a TLS 1.2-only peer; required hybrid rejected it | Eligible singleton pair; independent review pending |
+| `S03-TLS-POLICY` · `trust_digest`, `crypto.rs:29`, policy partition | same | Python SHA-256 calculation matched each observed digest; values differed | Eligible singleton pair; independent review pending |
+
+Each pair uses two distinct passing processes of the same instrumented
+binary and one evaluation of its named compiled occurrence per process. The
+second run repeated the same branch counts and peer verdicts with a new
+synthetic certificate. These are **release-profile harness** pairs. They do
+not establish that the `tdnsd` release binary executed the same monomorphized
+occurrences, and they do not supply a denominator or coverage credit for
+other EGRESS or TLS policy decisions. The original C# comparison, Q031
+connection-rotation observations, and hybrid TLS functional cases remain
+separate from these structural measurements. The six-scope
+[status](critical-coverage-status.json) remains unmeasured.
+
+Reproduce with `python3 tools/decision-coverage/s03_release_cases.py`; use
+`--replay` with the printed, ignored `.reference` run directory to recompute
+the retained branch profiles. The optional `--target-dir` can reuse a pinned
+nightly build directory. No TLS key or raw profile belongs in Git.
