@@ -42,6 +42,7 @@ python3 -B tools/reference/check_bind_ksk.py --bind-build "$BIND_BUILD"
 python3 -B tools/reference/check_bind_ksk.py --verify evidence/s05/pq-dnssec-bind-ksk-cb3c5cc.json
 ```
 
-Q044 still requires rollover coverage on other transports and with signed
-denial, any applicable pinned Technitium comparison, and independent review.
-Authoritative signing and key lifecycle management remain S10 work.
+The [encrypted follow-up](PQ-DNSSEC-BIND-KSK-ENCRYPTED-5FE8C5F.md) added DoT,
+HTTP/2 DoH and signed NSEC denial. Q044 still requires broader
+interoperability, any applicable pinned Technitium comparison, and independent
+review. Authoritative signing and key lifecycle management remain S10 work.

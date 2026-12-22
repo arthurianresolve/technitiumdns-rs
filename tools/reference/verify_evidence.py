@@ -3793,6 +3793,12 @@ verify_group(ROOT, [bind_ksk_path], '63e78388c8d8ba530efdbbc5cb191d589a4fe8eeb4d
 verify_bind_ksk(json.loads(bind_ksk_path.read_bytes()))
 print('S05 BIND ML-DSA-44 KSK rollover verified overlap, retirement, failure expiry and repair in two daemon runs.')
 
+bind_ksk_encrypted_path = s05 / 'pq-dnssec-bind-ksk-encrypted-5fe8c5f.json'
+verify_group(ROOT, [bind_ksk_encrypted_path], '5bd8fc1b83ad9442b58d664f04ff169bc9b59d91fc0a9f8f0f148c4f016a09e5',
+             'S05 BIND encrypted ML-DSA-44 rollover and signed denial')
+verify_bind_ksk(json.loads(bind_ksk_encrypted_path.read_bytes()))
+print('S05 BIND encrypted KSK rollover verified positive and signed denial replies over DoT and HTTP/2 DoH.')
+
 signed_overlap_path = s05 / 'resolver-signed-ecs-overlap-58c9b2c.json'
 verify_group(ROOT, [signed_overlap_path], '244cc28c0fa7b6e6f0c81577e5d378536e86e5f22737823dbadf3c63c85974cc',
              'S05 signed ECS overlap and expiry across two DoT views')
