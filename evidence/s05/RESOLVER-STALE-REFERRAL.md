@@ -385,7 +385,8 @@ The current Rust daemon replay ran in two fresh loopback-only namespaces at
 and peer observations: after the NS-only referral, Rust returned the stale A
 with EDE 3 at TTL 10, then TTL 9; the original returned empty NOERROR on both
 reads. Both made two total peer requests and none after the first stale reply.
-See the [source-bound stock pair](resolver-stale-referral-current-5bec46c-pair.json).
+See [source-bound stock A](resolver-stale-referral-daemon-current-5bec46c-a.json)
+and [stock B](resolver-stale-referral-daemon-current-5bec46c-b.json).
 
 A disposable instrumented daemon built from the same current runtime source
 observed one 1,134-byte stale-eligible entry with active retry after the
@@ -421,3 +422,50 @@ all six mutation controls.
 The pinned original still returns empty NOERROR where Rust retains and serves
 the stale A. Independent adjudication of that difference and broader Q027
 review remain open.
+
+## Cache state during stale reads at `a5b48f8`
+
+Case `S05-STALE-002` / Q027. The disposable observer at source
+`a5b48f8e81469dcbe20862f03e27231b8639e88d` records cache state after selecting
+the stale answer following the failed refresh and again during the next
+retry-cache read. Each snapshot is taken under the cache mutex after creating
+the selected hit and before returning it to the response renderer. Pointer
+identity confirms that the selected answer is the retained cache object.
+
+The [source-bound observer record](resolver-stale-referral-cache-a5b48f8.json)
+uses schema 2 to bind these read snapshots to the publication snapshots,
+process IDs, observed client TTLs, exact source overlay and executable hashes.
+It preserves verification of the older schema-1 publication records. The
+[capture wrapper](../../tools/reference/capture_stale_referral_cache.sh)
+built stock and instrumented daemons on Rust 1.99.1, locked and offline, then
+ran them in separate loopback-only namespaces.
+
+| Observation | Result in both instrumented processes |
+| --- | --- |
+| Selected answer after refresh failure | Retained stale A; client TTL 10; selected object matches the cache |
+| Next cached read | Same retained stale A; client TTL 9; selected object matches the cache |
+| Cache state at both selections | One 1,134-byte stale-eligible entry; retry set and active; zero failures and flights |
+| Stock comparison | Equal typed client replies, two total peer requests and zero peer work after the first stale reply |
+| Mutation controls | All 13 rejected, including missing/reordered reads, changed retained state, inactive retry, extra flight, different selected generation/PID and changed client TTL |
+
+Stock processes `1288664` and `1288757` used executable SHA-256
+`377f52082c5c0ec9f745515921310255543fbc8dd79963bd030d77458cb4ca59`.
+Instrumented processes `1288999` and `1289090` used executable SHA-256
+`e568e59f494838de0c51c13352466afe70be942cd0d18d7d9368fba39c79daa9`.
+The [deadline recovery replay](resolver-stale-referral-recovery-a5b48f8.json)
+also passed with two stock and two instrumented processes: both retry-first
+and stale-first expiry schedules published the fresh TTL-60 replacement and
+cleared retry state.
+
+`python3 -Bu tools/reference/verify_evidence.py` passed with 349 comparator
+tests, including the new source-bound read record and historical observer
+records. The focused observer suite passed 11 tests; the compatibility
+register suite passed three tests and now rejects artifact paths misplaced
+in prose columns.
+
+These observations cover the previously unobserved next-read state in the
+unscoped native UDP referral schedule. ECS, encrypted routes and other stale
+scenarios retain their separate evidence requirements. The pinned original's
+empty-NOERROR versus Rust's stale-A difference still needs independent
+adjudication; Q027 and S05 remain open. Raw logs and binaries are retained
+under ignored `.reference/stale-referral-cache-observer/capture.4Qsxqd/`.

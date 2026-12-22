@@ -2084,6 +2084,8 @@ for revision, publication_digest, recovery_digest, current in (
          '587c7972b1da13f67272dcf441046f189a492e77212502ff5f829f71a5a96643', True),
         ('ea72324', '948aa2edd6b8e085188ea6001897d8b1e3933c1be513c7c96eee5198271ab86f',
          'e0a3064d379eb389a47055a6e9a0603aaa6e58e3d1dd401b929010ae1ebaf211', True),
+        ('a5b48f8', '4c6d78252fbc86dc50cae144409ccb23d3963b5c0685ffc70470adeb32cafffe',
+         'a31d938dd2a43441f8a5c48204757ba12df875e87cacaa09704ad03b2f75b2eb', True),
         ('6d93eff', 'fe305fb14de921bfdf1b88247241c93aad6c81aa69afbc3c543b2f689ce27f39',
          'cf66a6962fb3bea2fc2575ace1c68270e900847a7d473c07c46387537bd5003d', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
@@ -2101,6 +2103,8 @@ for revision, publication_digest, recovery_digest, current in (
                     stock['provenance']['daemon_executable_sha256'])
     status = 'source-current' if current else 'historical'
     print(f'S05 {revision} {status} stale-referral replay verified cache retry publication and both deadline orders.')
+    if publication['schema'] == 2:
+        print(f'S05 {revision} stale-referral reads retained the published generation, active retry and zero flights in two daemons.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
