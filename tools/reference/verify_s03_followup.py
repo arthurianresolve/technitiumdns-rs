@@ -151,6 +151,15 @@ def validate_status(root, status, recursion, udp, destination, current_crates):
 
 def verify(root):
     reports = {name: load(root, name) for name in CHECKSUMS}
+    for path in ('tools/reference/WildcardUdp/Program.cs',
+                 'tools/reference/capture_wildcard_udp.py',
+                 'tools/reference/compare_wildcard_udp.py'):
+        source = subprocess.check_output(
+            ['git', 'rev-parse', f'{COMMIT}:{path}', f'HEAD:{path}'],
+            cwd=root, text=True,
+        ).splitlines()
+        require(len(source) == 2 and source[0] == source[1],
+                f'Q045 reference probe or comparator changed: {path}')
     current_crates = subprocess.check_output(
         ['git', 'rev-parse', 'HEAD:crates'], cwd=root, text=True,
     ).strip()
