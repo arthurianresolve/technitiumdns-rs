@@ -42,3 +42,16 @@ the future integrated comparison. Reopen this question if resolver work can
 outlive the request without tracking, permission or RD routing changes, or a
 future attributed run conflicts with these results.
 [Pinned Technitium dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2933-L2950)
+
+## Pinned release daemon condition pair
+
+The [001/002 daemon record](daemon-recursion-pair-e3ab05b.json) uses the
+instrumented `tdnsd` release binary, one process per case and two repetitions.
+Both cases use a loopback client, configured local UDP upstream and default
+permission policy. RD=1 returned the synthetic `192.0.2.53` A answer and
+sent one upstream query; RD=0 returned REFUSED and sent none. The compiled
+`route` occurrence at `tdns-engine/src/lib.rs:372` evaluated the RD condition
+once in each process, 0/1 versus 1/0. Permission was skipped in RD=0. Replay
+raw profiles with `python3 tools/decision-coverage/s03_daemon_recursion.py --replay <printed-run-directory>`; raw profiles remain ignored under
+`.reference`. This pair awaits independent review. The permission condition,
+source inventory and full release denominator remain open.

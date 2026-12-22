@@ -5,6 +5,7 @@ import unittest
 
 from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_daemon_destination_pairs,
+                                 validate_daemon_recursion_pair,
                                  validate_egress_source_pairs, validate_listener_tls_pairs,
                                  validate_release_mapping,
                                  validate_release_pairs,
@@ -35,6 +36,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.listener_tls = record('listener-tls-pairs-7ece6e7.json')
         self.egress_source = record('egress-source-pairs-e6cfebf.json')
         self.daemon_destination = record('udp-destination-daemon-pairs-804d233.json')
+        self.daemon_recursion = record('daemon-recursion-pair-e3ab05b.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -70,6 +72,7 @@ class S03FollowupEvidence(unittest.TestCase):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
                             self.listener_tls, self.egress_source, self.daemon_destination,
+                            self.daemon_recursion,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -78,6 +81,7 @@ class S03FollowupEvidence(unittest.TestCase):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
                             self.listener_tls, self.egress_source, self.daemon_destination,
+                            self.daemon_recursion,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -86,7 +90,27 @@ class S03FollowupEvidence(unittest.TestCase):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
                             self.listener_tls, self.egress_source, self.daemon_destination,
+                            self.daemon_recursion,
                             self.handler['crate_tree'])
+
+    def test_reject_daemon_recursion_miscredit(self):
+        report = copy.deepcopy(self.daemon_recursion)
+        report['repetitions'][0][1]['upstream_request_count'] = 1
+        with self.assertRaisesRegex(ValueError, 'application observation differs'):
+            validate_daemon_recursion_pair(ROOT, report, self.release,
+                                           self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.daemon_recursion)
+        report['repetitions'][1][0]['sites']['rd']['true_count'] = 1
+        with self.assertRaisesRegex(ValueError, 'compiled counts differ'):
+            validate_daemon_recursion_pair(ROOT, report, self.release,
+                                           self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.daemon_recursion)
+        report['pair']['compiled_occurrence'] += 'wrong'
+        with self.assertRaisesRegex(ValueError, 'pair differs'):
+            validate_daemon_recursion_pair(ROOT, report, self.release,
+                                           self.handler['crate_tree'])
 
     def test_reject_daemon_pair_miscredit(self):
         report = copy.deepcopy(self.daemon_destination)

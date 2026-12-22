@@ -199,6 +199,15 @@ For `S03-RECURSE`, apply the [Q008 observer controls and Q009 dispatch checks](T
 | `S03-RECURSE-003` | Yes | No | REFUSED, no recursive call |
 | `S03-RECURSE-004` | No | No | REFUSED, no recursive call. Both inputs change relative to 001 |
 
+[Pinned daemon release observations](../evidence/s03/daemon-recursion-pair-e3ab05b.json)
+repeat 001/002 with the same loopback permission policy and a controlled
+synthetic UDP upstream. The actual `tdnsd` guard at `tdns-engine/src/lib.rs:372`
+evaluates RD once in each case: 0/1 for 001, 1/0 for 002. Permission evaluates
+0/1 in 001 and is skipped in 002. The upstream receives one request for 001
+and none for 002; the replies are respectively the expected A record and
+REFUSED. This supplies one eligible daemon release condition pair pending
+independent review, not a full recursion or six-scope coverage claim.
+
 Check RCODE, RD, RA, dispatch path and call count. For a Rust guard shaped like `!rd || !permitted`, 001/003 exercises permission with RD fixed. In 001/002 the second operand is skipped in 002. Require independent evidence of the same precomputed permission under the completion rule before counting the RD pair. Reject 001/004 for unique cause because both inputs change.
 
 In S06 repeat the miss against the real authority, then add a positive local answer. An earlier authoritative return exercises a different path and earns no credit for a bypassed recursion guard.
