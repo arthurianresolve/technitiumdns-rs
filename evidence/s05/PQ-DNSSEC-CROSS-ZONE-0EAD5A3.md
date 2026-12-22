@@ -27,6 +27,26 @@ peer attribution, warm peer work, and a typed reply mismatch. Cross-zone
 signature failures, encrypted forwarding, policy changes during a DS
 transition, and independent compatibility review remain open.
 
+## Current-source refresh at `c1de0ef`
+
+Two fresh isolated runs at `c1de0ef10e5c10b857deba618b4a17370a16c691`
+repeated this schedule against the pinned PowerDNS Authoritative and Recursor
+builds. Each run matched all 60 typed replies: 12 Recursor replies and 24 cold
+or warm replies for each Rust view. The Rust replies matched the Recursor's
+typed CNAME, terminal answer, DNSSEC proof algorithms, flags, EDE and message
+size. Across each run, the Recursor made 55 authority requests, ordinary Rust
+made 148, and strict Rust made 187. All 48 warm Rust reads across both runs
+made zero authority requests. These request counts reflect the current cache
+and route behavior; they differ from the historical run above.
+
+[Current run A](pq-dnssec-cross-zone-c1de0ef-a.json) ·
+[Current run B](pq-dnssec-cross-zone-c1de0ef-b.json)
+
+Both reports bind the daemon runtime source to the candidate commit. The
+cross-zone signature-failure cases, encrypted forwarding, policy changes
+during a DS transition, pinned-Technitium comparison and independent
+compatibility review remain open, so this refresh does not close Q044.
+
 Use the [pinned PowerDNS packages and dependencies](PQ-DNSSEC-POWERDNS-RECURSOR.md#reproduction).
 Build Rust with locked Rust 1.99.1 and feature `tdns-resolver/fixture-roots`.
 Run the [capture harness](../../tools/reference/replay_cross_zone_dnssec.py) in a

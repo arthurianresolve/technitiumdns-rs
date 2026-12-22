@@ -3881,6 +3881,12 @@ verify_group(ROOT, cross_zone_paths, '3bda2a61794d859b14ab65df3acb23484b84f27fa6
 verify_cross_zone(*(json.loads(path.read_bytes()) for path in cross_zone_paths))
 print('S05 PowerDNS and Rust cross-zone runs matched 120 typed replies and repeated the peer observations.')
 
+current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-c1de0ef-{run}.json' for run in ('a', 'b')]
+verify_group(ROOT, current_cross_zone_paths, '144fdd46edea343a601db29a3b71d692feeadd1a111d908083b8256d7b0129aa',
+             'S05 current-source PowerDNS and Rust cross-zone DNSSEC aliases')
+verify_cross_zone(*(json.loads(path.read_bytes()) for path in current_cross_zone_paths))
+print('S05 current-source cross-zone runs matched 120 typed replies and repeated the peer observations.')
+
 signed_overlap_path = s05 / 'resolver-signed-ecs-overlap-58c9b2c.json'
 verify_group(ROOT, [signed_overlap_path], '244cc28c0fa7b6e6f0c81577e5d378536e86e5f22737823dbadf3c63c85974cc',
              'S05 signed ECS overlap and expiry across two DoT views')
