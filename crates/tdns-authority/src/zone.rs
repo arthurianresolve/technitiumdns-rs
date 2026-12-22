@@ -1,5 +1,5 @@
 //! An immutable, unsigned authority. The manifest is a complete replacement.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::sync::Arc;
 
@@ -228,6 +228,10 @@ impl Snapshot {
         let version = |zone: &Zone| crate::ZoneVersion {
             serial: zone.serial,
             catalogue: zone.catalogue.as_ref().map(Name::to_ascii),
+            source: match &zone.source {
+                Source::Primary(_) => "primary".to_owned(),
+                Source::Forward(name) => format!("forwarder {name}"),
+            },
         };
         let mut changes = Vec::new();
         for (origin, old) in &self.zones {
@@ -239,10 +243,12 @@ impl Snapshot {
             }) {
                 continue;
             }
+            let rrsets = rrset_changes(Some(old), new);
             changes.push(crate::ZoneChange {
                 origin: origin.to_ascii(),
                 before: Some(version(old)),
                 after: new.map(version),
+                rrsets,
             });
         }
         for (origin, new) in &next.zones {
@@ -251,6 +257,7 @@ impl Snapshot {
                     origin: origin.to_ascii(),
                     before: None,
                     after: Some(version(new)),
+                    rrsets: rrset_changes(None, Some(new)),
                 });
             }
         }
@@ -374,6 +381,39 @@ impl Snapshot {
         }
         Some((origin, zone))
     }
+}
+
+fn rrset_changes(before: Option<&Zone>, after: Option<&Zone>) -> Vec<crate::RrsetChange> {
+    fn collect(zone: &Zone) -> BTreeMap<(String, String), BTreeSet<String>> {
+        let mut rrsets = BTreeMap::new();
+        for record in zone.owners.values().flatten() {
+            rrsets
+                .entry((record.name.to_ascii(), record.record_type().to_string()))
+                .or_insert_with(BTreeSet::new)
+                .insert(format!("TTL {} {}", record.ttl, record.data));
+        }
+        rrsets
+    }
+
+    let before = before.map(collect).unwrap_or_default();
+    let after = after.map(collect).unwrap_or_default();
+    before
+        .keys()
+        .chain(after.keys())
+        .cloned()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter_map(|key| {
+            let old = before.get(&key).cloned().unwrap_or_default();
+            let new = after.get(&key).cloned().unwrap_or_default();
+            (old != new).then(|| crate::RrsetChange {
+                name: key.0.clone(),
+                record_type: key.1.clone(),
+                before: old.into_iter().collect(),
+                after: new.into_iter().collect(),
+            })
+        })
+        .collect()
 }
 
 /// Route names are opaque configuration identifiers, case-sensitive and

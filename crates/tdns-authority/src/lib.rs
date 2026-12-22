@@ -3,7 +3,7 @@ mod special;
 mod store;
 mod zone;
 
-pub use preview::{Preview, ZoneChange, ZoneVersion};
+pub use preview::{Preview, RrsetChange, ZoneChange, ZoneVersion};
 pub use store::Store;
 pub use zone::{Delegation, LookupResult, MAX_BYTES, Snapshot, valid_forwarder_name};
 

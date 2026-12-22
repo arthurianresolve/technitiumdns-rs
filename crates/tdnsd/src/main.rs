@@ -6,13 +6,16 @@ mod dns;
 mod forwarding;
 mod lifecycle;
 
-use std::io::{self, Write};
+use std::collections::BTreeSet;
+use std::fs::File;
+use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
+use sha2::{Digest, Sha256};
 use tdns_transport::{IngressLimits, OutboundSources};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -32,7 +35,10 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dns-request-timeout-ms 100..60000]\n\
     [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-doh-reuse]
     [--forwarder-edns-padding]\n\
-    [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]";
+    [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]\n\
+    tdnsd authority preview --state DIR --manifest JSON_PATH [--resolver-config JSON_PATH]\n\
+    tdnsd authority approve --state DIR --manifest JSON_PATH --sha256 HEX --base-generation N\n\
+        [--confirm-remove ZONE]... [--resolver-config JSON_PATH]";
 
 struct Args {
     admin: Config,
@@ -392,7 +398,18 @@ fn dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<SocketAddr
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    let config = match arguments(std::env::args().skip(1)) {
+    let mut raw_args = std::env::args().skip(1).peekable();
+    if raw_args.peek().is_some_and(|arg| arg == "authority") {
+        raw_args.next();
+        return match authority_command(raw_args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("tdnsd: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    let config = match arguments(raw_args) {
         Ok(Some(config)) => config,
         Ok(None) => return ExitCode::SUCCESS,
         Err(error) => {
@@ -407,6 +424,222 @@ async fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
+    let operation = args
+        .next()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, USAGE))?;
+    if operation != "preview" && operation != "approve" {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE));
+    }
+
+    let mut state = None;
+    let mut manifest = None;
+    let mut resolver = None;
+    let mut expected_digest = None;
+    let mut expected_base_generation = None;
+    let mut confirmed_removals = BTreeSet::new();
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--state" if state.is_none() => {
+                state = Some(PathBuf::from(
+                    args.next().ok_or_else(missing_operator_argument)?,
+                ));
+            }
+            "--manifest" if manifest.is_none() => {
+                manifest = Some(PathBuf::from(
+                    args.next().ok_or_else(missing_operator_argument)?,
+                ));
+            }
+            "--resolver-config" if resolver.is_none() => {
+                resolver = Some(PathBuf::from(
+                    args.next().ok_or_else(missing_operator_argument)?,
+                ));
+            }
+            "--sha256" if expected_digest.is_none() => {
+                expected_digest = Some(args.next().ok_or_else(missing_operator_argument)?);
+            }
+            "--base-generation" if expected_base_generation.is_none() => {
+                expected_base_generation = Some(
+                    args.next()
+                        .ok_or_else(missing_operator_argument)?
+                        .parse::<u64>()
+                        .map_err(|_| invalid_operator_argument("invalid base generation"))?,
+                );
+            }
+            "--confirm-remove" => {
+                let zone = args.next().ok_or_else(missing_operator_argument)?;
+                if !confirmed_removals.insert(zone) {
+                    return Err(invalid_operator_argument(
+                        "duplicate zone removal confirmation",
+                    ));
+                }
+            }
+            _ => {
+                return Err(invalid_operator_argument(
+                    "invalid authority command arguments",
+                ));
+            }
+        }
+    }
+    let state = state.ok_or_else(|| invalid_operator_argument("missing --state"))?;
+    let manifest = manifest.ok_or_else(|| invalid_operator_argument("missing --manifest"))?;
+    if operation == "approve" && (expected_digest.is_none() || expected_base_generation.is_none()) {
+        return Err(invalid_operator_argument(
+            "approval requires --sha256 and --base-generation",
+        ));
+    }
+    if operation == "preview"
+        && (expected_digest.is_some()
+            || expected_base_generation.is_some()
+            || !confirmed_removals.is_empty())
+    {
+        return Err(invalid_operator_argument(
+            "preview does not accept approval arguments",
+        ));
+    }
+
+    let mut bytes = Vec::new();
+    File::open(&manifest)?
+        .take((tdns_authority::MAX_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > tdns_authority::MAX_BYTES {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "authority manifest exceeds the supported size",
+        ));
+    }
+    let digest = Sha256::digest(&bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let store = tdns_authority::Store::open(&state)?;
+    let preview = store.preview(&bytes)?;
+    let (base_generation, candidate_generation) = preview.generations();
+    let routes = match resolver {
+        Some(path) => tdns_resolver::Setup::read(File::open(path)?)?.forwarder_names,
+        None => tdns_resolver::ForwarderNames::default(),
+    };
+    let candidate = tdns_authority::Snapshot::parse(&bytes)?;
+    if !preview.is_exact_replay() {
+        store.snapshot().validate_successor(&candidate)?;
+    }
+    candidate.check_forwarders(|name| routes.contains(name))?;
+
+    if operation == "preview" {
+        println!("Authority publication preview");
+        println!("manifest sha256: {digest}");
+        println!("generation: {base_generation} -> {candidate_generation}");
+        let (old_local, new_local) = preview.locally_served_zones();
+        if old_local != new_local {
+            println!("locally served zones: {old_local} -> {new_local}");
+        }
+        if preview.changes().is_empty() {
+            println!("No zone contents changed.");
+        }
+        for change in preview.changes() {
+            match (&change.before, &change.after) {
+                (Some(before), None) => {
+                    println!("Remove zone {} (serial {}).", change.origin, before.serial)
+                }
+                (None, Some(after)) => {
+                    println!("Add zone {} (serial {}).", change.origin, after.serial)
+                }
+                (Some(before), Some(after)) => println!(
+                    "Change zone {} (serial {} -> {}).",
+                    change.origin, before.serial, after.serial
+                ),
+                (None, None) => unreachable!("zone changes always add, remove, or update a zone"),
+            }
+            println!(
+                "  catalogue ownership: {:?} -> {:?}",
+                change
+                    .before
+                    .as_ref()
+                    .and_then(|version| version.catalogue.as_ref()),
+                change
+                    .after
+                    .as_ref()
+                    .and_then(|version| version.catalogue.as_ref())
+            );
+            println!(
+                "  source: {} -> {}",
+                change
+                    .before
+                    .as_ref()
+                    .map_or("absent", |version| version.source.as_str()),
+                change
+                    .after
+                    .as_ref()
+                    .map_or("absent", |version| version.source.as_str())
+            );
+            for rrset in &change.rrsets {
+                println!("  {} {}", rrset.name, rrset.record_type);
+                for record in &rrset.before {
+                    println!("    - {record}");
+                }
+                for record in &rrset.after {
+                    println!("    + {record}");
+                }
+            }
+        }
+        println!("Approve with --sha256 {digest} --base-generation {base_generation}.");
+        for change in preview
+            .changes()
+            .iter()
+            .filter(|change| change.after.is_none())
+        {
+            println!(
+                "Add --confirm-remove {} to approve this zone removal.",
+                change.origin
+            );
+        }
+        return Ok(());
+    }
+
+    if expected_digest.as_deref() != Some(digest.as_str()) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "manifest bytes differ from the reviewed SHA-256 digest",
+        ));
+    }
+    if expected_base_generation != Some(base_generation) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "authority state differs from the reviewed base generation",
+        ));
+    }
+    let removals = preview
+        .changes()
+        .iter()
+        .filter(|change| change.after.is_none())
+        .map(|change| change.origin.clone())
+        .collect::<BTreeSet<_>>();
+    if removals != confirmed_removals {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!(
+                "confirm each removed zone with --confirm-remove: {}",
+                removals.into_iter().collect::<Vec<_>>().join(", ")
+            ),
+        ));
+    }
+    store.publish_preview(
+        preview,
+        || Ok(()),
+        |snapshot| snapshot.check_forwarders(|name| routes.contains(name)),
+    )?;
+    println!("Published authority generation {candidate_generation} ({digest}).");
+    Ok(())
+}
+
+fn invalid_operator_argument(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message)
+}
+
+fn missing_operator_argument() -> io::Error {
+    invalid_operator_argument("missing authority command argument")
 }
 
 async fn wait_for_shutdown(mut stop: watch::Receiver<bool>) {
@@ -570,6 +803,153 @@ async fn run(config: Args) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct OperatorFixture {
+        root: PathBuf,
+        state: PathBuf,
+        manifest: PathBuf,
+    }
+
+    impl OperatorFixture {
+        fn new() -> Self {
+            static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let root = std::env::temp_dir().join(format!(
+                "tdnsd-operator-preview-{}-{id}",
+                std::process::id()
+            ));
+            std::fs::create_dir(&root).unwrap();
+            let state = root.join("state");
+            let manifest = root.join("zones.json");
+            Self {
+                root,
+                state,
+                manifest,
+            }
+        }
+
+        fn write_manifest(&self, bytes: &[u8]) {
+            std::fs::write(&self.manifest, bytes).unwrap();
+        }
+
+        fn command(&self, operation: &str, extra: &[&str]) -> io::Result<()> {
+            let mut args = vec![
+                operation.to_owned(),
+                "--state".to_owned(),
+                self.state.display().to_string(),
+                "--manifest".to_owned(),
+                self.manifest.display().to_string(),
+            ];
+            args.extend(extra.iter().map(|value| (*value).to_owned()));
+            authority_command(args.into_iter())
+        }
+    }
+
+    impl Drop for OperatorFixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+
+    fn operator_manifest(generation: u64, include_removed: bool, address: &str) -> Vec<u8> {
+        let mut zones = vec![serde_json::json!({
+            "origin": "lab.example.com.",
+            "primary": "ns.lab.example.com.",
+            "serial": generation as u32,
+            "records": [{
+                "name": "www.lab.example.com.",
+                "type": "A",
+                "value": address,
+                "ttl": 60
+            }]
+        })];
+        if include_removed {
+            zones.push(serde_json::json!({
+                "origin": "remove.example.com.",
+                "primary": "ns.remove.example.com.",
+                "serial": 10,
+                "records": []
+            }));
+        }
+        serde_json::to_vec(&serde_json::json!({
+            "generation": generation,
+            "zones": zones
+        }))
+        .unwrap()
+    }
+
+    fn digest(bytes: &[u8]) -> String {
+        Sha256::digest(bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+
+    #[test]
+    fn s06_publish_operator_preview_binds_bytes_generation_and_zone_removals() {
+        let fixture = OperatorFixture::new();
+        let original = operator_manifest(1, true, "192.0.2.1");
+        let candidate = operator_manifest(2, false, "192.0.2.2");
+        fixture.write_manifest(&original);
+        tdns_authority::Store::open(&fixture.state)
+            .unwrap()
+            .publish(&original)
+            .unwrap();
+
+        fixture.write_manifest(&candidate);
+        fixture.command("preview", &[]).unwrap();
+        let sha = digest(&candidate);
+        let approval = ["--sha256", &sha, "--base-generation", "1"];
+        assert!(fixture.command("approve", &approval).is_err());
+        assert_eq!(
+            tdns_authority::Store::open(&fixture.state)
+                .unwrap()
+                .snapshot()
+                .generation(),
+            1
+        );
+
+        let confirmed = [
+            "--sha256",
+            &sha,
+            "--base-generation",
+            "1",
+            "--confirm-remove",
+            "remove.example.com.",
+        ];
+        fixture.command("approve", &confirmed).unwrap();
+        let store = tdns_authority::Store::open(&fixture.state).unwrap();
+        assert_eq!(store.snapshot().generation(), 2);
+        assert!(store.preview(&candidate).unwrap().changes().is_empty());
+    }
+
+    #[test]
+    fn s06_publish_operator_approval_accepts_exact_replay_and_rejects_stale_base() {
+        let fixture = OperatorFixture::new();
+        let original = operator_manifest(1, false, "192.0.2.1");
+        fixture.write_manifest(&original);
+        tdns_authority::Store::open(&fixture.state)
+            .unwrap()
+            .publish(&original)
+            .unwrap();
+
+        let sha = digest(&original);
+        fixture
+            .command("approve", &["--sha256", &sha, "--base-generation", "1"])
+            .unwrap();
+        assert!(
+            fixture
+                .command("approve", &["--sha256", &sha, "--base-generation", "0"])
+                .is_err()
+        );
+        assert_eq!(
+            tdns_authority::Store::open(&fixture.state)
+                .unwrap()
+                .snapshot()
+                .generation(),
+            1
+        );
+    }
 
     #[test]
     fn s03_pq_tls_004_require_hybrid_cli_policy_is_explicit() {

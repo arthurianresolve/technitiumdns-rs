@@ -43,6 +43,23 @@ changed zone. **Omitted zones are removed.** For recovery, start with the state
 directory alone. Read the [format, limits and recovery rules](evidence/s06/AUTHORITY.md#operator-contract)
 before enabling persistence.
 
+For a reviewed offline publication, stop `tdnsd` while the authority state
+directory is locked. Run `tdnsd authority preview --state ./zone-state
+--manifest zones.json` to inspect the generation, RRset changes, manifest digest
+and any removed zones. Add `--resolver-config resolver.json` when the manifest
+uses forwarding zones. Approve the exact reviewed bytes with the printed
+`--sha256` and `--base-generation` values. Include one `--confirm-remove
+ZONE.` for every removed zone. For example,
+
+```sh
+tdnsd authority approve --state ./zone-state --manifest zones.json \
+  --sha256 REVIEWED_SHA256 --base-generation REVIEWED_GENERATION
+```
+
+The approval fails if the manifest bytes or active generation changed after
+preview. The DNS process must be restarted after approval to serve the new
+generation.
+
 Before upgrading a deployment that uses `catalogue`, check both the input
 and the committed manifest. A catalogue identifier that matches any served
 origin now fails validation, including during recovery. Follow the

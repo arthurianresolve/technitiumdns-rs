@@ -21,8 +21,16 @@ Use the [evidence protocol](Technitium-Rust-Architecture.md#6-behavioural-verifi
 
 Adapt [Knot's validation tests](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/tests-extra/tests/zone/external_vldt/test.py#L70-L99) and [catalogue precedence](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/catalog/catalog_update.c#L279-L307). Compare the pinned [zone loader](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L436) and [membership operations](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/AuthZoneManager.cs#L1848-L1951).
 
-- `S06-PUBLISH-001`. Serve generation A while staging B with a distinct SOA serial, address and alias target. Exercise success, rejection, timeout and shutdown during validation. Publish only after durable commit. At each interruption and after restart require a complete committed generation. A rejected candidate must leave A serving. Compare records within one response or one pinned snapshot, since separate requests can straddle publication. In S07 include outgoing transfers.
+- `S06-PUBLISH-001`. Serve generation A while staging B with a distinct SOA serial, address and alias target. Exercise success, rejection, timeout and shutdown during validation. Publish only after durable commit. At each interruption and after restart require a complete committed generation. A rejected candidate must leave A serving. Compare records within one response or one pinned snapshot, since separate requests can straddle publication. Exercise `tdnsd authority preview` and `approve` with an unchanged candidate, changed candidate bytes, stale base generation and explicit zone removal confirmation. In S07 include outgoing transfers.
 - `S06-PUBLISH-002`. Add a catalogue member whose name matches an independently configured zone. Refresh, remove membership, reload and restart. Preserve independent ownership, serial and content. Use a catalogue-only neighbour to prove the refresh ran. Repeat on the secondary in S13.
+
+The `tdnsd authority preview` and `tdnsd authority approve` commands expose
+`S06-PUBLISH-001` for local operator review. Preview prints the RRset diff,
+candidate manifest SHA-256 and base generation. Approval must supply that digest
+and generation, and must confirm each removed zone by origin. The store's
+exclusive lock requires stopping the daemon for both commands, and the daemon
+must be restarted after approval. Keep the existing live SIGHUP publication
+path available for unattended reloads.
 
 **Control.** Pair B's address with A's serial in a single captured snapshot, then change only an ownership tag in a second copy.
 

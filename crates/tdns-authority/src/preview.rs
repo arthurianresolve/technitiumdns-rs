@@ -7,6 +7,7 @@ use std::sync::Arc;
 pub struct ZoneVersion {
     pub serial: u32,
     pub catalogue: Option<String>,
+    pub source: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -14,6 +15,15 @@ pub struct ZoneChange {
     pub origin: String,
     pub before: Option<ZoneVersion>,
     pub after: Option<ZoneVersion>,
+    pub rrsets: Vec<RrsetChange>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct RrsetChange {
+    pub name: String,
+    pub record_type: String,
+    pub before: Vec<String>,
+    pub after: Vec<String>,
 }
 
 /// The originating live snapshot also distinguishes stores with equal generation numbers.
@@ -23,6 +33,7 @@ pub struct Preview {
     generation: u64,
     changes: Vec<ZoneChange>,
     local: (bool, bool),
+    exact_replay: bool,
 }
 
 impl Preview {
@@ -37,13 +48,17 @@ impl Preview {
     pub fn locally_served_zones(&self) -> (bool, bool) {
         self.local
     }
+
+    pub fn is_exact_replay(&self) -> bool {
+        self.exact_replay
+    }
 }
 
 impl Store {
     /// Parsing is read-only. Ownership and serial conflicts are visible for review
     /// but remain subject to normal successor checks at commit time.
     pub fn preview(&self, bytes: &[u8]) -> io::Result<Preview> {
-        let base = self.snapshot();
+        let (base, exact_replay) = self.preview_base(bytes)?;
         let candidate = Snapshot::parse(bytes)?;
         let (changes, local) = base.diff(&candidate);
         Ok(Preview {
@@ -52,6 +67,7 @@ impl Store {
             generation: candidate.generation(),
             changes,
             local,
+            exact_replay,
         })
     }
 

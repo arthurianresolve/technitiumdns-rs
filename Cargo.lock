@@ -2175,6 +2175,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sha2",
  "subtle",
  "tdns-authority",
  "tdns-cache",

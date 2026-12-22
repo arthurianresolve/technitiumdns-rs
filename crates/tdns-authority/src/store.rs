@@ -79,6 +79,16 @@ impl Store {
         Arc::clone(&self.active.read().unwrap_or_else(|e| e.into_inner()))
     }
 
+    pub(crate) fn preview_base(&self, bytes: &[u8]) -> io::Result<(Arc<Snapshot>, bool)> {
+        let writer = self
+            .writer
+            .lock()
+            .map_err(|_| io::Error::other("authority writer failed"))?;
+        let snapshot = self.snapshot();
+        let exact_replay = !writer.bytes.is_empty() && writer.bytes == bytes;
+        Ok((snapshot, exact_replay))
+    }
+
     /// Repeating the exact committed bytes is a no-op. A change requires a
     /// strictly newer generation, including after process restart.
     pub fn publish(&self, bytes: &[u8]) -> io::Result<()> {
