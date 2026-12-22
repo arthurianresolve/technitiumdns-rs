@@ -2,7 +2,7 @@
 
 [Architecture and gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
 
-Use the [historical S05 review](../evidence/s05/EXIT.md) and [open resolver checks](Technitium-Rust-Architecture.md#resolver-checks-at-d389ec6) to identify regression inputs. Vary upstream DO, client DO and validation separately. Record the observed branch for direct child queries. Map the [worker pool](../crates/tdns-resolver/src/pool.rs) to admission, sharing and stale decisions. Trace view selection and validation through the [backend](../crates/tdns-resolver/src/backend.rs) and [reply construction](../crates/tdns-resolver/src/reply.rs). Include the direction of CD cache reuse, rejected refresh retention and final signature lifetime checks. A passing packet replay supplies no independence pair by itself.
+Use the [historical S05 review](../evidence/s05/EXIT.md) and [open resolver checks](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) to identify regression inputs. Vary upstream DO, client DO and validation separately. Record the observed branch for direct child queries. Map the [worker pool](../crates/tdns-resolver/src/pool.rs) to admission, sharing and stale decisions. Trace view selection and validation through the [backend](../crates/tdns-resolver/src/backend.rs) and [reply construction](../crates/tdns-resolver/src/reply.rs). Include the direction of CD cache reuse, rejected refresh retention and final signature lifetime checks. A passing packet replay supplies no independence pair by itself.
 
 **Release MC/DC remains unmeasured.** The [S02 formatter and legacy review](../evidence/s02/ACCEPTANCE.md), [S03 dispatcher and UDP observations](../evidence/s03/DECISIONS.md) and [S04 functional review](../evidence/s04/EXIT.md) record individual builds and their limits. The release inventory and denominator are incomplete. During [S05](../evidence/s05/RESOLVER-SPIKE.md) track cache, worker and validation decisions separately from successful fixture replay.
 
@@ -10,7 +10,7 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 ## Scope before measurement
 
-The DNSCrypt release capture at `999407e` refreshes the protocol and administration evidence after request-local reuse of authenticated DS signals. It preserves all 75 observed sites and both event digests. Reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit. [Source refresh](../evidence/dnscrypt/SOURCE-REFRESH-999407E.md) · [Gap register](../evidence/dnscrypt/DECISIONS.md) · [Freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration)
+The [DNSCrypt release capture for `eb03567`](../evidence/dnscrypt/SOURCE-REFRESH-OXIDNS.md) refreshed both input digests. It retained 57 protocol and 18 administration site maps and both event digests. Reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit. [Gap register](../evidence/dnscrypt/DECISIONS.md) · [Freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration)
 
 Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Its rows point to audited C# methods. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
 
@@ -33,10 +33,9 @@ For S09, use the [API scenarios](Technitium-Rust-API-Checks.md#mandatory-scenari
 
 ### Project-owned vendored changes
 
-The historical C# source pointers in the scope table do not exclude local Rust
-dependency modifications. Through runtime candidate `e2b7d5e`, `S05-VALIDATION` covers
-these project-owned patch sites; retain unchanged upstream internals outside
-the project denominator.
+For `S05-VALIDATION`, include project-owned patches in vendored dependencies
+and the Rust code that uses them. Exclude unchanged upstream internals from
+the project denominator. Each replay below applies to its recorded build.
 
 | Local implementation | Case and observed functional scope | Remaining structural work |
 |---|---|---|
@@ -83,11 +82,13 @@ credit is added by the dual-chain replay.
 
 ### DNS policy and resolver decisions
 
-Use the [Q021–Q028 and Q043 cases](Technitium-Rust-DNS-Checks.md) to locate decisions. Split each variant used for a pair into separately identified test inputs before capture. The two parent cases per question organise the work. They do not imply a valid independence pair.
+Use the [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) for Q021–Q028 and Q043–Q045. Split each variant used for a pair into separately identified inputs. Establish independence at each evaluated condition in the compiled decision.
 
 | Area | Conditions to vary while holding other inputs fixed |
 |---|---|
 | `S03-UDP` | Advertised size, effective limit, ability to fit after glue removal and signed response handling |
+| Q045 · `S03-UDP-DEST` | In the [UDP adapter](../crates/tdns-transport/src/udp_destination.rs), vary concrete versus wildcard binding, packet information, address family, IPv6 scope and IPv4-mapped peers. Check listener context and reply source under reordered completion. Map the compiled conditions for each platform. |
+| Q044 · `S05-NEG-MINIMIZED-001` | In the [resolver backend](../crates/tdns-resolver/src/backend.rs), vary the exact question, NS type, NXDOMAIN versus NODATA, owner and class independently. Exercise both negative error variants. The [daemon replay](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md) supplies functional outcomes. Compiled pairs remain unmeasured. |
 | `S04-LISTS` | Prior file present, update available, parse result and publication decision for one source. In the planned S09 rerun, vary publisher admission and configuration identity across a newer feed edit. |
 | `S04-EXPLAIN` | Group selection, matching source, report enabled, TXT question and EDNS presence |
 | `S04-IMPACT` | Review changes to group, route and local data. Count shared production policy decisions once. Keep test-only comparison logic outside the daemon total |
@@ -127,7 +128,7 @@ Map the [operational cases](Technitium-Rust-Operational-Resilience.md) to actual
 | `S13-SYNC` | Applying a shared field, retaining local identity, committing the checkpoint and replaying an interrupted change |
 | `S03-EGRESS` | Reusable connection, eligible address family, available source and connection replacement |
 | `S11-RESERVATION` | Named reservation, forced removal, conflicting static record and dynamic overwrite permission |
-| `S05-FORWARD` | Exact and wildcard matches, local authority, selected transport, per-forwarder validation and extended error reporting. For upstream DO, separate route type, client DO and validation mode |
+| `S05-FORWARD` | For Q033 vary [indexed rule selection](../crates/tdns-policy/src/forwarding/index.rs) across exact, wildcard, root and catch-all terms, rank ties, declaration order and multi-domain rules. Check local authority, selected transport, per-forwarder validation and extended error reporting. For upstream DO, separate route type, client DO and validation mode |
 
 For Q032, hold a named reservation and lease constant and vary only the forced-removal input at the decision boundary. A release followed by deletion may also change reservation state. Use fresh snapshots and record the actual inputs. For Q030, two different interruption times demonstrate recovery paths. They cannot by themselves show the independent effect of a Boolean condition.
 
@@ -145,7 +146,7 @@ For [Q034–Q042](Technitium-Rust-Authority-Checks.md), the [source links](Techn
 | Q038 · `S07-UPDATE` and `S07-XFR` | Distinguish authenticated identity, zone permission, prerequisite, transfer continuity and permission to retry. |
 | Q039 · `S07-REFRESH` and `S10-ROLLOVER` | Review validity deadlines and bounds separately from the statistical distribution of due times. |
 | Q040 · `S05-VALIDATION` | Vary the proof verdict at the adapter with checking intent fixed. Check cache selection, AD and failure classification independently. |
-| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. In `tdns-resolver` reply admission, hold checked data fixed while varying alternate and proving RRSIG status. The 42-workload and 55-scenario daemon replays at `023c40b` provide functional evidence. For named anchors, map root-store emptiness, exact-name presence, and the distinct-owner and zone-containment conditions in `TrustAnchors::is_isolated_named_anchor` to the DS lookup guard. Compiled independence pairs remain unmeasured. |
+| Q044 · `S05-VALIDATION` | In the patched `hickory-net::dnssec::verify_dnskey_rrset`, hold DS authentication fixed and vary whether every DNSKEY was already an explicit trust anchor, then vary DNSKEY RRSIG validity. In `tdns-resolver` reply admission, hold checked data fixed while varying alternate and proving RRSIG status. The [42-workload and 55-scenario replays at `a3d859a`](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md#refreshed-evidence) provide historical functional evidence. For named anchors, map root-store emptiness, exact-name presence, and the distinct-owner and zone-containment conditions in `TrustAnchors::is_isolated_named_anchor` to the DS lookup guard. Compiled independence pairs remain unmeasured. |
 | Q041 · `S10-RECOVERY` | Separate permission to restore from permission to activate. Test expiry, compromise and remaining references to the key. |
 | Q042 · `S15-IO` | Review admission, backend selection, readiness and fallback in each supported build. Preserve existing critical policy and identity decisions on every path. |
 

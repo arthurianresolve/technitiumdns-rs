@@ -10,17 +10,18 @@ algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDA
 implements draft-07 verification with bounded, resolver-owned ladder caches
 and response-wide ladder selection. Rust deduplicates authenticated ladders in outgoing responses. A downstream MTL-Unbound resolver accepted both denial reads and a standalone A. [Live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication)
 
-The [current-source 42-workload daemon record](../evidence/s05/pq-dnssec-algorithms-48bbec4.json)
-passed twice at `48bbec4` with byte-identical typed outcomes in separate
-isolated loopback namespaces. It covers
-algorithms 14–19, valid and bogus chains, DNSKEY and leaf expiry, signed
-denial, mixed classical/PQ signatures and large-answer TCP fallback.
-Earlier results remain tied to their tested commits. Authoritative PQ signing
-and production acceptance remain open.
+The last reviewed resolver runtime, `a3d859a`, passed the
+[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-a3d859a.json)
+twice. The suite covers algorithms 14–19, valid and bogus chains, DNSKEY and
+leaf expiry, signed denial, mixed classical/PQ signatures and large-answer TCP
+fallback. The [peer replays](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md#refreshed-evidence)
+include BIND, PowerDNS and the MTL forks. The subsequent wildcard UDP and
+forwarding changes require [fresh S05 comparisons](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff).
+Authoritative PQ signing and production acceptance remain open.
 
-The [DNSKEY reuse and source-bound S05 replay](../evidence/s05/S05-DNSKEY-REUSE-48BBEC4.md)
-passed the algorithm and advertised-PQ daemon suites twice. The exporter
-validated both pairs of run identities and matching typed summaries.
+The earlier [DNSKEY reuse comparison at `48bbec4`](../evidence/s05/S05-DNSKEY-REUSE-48BBEC4.md)
+observed fewer peer queries for authenticated denial with the same client
+outcomes.
 
 Independent evidence includes VeriSign full/condensed MTL vectors,
 OpenSSL/PyCryptodome DNS wire fixtures, the [PowerDNS signature and BIND DS
@@ -42,17 +43,21 @@ ordinary behavior. The policy does not assert PQ protection above the
 triggering delegation. Default any-valid validation remains unchanged;
 explicit CD permits unchecked data without AD for failed validation.
 
-The [current-source 55-scenario policy record](../evidence/s05/pq-dnssec-policy-48bbec4.json)
-at `48bbec4` passed twice across forwarding, conditional forwarding,
+The [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-a3d859a.json)
+at `a3d859a` passed twice across forwarding, conditional forwarding,
 iteration, DoT and conditional DoT. It includes ordinary and strict cold/warm
 views, CD, hybrid TLS and capped ECS. Both repetitions produced identical typed summaries. The [request-local DS signal reuse](../evidence/s05/PQ-DNSSEC-DS-SIGNAL-999407E.md) preserved earlier client outcomes and reduced cold peer queries in all 55 scenarios.
 The adapter tests cover algorithms 18 and 19 below authenticated DS suffixes
 and named PQ anchors, plus parent-side NS/DS validation and classical-only
 behavior. An isolated named anchor validates locally. A trusted enclosing
 parent keeps the authenticated DS lookup and advertised PQ requirement in
-scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) The [algorithm-19 KSK rollover](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-ksk-rollover) covers dual DS, cutover, restart during overlap and retirement. The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) reproduced the signed alias denial correction.
+scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 
-The [BIND algorithm-18 KSK replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-CB3C5CC.md) verified overlapping DS records, cutover, retired-signature rejection and recovery after failure backoff through a persistent native TCP daemon. The [hybrid DoT and HTTP/2 DoH follow-up](../evidence/s05/PQ-DNSSEC-BIND-KSK-ENCRYPTED-5FE8C5F.md) verified signed NSEC NXDOMAIN and NODATA through the same rollover, including failure caching and recovery. The [NSEC3 replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-NSEC3-0EAD5A3.md) verified the same rollover on both transports. The [PowerDNS comparison](../evidence/s05/PQ-DNSSEC-CROSS-ZONE-0EAD5A3.md) checked cross-zone aliases and signed denial in ordinary and strict Rust views. The [mixed-view rollover](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md) verified route attribution and warm reuse in both priming orders. Rollover with divergent policy verdicts, cross-zone policy changes, resource qualification, applicable pinned-original comparisons and independent review remain open.
+At `a3d859a` the [algorithm-19 ZSK replay](../evidence/s05/pq-dnssec-mtl-rollover-a3d859a.json) covered five phases. The [KSK and parent-DS replay](../evidence/s05/pq-dnssec-mtl-ksk-a3d859a.json) checked 144 replies across six publications, including dual DS, cutover, restart during overlap, retirement and recovery.
+
+The [BIND algorithm-18 KSK replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-CB3C5CC.md) verified overlapping DS records, cutover, retired-signature rejection and recovery after failure backoff through a persistent native TCP daemon. The [hybrid DoT and HTTP/2 DoH follow-up](../evidence/s05/PQ-DNSSEC-BIND-KSK-ENCRYPTED-5FE8C5F.md) verified signed NSEC NXDOMAIN and NODATA through the same rollover, including failure caching and recovery. The [NSEC3 replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-NSEC3-0EAD5A3.md) verified the same rollover on both transports. The [mixed-view rollover](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md) verified route attribution and warm reuse in both priming orders.
+
+The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) reproduced the signed alias denial correction. The [cross-zone comparison](../evidence/s05/PQ-DNSSEC-CROSS-ZONE-0EAD5A3.md) checked aliases and signed denial in ordinary and strict Rust views. Rollover with divergent policy verdicts, cross-zone policy changes, resource qualification, applicable pinned-original comparisons and independent review remain open.
 
 ## External implementation and deployment evidence
 
@@ -201,10 +206,10 @@ budgeting before broad migration.
    interoperability and independent advertised-PQ policy review remain open.
 4. Keep ordinary DNSSEC behavior as the default. The native resolver now has
    an opt-in per-view `require_pq_dnssec` policy, activated by authenticated
-   algorithm-18/19 DS data or an explicit PQ trust anchor. Its
-   [current-source 55-scenario replay](../evidence/s05/pq-dnssec-policy-48bbec4.json)
-   passes across five routes. Add mixed-zone and rollover cases before
-   acceptance, and keep DNSSEC policy separate from TLS hybrid enforcement.
+   algorithm-18/19 DS data or an explicit PQ trust anchor. Repeat the
+   [five-route policy suite](#optional-advertised-pq-policy) on the changed
+   runtime. Combine cross-zone aliases with rollover and divergent policy
+   outcomes. Keep DNSSEC policy separate from TLS hybrid enforcement.
 5. Add operational telemetry for configured hybrid policy and the negotiated
    TLS key-exchange group. Distinguish hybrid, classical fallback and failed
    handshakes; do not treat session counts as group evidence. Include DoT,
@@ -214,11 +219,9 @@ budgeting before broad migration.
    interoperability peers, resource costs, downgrade policy, and a release
    decision. S15 must keep algorithm 18 and 19 claims separate.
 
-S05 case `S05-PQ-DNSSEC-001` tracks algorithm validation and mixed-chain
-behavior; `S05-PQ-DNSSEC-002` tracks the optional advertised-PQ policy.
-The [current policy replay](../evidence/s05/pq-dnssec-policy-f2ed959.json)
-and [current algorithms 14–19 replay](../evidence/s05/pq-dnssec-algorithms-f2ed959.json)
-both bind two daemon runs to `f2ed959`. Q044 remains open for broader
-interoperability, policy transitions, rollover, original comparison and
-independent review. These observations do not establish production PQ
-readiness or integrated slice acceptance.
+Q044 covers algorithm validation (`S05-PQ-DNSSEC-001`), advertised-PQ policy
+(`S05-PQ-DNSSEC-002`) and [minimized NS negative replies](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md)
+(`S05-NEG-MINIMIZED-001`). The corrected resolver returned the expected answer
+on all 360 reads across algorithms 15, 18 and 19 at `a3d859a`. Replay these
+cases before integrated S05/S06 review. The [question register](Technitium-Rust-Behaviour-Questions.tsv)
+retains the earlier records and remaining comparison and review requirements.

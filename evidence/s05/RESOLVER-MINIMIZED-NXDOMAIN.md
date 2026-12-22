@@ -61,7 +61,7 @@ continue to require the corrected runtime.
 | Scope | Recorded result |
 |---|---|
 | Positive and negative admission | [Eight stock/observer daemons, 48 replies and 24 cache snapshots](resolver-admission-cache-a3d859a.json); ten rejection controls. |
-| Native ECS source cap zero | [Two independent runs](resolver-ecs-cap-zero-native-54ae4b1-pair.json); unchanged client replies and cold/warm peer work. |
+| Native ECS source cap zero | [Two independent runs](resolver-ecs-cap-zero-native-a3d859a-pair.json); unchanged client replies and cold/warm peer work. |
 | Unsolicited iterative ECS | [Two independent runs](resolver-iterative-unsolicited-ecs-native-a3d859a-pair.json); ordinary signed control accepted and unsolicited scope rejected in both validation modes. |
 | Stale referral | [Publication and subsequent reads](resolver-stale-referral-cache-a3d859a.json), plus [both recovery deadline orders](resolver-stale-referral-recovery-a3d859a.json). |
 | Signed encrypted ECS | Six DoT/DoH overlap, exact-source and source-zero profiles at `a3d859a`: 512 replies and 256 selected-entry snapshots across stock and observer daemons. |

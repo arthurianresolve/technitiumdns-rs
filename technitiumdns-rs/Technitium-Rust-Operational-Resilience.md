@@ -1,8 +1,8 @@
 # Operational resilience checks
 
-**Revision 0.11 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+**Revision 0.12 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
 
-The [S05 review](../evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. The [Q033 native rerun](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) covers the S06 forwarding scope. Repeat Q031 through settings activation in S09.
+The [S05 review](../evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. The [Q033 native rerun](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) covers the earlier S06 forwarding scope. The indexed selector reopens Q033 for integrated replay. Repeat Q031 through settings activation in S09.
 
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv) · [API matrix](Technitium-Rust-API-Contracts.tsv)
 
@@ -67,7 +67,7 @@ Use event barriers and a declared deadline. A missed interruption point, unavail
 
 ## Q033 · Forwarding precedence and validation
 
-The immutable Advanced Forwarding index candidate reuses `S05-FORWARD-001`. Compare its selected rule, target peer, answer, cache view and warm peer count with the pinned reference and the prior Rust scan across declaration orders and groups. Include equal-length ties, multiple domains in one entry, the root and case-sensitive configured spellings. The [index diagnostic](../evidence/s05/FORWARDING-INDEX.md) records the current selector-only measurement. Keep the integrated S05 review open until the route replay and independent review are current.
+The [immutable Advanced Forwarding index](../crates/tdns-policy/src/forwarding/index.rs) introduced at `17e82a9` reuses `S05-FORWARD-001`. Compare its selected rule, target peer, answer, cache view and warm peer count with the pinned reference and the prior Rust scan across declaration orders and groups. Include equal-length ties, multiple domains in one entry, the root and case-sensitive configured spellings. The [index diagnostic](../evidence/s05/FORWARDING-INDEX.md) compared 1,200 selections with the prior Rust scan. The daemon route replay and independent review remain open.
 
 **S04 policy preparation, S05 resolver gate, S06 authority rerun.** Use [OPNsense forwarding and TLS scenarios](https://docs.opnsense.org/manual/unbound.html). Check Technitium's [domain matching](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L481-L518), [rule selection](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L413-L438), [native authority dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3921-L3974), [forwarder validation](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5722-L5748) and [extended errors](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3885-L3900).
 

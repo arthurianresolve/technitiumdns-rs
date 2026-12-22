@@ -1,6 +1,6 @@
 # Technitium DNS Server source audit for the Rust port
 
-**Original audit date:** 15 December 2026. **Comparative source index:** 19 December 2026, with a Pi-hole stable-release supplement on 20 December 2026. This document records source evidence at pinned revisions. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
+**Original audit date:** 15 December 2026. **Comparative source index:** 19 December 2026, with [Pi-hole releases](#pi-hole-stable-release-supplement--20-december-2026) added on 20 December and [OxiDNS](#oxidns-source-supplement--22-december-2026) on 22 December. This document records source evidence at pinned revisions. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
 
 ## 1. Scope and provenance
 
@@ -48,7 +48,9 @@ These twelve products come from ten repositories. The three PowerDNS products sh
 
 ### OxiDNS source supplement — 22 December 2026
 
-[OxiDNS main at `c9daa98`](https://github.com/svenshi/oxidns/tree/c9daa98df0c7e82a8077446d2e883634eea1cd74), following the `v1.7.1` tag at `acc6155`, was inspected selectively for [UDP destination-aware replies](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/infra/network/udp_socket/mod.rs), [domain-set indexing](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/core/rule_matcher/domain.rs), and [warm-cache benchmark validation](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/benchmarks/run_publishable_compare.py). The repository declares GPL-3.0-or-later licensing. OxiDNS is a policy-oriented DNS server with a configurable plugin pipeline. This supplement is a selected-file review and does not add OxiDNS to the byte-verified inventory above. [Candidate comparison](Technitium-Comparative-Matrix.md#oxidns-supplement)
+[OxiDNS main at `c9daa98`](https://github.com/svenshi/oxidns/tree/c9daa98df0c7e82a8077446d2e883634eea1cd74), following the `v1.7.1` tag at `acc6155`, was inspected selectively for [UDP destination-aware replies](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/infra/network/udp_socket/mod.rs), [domain-set indexing](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/core/rule_matcher/domain.rs), and [warm-cache benchmark validation](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/benchmarks/run_publishable_compare.py). The repository declares GPL-3.0-or-later licensing. OxiDNS is a policy-oriented DNS server with a configurable plugin pipeline. This supplement is a selected-file review and does not add OxiDNS to the byte-verified inventory above. [OxiDNS comparison](Technitium-Comparative-Matrix.md#oxidns-supplement)
+
+The Rust implementation at `17e82a9` added [Linux UDP destination handling](../crates/tdns-transport/src/udp_destination.rs), an [immutable forwarding index](../crates/tdns-policy/src/forwarding/index.rs) and a [warm-cache peer counter](../tools/perf/check_warm_cache.py). [Q045](../evidence/s03/WILDCARD-UDP.md) requires pinned-original observations. [Q033](../evidence/s05/FORWARDING-INDEX.md) requires integrated rule, peer and cache comparisons. The [warm-cache trial](../evidence/s15/WARM-CACHE-PEER.md) measured positive and negative reads separately on the Rust daemon.
 
 ### Pi-hole stable-release supplement — 20 December 2026
 
@@ -92,15 +94,15 @@ these changes. The [later BIND reproduction](../evidence/s05/PQ-DNSSEC-BIND-LIVE
 | Local source | Change and retained provenance | Verification boundary |
 |---|---|---|
 | [`vendor/hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Algorithm-18 parsing, advertisement, DNSKEY decoding and ML-DSA-44 verification using locked RustCrypto `ml-dsa` 0.1.3; upstream MIT/Apache-2.0 notices retained | Candidate adapter and daemon checks, [PowerDNS/BIND vectors](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md) and [BIND signed-zone wire](../evidence/s05/PQ-DNSSEC-BIND-WIRE-D314651.md) pass; KSK-anchored and signed parent-DS BIND routes are recorded above; the [PowerDNS Authoritative replay](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md) adds live algorithm-18 signing and served-zone interoperability after this snapshot; Rust signing and release qualification remain open; the [MTL candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md) adds independent vectors and response integration after this snapshot |
-| [`vendor/hickory-net`](../vendor/hickory-net/PATCHES.md) | Shared DNSKEY RRset validation and named trust-anchor/parent-DS selection corrections, affecting classical and algorithm-18 chains; upstream MIT/Apache-2.0 notices retained | The [26-workload candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers DNSKEY/leaf expiry and denial outcomes. The later named-anchor red/green controls and live BIND routes above cover the second correction; broader current-source integration, independent review and compatibility disposition remain open |
+| [`vendor/hickory-net`](../vendor/hickory-net/PATCHES.md) | Shared DNSKEY RRset validation and named trust-anchor/parent-DS selection corrections, affecting classical and algorithm-18 chains; upstream MIT/Apache-2.0 notices retained | The [26-workload candidate replay](../evidence/s05/PQ-DNSSEC-DNSKEY-AND-DENIAL-CANDIDATE.md) covers DNSKEY/leaf expiry and denial outcomes. The later named-anchor red/green controls and live BIND routes above cover the second correction. Broader integration, independent review and compatibility disposition remain open |
+| [`vendor/hickory-resolver`](../vendor/hickory-resolver/PATCHES.md) | Later 0.26.4 patch exposing per-view advertised-PQ policy hooks | [Policy cases](Technitium-Rust-PQ-DNSSEC.md#optional-advertised-pq-policy) cover forwarding, iteration and encrypted routes. Integrated replay and independent review remain open. |
 
-This supplement records current dependency provenance, not a byte audit of the
-vendored trees or a revision of the historical 1,115-file ledger. Do not count
-these forks as unmodified crates.io packages. Project-owned changes remain in
+The [workspace patches](../Cargo.toml) now select all three vendored packages.
+The 1,115-file ledger describes the original audited snapshots. Project-owned changes remain in
 [critical decision scope](Technitium-Rust-Decision-Coverage.md#project-owned-vendored-changes);
 unchanged upstream implementation stays outside the project-owned denominator.
 
-The subsequent network patch at `b1b459e` uses the authenticated CNAME target for signed denial. The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) records the pre-fix failure and the corrected NSEC and NSEC3 outcomes.
+The subsequent network patch at `b1b459e` uses the authenticated CNAME target for signed denial. Later patches reuse [authenticated DS signals within a request](../evidence/s05/PQ-DNSSEC-DS-SIGNAL-999407E.md) and [authenticated DNSKEY responses within a reply](../evidence/s05/S05-DNSKEY-REUSE-48BBEC4.md). The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) records the pre-fix failure and the corrected NSEC and NSEC3 outcomes.
 
 ### MTL runtime supplement — 21 December 2026
 
@@ -113,9 +115,9 @@ the response-order before/after regression and two passing 42-workload daemon
 runs at `cd5aa23`, with unchanged earlier outcomes. The same source has two
 55-scenario advertised-PQ policy runs across five routes, including hybrid
 DoT and ECS. Source-bound operational replays include the full vendored runtime.
-The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) now covers MTL-LDNS signing, NSD serving and independent Rust and Unbound validation. At `72ac421`, the [native reply renderer](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) preserves complete cached proofs and deduplicates identical authenticated ladders on output. Rust signing, rollover, MC/DC and independent acceptance remain open.
+The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) now covers MTL-LDNS signing, NSD serving and independent Rust and Unbound validation. At `72ac421`, the [native reply renderer](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) preserves complete cached proofs and deduplicates identical authenticated ladders on output. Later resolver tests covered [ZSK rollover](../evidence/s05/pq-dnssec-mtl-rollover-a3d859a.json) and [KSK and parent-DS changes](../evidence/s05/pq-dnssec-mtl-ksk-a3d859a.json). Rust authoritative signing and key lifecycle remain S10 work.
 
-The [advertised-PQ policy candidate](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds explicit view policy separately from trust anchors. It vendors the same Hickory resolver 0.26.4 package to expose policy hooks; package provenance and the narrow source changes are recorded in [PATCHES.md](../vendor/hickory-resolver/PATCHES.md). Two source-bound 55-scenario policy runs pass at `cd5aa23` across five routes, including hybrid DoT and capped ECS; independent review remains open. Historical inventory pins remain unchanged.
+The [algorithm and policy comparisons at `a3d859a`](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md#refreshed-evidence) predate the wildcard listener and forwarding index. The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks the new replay requirement. MC/DC and independent acceptance remain open.
 
 ## 2. Source-to-port findings
 

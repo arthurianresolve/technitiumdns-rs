@@ -1,9 +1,11 @@
 # DNS policy and resolver verification
 
-**Revision 0.13 · Q021–Q028, Q043** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.14 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
-The register assigns 21 cases to Q021–Q028 and Q043. Three additional resolver checks cover live eviction (`S05-CACHE-ADMISSION-001`), maintenance (`S05-CACHE-MAINTENANCE-001`) and failure caching (`S05-FAILURE-001`). Compare each with the pinned server where an equivalent control exists. Other projects supply test ideas only. The cases add no service, crate, CI dependency or management endpoint.
+The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
+
+The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) identifies the resolver captures that need replay after the listener and forwarding changes. Treat the results below as observations of their recorded builds.
 
 The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](../evidence/s06/EXIT.md#single-edits) and [Q025](../evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
@@ -34,7 +36,7 @@ sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 
 ## Q045 · Wildcard UDP destination identity
 
-`S03-UDP-DEST-001`. The pinned server starts with wildcard IPv4 and IPv6 listeners and obtains each datagram's local destination from `ReceiveMessageFromAsync` packet information. Capture the original process with two destination addresses on one wildcard listener. Hold the first reply while the second completes, then check both source addresses, request listener identities, DNS replies and counters. Repeat on IPv6, a concrete bind and after shutdown. Replay the same schedule through the Rust daemon. Treat the [candidate regression and source review](../evidence/s03/WILDCARD-UDP.md) as pending until a pinned-original runtime capture and independent review are attached. [Pinned source](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L1769-L1799)
+`S03-UDP-DEST-001`. The pinned server source configures wildcard IPv4 and IPv6 listeners by default and obtains each datagram's local destination from `ReceiveMessageFromAsync` packet information. Capture the original process with two destination addresses on one wildcard listener. Hold the first reply while the second completes, then check both source addresses, request listener identities, DNS replies and counters. Repeat on IPv6, a concrete bind and after shutdown. Replay the same schedule through the Rust daemon. The [Linux regressions](../evidence/s03/WILDCARD-UDP.md) passed for reordered IPv4 replies, IPv6, dual-stack sockets and a wildcard daemon listener. Other platforms require a concrete classic DNS bind. Q045 remains open for pinned-original runtime capture and independent review. [Pinned source](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L1769-L1799)
 
 ## Q022 · Partial list refresh
 
@@ -114,6 +116,8 @@ If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://g
 **Controls.** Keep the first reply and discard the next read's refreshed answer. Separately preserve both wire replies and change the recorded generation, expiry, retry deadline, source or peer trace. Reject each mismatch. Check the [unsigned worker trials](../evidence/s05/RESOLVER-STALE.md) and [signed replay](../evidence/s05/RESOLVER-SIGNED-STALE.md) separately. Report each backend's attempts, including retries, alongside the reference counts.
 
 ## Q043 · ECS cache scope selection
+
+The [six signed profiles at `a3d859a`](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md#refreshed-evidence) recorded 512 client replies across stock and instrumented Rust daemons and 256 cache selections. Repeat all six on the changed runtime and check the earlier pinned comparisons below.
 
 The [signed encrypted ECS matrix at `3db1b1a`](../evidence/s05/RESOLVER-SIGNED-ECS-3DB1B1A.md) covers signed overlap, expiry and exact-source selection on both forwarding transports. Use one stock and one observer build with `replay_signed_ecs_overlap.py --matrix` when repeating these four profiles. The [signed encrypted zero-cap comparison](../evidence/s05/RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md) covers the two additional profiles with an explicit source-zero read after priming each view. Repeat them with `--matrix --schedule zero-cap`.
 
@@ -220,9 +224,7 @@ Apply privacy before event persistence and inspect stored fields as well as API 
 
 The [development diagnostic reports](../tools/perf/README.md) summarize the
 existing `S05-DOT-REUSE` and `S05-FORWARD-002` cold/warm DoT workload with raw
-samples, run identities and peer work. CI also exercises admission, recovery and mixed UDP batches. These reports are descriptive;
-its completeness checks do not replace packet verification, a matched
-reference comparison or the S15 load and recovery measurements below.
+samples, run identities and peer work. CI also exercises admission, recovery and mixed UDP batches. For timed warm hits, verify the positive and NXDOMAIN answers separately and require a measured zero upstream-query delta in each row. The [loopback diagnostic](../evidence/s15/WARM-CACHE-PEER.md) covers 100 reads per row. S15 also requires packet verification, a matched reference comparison and the load and recovery measurements below.
 
 Use [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) to compare transport candidates. Preserve the S05 workload as a regression check. Separate cost per client answer from cost per upstream transaction, including the [reviewed DNSSEC request-count differences](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/evidence/s05/EXIT.md#L106-L117).
 
