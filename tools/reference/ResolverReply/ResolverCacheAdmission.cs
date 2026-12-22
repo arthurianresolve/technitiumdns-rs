@@ -64,7 +64,7 @@ internal static class ResolverCacheAdmission
         object? maintenanceRow = null;
         for (int index = 0; index < steps.Length; index++)
         {
-            if (maintenance && index == 2)
+            if (index == 2 && spec.TryGetProperty("age_gap_ms", out _))
                 await Task.Delay(spec.GetProperty("age_gap_ms").GetInt32(), timeout.Token);
             if (maintenance && index == 4)
             {
@@ -84,7 +84,7 @@ internal static class ResolverCacheAdmission
                 };
             }
             string label = steps[index];
-            int nameIndex = label switch { "a" => 0, "b" => 1,
+            int nameIndex = label switch { "a" => 0, "b" => 1, "c" => 2,
                 _ => throw new InvalidDataException("Unknown cache admission label") };
             string name = names[nameIndex];
             var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
@@ -106,7 +106,7 @@ internal static class ResolverCacheAdmission
                     false, false, query.RecursionDesired, true, false, false,
                     DnsResponseCode.NoError, query.Question,
                     [new DnsResourceRecord(name, DnsResourceRecordType.A, DnsClass.IN,
-                        ttl, new DnsARecordData(answers[nameIndex]))], udpPayloadSize: limit));
+                        spec.TryGetProperty("ttls", out var ttls) ? ttls[nameIndex].GetUInt32() : ttl, new DnsARecordData(answers[nameIndex]))], udpPayloadSize: limit));
                 await peer.SendAsync(response, forwarded.RemoteEndPoint, timeout.Token);
                 peerRow = new {
                     query_hex = Convert.ToHexStringLower(forwarded.Buffer),

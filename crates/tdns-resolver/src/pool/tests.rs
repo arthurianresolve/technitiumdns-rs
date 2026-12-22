@@ -1442,3 +1442,91 @@ fn s05_ecs_001_stale_002_covered_failure_is_local_to_request_prefix() {
         }
     }
 }
+
+#[test]
+fn pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order() {
+    let limits = Limits {
+        entries: 4,
+        stale_secs: 30,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    let live = key("live.example.");
+    let refreshed = key("refreshed.example.");
+    let stale = key("stale.example.");
+    let expired = ecs_key("192.0.2.0/24");
+    let new = key("new.example.");
+    for (key, age) in [
+        (&live, 0),
+        (&refreshed, 100),
+        (&stale, 61),
+        (&expired, 91),
+        (&refreshed, 0),
+        (&new, 0),
+    ] {
+        state.publish(
+            key,
+            &Ok(scoped_answer(key, [192, 0, 2, 1], 24, age)),
+            limits,
+        );
+    }
+    assert!(state.scoped.is_empty());
+    assert!(state.selected_key(&stale, None, limits, true).is_none());
+    for key in [&live, &refreshed, &stale, &new] {
+        assert_eq!(
+            state.selected_key(key, None, limits, false).as_ref(),
+            Some(key)
+        );
+    }
+    assert_eq!(state.order.len(), 4);
+    assert_eq!(
+        state.bytes,
+        state
+            .cache
+            .values()
+            .map(|entry| entry.charge)
+            .sum::<usize>()
+    );
+}
+
+#[test]
+#[ignore = "release-profile S15-IO-001 cache admission timing"]
+fn profile_native_cache_admission() {
+    let limits = Limits {
+        entries: 512,
+        ..Limits::default()
+    };
+    let state = Mutex::new(State::default());
+    let mut elapsed = Vec::new();
+    for index in 0..8192 {
+        let key = key(&format!("n{index}.pressure.example."));
+        let answer = Ok(scoped_answer(&key, [192, 0, 2, 1], 0, 0));
+        let mut locked = state.lock().unwrap();
+        let start = std::time::Instant::now();
+        locked.publish(&key, &answer, limits);
+        let ns = start.elapsed().as_nanos();
+        drop(locked);
+        if index >= limits.entries {
+            elapsed.push(ns);
+        }
+    }
+    let state = state.lock().unwrap();
+    assert_eq!(state.cache.len(), limits.entries);
+    assert_eq!(state.order.len(), limits.entries);
+    assert_eq!(
+        state.bytes,
+        state
+            .cache
+            .values()
+            .map(|entry| entry.charge)
+            .sum::<usize>()
+    );
+    elapsed.sort_unstable();
+    println!(
+        "full_cache_admissions={} p50_ns={} p99_ns={} retained_charge={}",
+        elapsed.len(),
+        elapsed[elapsed.len() / 2],
+        elapsed[(elapsed.len() * 99).div_ceil(100) - 1],
+        state.bytes
+    );
+}

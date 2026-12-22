@@ -560,6 +560,7 @@ pub(crate) struct ResolverConfig {
     pub(crate) sieve: bool,
     pub(crate) question_backoff: bool,
     pub(crate) doh_reuse: bool,
+    pub(crate) doq_reuse: bool,
     pub(crate) edns_padding: bool,
     pub(crate) forwarding: Option<Prepared>,
     pub(crate) upstream_udp: Option<SocketAddr>,
@@ -585,6 +586,7 @@ pub(crate) fn start(
         sieve,
         question_backoff,
         doh_reuse,
+        doq_reuse,
         edns_padding,
         forwarding,
         upstream_udp,
@@ -638,6 +640,7 @@ pub(crate) fn start(
             .with_endpoint_health(health)
             .with_question_backoff(question_backoff)
             .with_doh_reuse(doh_reuse)
+            .with_doq_reuse(doq_reuse)
             .with_edns_padding(edns_padding);
             match stale_window {
                 Some(window) => forwarder

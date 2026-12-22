@@ -62,11 +62,13 @@ case "${1:-}" in
     --ecs-unsolicited-doh2) fixture=resolver-ecs-unsolicited-doh2; comparator=compare_resolver_ecs_unsolicited_doh2; mode=(--ecs-unsolicited-doh2) ;;
     --ecs-unsolicited-doq) fixture=resolver-ecs-unsolicited-doq; comparator=compare_resolver_ecs_unsolicited_doq; mode=(--ecs-unsolicited-doq) ;;
     --cache-admission) fixture=resolver-cache-admission; comparator=compare_resolver_cache_admission; mode=(--cache-admission) ;;
+    --doq-reuse) fixture=resolver-doq-reuse; comparator=compare_resolver_pressure_reuse; mode=(--ecs-unsolicited-doq) ;;
+    --cache-pressure) fixture=resolver-cache-pressure; comparator=compare_resolver_pressure_reuse; mode=(--cache-admission) ;;
     --cache-maintenance) fixture=resolver-cache-maintenance; comparator=compare_resolver_cache_maintenance; mode=(--cache-maintenance) ;;
-    *) printf 'Usage: %s [--stale|--stale-referral|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--timeout-fallback-concurrent|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-capped-dot|--ecs-capped-doh2|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--ecs-unsolicited-doq|--cache-admission|--cache-maintenance]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--stale|--stale-referral|--stale-zero-ttl|--failure|--timeout|--timeout-fallback|--timeout-fallback-concurrent|--stale-sharing|--stale-sharing-ineligible|--sharing|--sharing-dot|--sharing-doh2|--all-expired|--all-expired-recovery|--disconnect|--shared-disconnect|--shared-disconnect-dot|--admission|--ecs|--ecs-zero-coexist|--ecs-zero-coexist-wire|--ecs-chronological|--ecs-wire|--ecs-expiry|--ecs-expiry-wire|--ecs-views|--ecs-special|--ecs-special-wire|--ecs-cap-wire|--ecs-max-source-wire|--ecs-zero-wire|--ecs-v6-cap-wire|--ecs-overlap-live|--ecs-stale-zero-ttl|--ecs-overlap-concurrent|--ecs-v6-overlap-concurrent|--ecs-overlap-expiry|--ecs-overlap-narrow-expiry|--ecs-v6-overlap-live|--ecs-special-covering-live|--ecs-covering-client|--ecs-v6-covering-client|--ecs-covering-lower|--ecs-v6-covering-lower|--ecs-v6-stale-covering|--ecs-refused|--ecs-unsolicited|--ecs-unsolicited-tcp|--ecs-capped-dot|--ecs-capped-doh2|--ecs-unsolicited-dot|--ecs-unsolicited-doh2|--ecs-unsolicited-doq|--cache-admission|--cache-maintenance|--cache-pressure|--doq-reuse]\n' "$0" >&2; exit 2 ;;
 esac
-if [[ ${1:-} == --ecs-unsolicited-doq ]]; then
-    if [[ $(uname -m) != x86_64 ]] || ! rg --quiet '^VERSION_ID="13"$' /etc/os-release; then
+if [[ ${1:-} == --ecs-unsolicited-doq || ${1:-} == --doq-reuse ]]; then
+    if [[ $(uname -m) != x86_64 ]] || ! grep -q '^VERSION_ID="13"$' /etc/os-release; then
         printf 'The pinned MsQuic package requires Debian 13 x86_64\n' >&2
         exit 2
     fi
@@ -152,7 +154,7 @@ fi
 if [[ ${1:-} == --ecs-v6-covering-client || ${1:-} == --ecs-v6-covering-lower || ${1:-} == --ecs-v6-stale-covering ]]; then
     ns_setup+='; ip -6 address add 2001:db8:1:100::8/128 dev lo; ip -6 address add 2001:db8:1:180::8/128 dev lo'
 fi
-if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot || ${1:-} == --ecs-capped-dot || ${1:-} == --ecs-capped-doh2 || ${1:-} == --ecs-unsolicited-dot || ${1:-} == --ecs-unsolicited-doh2 || ${1:-} == --ecs-unsolicited-doq ]]; then
+if [[ ${1:-} == --sharing-dot || ${1:-} == --sharing-doh2 || ${1:-} == --shared-disconnect-dot || ${1:-} == --ecs-capped-dot || ${1:-} == --ecs-capped-doh2 || ${1:-} == --ecs-unsolicited-dot || ${1:-} == --ecs-unsolicited-doh2 || ${1:-} == --ecs-unsolicited-doq || ${1:-} == --doq-reuse ]]; then
     trap 'rm -f -- "$record/local.key" "$record/config-a/server.pfx" "$record/config-b/server.pfx"' EXIT
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \

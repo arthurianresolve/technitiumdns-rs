@@ -70,7 +70,7 @@ struct State {
     flights: HashMap<Key, Flight>,
     cache: HashMap<Key, Cached>,
     scoped: HashMap<Key, Vec<ScopedEntry<Key>>>,
-    order: VecDeque<Key>,
+    order: VecDeque<(Key, Instant)>,
     failures: HashMap<Key, Failed>,
     failure_order: VecDeque<Key>,
     bytes: usize,
@@ -158,7 +158,7 @@ impl State {
         // parsed message, its record/query vectors and variable wire data.
         // This is an estimated cache reservation, not process RSS.
         size_of::<Cached>()
-            .saturating_add(2 * size_of::<Key>())
+            .saturating_add(2 * size_of::<Key>() + size_of::<Instant>())
             .saturating_add(2 * key.query.name().len())
             .saturating_add(answer.storage_reservation())
             .saturating_add(2 * size_of::<usize>()) // Arc allocation header
@@ -223,7 +223,7 @@ impl State {
 
     fn remove(&mut self, key: &Key) {
         if self.remove_cached(key) {
-            self.order.retain(|k| k != key);
+            self.order.retain(|(old, _)| old != key);
         }
     }
 
@@ -248,7 +248,7 @@ impl State {
             self.remove_cached(old);
         }
         // One global-order compaction for the entire bounded tuple batch.
-        self.order.retain(|old| !expired.contains(old));
+        self.order.retain(|(old, _)| !expired.contains(old));
     }
 
     fn remove_overlapping_covering(&mut self, key: &Key, network: IpNet) {
@@ -270,7 +270,27 @@ impl State {
         for old in &overlapping {
             self.remove_cached(old);
         }
-        self.order.retain(|old| !overlapping.contains(old));
+        self.order.retain(|(old, _)| !overlapping.contains(old));
+    }
+
+    fn make_room(&mut self, charge: usize, limits: Limits) {
+        // Scan only the FIFO head, once per admission. Keeping the last usable
+        // TTL in the queue avoids hashing or walking signed answers under pressure.
+        let mut lookahead = 16;
+        let now = Instant::now();
+        while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge {
+            let scan = lookahead.min(self.order.len());
+            let expired = self
+                .order
+                .iter()
+                .take(scan)
+                .position(|(_, until)| *until <= now);
+            lookahead -= expired.map_or(scan, |i| i + 1);
+            let Some((old, _)) = self.order.remove(expired.unwrap_or(0)) else {
+                break;
+            };
+            self.remove_cached(&old);
+        }
     }
 
     fn publish(&mut self, key: &Key, result: &ResultRow, limits: Limits) {
@@ -350,15 +370,16 @@ impl State {
                         return;
                     }
                 }
-                while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge
-                {
-                    let Some(old) = self.order.pop_front() else {
-                        break;
-                    };
-                    self.remove_cached(&old);
-                }
+                self.make_room(charge, limits);
                 self.bytes += charge;
-                self.order.push_back(stored.clone());
+                let stale = if answer.stale_allowed {
+                    limits.stale_secs
+                } else {
+                    0
+                };
+                let retention = Duration::from_secs(u64::from(answer.ttl) + u64::from(stale));
+                self.order
+                    .push_back((stored.clone(), answer.received + retention));
                 if let Some(scope) = scope {
                     self.scoped
                         .entry(Self::base(&stored))

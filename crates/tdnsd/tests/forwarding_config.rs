@@ -5783,6 +5783,15 @@ fn s05_forward_002_http2_and_wrong_name_replay_pinned_reference() {
 
 #[test]
 fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
+    check_encrypted_reuse(false);
+}
+
+#[test]
+fn s05_forward_005_doq_reuse_daemon_reuses_only_within_the_same_view() {
+    check_encrypted_reuse(true);
+}
+
+fn check_encrypted_reuse(doq: bool) {
     let scratch = Scratch::new();
     let ca = scratch.0.join("upstream-ca.pem");
     let config = scratch.0.join("forwarding.json");
@@ -5800,6 +5809,19 @@ fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
         PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
     )
     .unwrap();
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-doq-reuse-reference.json"
+    ))
+    .unwrap();
+    let rows = reference["trial"]["rows"].as_array().unwrap().clone();
+    let peer_rows = rows.clone();
+    let from_hex = |value: &serde_json::Value| {
+        let wire = value.as_str().unwrap();
+        (0..wire.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&wire[i..i + 2], 16).unwrap())
+            .collect::<Vec<_>>()
+    };
     let (ready_tx, ready_rx) = mpsc::channel();
     let (observed_tx, observed_rx) = mpsc::channel();
     let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -5809,34 +5831,55 @@ fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
             .build()
             .unwrap()
             .block_on(async {
-                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-                ready_tx.send(listener.local_addr().unwrap()).unwrap();
-                serve_doh2(
-                    listener,
-                    &identity,
-                    IngressLimits::default(),
-                    move |request| {
-                        let query = Message::from_vec(&request.payload).unwrap();
-                        assert_eq!(query.metadata.id, 0);
-                        observed_tx
-                            .send((request.ingress.peer, query.queries[0].name.to_string()))
-                            .unwrap();
-                        let mut answer =
-                            Message::new(0, MessageType::Response, query.metadata.op_code);
-                        answer.queries.clone_from(&query.queries);
-                        answer.add_answer(Record::from_rdata(
-                            query.queries[0].name.clone(),
-                            60,
-                            RData::A(A::new(192, 0, 2, 45)),
-                        ));
-                        std::future::ready(Some(answer.to_vec().unwrap()))
-                    },
-                    async {
-                        let _ = stop_rx.await;
-                    },
-                )
-                .await
-                .unwrap();
+                let handler = move |request: tdns_transport::ClientRequest| {
+                    let query = Message::from_vec(&request.payload).unwrap();
+                    assert_eq!(query.metadata.id, 0);
+                    observed_tx
+                        .send((request.ingress.peer, query.queries[0].name.to_string()))
+                        .unwrap();
+                    if doq {
+                        for row in &peer_rows[..2] {
+                            let peer = &row["peers"][0];
+                            if request.payload.as_slice() == from_hex(&peer["query_hex"]).as_slice() {
+                                return std::future::ready(Some(from_hex(&peer["response_hex"])));
+                            }
+                        }
+                    }
+                    let mut answer = Message::new(0, MessageType::Response, query.metadata.op_code);
+                    answer.queries.clone_from(&query.queries);
+                    answer.add_answer(Record::from_rdata(
+                        query.queries[0].name.clone(),
+                        60,
+                        RData::A(A::new(192, 0, 2, 45)),
+                    ));
+                    std::future::ready(Some(answer.to_vec().unwrap()))
+                };
+                let shutdown = async {
+                    let _ = stop_rx.await;
+                };
+                if doq {
+                    let listener = QuicListener::bind(
+                        "127.0.0.1:0".parse().unwrap(),
+                        QuicProtocol::Doq,
+                        &identity,
+                        IngressLimits::default(),
+                    )
+                    .unwrap();
+                    ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                    listener.serve(handler, shutdown).await.unwrap();
+                } else {
+                    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                    ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                    serve_doh2(
+                        listener,
+                        &identity,
+                        IngressLimits::default(),
+                        handler,
+                        shutdown,
+                    )
+                    .await
+                    .unwrap();
+                }
             });
     });
     let peer = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
@@ -5845,15 +5888,33 @@ fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
         "reuse-b.lab.example.com",
         "reuse-c.lab.example.com",
     ];
-    std::fs::write(&config, serde_json::json!({
-        "networkGroupMap": {"127.0.0.1/32":"one", "127.0.0.2/32":"two"},
-        "forwarders": [{"name":"peer","forwarderProtocol":"Https","dnssecValidation":false,
-            "forwarderAddresses":[format!("https://localhost:{}/dns-query ({peer})", peer.port())]}],
-        "groups": [
-            {"name":"one","forwardings":[{"domains":names,"forwarders":["peer"]}]},
-            {"name":"two","forwardings":[{"domains":names,"forwarders":["peer"]}]},
-        ]
-    }).to_string()).unwrap();
+    let (protocol, endpoint, flag) = if doq {
+        (
+            "Quic",
+            format!("quic://localhost:{} ({peer})", peer.port()),
+            "--forwarder-doq-reuse",
+        )
+    } else {
+        (
+            "Https",
+            format!("https://localhost:{}/dns-query ({peer})", peer.port()),
+            "--forwarder-doh-reuse",
+        )
+    };
+    std::fs::write(
+        &config,
+        serde_json::json!({
+            "networkGroupMap": {"127.0.0.1/32":"one", "127.0.0.2/32":"two"},
+            "forwarders": [{"name":"peer","forwarderProtocol":protocol,"dnssecValidation":false,
+                "forwarderAddresses":[endpoint]}],
+            "groups": [
+                {"name":"one","forwardings":[{"domains":names,"forwarders":["peer"]}]},
+                {"name":"two","forwardings":[{"domains":names,"forwarders":["peer"]}]},
+            ]
+        })
+        .to_string(),
+    )
+    .unwrap();
     let clients = ["127.0.0.1:0", "127.0.0.2:0"].map(|address| {
         let client = UdpSocket::bind(address).unwrap();
         client
@@ -5861,7 +5922,30 @@ fn s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view() {
             .unwrap();
         client
     });
-    for (reuse, flags) in [(false, &[][..]), (true, &["--forwarder-doh-reuse"][..])] {
+    if doq {
+        let (mut daemon, listener) = start_with_options(&config, None, Some(&ca), &[flag]);
+        let mut sources = Vec::new();
+        for row in &rows {
+            clients[0]
+                .send_to(&from_hex(&row["query_hex"]), listener)
+                .unwrap();
+            let mut buffer = [0; 512];
+            let (n, from) = clients[0].recv_from(&mut buffer).unwrap();
+            assert_eq!(from, listener);
+            assert_eq!(&buffer[..n], from_hex(&row["response_hex"]));
+            if row["peer_requests"] == 1 {
+                sources.push(observed_rx.recv_timeout(Duration::from_secs(1)).unwrap().0);
+            }
+        }
+        assert_eq!(sources.len(), 2);
+        assert_eq!(sources[0], sources[1]);
+        assert!(matches!(
+            observed_rx.recv_timeout(Duration::from_millis(100)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ));
+        stop(&mut daemon);
+    }
+    for (reuse, flags) in [(false, &[][..]), (true, &[flag][..])] {
         let (mut daemon, listener) = start_with_options(&config, None, Some(&ca), flags);
         let mut connections = Vec::new();
         for (index, (client, name)) in [

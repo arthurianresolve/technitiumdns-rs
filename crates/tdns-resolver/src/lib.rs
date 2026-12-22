@@ -16,7 +16,8 @@ use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{
-    DohEndpoint, DohPool, DoqTrust, OutboundSources, TlsTrust, exchange_doh, exchange_doq,
+    DohEndpoint, DohPool, DoqEndpoint, DoqPool, DoqTrust, OutboundSources, TlsTrust, exchange_doh,
+    exchange_doq,
 };
 use tdns_wire::datagram::{Datagram, EcsOption, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -286,6 +287,7 @@ pub struct PeerForwarder {
     tls: Option<TlsRoute>,
     dot: Arc<tdns_transport::DotPool<Namespace>>,
     doh: Option<Arc<DohPool<Namespace>>>,
+    doq: Option<Arc<DoqPool<Namespace>>>,
     edns_padding: bool,
     health: Option<Arc<health::Health>>,
     question_backoff: Option<Arc<health::QuestionBackoff>>,
@@ -725,6 +727,7 @@ impl PeerForwarder {
             tls: None,
             dot: Arc::default(),
             doh: None,
+            doq: None,
             edns_padding: false,
             health: None,
             question_backoff: None,
@@ -750,6 +753,12 @@ impl PeerForwarder {
     /// Opt in to bounded HTTP/2 reuse for explicit HTTPS peers on this forwarder.
     pub fn with_doh_reuse(mut self, enabled: bool) -> Self {
         self.doh = enabled.then(Arc::default);
+        self
+    }
+
+    /// Reuse QUIC connections for requests with the same view and transport policy.
+    pub fn with_doq_reuse(mut self, enabled: bool) -> Self {
+        self.doq = enabled.then(Arc::default);
         self
     }
 
@@ -1804,7 +1813,7 @@ impl PeerForwarder {
                 self.doh_exchange(query, query_bytes, namespace, deadline)
                     .await
             }
-            PeerProtocol::Quic => self.doq_exchange(query_bytes, deadline).await,
+            PeerProtocol::Quic => self.doq_exchange(query_bytes, namespace, deadline).await,
         }
     }
 
@@ -1917,6 +1926,7 @@ impl PeerForwarder {
     async fn doq_exchange(
         &self,
         query_bytes: &[u8],
+        namespace: Namespace,
         deadline: Instant,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
@@ -1926,15 +1936,33 @@ impl PeerForwarder {
         let mut doq_query = query_bytes.to_vec();
         let client_id = [doq_query[0], doq_query[1]];
         doq_query[..2].copy_from_slice(&0u16.to_be_bytes());
-        let mut wire = exchange_doq(
-            trust,
-            self.sources,
-            self.peer,
-            &route.key.name,
-            &doq_query,
-            deadline,
-        )
-        .await
+        let mut wire = if let Some(pool) = &self.doq {
+            pool.exchange(
+                Namespace {
+                    route: 0,
+                    ..namespace
+                },
+                DoqEndpoint {
+                    sources: self.sources,
+                    peer: self.peer,
+                    name: &route.key.name,
+                    trust,
+                },
+                &doq_query,
+                deadline,
+            )
+            .await
+        } else {
+            exchange_doq(
+                trust,
+                self.sources,
+                self.peer,
+                &route.key.name,
+                &doq_query,
+                deadline,
+            )
+            .await
+        }
         .map_err(|error| {
             if error.kind() == io::ErrorKind::InvalidData {
                 ResolveError::InvalidResponse

@@ -22,7 +22,7 @@ pub use crypto::TlsKeyExchangePolicy;
 pub use doh::serve_doh2;
 pub use doh_client::exchange_doh;
 pub use doh_pool::{DohEndpoint, DohPool};
-pub use doq_client::{DoqTrust, exchange_doq};
+pub use doq_client::{DoqEndpoint, DoqPool, DoqTrust, exchange_doq};
 pub use dot_pool::DotPool;
 pub use egress::{OutboundSources, TlsTrust, is_tls_certificate_error};
 pub use ingress::{

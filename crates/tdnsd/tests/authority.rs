@@ -212,12 +212,16 @@ fn hold(peer: &UdpSocket, name: &str) -> (Message, SocketAddr) {
     (request, source)
 }
 
-fn release(peer: &UdpSocket, (mut msg, source): (Message, SocketAddr)) {
+fn release(peer: &UdpSocket, request: (Message, SocketAddr)) {
+    release_with_ttl(peer, request, 60)
+}
+
+fn release_with_ttl(peer: &UdpSocket, (mut msg, source): (Message, SocketAddr), ttl: u32) {
     msg.metadata.message_type = MessageType::Response;
     msg.metadata.recursion_available = true;
     msg.add_answer(Record::from_rdata(
         msg.queries[0].name.clone(),
-        60,
+        ttl,
         RData::A(UPSTREAM),
     ));
     peer.send_to(&msg.to_vec().unwrap(), source).unwrap();
@@ -402,3 +406,34 @@ mod delegation;
 mod forwarder_zone;
 #[path = "authority/publication.rs"]
 mod publication;
+
+#[test]
+fn s05_cache_maintenance_001_pressure_retains_live_answer_beside_local_authority() {
+    let fixture = Fixture::new();
+    let path = fixture.dir.join("resolver.json");
+    let mut config: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    config["limits"]["entries"] = json!(2);
+    fs::write(path, config.to_string()).unwrap();
+    fixture.candidate(1, "lab.example.com.", "192.0.2.2");
+    let server = fixture.start(true);
+    let live = "live.pressure.example.";
+    for (id, name, ttl) in [
+        (1, live, 60),
+        (2, "short.pressure.example.", 1),
+        (3, "new.pressure.example.", 60),
+    ] {
+        if id == 3 {
+            thread::sleep(Duration::from_millis(1150));
+        }
+        let client = server.send(id, name);
+        release_with_ttl(&fixture.peer, hold(&fixture.peer, name), ttl);
+        let reply = receive(&client).0;
+        assert_eq!(reply.answers[0].ttl, ttl);
+        check(reply, id, name, false, UPSTREAM);
+    }
+    check(receive(&server.send(4, WWW)).0, 4, WWW, true, LOCAL);
+    quiet(&fixture.peer);
+    let client = server.send(5, live);
+    quiet(&fixture.peer);
+    check(receive(&client).0, 5, live, false, UPSTREAM);
+}

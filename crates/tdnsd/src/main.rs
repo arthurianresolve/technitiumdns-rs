@@ -33,7 +33,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
     [--dns-request-timeout-ms 100..60000]\n\
-    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse]
+    [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse] [--forwarder-doq-reuse]
     [--forwarder-edns-padding]\n\
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]\n\
     tdnsd authority preview --state DIR --manifest JSON_PATH [--resolver-config JSON_PATH]\n\
@@ -53,6 +53,7 @@ struct Args {
     question_backoff: bool,
     sieve: bool,
     doh_reuse: bool,
+    doq_reuse: bool,
     edns_padding: bool,
     proxy_waiters: Option<NonZeroUsize>,
     require_hybrid: bool,
@@ -83,6 +84,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut question_backoff = false;
     let mut sieve = false;
     let mut doh_reuse = false;
+    let mut doq_reuse = false;
     let mut edns_padding = false;
     let mut proxy_waiters = None;
     let mut require_hybrid = false;
@@ -185,6 +187,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--forwarder-cache-sieve" if !sieve => sieve = true,
             "--forwarder-health" if !health => health = true,
             "--forwarder-doh-reuse" if !doh_reuse => doh_reuse = true,
+            "--forwarder-doq-reuse" if !doq_reuse => doq_reuse = true,
             "--forwarder-edns-padding" if !edns_padding => edns_padding = true,
             "--proxy-client-waiters" if proxy_waiters.is_none() => {
                 proxy_waiters = Some(resolver_limit(&mut args, 127, "proxy client waiter limit")?);
@@ -365,6 +368,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         question_backoff,
         sieve,
         doh_reuse,
+        doq_reuse,
         edns_padding,
         proxy_waiters,
         require_hybrid,
@@ -800,6 +804,7 @@ async fn run(config: Args) -> io::Result<()> {
                 sieve: config.sieve,
                 question_backoff: config.question_backoff,
                 doh_reuse: config.doh_reuse,
+                doq_reuse: config.doq_reuse,
                 edns_padding: config.edns_padding,
                 forwarding,
                 upstream_udp,
