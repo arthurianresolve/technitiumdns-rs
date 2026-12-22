@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from check_signed_ecs_overlap import ROOT, check_exact, check_trial, verify
+from check_signed_ecs_overlap import ROOT, check_scoped, check_trial, verify
 
 
 class SignedEcsOverlapTests(unittest.TestCase):
@@ -48,14 +48,14 @@ class SignedDohEcsTests(unittest.TestCase):
         for index in (2, 3):
             with self.subTest(index=index), patch.dict(replies[index], peer_queries=replies[index - 1]['peer_queries']):
                 with self.assertRaisesRegex(ValueError, 'lookup peer work differs'):
-                    check_exact(self.trial, True, 'h2')
+                    check_scoped(self.trial, True, 'h2', 'exact')
 
     def test_final_query_must_prefer_covering_entry(self):
         exact = self.trial['cache'][0]['selected'].copy()
         exact['cached_hit'] = True
         with patch.dict(self.trial['cache'][4], selected=exact):
             with self.assertRaisesRegex(ValueError, 'selected cache entry differs'):
-                check_exact(self.trial, True, 'h2')
+                check_scoped(self.trial, True, 'h2', 'exact')
 
 
 class SignedEcsWireTests(unittest.TestCase):

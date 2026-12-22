@@ -3,9 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD
-if [[ $# != 1 ]]; then
-    echo "usage: $0 CAPTURE_DIRECTORY" >&2
+if [[ $# != 1 && ( $# != 2 || ${2-} != --zero-cap ) ]]; then
+    echo "usage: $0 CAPTURE_DIRECTORY [--zero-cap]" >&2
     exit 2
+fi
+profiles=('overlap narrow' 'overlap broad' 'exact none')
+if [[ ${2-} == --zero-cap ]]; then
+    profiles=('zero-cap none')
 fi
 mkdir -p "$1"
 run=$(mktemp -d "$(realpath -e "$1")/signed-scopes.XXXXXX")
@@ -27,7 +31,7 @@ TDNS_STALE_PARENT_NETNS=$(readlink /proc/self/ns/net)
 captures=()
 for transport in dot doh; do
     for family in 4 6; do
-        for profile in 'overlap narrow' 'overlap broad' 'exact none'; do
+        for profile in "${profiles[@]}"; do
             read -r schedule order <<< "$profile"
             args=(--transport "$transport" --family "$family" --schedule "$schedule")
             if [[ $order != none ]]; then args+=(--first "$order"); fi
@@ -43,7 +47,7 @@ done
 test "$(git rev-parse HEAD)" = "$revision"
 test -z "$(git status --porcelain -- tools/reference)"
 test "$(sha256sum "$runner" | cut -d' ' -f1)" = "$runner_digest"
-"$python" -B - "$revision" "$runner_digest" "${captures[@]}" <<'PY'
+"$python" -B - "$revision" "$runner_digest" "${2-}" "${captures[@]}" <<'PY'
 import hashlib
 import dns
 import h2
@@ -52,11 +56,14 @@ from pathlib import Path
 import subprocess
 import sys
 
-revision, runner, *paths = sys.argv[1:]
+revision, runner, selection, *paths = sys.argv[1:]
 tools = subprocess.check_output(['git', 'rev-parse', f'{revision}:tools/reference'], text=True).strip()
 reference = Path('evidence/s05/resolver-validation-ecs-reference.json').read_bytes()
-print(json.dumps(dict(case='S05-ECS-001', source_commit=revision, tools_tree=tools, dotnet='10.0.405',
-                      dnspython=dns.__version__, h2=h2.__version__,
-                      runner_sha256=runner, assembly_reference_sha256=hashlib.sha256(reference).hexdigest(),
-                      trials=[json.loads(Path(path).read_bytes()) for path in paths]), separators=(',', ':')))
+record = dict(case='S05-ECS-001', source_commit=revision, tools_tree=tools, dotnet='10.0.405',
+              dnspython=dns.__version__, h2=h2.__version__,
+              runner_sha256=runner, assembly_reference_sha256=hashlib.sha256(reference).hexdigest(),
+              trials=[json.loads(Path(path).read_bytes()) for path in paths])
+if selection == '--zero-cap':
+    record['schedule_set'] = 'zero-cap'
+print(json.dumps(record, separators=(',', ':')))
 PY

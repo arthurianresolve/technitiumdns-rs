@@ -1,9 +1,10 @@
-"""Verify Q043 signed ECS overlap and expiry against the fixture schedule."""
+"""Verify Q043 signed ECS against the fixture schedules."""
 
 import hashlib
 import ipaddress
 import json
 import re
+import struct
 import subprocess
 from typing import NamedTuple
 
@@ -15,6 +16,7 @@ from runtime_source import validate_runtime_source
 NAME = 'lab.example.com.'
 TTL = {'narrow': 4, 'broad': 60}
 EXACT_VARIANTS = ('exact', 'shorter', 'covering')
+SCHEDULES = ('overlap', 'exact', 'zero-cap')
 SUBNETS = {
     4: ('198.51.100.10', '198.51.100.190', 24, 25),
     6: ('2001:db8:1:100::10', '2001:db8:1:1d0::10', 56, 57),
@@ -42,7 +44,7 @@ def steps(family, first):
             yield (phase, view, lower, variant, scope)
 
 
-class ExactRead(NamedTuple):
+class ScopedRead(NamedTuple):
     phase: str
     view: int
     client: str
@@ -58,11 +60,27 @@ def exact_steps(family):
     client_shorter = str(ipaddress.ip_network((lower, broad - 1), strict=False).network_address)
     host = ipaddress.ip_address(lower).max_prefixlen
     for view in range(len(CLIENTS)):
-        yield ExactRead('prime-exact', view, client_exact, broad, 'exact', narrow, True)
-        yield ExactRead('reuse-exact', view, client_exact, broad, 'exact', narrow, False)
-        yield ExactRead('prime-shorter', view, client_shorter, broad - 1, 'shorter', narrow, True)
-        yield ExactRead('prime-covering', view, lower, host, 'covering', broad, True)
-        yield ExactRead('prefer-covering', view, client_exact, broad, 'covering', broad, False)
+        yield ScopedRead('prime-exact', view, client_exact, broad, 'exact', narrow, True)
+        yield ScopedRead('reuse-exact', view, client_exact, broad, 'exact', narrow, False)
+        yield ScopedRead('prime-shorter', view, client_shorter, broad - 1, 'shorter', narrow, True)
+        yield ScopedRead('prime-covering', view, lower, host, 'covering', broad, True)
+        yield ScopedRead('prefer-covering', view, client_exact, broad, 'covering', broad, False)
+
+
+def zero_cap_steps(family):
+    lower = SUBNETS[family][0]
+    other, zero = ('203.0.113.190', '0.0.0.0') if family == 4 else ('2001:db8:2:1d0::10', '::')
+    host = ipaddress.ip_address(lower).max_prefixlen
+    for view in range(len(CLIENTS)):
+        yield ScopedRead('prime-capped', view, lower, host, 'broad', 0, True)
+        yield ScopedRead('reuse-disjoint', view, other, host, 'broad', 0, False)
+        yield ScopedRead('explicit-source-zero', view, zero, 0, 'broad', 0, False)
+
+
+def scoped_schedule(family, schedule):
+    if schedule == 'zero-cap':
+        return 0, zero_cap_steps(family)
+    return SUBNETS[family][3], exact_steps(family)
 
 
 def network(address, prefix):
@@ -133,47 +151,60 @@ def check_trial(trial, observed, transport='dot', *, require_wire=False):
                 cached_hit=phase != 'cold')), sort_keys=True), 'signed overlap selected cache entry differs')
 
 
-def check_exact(trial, observed, transport, *, require_wire=False):
+def check_scoped(trial, observed, transport, schedule, *, require_wire=False):
     family = trial['family']
     require(type(family) is int and family in SUBNETS and trial['first'] is None,
-            'signed exact-source profile differs')
-    cap = SUBNETS[family][3]
-    expected = list(exact_steps(family))
+            'signed scoped profile differs')
+    cap, reads = scoped_schedule(family, schedule)
+    expected = list(reads)
     subnets = {network(step.client, min(step.source, cap)) for step in expected if step.cold}
     check_peer(trial, subnets, transport, require_wire=require_wire)
+    if cap == 0:
+        body = struct.pack('!HBB', 1 if family == 4 else 2, 0, 0).hex()
+        require(all(row.get('ecs_wire') == body for row in trial['queries'] if row['type'] == 'A'),
+                'signed zero-cap ECS option must contain only family and zero prefixes')
     peers, entries, previous_time = 0, 0, -1
     for row, step in zip(trial['replies'], expected, strict=True):
         require(json.dumps([row[k] for k in ('phase', 'view', 'client', 'source', 'address', 'scope', 'ad', 'rcode')])
                 == json.dumps([step.phase, step.view, step.client, step.source, answer(step.view, step.variant),
-                               step.scope, True, 0]), 'signed exact-source client outcome differs')
+                               step.scope, True, 0]), 'signed scoped client outcome differs')
         require(type(row['elapsed_ms']) is int and row['elapsed_ms'] >= previous_time
                 and type(row['ttl']) is int and 0 < row['ttl'] <= TTL['broad'],
-                'signed exact-source lifetime differs')
+                'signed scoped lifetime differs')
         previous_time = row['elapsed_ms']
         count = row['peer_queries']
         require(type(count) is int and (count > peers if step.cold else count == peers),
-                'signed exact-source lookup peer work differs')
+                'signed scoped lookup peer work differs')
         peers = count
-    require(peers == len(trial['queries']), 'signed exact-source peer work was unobserved by the schedule')
+    require(peers == len(trial['queries']), 'signed scoped peer work was unobserved by the schedule')
     snapshots = trial['cache']
-    require(len(snapshots) == (len(expected) if observed else 0), 'signed exact-source cache observations missing')
+    require(len(snapshots) == (len(expected) if observed else 0), 'signed scoped cache observations missing')
     for row, step in zip(snapshots, expected):
         entries += int(step.cold)
-        covering = step.variant == 'covering'
+        covering = step.scope <= min(step.source, cap)
+        client = ipaddress.ip_address(CLIENTS[step.view])
+        lookup = str(client) if client in ipaddress.ip_network((step.client, step.source)) else step.client
         require(json.dumps(row, sort_keys=True) == json.dumps(dict(
-            pid=trial['daemon_pid'], client=step.client, route=step.view, entries=entries, failures=0,
+            pid=trial['daemon_pid'], client=lookup, route=step.view, entries=entries, failures=0,
             flights=0, selected=dict(
                 route=step.view, network=network(step.client, step.scope if covering else step.source),
                 covering=covering, scope=step.scope, ttl=TTL['broad'], fresh=True, diagnostic=False,
                 stale_allowed=True, retry_set=False, cached_hit=not step.cold)), sort_keys=True),
-                'signed exact-source selected cache entry differs')
+                'signed scoped selected cache entry differs')
+
+
+def check_schedule(trial, observed, transport, schedule, *, require_wire):
+    if schedule == 'overlap':
+        check_trial(trial, observed, transport, require_wire=require_wire)
+    else:
+        check_scoped(trial, observed, transport, schedule, require_wire=require_wire)
 
 
 def verify(record, *, require_current=True, require_wire=True):
     transport = record['transport']
     schedule = record.get('schedule', 'overlap')
     require(record['case'] == 'S05-ECS-001' and transport in ('dot', 'doh')
-            and schedule in ('overlap', 'exact') and record['dnspython'] == '2.9.2'
+            and schedule in SCHEDULES and record['dnspython'] == '2.9.2'
             and (transport == 'dot' or record.get('h2') == '4.3.0'), 'signed ECS record identity differs')
     commit = record['source_commit']
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
@@ -183,7 +214,6 @@ def verify(record, *, require_current=True, require_wire=True):
             == record['overlay_sha256'], 'signed overlap observer provenance differs')
     orders = TTL if schedule == 'overlap' else (None,)
     expected = [(family, first) for family in SUBNETS for first in orders for _ in range(2)]
-    check = check_trial if schedule == 'overlap' else check_exact
     seen, anchors = set(), set()
     for role, observed in (('stock', False), ('observer', True)):
         binary = record[role]['daemon_sha256']
@@ -199,7 +229,7 @@ def verify(record, *, require_current=True, require_wire=True):
                     'signed overlap profile, process or anchor differs')
             seen.add(trial['daemon_pid'])
             anchors.add(trial['anchor_sha256'])
-            check(trial, observed, 'h2' if transport == 'doh' else 'dot',
-                  require_wire=require_wire)
+            check_schedule(trial, observed, 'h2' if transport == 'doh' else 'dot', schedule,
+                           require_wire=require_wire)
     require(record['stock']['daemon_sha256'] != record['observer']['daemon_sha256'],
             'signed overlap observer used the stock executable')

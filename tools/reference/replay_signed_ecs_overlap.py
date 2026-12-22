@@ -23,11 +23,13 @@ from dns.rdatatype import A, RRSIG, to_text
 
 from check_bind_ipv6_forwarding import build_daemon, service, sha256
 from check_signed_ecs_overlap import (
-    CLIENTS, EXACT_VARIANTS, NAME, SOURCES, SUBNETS, TTL, answer, check_exact,
-    check_trial, exact_steps, network, verify,
+    CLIENTS, EXACT_VARIANTS, NAME, SCHEDULES, SOURCES, SUBNETS, TTL, answer,
+    check_schedule, network, scoped_schedule, verify,
 )
+from compare_resolver_validation_ecs import option_rows
 from independent_dnssec import LEAF, chain, generate, verify as verify_signature
 from observe_bind_ecs_views import POOL, PROBE, ROOT, git, overlay
+from policy_report_wire import record_sections
 from replay_daemon_dnssec import certificates
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import require
@@ -35,8 +37,9 @@ from runtime_source import capture_runtime_source
 
 
 class Peer:
-    def __init__(self, records):
+    def __init__(self, records, *, allow_unscoped_leaf=False):
         self.records = records
+        self.allow_unscoped_leaf = allow_unscoped_leaf
         self.queries = []
         self.pending = asyncio.Queue()
         self.errors = []
@@ -53,9 +56,16 @@ class Peer:
                    cd=bool(query.flags & dns.flags.CD), do=bool(query.ednsflags & dns.flags.DO))
         self.queries.append(row)
         if item.rdtype == A:
-            ecs, = subnet
-            require(item.name == LEAF and ecs.scopelen == 0, 'unexpected scoped A query')
-            row['ecs'] = str(ipaddress.ip_network((ecs.address, ecs.srclen)))
+            require(item.name == LEAF and (len(subnet) == 1 or (not subnet and self.allow_unscoped_leaf)),
+                    'unexpected A query name or ECS count')
+            ecs = subnet[0] if subnet else None
+            if ecs is not None:
+                require(ecs.scopelen == 0, 'unexpected nonzero A query scope')
+                row['ecs'] = str(ipaddress.ip_network((ecs.address, ecs.srclen)))
+                if ecs.srclen == 0:
+                    options = next(rr.data for rr in record_sections(wire)[2] if rr.kind == 41)
+                    body, = (body for code, body in option_rows(options) if code == dns.edns.ECS)
+                    row['ecs_wire'] = body.hex()
             self.pending.put_nowait((view, ecs, query, send_wire))
         else:
             require(not subnet, 'ECS reached a trust-chain query')
@@ -216,11 +226,11 @@ async def read_schedule(peer, destination, family, first):
     return replies
 
 
-async def read_exact_schedule(peer, destination, family):
+async def read_scoped_schedule(peer, destination, family, schedule):
     replies = []
     started = time.monotonic_ns()
-    cap = SUBNETS[family][3]
-    for step in exact_steps(family):
+    cap, reads = scoped_schedule(family, schedule)
+    for step in reads:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
             client.bind((CLIENTS[step.view], 0))
             client.setblocking(False)
@@ -230,7 +240,7 @@ async def read_exact_schedule(peer, destination, family):
                 expected_prefix = min(step.source, cap)
                 require(view == step.view and ecs.srclen == expected_prefix
                         and network(ecs.address, ecs.srclen) == network(step.client, expected_prefix),
-                        'wrong exact-source cold peer query or route')
+                        'wrong scoped cold peer query or route')
                 await peer.respond(request, send_wire, peer.records[f'{view}-{step.variant}'][LEAF, A],
                                    dns.edns.ECSOption(ecs.address, ecs.srclen, step.scope))
             replies.append(await read(client, destination, query, peer, step.phase, step.view, started))
@@ -242,7 +252,12 @@ async def trial(daemon, family, first, observed, transport, schedule):
     for source in SOURCES:
         subprocess.run(['ip', '-6', 'addr', 'add', source + '/128', 'dev', 'lo', 'nodad'], check=True)
     now = int(time.time())
-    lifetimes = TTL if schedule == 'overlap' else dict.fromkeys(EXACT_VARIANTS, TTL['broad'])
+    if schedule == 'overlap':
+        lifetimes = TTL
+    elif schedule == 'zero-cap':
+        lifetimes = {'broad': TTL['broad']}
+    else:
+        lifetimes = dict.fromkeys(EXACT_VARIANTS, TTL['broad'])
     variants = [(f'{view}-{kind}', answer(view, kind), ttl)
                 for view in range(len(CLIENTS)) for kind, ttl in lifetimes.items()]
     anchor, records = generate(dict(name=NAME[:-1], address='192.0.2.99'), now, scoped_leaves=variants)
@@ -263,7 +278,8 @@ async def trial(daemon, family, first, observed, transport, schedule):
                 mode='https' if transport == 'doh' else 'tls', address='[::1]:8854',
                 source=SOURCES[view], tls_name='peer.lab.example.com',
                 ecs=True, validate=True, fixture_key=list(anchor))) for view, client in enumerate(CLIENTS)]
-            config = dict(views=views, limits={f'max_ecs_v{family}': SUBNETS[family][3]})
+            cap = 0 if schedule == 'zero-cap' else SUBNETS[family][3]
+            config = dict(views=views, limits={f'max_ecs_v{family}': cap})
             (root / 'resolver.json').write_text(json.dumps(config))
             log = root / 'daemon.log'
             command = [daemon, '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:15354',
@@ -281,7 +297,7 @@ async def trial(daemon, family, first, observed, transport, schedule):
                 if schedule == 'overlap':
                     replies = await read_schedule(peer, destination, family, first)
                 else:
-                    replies = await read_exact_schedule(peer, destination, family)
+                    replies = await read_scoped_schedule(peer, destination, family, schedule)
                 await asyncio.sleep(0.05)
                 require(not peer.errors and peer.pending.empty(),
                         f'unexpected encrypted peer work: {peer.errors}')
@@ -293,8 +309,8 @@ async def trial(daemon, family, first, observed, transport, schedule):
                           outer_namespace=os.environ['TDNS_STALE_PARENT_NETNS'],
                           anchor_sha256=hashlib.sha256(anchor).hexdigest(),
                           queries=peer.queries, cache=rows)
-            check = check_trial if schedule == 'overlap' else check_exact
-            check(result, observed, 'h2' if transport == 'doh' else 'dot', require_wire=True)
+            check_schedule(result, observed, 'h2' if transport == 'doh' else 'dot', schedule,
+                           require_wire=True)
             return result
 
 
@@ -361,18 +377,19 @@ def capture_trials(daemon, transport, schedule, observed, env):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--transport', choices=('dot', 'doh'))
-    parser.add_argument('--schedule', choices=('overlap', 'exact'))
-    parser.add_argument('--matrix', action='store_true', help='capture both schedules over DoT and DoH')
+    parser.add_argument('--schedule', choices=SCHEDULES)
+    parser.add_argument('--matrix', action='store_true', help='capture the selected schedules over DoT and DoH')
     parser.add_argument('--daemon', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--family', type=int, choices=SUBNETS, help=argparse.SUPPRESS)
     parser.add_argument('--first', choices=TTL, help=argparse.SUPPRESS)
     parser.add_argument('--observe', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.matrix:
-        if args.daemon or args.transport or args.schedule:
-            parser.error('--matrix captures both transports and schedules')
+        if args.daemon or args.transport:
+            parser.error('--matrix captures both transports')
+        schedules = (args.schedule,) if args.schedule else SCHEDULES
         result = capture([(transport, schedule) for transport in ('dot', 'doh')
-                          for schedule in ('overlap', 'exact')])
+                          for schedule in schedules])
     else:
         transport, schedule = args.transport or 'dot', args.schedule or 'overlap'
         if args.daemon:

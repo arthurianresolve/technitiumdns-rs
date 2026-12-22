@@ -19,7 +19,10 @@ import dns.dnssec
 import dns.name
 from dns.rdatatype import A, DNSKEY
 
-from check_signed_ecs_overlap import CLIENTS, EXACT_VARIANTS, NAME, SOURCES, SUBNETS, TTL, answer, exact_steps, network
+from check_signed_ecs_overlap import (
+    CLIENTS, EXACT_VARIANTS, NAME, SCHEDULES, SOURCES, SUBNETS, TTL, answer, network,
+    scoped_schedule,
+)
 from independent_dnssec import LEAF, chain, generate
 from observe_bind_ecs_views import ROOT
 from replay_daemon_dnssec import certificates
@@ -54,7 +57,8 @@ async def original(dotnet, runner, folder, env, profile, view):
     inputs.write_text(json.dumps(dict(
         name=NAME[:-1], zone=NAME.rstrip('.').split('.', 1)[1], case='S05-ECS-001',
         signed_scope_view=view, transport='https' if transport == 'doh' else 'tls',
-        peer=f'{peer_url} ([{PEER}]:8854)', ecs_family=family, max_source=SUBNETS[family][3],
+        peer=f'{peer_url} ([{PEER}]:8854)', ecs_family=family,
+        max_source=0 if schedule == 'zero-cap' else SUBNETS[family][3],
         observation_ms=0, first_id=1, udp_limit=1232, bouncy_castle_sha256=bouncy,
         trials=[dict(scenario=schedule, validation=True)])))
     log = root / 'reference.log'
@@ -118,8 +122,9 @@ async def observe(client, query, peer, view, phase, prefix, address, process, st
 async def release(peer, held, view, variant, scope):
     actual_view, ecs, query, send_wire = held
     require(actual_view == view, 'pinned scope query reached another view peer')
+    option = dns.edns.ECSOption(ecs.address, ecs.srclen, scope) if ecs is not None else None
     await peer.respond(query, send_wire, peer.records[f'{view}-{variant}'][LEAF, A],
-                       dns.edns.ECSOption(ecs.address, ecs.srclen, scope))
+                       option)
 
 
 async def overlap(peer, processes, family, first):
@@ -159,10 +164,11 @@ async def overlap(peer, processes, family, first):
     return rows
 
 
-async def exact(peer, processes, family):
+async def scoped(peer, processes, family, schedule):
     rows = []
     started = time.monotonic_ns()
-    for step in exact_steps(family):
+    _, reads = scoped_schedule(family, schedule)
+    for step in reads:
         with client_socket(step.view) as client:
             query = await send(client, DESTINATIONS[step.view], step.client, step.source)
             rows.append(await observe(client, query, peer, step.view, step.phase, step.source,
@@ -175,7 +181,12 @@ async def trial(dotnet, runner_src, profile, first):
     for source in (*SOURCES, PEER):
         subprocess.run(['ip', '-6', 'addr', 'add', source + '/128', 'dev', 'lo', 'nodad'], check=True)
     family, transport, schedule = profile
-    lifetimes = TTL if schedule == 'overlap' else dict.fromkeys(EXACT_VARIANTS, TTL['broad'])
+    if schedule == 'overlap':
+        lifetimes = TTL
+    elif schedule == 'zero-cap':
+        lifetimes = {'broad': TTL['broad']}
+    else:
+        lifetimes = dict.fromkeys(EXACT_VARIANTS, TTL['broad'])
     variants = [(f'{view}-{kind}', answer(view, kind), ttl)
                 for view in range(len(CLIENTS)) for kind, ttl in lifetimes.items()]
     now = int(time.time())
@@ -196,15 +207,17 @@ async def trial(dotnet, runner_src, profile, first):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(root / 'cert.pem', root / 'leaf.key')
         context.set_alpn_protocols(['h2' if transport == 'doh' else 'dot'])
-        peer = Peer(records)
+        peer = Peer(records, allow_unscoped_leaf=schedule == 'zero-cap')
         async with AsyncExitStack() as stack:
             handler = peer.doh if transport == 'doh' else peer.dot
             await stack.enter_async_context(await asyncio.start_server(handler, PEER, 8854, ssl=context))
             pairs = [await stack.enter_async_context(original(dotnet, runner, root, env, profile, view))
                      for view in range(len(CLIENTS))]
             processes, identities = zip(*pairs, strict=True)
-            rows = await overlap(peer, processes, family, first) if schedule == 'overlap' else await exact(
-                peer, processes, family)
+            if schedule == 'overlap':
+                rows = await overlap(peer, processes, family, first)
+            else:
+                rows = await scoped(peer, processes, family, schedule)
             await asyncio.sleep(0.05)
             require(not peer.errors and peer.pending.empty() and rows[-1]['peer_queries'] == len(peer.queries),
                     f'unexpected pinned encrypted peer work: {peer.errors}')
@@ -219,7 +232,7 @@ if __name__ == '__main__':
     parser.add_argument('--dotnet', type=Path, required=True)
     parser.add_argument('--runner', type=Path, required=True)
     parser.add_argument('--transport', choices=('dot', 'doh'), required=True)
-    parser.add_argument('--schedule', choices=('overlap', 'exact'), required=True)
+    parser.add_argument('--schedule', choices=SCHEDULES, required=True)
     parser.add_argument('--family', type=int, choices=SUBNETS, required=True)
     parser.add_argument('--first', choices=TTL)
     args = parser.parse_args()

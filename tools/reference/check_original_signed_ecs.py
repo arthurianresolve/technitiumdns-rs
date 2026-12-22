@@ -4,9 +4,12 @@ import hashlib
 import ipaddress
 import json
 import re
+import struct
 import subprocess
 
-from check_signed_ecs_overlap import CHAIN, NAME, SOURCES, SUBNETS, TTL, answer, exact_steps, network, steps
+from check_signed_ecs_overlap import (
+    CHAIN, NAME, SOURCES, SUBNETS, TTL, answer, exact_steps, network, steps, zero_cap_steps,
+)
 from compare_policy_lists import require
 from observe_bind_ecs_views import ROOT, git
 
@@ -49,6 +52,8 @@ def verify_trial(trial, assemblies):
 
     if schedule == 'overlap':
         leaf_subnets = {network(host, narrow) for host in (lower, upper)}
+    elif schedule == 'zero-cap':
+        leaf_subnets = {network(lower, 0), None}
     else:
         leaf_subnets = {network(lower, prefix) for prefix in (broad, broad - 1)}
     require(all(row['source'] in SOURCES and row['transport'] == ('h2' if transport == 'doh' else 'dot')
@@ -63,6 +68,16 @@ def verify_trial(trial, assemblies):
                 'pinned scope leaf work or capped source differs')
         require({(row['name'], row['type']) for row in validation} == CHAIN
                 and all(row['ecs'] is None for row in validation), 'pinned scope trust-chain work differs')
+
+        if schedule == 'zero-cap':
+            body = struct.pack('!HBB', 1 if family == 4 else 2, 0, 0).hex()
+            require([(row['ecs'], row.get('ecs_wire')) for row in leaf]
+                    == [(network(lower, 0), body), (None, None)]
+                    and len(validation) == len(CHAIN), 'pinned zero-cap upstream sequence differs')
+
+    if schedule == 'zero-cap':
+        verify_zero_cap_rows(trial)
+        return
 
     admitted = [set() for _ in SOURCES]
     narrow_times = {}
@@ -105,6 +120,39 @@ def verify_trial(trial, assemblies):
     require(previous_peer == len(trial['queries']), 'pinned signed scope peer work was unobserved by the schedule')
 
 
+def verify_zero_cap_rows(trial):
+    family = trial['family']
+    zero_network = network(SUBNETS[family][0], 0)
+    zero = str(ipaddress.ip_network(zero_network).network_address)
+    elapsed = previous_peer = 0
+    for row, step in zip(trial['rows'], zero_cap_steps(family), strict=True):
+        explicit_zero = step.phase == 'explicit-source-zero'
+        extra_work = len(CHAIN) + 1 if step.cold else int(explicit_zero)
+        result = dict(phase=step.phase, view=step.view,
+                      request=dict(address=step.client, source=step.source),
+                      address=answer(step.view, step.variant), ad=True, rcode=0,
+                      ecs=dict(address=zero if step.cold else step.client,
+                               source=0 if step.cold else step.source, scope=0))
+        require(json.dumps({key: row[key] for key in result}, sort_keys=True)
+                == json.dumps(result, sort_keys=True), 'pinned zero-cap client reply differs')
+        require(type(row['peer_queries']) is int and row['peer_queries'] == previous_peer + extra_work,
+                'pinned zero-cap peer work differs')
+        now = row['elapsed_ms']
+        require(type(now) is int and now >= elapsed
+                and type(row['ttl']) is int and 0 < row['ttl'] <= TTL['broad'],
+                'pinned zero-cap timing or reply TTL differs')
+        retained = row['retained']
+        expected_scopes = {zero_network, None} if explicit_zero else {zero_network}
+        require(len(retained) == len(expected_scopes)
+                and {entry['scope'] for entry in retained} == expected_scopes
+                and all(entry['address'] == result['address'] and entry['proof'] == 'Secure'
+                        and entry['expired'] is False
+                        and type(entry['ttl']) is int and 0 < entry['ttl'] <= TTL['broad']
+                        for entry in retained), 'pinned zero-cap retained cache entries differ')
+        elapsed, previous_peer = now, row['peer_queries']
+    require(previous_peer == len(trial['queries']), 'pinned zero-cap peer work was unobserved')
+
+
 def verify(record):
     revision = record['source_commit']
     require(record['case'] == 'S05-ECS-001' and record['dotnet'] == '10.0.405'
@@ -115,9 +163,12 @@ def verify(record):
             'pinned scope source or assembly reference differs')
     subprocess.run(['git', 'merge-base', '--is-ancestor', revision, 'HEAD'], cwd=ROOT, check=True)
     assemblies = json.loads(REFERENCE.read_bytes())['provenance']['assemblies']
+    selection = record.get('schedule_set')
+    require(selection in (None, 'zero-cap'), 'pinned scope schedule set differs')
+    schedules = (('zero-cap', None),) if selection == 'zero-cap' else (
+        ('overlap', 'narrow'), ('overlap', 'broad'), ('exact', None))
     profiles = [(transport, family, schedule, first) for transport in ('dot', 'doh') for family in SUBNETS
-                for schedule, first in (('overlap', 'narrow'), ('overlap', 'broad'), ('exact', None))
-                for _ in range(2)]
+                for schedule, first in schedules for _ in range(2)]
     pids, anchors = set(), set()
     for trial, expected in zip(record['trials'], profiles, strict=True):
         anchor = trial['anchor_sha256']
