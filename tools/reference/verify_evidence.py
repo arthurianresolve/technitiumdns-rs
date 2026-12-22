@@ -3926,6 +3926,8 @@ signed_ecs_profiles = (
      '23739de3bff442ea5f1e4ef6160fe8f6b0bc501b37f91ddcd623cd7fbf15b13a', True),
     ('6d93efffbdf1ceafe798bf1adc19cf802d8a46a1', ('overlap', 'exact', 'zero-cap'),
      '388cb8c9d9876f8ef9fbf6301d9d2ba643068eb5403a1684df9e24911e927822', True),
+    ('d0e5bc0b72ead3807dd3221f1596df6d01d6ebc4', ('overlap', 'exact', 'zero-cap'),
+     'd51a309f9f9b63751a77212a5b2a51bdd974aec4925b4e67dae032f42a0b93f9', True),
 )
 for revision, schedules, digest, current in signed_ecs_profiles:
     profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]
