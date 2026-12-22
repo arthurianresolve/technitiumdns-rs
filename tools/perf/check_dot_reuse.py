@@ -83,6 +83,7 @@ def lifecycle(binary, root):
     if peer.queries != 5 or peer.errors:
         raise ValueError(f'peer queries={peer.queries}, errors={peer.errors}')
     print('Two views, separate streams, reuse within each view, idle expiry and warm hit passed.')
+    return dict(views=2, verified_replies=6, upstream_queries=peer.queries, tls_handshakes=peer.handshakes)
 
 
 if __name__ == '__main__':

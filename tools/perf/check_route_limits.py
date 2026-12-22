@@ -19,22 +19,29 @@ LOCAL = '127.0.0.1'
 
 
 @contextmanager
-def daemon(*args):
-    with subprocess.Popen([sys.argv[1], '--admin-listen', LOCAL + ':0', *args],
+def daemon(binary, *args):
+    with subprocess.Popen([binary, '--admin-listen', LOCAL + ':0', *args],
                           stdout=subprocess.PIPE) as proc:
         try:
             yield proc
         finally:
             proc.terminate()
-            proc.wait(timeout=5)
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                raise
+        if proc.returncode:
+            raise RuntimeError(f"daemon shutdown failed: {proc.returncode}")
 
 
-def fairness():
+def fairness(binary):
     with socket.socket(type=socket.SOCK_DGRAM) as peer, socket.socket(type=socket.SOCK_DGRAM) as proxy:
         peer.bind((LOCAL, 0))
         peer.settimeout(2)
         proxy.settimeout(2)
-        with daemon('--proxy-udp-listen', LOCAL + ':0', '--proxy-trust', LOCAL,
+        with daemon(binary, '--proxy-udp-listen', LOCAL + ':0', '--proxy-trust', LOCAL,
                     '--upstream-udp', f'{LOCAL}:{peer.getsockname()[1]}',
                     '--dns-slots-per-peer', '4', '--proxy-client-waiters', '1') as proc:
             assert proc.stdout.readline().startswith(b'admin listening on ')
@@ -63,6 +70,7 @@ def fairness():
             verify_reply(query_wire(4), proxy.recv(4096))
             assert not select.select([peer, proxy], [], [], 0.1)[0]
             print('proxy requests=4 replies=3 drops=1 peer_calls=3', flush=True)
+            return dict(requests=4, replies=3, unanswered=1, peer_queries=3)
 
 
 def frame(stream):
@@ -75,7 +83,7 @@ def answer(stream):
     stream.sendall(len(data).to_bytes(2, 'big') + data)
 
 
-def health(folder, enabled):
+def health(binary, folder, enabled):
     with socket.socket() as bad, socket.socket() as good, socket.socket(type=socket.SOCK_DGRAM) as client:
         for peer in (bad, good):
             peer.bind((LOCAL, 0))
@@ -90,7 +98,7 @@ def health(folder, enabled):
                       {'domains': ['profile.example'], 'forwarders': ['both']}]}]}
         path = folder / 'route.json'
         path.write_text(json.dumps(config))
-        with daemon('--dns-listen', LOCAL + ':0', '--forwarding-config', str(path),
+        with daemon(binary, '--dns-listen', LOCAL + ':0', '--forwarding-config', str(path),
                     *(['--forwarder-health'] if enabled else [])) as proc:
             listener = read_ready(proc)
             for i in range(3):
@@ -120,10 +128,12 @@ def health(folder, enabled):
                 assert elapsed >= 0.045
             print(f'health={enabled} replies=5 sibling_calls=5 failing_calls={3 if enabled else 4} '
                   f'recovery_calls=1 client_retries=0 recovery_ms={elapsed*1000:.2f}', flush=True)
+            return dict(enabled=enabled, replies=5, sibling_calls=5, failing_calls=3 if enabled else 4,
+                        recovery_calls=1, recovery_us=round(elapsed * 1_000_000))
 
 
 if __name__ == '__main__':
-    fairness()
+    fairness(sys.argv[1])
     with tempfile.TemporaryDirectory() as root:
         for switch in (False, True):
-            health(Path(root), switch)
+            health(sys.argv[1], Path(root), switch)

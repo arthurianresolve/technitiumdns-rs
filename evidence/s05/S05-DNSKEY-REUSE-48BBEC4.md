@@ -80,3 +80,15 @@ retains its existing source binding for its tested paths.
 
 The locked Rust 1.99.1 workspace suite passed 973 tests with 14 ignored. The
 isolated PQ suites exercise their two cases separately.
+
+
+## Standalone resolver replay
+
+The historical candidate recordings include a second parent DNSKEY request on
+the validated insecure-delegation path. The current UDP, DoT and DoH/2
+expectations remove exactly that request. The checker applies the documented
+reuse rule to the historical candidate inputs and retains every other request,
+destination, flag and client outcome. The client replay continues to compare
+all 39 replies with the pinned original. The S05-DNSKEY-REUSE review is pending.
+
+[Candidate expectations](../../tools/reference/resolver_spike_expected.py)

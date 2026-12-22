@@ -1,0 +1,74 @@
+# Loopback performance diagnostics
+
+Run the locked release daemon and synthetic peers in a private Linux namespace.
+The combined JSON retains the observations. Markdown summarizes verified replies
+and upstream work. SmartDNS inspired the idea of reporting named workloads.
+All implementation, inputs and comparisons here are project-owned.
+[Design inspiration](https://github.com/mokeyish/smartdns-rs/tree/2ff10f0d5e47ad5d534eeb12531db632bb5e12b0/contrib/perf)
+
+| Cases | Workload | Observations |
+| --- | --- | --- |
+| S05-DOT-REUSE, S05-FORWARD-002 | Three fresh daemons, one warm-up, 64 distinct queries, 64 repeats | Per-query latency, verified owner/address/TTL, exact ordered peer questions checked at each phase, handshake counts |
+| S03-EGRESS-001, S05-FAILURE-001 | Two DoT views, idle expiry, warm repeat | Verified replies, cross-view connection separation and reconnect |
+| S05-ADMISSION-001, S05-FAILURE-001 | PROXY client fairness and route health off/on | Answer and peer counts, unanswered requests, recovery time |
+| Q025 | 2,048 sequential cold lookups, 256 excess requests over eight windows | Existing recursive peer observer, p99, child RSS, recovered lookup |
+| S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and a synthetic positive-record restore | Nanoseconds per cache lookup and independent restart checks |
+| S15-IO-001 diagnostic | Separate authority, policy, warm and cold batches, then an equal mix | 16 batches of eight per scenario, correlated A replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
+| S15-IO-001 diagnostic | Held cold requests at 15/16/17 from one IP and 127/128/129 from ten IPs, followed by a fresh lookup | Default ingress limits, 160 resolver workers, upstream admissions before release, unanswered IDs and recovery |
+
+## Reproduce
+
+From the repository root, use Rust 1.99.1, Python 3, OpenSSL and iproute2.
+The CI workflow records the toolchain, source, worktree status, host CPU,
+build command, binary and lockfile hashes. For a local run:
+
+```sh
+set -eu
+mkdir -p .reference/perf
+record=$(mktemp -d .reference/perf/loopback.XXXXXX)
+target_dir=${CARGO_TARGET_DIR:-target}
+cargo +1.99.1 build --release --locked --offline -p tdnsd -p tdns-cache
+rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs \
+  -L "dependency=$target_dir/release/deps" --extern "tdns_cache=$target_dir/release/libtdns_cache.rlib" \
+  -o "$record/cache-trial"
+timeout 120 unshare -Urn sh -ec 'ip link set lo up; exec bash tools/perf/collect.sh "$@"' \
+  sh "$target_dir/release/tdnsd" "$record/cache-trial" "$record"
+```
+
+Open `published/report.md` or read `published/report.json`. Both files appear
+together after successful verification. An existing report directory is
+preserved. Failed producers leave partial records in `raw/` and return a
+nonzero exit. CI retains those records and the run log. Use a fresh directory
+for each invocation. [CI workflow](../../.github/workflows/performance-report.yml)
+
+To inspect archived DoT measurements independently:
+
+```sh
+python3 -B tools/perf/report_forwarding_tls.py raw.jsonl --output-dir new-report
+python3 -B -m unittest discover -s tools/perf -p 'test_*.py'
+```
+
+Version 2 checks every peer question on warm-up, cold and warm boundaries.
+The identified legacy producer counted upstream queries only across the full
+run. Its report labels the repeated questions without claiming per-phase
+cache hits. Input and reporter digests accompany both formats.
+[Historical baseline](../../evidence/s05/DOT-CONNECTION-PROFILE.md)
+
+## Interpretation
+
+Latency percentiles pool individual samples within one workload. p50 uses
+the median and p95/p99 use nearest rank. UDP rates divide verified replies by
+the sum of batch elapsed times. The deliberate 50 ms hold is included in
+overload latency and throughput. An unanswered request is observed at the
+client within a bounded quiet window. The peer independently checks admission
+before releasing the held work. Child CPU has kernel clock-tick resolution.
+Process high-water RSS is cumulative across the socket trial. The cache
+microbenchmark measures an in-process lookup. Its restart case uses a synthetic
+record and a second process.
+
+Shared-host loopback data cannot establish production capacity or a speedup.
+Q042 still requires a target load and budgets, repeated matched baseline and
+candidate runs, confidence intervals, allocations, per-stage drop counters
+and independent generator/NIC observations. No compatibility deviation or
+slice acceptance changes on the strength of these diagnostics.
+[Q042 release criteria](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration)

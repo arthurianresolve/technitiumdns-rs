@@ -81,7 +81,7 @@ jobs:
             sha256sum "$report"
             gzip -nc "$report" | base64 -w 1024 | sed "s/^/fallback:$report:/"
           done
-      - run: cargo +1.99.1 test --locked --offline -p tdns-authority s06_publish_001
+      - run: cargo +1.99.1 test --locked --offline -p tdnsd -p tdns-authority --lib s06_publish_001
       - name: Observe Q027 and Q043 cache publications on a disposable instrumented daemon
         run: |
           set -euo pipefail

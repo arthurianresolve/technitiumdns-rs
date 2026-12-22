@@ -1,0 +1,46 @@
+"""Rejection controls for packet identity, publication and the cache sweep."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from profile_forwarding_tls import query_wire, reply_for, verify_reply
+import report_forwarding_tls as reporter
+from run_operational_trials import cache_trial
+from test_report_forwarding_tls import encode, profile
+
+
+class OperationalTests(unittest.TestCase):
+    def test_swapped_identity_owner_and_truncation(self):
+        query = query_wire(1)
+        reply = reply_for(query)
+        verify_reply(query, reply)
+        wrong_owner = reply.replace(b"\xc0\x0c", b"\xc0\x12")
+        truncated = reply[:2] + bytes([reply[2] | 2]) + reply[3:]
+        for changed in (reply_for(query_wire(2)), wrong_owner, truncated, reply[:-1], reply + b"x"):
+            with self.subTest(wire=changed), self.assertRaises(ValueError):
+                verify_reply(query, changed)
+
+    def test_concurrent_publication_preserves_one_complete_pair(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, output = root / "raw", root / "report"
+            source.write_bytes(encode(profile()))
+            cmd = [sys.executable, "-B", reporter.__file__, source, "--output-dir", output]
+            with subprocess.Popen(cmd, stderr=subprocess.PIPE) as a, subprocess.Popen(cmd, stderr=subprocess.PIPE) as b:
+                a.communicate(timeout=10)
+                b.communicate(timeout=10)
+                self.assertEqual(sorted([a.returncode, b.returncode]), [0, 1])
+            report = json.loads((output / "report.json").read_text())
+            self.assertEqual((output / "report.md").read_text(), reporter.markdown(report))
+            self.assertEqual(set(root.iterdir()), {source, output})
+
+    def test_cache_sweep_rejects_duplicate_or_missing_combination(self):
+        rows = [f"v6={v6} entries={n} reverse={rev} ns/lookup=8"
+                for v6 in ("false", "true") for n in (1, 8, 16, 32, 64) for rev in ("false", "true")]
+        for invalid in (rows[:-1], rows[:-1] + rows[:1]):
+            with patch("subprocess.check_output", return_value="\n".join(invalid)), self.assertRaises(ValueError):
+                cache_trial(Path("trial"), Path("."))

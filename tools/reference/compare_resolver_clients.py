@@ -7,6 +7,7 @@ import sys
 from compare_policy_lists import require
 from compare_resolver_validation import packet, same_record
 from policy_report_wire import record_sections, report_text, sections
+from resolver_spike_expected import expected as spike_expected
 from reviewed_evidence import iterative_queries
 
 FOLDER = Path(__file__).resolve().parents[2] / 'evidence/s05'
@@ -50,7 +51,7 @@ def compare(captured):
             require(same_record(actual, verdict), f'{label} different client observation {actual}, expected {verdict}')
         print(label, 'matched cold, warm and CD replies. Peer requests', len(peer), 'original', len(original['peer']))
         if forwarding:
-            baseline = load('spike-forwarded-validation')['trials']
+            baseline = spike_expected('forwarded-validation')['trials']
             raw = next(x for x in baseline if x['scenario'] == scenario and x['validation'] is validation)
             expected_peer = [dict(row, cd=validation) for row in raw['cold_queries']]
         else:
