@@ -765,7 +765,7 @@ impl Backend {
                         }
                         reply
                     }
-                    Err(RecursorError::Net(error)) => translate(key, error, None, true)?,
+                    Err(RecursorError::Net(error)) => translate_iterative(key, error)?,
                     Err(RecursorError::Negative(info))
                         if info.is_no_records_found()
                             && matches_iterative_negative(
@@ -873,6 +873,22 @@ fn matches_iterative_negative(request: &Query, negative: &Query, nxdomain: bool)
             && negative.query_class() == request.query_class())
 }
 
+fn translate_iterative(key: &Key, mut error: NetError) -> Result<Message, Failure> {
+    // The validating recursor reports the same minimized result through
+    // NoRecordsFound rather than AuthorityData. Normalize its question before
+    // the existing referral, SOA-owner and proof-preservation checks.
+    if let NetError::Dns(DnsError::NoRecordsFound(info)) = &mut error
+        && matches_iterative_negative(
+            &key.query,
+            &info.query,
+            info.response_code == ResponseCode::NXDomain,
+        )
+    {
+        info.query = Box::new(key.query.clone());
+    }
+    translate(key, error, None, true)
+}
+
 #[cfg(test)]
 mod iterative_negative_tests {
     use super::*;
@@ -905,6 +921,32 @@ mod iterative_negative_tests {
         let mut other_class = missing_ns;
         other_class.set_query_class(DNSClass::CH);
         assert!(!matches_iterative_negative(&request, &other_class, true));
+    }
+
+    #[test]
+    fn s05_negative_minimized_001_net_error_rebinds_without_inferring_ns_nodata() {
+        let name = Name::from_ascii("absent.lab.example.com.").unwrap();
+        let key = Key {
+            route: 0,
+            generation: 0,
+            query: Query::query(name.clone(), RecordType::A),
+            unchecked: false,
+            need_signatures: true,
+            ecs: None,
+            client_source: None,
+        };
+        let ns = Query::query(name, RecordType::NS);
+        let error = NoRecords::new(ns.clone(), ResponseCode::NXDomain);
+        let response = translate_iterative(&key, NetError::from(error)).unwrap();
+        assert_eq!(response.metadata.response_code, ResponseCode::NXDomain);
+        assert_eq!(response.queries, vec![key.query.clone()]);
+        assert!(response.answers.is_empty());
+        assert!(response.authorities.is_empty());
+        let error = NoRecords::new(ns, ResponseCode::NoError);
+        assert!(matches!(
+            translate_iterative(&key, NetError::from(error)),
+            Err(Failure::Upstream)
+        ));
     }
 }
 
