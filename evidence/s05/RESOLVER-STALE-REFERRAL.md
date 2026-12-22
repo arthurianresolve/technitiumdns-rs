@@ -62,9 +62,10 @@ available to the first and next client. The
 predicate requires an answer for the requested name or a covering SOA for
 NOERROR. The referral supplies neither, so the Rust policy treats it as an
 incomplete refresh. This preserves a previously usable answer instead of
-replacing it with an empty result that suppresses new peer work. The current
-Rust regression uses a different synthetic name and retry timing from the
-pinned input. The [historical matched daemon replay](resolver-stale-referral-daemon-candidate-a.json)
+replacing it with an empty result that suppresses new peer work. The Rust
+regression in [`stale_forwarding.rs`](../../crates/tdns-resolver/tests/stale_forwarding.rs)
+uses the frozen name, client IDs, prime and referral TTLs, stale window,
+refresh wait, retry delay and client timeout. The [historical matched daemon replay](resolver-stale-referral-daemon-candidate-a.json)
 and its [independent repeat](resolver-stale-referral-daemon-candidate-b.json)
 now use the frozen name, IDs, peer packets and timer settings from the original
 input. Both were captured in fresh loopback-only namespaces at committed

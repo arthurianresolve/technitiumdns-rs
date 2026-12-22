@@ -158,6 +158,15 @@ fn reply(
 }
 
 fn lookup(resolver: &UdpForwarder, id: u16, name: &str) -> tokio::task::JoinHandle<Datagram> {
+    lookup_with_timeout(resolver, id, name, Duration::from_secs(3))
+}
+
+fn lookup_with_timeout(
+    resolver: &UdpForwarder,
+    id: u16,
+    name: &str,
+    client_timeout: Duration,
+) -> tokio::task::JoinHandle<Datagram> {
     let resolver = resolver.clone();
     let request = query(id, name);
     tokio::spawn(async move {
@@ -167,7 +176,7 @@ fn lookup(resolver: &UdpForwarder, id: u16, name: &str) -> tokio::task::JoinHand
                 &request,
                 client,
                 namespace(),
-                Instant::now() + Duration::from_secs(3),
+                Instant::now() + client_timeout,
             )
             .await
             .unwrap()
@@ -871,19 +880,28 @@ async fn s05_stale_002_scoped_cname_keeps_disjoint_stale_ecs_generation() {
 
 #[tokio::test]
 async fn s05_stale_002_referral_does_not_erase_old_stale_generation() {
+    const NAME: &str = "referral.lab.example.com.";
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    let resolver = resolver(peer.local_addr().unwrap(), policy());
+    let resolver = resolver(
+        peer.local_addr().unwrap(),
+        StalePolicy {
+            window: Duration::from_secs(20),
+            wait: Duration::from_millis(600),
+            reply_ttl: 30,
+            retry_delay: Duration::from_secs(10),
+        },
+    );
     prime(
         &resolver,
         &peer,
-        7801,
-        "referral.example.",
+        19700,
+        NAME,
         ResponseCode::NoError,
         Some(Ipv4Addr::new(192, 0, 2, 1)),
     )
     .await;
     sleep(Duration::from_millis(1100)).await;
-    let refresh = lookup(&resolver, 7802, "referral.example.");
+    let refresh = lookup_with_timeout(&resolver, 19701, NAME, Duration::from_millis(2500));
     let (wire, source) = peer_query(&peer).await;
     let request = Message::from_vec(&wire).unwrap();
     let mut referral = Message::new(
@@ -893,9 +911,9 @@ async fn s05_stale_002_referral_does_not_erase_old_stale_generation() {
     );
     referral.queries.clone_from(&request.queries);
     referral.add_authority(Record::from_rdata(
-        Name::from_ascii("example.").unwrap(),
+        Name::from_ascii("lab.example.com.").unwrap(),
         20,
-        RData::NS(NS(Name::from_ascii("ns.example.").unwrap())),
+        RData::NS(NS(Name::from_ascii("ns.lab.example.com.").unwrap())),
     ));
     peer.send_to(&referral.to_vec().unwrap(), source)
         .await
@@ -906,12 +924,21 @@ async fn s05_stale_002_referral_does_not_erase_old_stale_generation() {
         RData::A(A(Ipv4Addr::new(192, 0, 2, 1)))
     );
     assert_eq!(stale.answers[0].ttl, 10);
+    assert_eq!(ede(&stale).unwrap().0, 3);
     assert_eq!(resolver.cache_entries().await, 1);
-    let warm = decoded(&lookup(&resolver, 7803, "referral.example.").await.unwrap());
+    let warm = decoded(&lookup(&resolver, 19702, NAME).await.unwrap());
     assert_eq!(warm.answers[0].data, stale.answers[0].data);
+    assert!((9..=10).contains(&warm.answers[0].ttl));
+    assert_eq!(ede(&warm).unwrap().0, 3);
+    assert_eq!(resolver.cache_entries().await, 1);
     let mut buffer = [0; 4096];
     assert!(
-        timeout(Duration::from_millis(100), peer.recv_from(&mut buffer))
+        timeout(Duration::from_millis(1500), peer.recv_from(&mut buffer))
+            .await
+            .is_err()
+    );
+    assert!(
+        timeout(Duration::from_millis(50), peer.recv_from(&mut buffer))
             .await
             .is_err()
     );
