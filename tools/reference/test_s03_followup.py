@@ -107,8 +107,14 @@ class S03FollowupEvidence(unittest.TestCase):
                                            self.handler['crate_tree'])
 
         report = copy.deepcopy(self.daemon_recursion)
-        report['pair']['compiled_occurrence'] += 'wrong'
-        with self.assertRaisesRegex(ValueError, 'pair differs'):
+        report['pairs'][1]['compiled_occurrence'] += 'wrong'
+        with self.assertRaisesRegex(ValueError, 'pairs differ'):
+            validate_daemon_recursion_pair(ROOT, report, self.release,
+                                           self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.daemon_recursion)
+        report['repetitions'][0][3]['sites']['permission']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'compiled counts differ'):
             validate_daemon_recursion_pair(ROOT, report, self.release,
                                            self.handler['crate_tree'])
 

@@ -2,13 +2,15 @@
   "schema": "technitiumdns-rs.s03-daemon-recursion-pair.v1",
   "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
   "source_sha256": "87d5e92df5c977666d2cb9936c44062d2dd476501018e14114dc0a2ae2ce1a8c",
-  "collector_sha256": "35d94c6d8cadf6d0e3237270a2cc8f0c36f24ec936bab955ee25a76a59bda9ef",
+  "collector_sha256": "d8cd7b298ebf3019f31261210ed266a95b145a6f2157a806e618d3e0b0bc8a20",
   "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
   "configuration": "Linux x86_64, default features, nightly release tdnsd",
   "repetitions": [
     [
       {
         "case": "S03-RECURSE-001",
+        "variant": "rd_on",
+        "policy_clients": null,
         "reply_hex": "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
         "reply_source_ip": "127.0.0.1",
         "reply_source_port_matches_listener": true,
@@ -16,8 +18,8 @@
         "upstream_request_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
         "exit_code": 0,
         "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
-        "profile_sha256": "1a0a740aaf0c4448bb9d2e7b9d8337c0d8fb08f3d389ff897df32b60f0a1c9d1",
-        "export_sha256": "d608df2a9fc919400431e72d65221a7f41200fcb0bd4ab46725908efbc7c4fee",
+        "profile_sha256": "fa25ac85638e134e2c8cdeb8672f3a085d44d157b2db4c27a8f6b4f740802ac0",
+        "export_sha256": "41dc7f554484785298edbef3a74c3e752eb00d0ea9897858a911d7f523f00f5e",
         "sites": {
           "rd": {
             "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
@@ -39,6 +41,8 @@
       },
       {
         "case": "S03-RECURSE-002",
+        "variant": "rd_off",
+        "policy_clients": null,
         "reply_hex": "530180850001000000000000076578616d706c6504746573740000010001",
         "reply_source_ip": "127.0.0.1",
         "reply_source_port_matches_listener": true,
@@ -46,8 +50,8 @@
         "upstream_request_sha256": null,
         "exit_code": 0,
         "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
-        "profile_sha256": "16c45f43bd90990718ce063943859b427e158de5a15c4bfb4797db62ecf1159c",
-        "export_sha256": "f80c5ce666cfc4eb01ff8be0f616655474c061c729c4f8387fc2bffdce56712d",
+        "profile_sha256": "69ac903adadfd55fca05dac200a936fa792af5d281645ec90006a6a7f947801f",
+        "export_sha256": "af30289a6dd8af158b8979cae8892bd6f71f84bb5b2fff948b4a9ff80a75a94f",
         "sites": {
           "rd": {
             "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
@@ -63,6 +67,72 @@
             "column": 42,
             "function_count": 1,
             "true_count": 0,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-RECURSE-001",
+        "variant": "allowed",
+        "policy_clients": [
+          "127.0.0.1/32"
+        ],
+        "reply_hex": "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
+        "reply_source_ip": "127.0.0.1",
+        "reply_source_port_matches_listener": true,
+        "upstream_request_count": 1,
+        "upstream_request_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "f3d0c869aef5cb991eb1405477cb5ddea31a79b31dc8c89440b84941aaa85d80",
+        "export_sha256": "7f828d9c502b53cd05cabd0be64374dbdf85ca850c380b79dc4b0e14cf686eb1",
+        "sites": {
+          "rd": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 12,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "permission": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 42,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-RECURSE-003",
+        "variant": "denied",
+        "policy_clients": [],
+        "reply_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "reply_source_ip": "127.0.0.1",
+        "reply_source_port_matches_listener": true,
+        "upstream_request_count": 0,
+        "upstream_request_sha256": null,
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "2f20cbda90d0dd267cf05421fe680365e144c72acf23c4bcbf2d6de58b512506",
+        "export_sha256": "a6d01ea5be622206e3394cc30c8e9f8957b16241dda1034670795be0b833b4df",
+        "sites": {
+          "rd": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 12,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "permission": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 42,
+            "function_count": 1,
+            "true_count": 1,
             "false_count": 0
           }
         }
@@ -71,6 +141,8 @@
     [
       {
         "case": "S03-RECURSE-001",
+        "variant": "rd_on",
+        "policy_clients": null,
         "reply_hex": "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
         "reply_source_ip": "127.0.0.1",
         "reply_source_port_matches_listener": true,
@@ -78,8 +150,8 @@
         "upstream_request_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
         "exit_code": 0,
         "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
-        "profile_sha256": "dc92203274c402487d278b32be0ce875f9d7c311cd2aaa5ff129e1e410e7e1da",
-        "export_sha256": "8dc6ea57441200527991c9f2d7edbe225638d1c4467f7cfa2d889985ba9dbda4",
+        "profile_sha256": "1ce1d2cc4cc5402b6141e2c854099c11982d476168d5dc201fce519bb267f5a0",
+        "export_sha256": "6cfb29e2dbc508116f80c8708c4c162611eb126b6818b5490c7a55c3a46c2814",
         "sites": {
           "rd": {
             "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
@@ -101,6 +173,8 @@
       },
       {
         "case": "S03-RECURSE-002",
+        "variant": "rd_off",
+        "policy_clients": null,
         "reply_hex": "530180850001000000000000076578616d706c6504746573740000010001",
         "reply_source_ip": "127.0.0.1",
         "reply_source_port_matches_listener": true,
@@ -108,8 +182,8 @@
         "upstream_request_sha256": null,
         "exit_code": 0,
         "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
-        "profile_sha256": "7e4509afc65dd2ffdbdb5f376ad66a32ee22a8e6f1f09bf4525a3d8f68d057c7",
-        "export_sha256": "2b8d1e9b58ab937d1ec66f563a9cf202050d5454a12a444879cef824f47642be",
+        "profile_sha256": "6bc58dc49f0fe2d8a81c186f0f98ed6355e188514be182822ce8bf55f8465e28",
+        "export_sha256": "34bdf909aa52e5a2685dbb024594ca307b0cfe465b2bd07e3d542b668645d448",
         "sites": {
           "rd": {
             "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
@@ -128,19 +202,106 @@
             "false_count": 0
           }
         }
+      },
+      {
+        "case": "S03-RECURSE-001",
+        "variant": "allowed",
+        "policy_clients": [
+          "127.0.0.1/32"
+        ],
+        "reply_hex": "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
+        "reply_source_ip": "127.0.0.1",
+        "reply_source_port_matches_listener": true,
+        "upstream_request_count": 1,
+        "upstream_request_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "7459b0e27d89ef16d6c107544f7a6bf98856dbabcf983d889f8d99b84d97f6e3",
+        "export_sha256": "04d29ea7148a32a57554ec8460563763c43eb5070da2190292cc5fb3995771fd",
+        "sites": {
+          "rd": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 12,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "permission": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 42,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      },
+      {
+        "case": "S03-RECURSE-003",
+        "variant": "denied",
+        "policy_clients": [],
+        "reply_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "reply_source_ip": "127.0.0.1",
+        "reply_source_port_matches_listener": true,
+        "upstream_request_count": 0,
+        "upstream_request_sha256": null,
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "71576dc39c5ea417d7f2c9c6ddad56493c571c2acb286b4544548c04aa78ea66",
+        "export_sha256": "7e447a9272448108e6a6f563445a2b05a9686447f0325c88f1f6b02a57237393",
+        "sites": {
+          "rd": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 12,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "permission": {
+            "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+            "line": 372,
+            "column": 42,
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
       }
     ]
   ],
-  "pair": {
-    "id": "S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002",
-    "cases": [
-      "S03-RECURSE-001",
-      "S03-RECURSE-002"
-    ],
-    "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
-    "rule": "unique-cause-compatible/recursion-v1",
-    "non_target_proof": "same loopback peer, configured resolver and default permission policy",
-    "verdict": "eligible daemon release condition pair; independent review pending"
-  },
+  "pairs": [
+    {
+      "id": "S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002",
+      "cases": [
+        "S03-RECURSE-001",
+        "S03-RECURSE-002"
+      ],
+      "variants": [
+        "rd_on",
+        "rd_off"
+      ],
+      "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "non_target_proof": "same loopback peer, configured resolver and default permission policy",
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    },
+    {
+      "id": "S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003",
+      "cases": [
+        "S03-RECURSE-001",
+        "S03-RECURSE-003"
+      ],
+      "variants": [
+        "allowed",
+        "denied"
+      ],
+      "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+      "rule": "unique-cause-compatible/recursion-v1",
+      "non_target_proof": "same RD, loopback peer and explicit policy; only clients network differs",
+      "verdict": "eligible daemon release condition pair; independent review pending"
+    }
+  ],
   "review_status": "pending independent review"
 }

@@ -45,13 +45,17 @@ future attributed run conflicts with these results.
 
 ## Pinned release daemon condition pair
 
-The [001/002 daemon record](daemon-recursion-pair-e3ab05b.json) uses the
-instrumented `tdnsd` release binary, one process per case and two repetitions.
-Both cases use a loopback client, configured local UDP upstream and default
-permission policy. RD=1 returned the synthetic `192.0.2.53` A answer and
-sent one upstream query; RD=0 returned REFUSED and sent none. The compiled
-`route` occurrence at `tdns-engine/src/lib.rs:372` evaluated the RD condition
-once in each process, 0/1 versus 1/0. Permission was skipped in RD=0. Replay
+The [001/002 and 001/003 daemon record](daemon-recursion-pair-e3ab05b.json)
+uses the instrumented `tdnsd` release binary, one process per case and two
+repetitions. All cases use a loopback client and controlled local UDP upstream.
+With default permission, RD=1 returned the synthetic `192.0.2.53` A answer
+and sent one upstream query; RD=0 returned REFUSED and sent none. An explicit
+synthetic policy then allowed or denied the same loopback client with RD=1;
+the allowed case returned the A answer with one upstream query, while the
+denied case returned REFUSED with none. The compiled `route` occurrence at
+`tdns-engine/src/lib.rs:372` evaluated RD and permission once per case. RD
+flipped 0/1 versus 1/0 while permission was skipped for RD=0; permission
+flipped 0/1 versus 1/0 while RD stayed fixed. Replay
 raw profiles with `python3 tools/decision-coverage/s03_daemon_recursion.py --replay <printed-run-directory>`; raw profiles remain ignored under
-`.reference`. This pair awaits independent review. The permission condition,
+`.reference`. Both pairs await independent review. The remaining recursion
 source inventory and full release denominator remain open.

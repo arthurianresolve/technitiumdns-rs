@@ -24,7 +24,9 @@ Q_OFF = bytes.fromhex('530100000001000000000000') + QUESTION
 A_RECORD = bytes.fromhex('c00c000100010000003c0004c0000235')
 REPLY_ON = bytes.fromhex('530181800001000100000000') + QUESTION + A_RECORD
 REPLY_OFF = bytes.fromhex('530180850001000000000000') + QUESTION
+REPLY_DENIED = bytes.fromhex('530181050001000000000000') + QUESTION
 SITES = {'rd': (372, 12), 'permission': (372, 42)}
+CASES = ('rd_on', 'rd_off', 'allowed', 'denied')
 
 
 def sha(path):
@@ -76,6 +78,14 @@ def sites(raw, output, llvm):
 def observe(case, repetition, output, llvm):
     port = free_port()
     raw = output / f'{case}-{repetition}.profraw'
+    policy = None
+    if case in ('allowed', 'denied'):
+        policy = output / f'{case}-{repetition}.json'
+        policy.write_text(json.dumps({
+            'cache_directory': str(output / f'cache-policy-{repetition}'),
+            'clients': ['127.0.0.1/32'] if case == 'allowed' else [],
+            'advanced': {'groups': [{'name': 'empty'}]},
+        }))
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as upstream:
         upstream.bind(('127.0.0.1', 0))
         upstream.settimeout(4)
@@ -92,34 +102,39 @@ def observe(case, repetition, output, llvm):
             except Exception as error:
                 failures.append(str(error))
 
-        worker = threading.Thread(target=respond) if case == 'rd_on' else None
+        worker = threading.Thread(target=respond) if case in ('rd_on', 'allowed') else None
         if worker:
             worker.start()
         with (output / f'{case}-{repetition}.stdout').open('w') as stdout, (output / f'{case}-{repetition}.stderr').open('w') as stderr:
-            daemon = subprocess.Popen([str(BINARY), '--admin-listen', '127.0.0.1:0',
-                                       '--dns-listen', f'127.0.0.1:{port}',
-                                       '--upstream-udp', f'127.0.0.1:{upstream.getsockname()[1]}'],
+            command = [str(BINARY), '--admin-listen', '127.0.0.1:0',
+                       '--dns-listen', f'127.0.0.1:{port}',
+                       '--upstream-udp', f'127.0.0.1:{upstream.getsockname()[1]}']
+            if policy:
+                command.extend(('--blocking-config', str(policy)))
+            daemon = subprocess.Popen(command,
                                       cwd=ROOT, env=dict(os.environ, LLVM_PROFILE_FILE=str(raw)),
                                       stdout=stdout, stderr=stderr)
             try:
                 time.sleep(0.7)
                 if daemon.poll() is not None:
                     raise ValueError('daemon exited before recursion query')
-                query = Q_ON if case == 'rd_on' else Q_OFF
+                query = Q_OFF if case == 'rd_off' else Q_ON
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
                     client.settimeout(5)
                     client.sendto(query, ('127.0.0.1', port))
                     reply, peer = client.recvfrom(1024)
-                if reply != (REPLY_ON if case == 'rd_on' else REPLY_OFF) or peer != ('127.0.0.1', port):
+                expected_reply = (REPLY_OFF if case == 'rd_off' else
+                                  REPLY_DENIED if case == 'denied' else REPLY_ON)
+                if reply != expected_reply or peer != ('127.0.0.1', port):
                     raise ValueError('daemon recursion response differs')
-                if case == 'rd_off':
+                if case in ('rd_off', 'denied'):
                     upstream.settimeout(0.4)
                     try:
                         unexpected = upstream.recvfrom(1024)
                     except socket.timeout:
                         unexpected = None
                     if unexpected is not None:
-                        raise ValueError('RD=0 dispatched upstream work')
+                        raise ValueError('refused recursion dispatched upstream work')
             finally:
                 if daemon.poll() is None:
                     daemon.send_signal(signal.SIGTERM)
@@ -136,12 +151,16 @@ def observe(case, repetition, output, llvm):
         if daemon.returncode != 0 or not raw.is_file():
             raise ValueError('daemon exit or profile differs')
         mapped, export_sha = sites(raw, output, llvm)
-        expected = {'rd': (0, 1) if case == 'rd_on' else (1, 0),
-                    'permission': (0, 1) if case == 'rd_on' else (0, 0)}
+        expected = {'rd': (1, 0) if case == 'rd_off' else (0, 1),
+                    'permission': ((0, 0) if case == 'rd_off' else
+                                   (1, 0) if case == 'denied' else (0, 1))}
         if any((row['true_count'], row['false_count']) != expected[name]
                for name, row in mapped.items()):
             raise ValueError('recursion guard outcome differs')
-        return {'case': 'S03-RECURSE-001' if case == 'rd_on' else 'S03-RECURSE-002',
+        return {'case': {'rd_on': 'S03-RECURSE-001', 'rd_off': 'S03-RECURSE-002',
+                         'allowed': 'S03-RECURSE-001', 'denied': 'S03-RECURSE-003'}[case],
+                'variant': case, 'policy_clients': (
+                    None if policy is None else ['127.0.0.1/32'] if case == 'allowed' else []),
                 'reply_hex': reply.hex(), 'reply_source_ip': peer[0],
                 'reply_source_port_matches_listener': peer[1] == port,
                 'upstream_request_count': len(requests),
@@ -151,24 +170,38 @@ def observe(case, repetition, output, llvm):
                 'sites': mapped}
 
 
-def pair(trials):
-    if len(trials) != 2 or any(len(trial) != 2 for trial in trials):
+def pairs(trials):
+    if len(trials) != 2 or any(len(trial) != len(CASES) for trial in trials):
         raise ValueError('two independent recursion trials required')
-    if len({row['profile_sha256'] for trial in trials for row in trial}) != 4:
+    if len({row['profile_sha256'] for trial in trials for row in trial}) != 8:
         raise ValueError('recursion profiles are not independent')
-    first, second = trials[0]
+    first, second, allowed, denied = trials[0]
     if ([(row['sites']['rd']['true_count'], row['sites']['rd']['false_count'])
          for row in (first, second)] != [(0, 1), (1, 0)]
             or first['sites']['rd']['compiled_occurrence'] != second['sites']['rd']['compiled_occurrence']
-            or any([row['sites'] for row in trial] != [first['sites'], second['sites']]
+            or any([row['sites'] for row in trial] != [first['sites'], second['sites'],
+                                                      allowed['sites'], denied['sites']]
                    for trial in trials)):
         raise ValueError('recursion RD pair differs')
-    return {'id': 'S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002',
-            'cases': [first['case'], second['case']],
-            'compiled_occurrence': first['sites']['rd']['compiled_occurrence'],
-            'rule': 'unique-cause-compatible/recursion-v1',
-            'non_target_proof': 'same loopback peer, configured resolver and default permission policy',
-            'verdict': 'eligible daemon release condition pair; independent review pending'}
+    if ([(row['sites']['permission']['true_count'], row['sites']['permission']['false_count'])
+         for row in (allowed, denied)] != [(0, 1), (1, 0)]
+            or any(row['sites']['rd']['compiled_occurrence'] != first['sites']['rd']['compiled_occurrence']
+                   for row in (allowed, denied))):
+        raise ValueError('recursion permission pair differs')
+    return [
+        {'id': 'S03-RECURSE.guard.C1.S03-RECURSE-001.S03-RECURSE-002',
+         'cases': [first['case'], second['case']], 'variants': ['rd_on', 'rd_off'],
+         'compiled_occurrence': first['sites']['rd']['compiled_occurrence'],
+         'rule': 'unique-cause-compatible/recursion-v1',
+         'non_target_proof': 'same loopback peer, configured resolver and default permission policy',
+         'verdict': 'eligible daemon release condition pair; independent review pending'},
+        {'id': 'S03-RECURSE.guard.C2.S03-RECURSE-001.S03-RECURSE-003',
+         'cases': [allowed['case'], denied['case']], 'variants': ['allowed', 'denied'],
+         'compiled_occurrence': allowed['sites']['permission']['compiled_occurrence'],
+         'rule': 'unique-cause-compatible/recursion-v1',
+         'non_target_proof': 'same RD, loopback peer and explicit policy; only clients network differs',
+         'verdict': 'eligible daemon release condition pair; independent review pending'},
+    ]
 
 
 def replay(output):
@@ -181,25 +214,33 @@ def replay(output):
         raise ValueError('recursion measurement identity differs')
     llvm = llvm_tools()
     for repetition, trial in enumerate(record['repetitions'], 1):
-        for case, row in zip(('rd_on', 'rd_off'), trial, strict=True):
+        for case, row in zip(CASES, trial, strict=True):
             raw = output / f'{case}-{repetition}.profraw'
             if sha(raw) != row['profile_sha256']:
                 raise ValueError('recursion raw profile differs')
             mapped, export_sha = sites(raw, output, llvm)
             if mapped != row['sites'] or export_sha != row['export_sha256']:
                 raise ValueError('recursion profile replay differs')
-            expected_reply = REPLY_ON if case == 'rd_on' else REPLY_OFF
+            expected_reply = (REPLY_OFF if case == 'rd_off' else
+                              REPLY_DENIED if case == 'denied' else REPLY_ON)
             if (bytes.fromhex(row['reply_hex']) != expected_reply
+                    or row['case'] != {'rd_on': 'S03-RECURSE-001',
+                                       'rd_off': 'S03-RECURSE-002',
+                                       'allowed': 'S03-RECURSE-001',
+                                       'denied': 'S03-RECURSE-003'}[case]
+                    or row['variant'] != case
+                    or row['policy_clients'] != (None if case in ('rd_on', 'rd_off')
+                                                 else ['127.0.0.1/32'] if case == 'allowed' else [])
                     or row['reply_source_ip'] != '127.0.0.1'
                     or row['reply_source_port_matches_listener'] is not True
-                    or row['upstream_request_count'] != (1 if case == 'rd_on' else 0)
+                    or row['upstream_request_count'] != (1 if case in ('rd_on', 'allowed') else 0)
                     or row['upstream_request_sha256'] != (
-                        hashlib.sha256(Q_ON).hexdigest() if case == 'rd_on' else None)
+                        hashlib.sha256(Q_ON).hexdigest() if case in ('rd_on', 'allowed') else None)
                     or row['exit_code'] != 0):
                 raise ValueError('recursion application replay differs')
-    if pair(record['repetitions']) != record['pair']:
+    if pairs(record['repetitions']) != record['pairs']:
         raise ValueError('recursion pair replay differs')
-    print(f'replayed four tdnsd recursion profiles: {output}')
+    print(f'replayed eight tdnsd recursion profiles: {output}')
 
 
 def main():
@@ -215,13 +256,13 @@ def main():
         raise ValueError('pinned daemon source or binary differs')
     output = Path(tempfile.mkdtemp(prefix='s03-daemon-recursion.', dir=ROOT / '.reference'))
     llvm = llvm_tools()
-    trials = [[observe(case, repetition, output, llvm) for case in ('rd_on', 'rd_off')]
+    trials = [[observe(case, repetition, output, llvm) for case in CASES]
               for repetition in (1, 2)]
     record = {'schema': 'technitiumdns-rs.s03-daemon-recursion-pair.v1',
               'crate_tree': pin['crate_tree'], 'source_sha256': sha(SOURCE),
               'collector_sha256': sha(Path(__file__)), 'binary_sha256': sha(BINARY),
               'configuration': 'Linux x86_64, default features, nightly release tdnsd',
-              'repetitions': trials, 'pair': pair(trials),
+              'repetitions': trials, 'pairs': pairs(trials),
               'review_status': 'pending independent review'}
     (output / 'observations.json').write_text(json.dumps(record, indent=2) + '\n')
     replay(output)
