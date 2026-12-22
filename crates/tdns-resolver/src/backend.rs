@@ -767,7 +767,12 @@ impl Backend {
                     }
                     Err(RecursorError::Net(error)) => translate(key, error, None, true)?,
                     Err(RecursorError::Negative(info))
-                        if *info.query == key.query && info.is_no_records_found() =>
+                        if info.is_no_records_found()
+                            && matches_iterative_negative(
+                                &key.query,
+                                &info.query,
+                                info.is_nx_domain(),
+                            ) =>
                     {
                         negative(
                             key,
@@ -854,6 +859,52 @@ impl Backend {
             terminal_negative,
             signatures_requested,
         })
+    }
+}
+
+// QNAME minimization can establish NXDOMAIN while asking for NS at the
+// requested owner. Name nonexistence applies to the client's requested type;
+// NS NODATA does not. Keep different owners and classes outside this rebind.
+fn matches_iterative_negative(request: &Query, negative: &Query, nxdomain: bool) -> bool {
+    request == negative
+        || (nxdomain
+            && negative.query_type() == RecordType::NS
+            && negative.name() == request.name()
+            && negative.query_class() == request.query_class())
+}
+
+#[cfg(test)]
+mod iterative_negative_tests {
+    use super::*;
+    use hickory_resolver::proto::rr::DNSClass;
+
+    #[test]
+    fn s05_negative_minimized_001_only_same_owner_ns_nxdomain_rebinds() {
+        let query = |name, kind| Query::query(Name::from_ascii(name).unwrap(), kind);
+        let request = query("absent.lab.example.com.", RecordType::A);
+        let missing_ns = query("absent.lab.example.com.", RecordType::NS);
+        assert!(matches_iterative_negative(&request, &request, false));
+        assert!(matches_iterative_negative(&request, &missing_ns, true));
+        assert!(!matches_iterative_negative(&request, &missing_ns, false));
+        assert!(!matches_iterative_negative(
+            &request,
+            &query("absent.lab.example.com.", RecordType::AAAA),
+            true,
+        ));
+        for owner in [
+            "lab.example.com.",
+            "other.lab.example.com.",
+            "child.absent.lab.example.com.",
+        ] {
+            assert!(!matches_iterative_negative(
+                &request,
+                &query(owner, RecordType::NS),
+                true
+            ));
+        }
+        let mut other_class = missing_ns;
+        other_class.set_query_class(DNSClass::CH);
+        assert!(!matches_iterative_negative(&request, &other_class, true));
     }
 }
 
