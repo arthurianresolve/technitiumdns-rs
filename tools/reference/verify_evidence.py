@@ -708,7 +708,8 @@ print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answ
 
 for revision, digest, current in (
         ('92a7f45', '9055734d2d5dfbffd3dbf78186b88543bab60f717e2d29cc1cc9cfb24d8f2f3a', False),
-        ('54ae4b1', '852ee9a2eea5623762494b7d1e0ba2df265b499e1e613e9f2489a1daf65c8c45', True)):
+        ('54ae4b1', '852ee9a2eea5623762494b7d1e0ba2df265b499e1e613e9f2489a1daf65c8c45', False),
+        ('a3d859a', '2f7a36e50e6723db52af09c0552b54d0a443945a82171f3d9d70ddbe24a59899', True)):
     admission_cache_path = s05 / f'resolver-admission-cache-{revision}.json'
     verify_group(ROOT, [admission_cache_path], digest,
                  f'S05 positive and negative admission cache publications and reads at {revision}')
@@ -950,7 +951,8 @@ for path in native_ecs_zero_boundary_paths:
 print('S05 historical native ECS zero-boundary replay withheld explicit 0NET ECS and rejected an ECS-enabled zero cap; current-source matrix remains open.')
 for revision, digest, current in (
         ('candidate', '073c2f206e207c7ee7b5e56b5999fa360ce2a8cc73a57d3bf2e1350ae62bbec5', False),
-        ('54ae4b1', '170254c35c444c8fc4e8b7787996e14be50aa096c6a2ed09618f3b0bed76a1b1', True)):
+        ('54ae4b1', '170254c35c444c8fc4e8b7787996e14be50aa096c6a2ed09618f3b0bed76a1b1', False),
+        ('a3d859a', 'b53091d3e9a85582af8d800e159e1f2eddfe71bfe6ca1636bf6376c35745eb48', True)):
     native_ecs_cap_zero_paths = [s05 / f'resolver-ecs-cap-zero-native-{revision}-{part}.json'
                                for part in ('a', 'b')]
     native_ecs_cap_zero_pair_path = s05 / f'resolver-ecs-cap-zero-native-{revision}-pair.json'
@@ -1539,20 +1541,45 @@ current_iterative_ecs_paths = [
 current_iterative_ecs_pair = s05 / 'resolver-iterative-unsolicited-ecs-native-295f8ad-pair.json'
 for path in current_iterative_ecs_paths:
     validate_iterative_ecs_candidate(json.loads(path.read_bytes()), ROOT,
+                                     require_current=False)
+if (compare_iterative_ecs_independent(*current_iterative_ecs_paths, ROOT,
+                                      require_current=False)
+        != json.loads(current_iterative_ecs_pair.read_bytes())):
+    raise ValueError('S05 historical iterative unsolicited ECS pair summary changed')
+verify_group(ROOT, [*current_iterative_ecs_paths, current_iterative_ecs_pair],
+             '968141af80440b835b5c4361af496f68869c5d9732a2ed972bdeb83dec785eee',
+             'S05 historical iterative unsolicited ECS replay at 295f8ad')
+print('S05 historical iterative unsolicited ECS replay passed twice with ten unique process IDs and six rejected controls.')
+
+current_iterative_ecs_paths = [
+    s05 / 'resolver-iterative-unsolicited-ecs-native-a3d859a-a.json',
+    s05 / 'resolver-iterative-unsolicited-ecs-native-a3d859a-b.json',
+]
+current_iterative_ecs_pair = s05 / 'resolver-iterative-unsolicited-ecs-native-a3d859a-pair.json'
+for path in current_iterative_ecs_paths:
+    validate_iterative_ecs_candidate(json.loads(path.read_bytes()), ROOT,
                                      require_current=True)
 if (compare_iterative_ecs_independent(*current_iterative_ecs_paths, ROOT,
                                       require_current=True)
         != json.loads(current_iterative_ecs_pair.read_bytes())):
     raise ValueError('S05 current iterative unsolicited ECS pair summary changed')
 verify_group(ROOT, [*current_iterative_ecs_paths, current_iterative_ecs_pair],
-             '968141af80440b835b5c4361af496f68869c5d9732a2ed972bdeb83dec785eee',
-             'S05 current iterative unsolicited ECS replay at 295f8ad')
+             'f82c22733a27275d3be58d8e8a752fc2af2ff7e8400a8ca33701074cc9436e15',
+             'S05 current iterative unsolicited ECS replay at a3d859a')
 print('S05 current iterative unsolicited ECS replay passed twice with ten unique process IDs and six rejected controls.')
 
 iterative_negative_paths = [s05 / f'resolver-iterative-nxdomain-54ae4b1-{part}.json'
                            for part in ('a', 'b')]
 verify_group(ROOT, iterative_negative_paths,
              '53d4bb04ebdf745a7d1af24724a0d55a8305aea706dd6a22c67554ffbc4de9d3',
+             'S05 minimized NS negative daemon pair')
+iterative_negative = [json.loads(path.read_bytes()) for path in iterative_negative_paths]
+verify_iterative_negative_pair(*iterative_negative, require_current=False)
+iterative_negative_controls(*iterative_negative)
+iterative_negative_paths = [s05 / f'resolver-iterative-nxdomain-a3d859a-{part}.json'
+                           for part in ('a', 'b')]
+verify_group(ROOT, iterative_negative_paths,
+             'c36e74422253b02f300904fdfb21710a43b99175f4aa0a06ee0f80390c08f202',
              'S05 minimized NS negative daemon pair')
 iterative_negative = [json.loads(path.read_bytes()) for path in iterative_negative_paths]
 verify_iterative_negative_pair(*iterative_negative)
@@ -2138,7 +2165,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('6d93eff', 'fe305fb14de921bfdf1b88247241c93aad6c81aa69afbc3c543b2f689ce27f39',
          'cf66a6962fb3bea2fc2575ace1c68270e900847a7d473c07c46387537bd5003d', False),
         ('295f8ad', 'e8f87e56731e081b4b9354ff2f200a254196e46c8fd6565af59e1525c96b62e6',
-         '944d19d240991810f00a601456e8f0d694326d2dcb3cb6ebc84e9d8b7fbf81c9', True)):
+         '944d19d240991810f00a601456e8f0d694326d2dcb3cb6ebc84e9d8b7fbf81c9', False),
+        ('a3d859a', 'd62820f1226fa2ee214c72e8028e0cffce561914dd9487302714429786c24e63',
+         'd9df788e75a597268d747785a32676820d11b8ad7de17238ffdfe42737f5bd44', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)
@@ -3785,6 +3814,13 @@ print('S05 historical-source algorithm-19 MTL-NSD and MTL-Unbound replay passed 
 mtl_forks_current_path = s05 / 'pq-dnssec-mtl-forks-295f8ad.json'
 verify_group(ROOT, [mtl_forks_current_path],
              'dc270d85bad518e506af39af1f619d10a69d516166afc24fef6a7f121de83250',
+             'S05 historical-source VeriSign MTL fork interoperability')
+verify_mtl_forks(json.loads(mtl_forks_current_path.read_bytes()), compact=True, require_current=False)
+print('S05 historical-source algorithm-19 MTL-NSD and MTL-Unbound replay passed 12 trials, 60 direct and 24 downstream replies.')
+
+mtl_forks_current_path = s05 / 'pq-dnssec-mtl-forks-a3d859a.json'
+verify_group(ROOT, [mtl_forks_current_path],
+             'd00117dbd54f05824aa282ef730fd0107c578d75060e26fbef2f5d536959bc4b',
              'S05 current-source VeriSign MTL fork interoperability')
 verify_mtl_forks(json.loads(mtl_forks_current_path.read_bytes()), compact=True, require_current=True)
 print('S05 current-source algorithm-19 MTL-NSD and MTL-Unbound replay passed 12 trials, 60 direct and 24 downstream replies.')
@@ -3815,6 +3851,14 @@ print('S05 historical-source algorithm-19 ZSK rollover replay verified both isol
 mtl_rollover_current_path = s05 / 'pq-dnssec-mtl-rollover-295f8ad.json'
 verify_group(ROOT, [mtl_rollover_current_path],
              '6a05d2afc475d55df676271b98fd49c8a243b488fea3ad967ab5ce1de4fe4564',
+             'S05 historical-source algorithm-19 ZSK rollover')
+mtl_rollover_current = json.loads(mtl_rollover_current_path.read_bytes())
+verify_rollover(mtl_rollover_current, require_current=False)
+print('S05 historical-source algorithm-19 ZSK rollover replay verified both isolated five-phase runs.')
+
+mtl_rollover_current_path = s05 / 'pq-dnssec-mtl-rollover-a3d859a.json'
+verify_group(ROOT, [mtl_rollover_current_path],
+             '6c35a3bf81d441347038bdd3bc09a64dbc3f560f9a52f67b1ff02d7f4e9892b9',
              'S05 current-source algorithm-19 ZSK rollover')
 mtl_rollover_current = json.loads(mtl_rollover_current_path.read_bytes())
 verify_rollover(mtl_rollover_current, require_current=True)
@@ -3855,6 +3899,13 @@ print('S05 historical-source algorithm-19 KSK/parent-DS transition replay verifi
 ksk_current_path = s05 / 'pq-dnssec-mtl-ksk-295f8ad.json'
 verify_group(ROOT, [ksk_current_path],
              'b0e69d29a654eed2437c6a0c6d48a6156ddeda13d2f64680a4d29a5d61bcd591',
+             'S05 historical-source algorithm-19 KSK rollover')
+verify_mtl_ksk(json.loads(ksk_current_path.read_bytes()), require_current=False)
+print('S05 historical-source algorithm-19 KSK/parent-DS transition replay verified 144 replies across four isolated trials.')
+
+ksk_current_path = s05 / 'pq-dnssec-mtl-ksk-a3d859a.json'
+verify_group(ROOT, [ksk_current_path],
+             '661971ca7ac10641b77579bd052fb924ab4f5b753ce72c2034f2d6265dd41aab',
              'S05 current-source algorithm-19 KSK rollover')
 verify_mtl_ksk(json.loads(ksk_current_path.read_bytes()), require_current=True)
 print('S05 current-source algorithm-19 KSK/parent-DS transition replay verified 144 replies across four isolated trials.')
@@ -3873,6 +3924,13 @@ print('S05 historical-source PowerDNS Authoritative algorithm-18 replay verified
 pdns_current_path = s05 / 'pq-dnssec-powerdns-authority-295f8ad.json'
 verify_group(ROOT, [pdns_current_path],
              'f3d27e824b09c7409a0260949cf9c49cbdcd05f6bb524ee0ee44a152777c32ad',
+             'S05 historical-source PowerDNS algorithm-18 authority interoperability')
+verify_powerdns_authority(json.loads(pdns_current_path.read_bytes()), require_current=False)
+print('S05 historical-source PowerDNS Authoritative algorithm-18 replay verified 18 trials across online and presigned zones.')
+
+pdns_current_path = s05 / 'pq-dnssec-powerdns-authority-a3d859a.json'
+verify_group(ROOT, [pdns_current_path],
+             '26b93577935348ea549b13b434105d73af66c88488356ca794262ace8e9e5268',
              'S05 current-source PowerDNS algorithm-18 authority interoperability')
 verify_powerdns_authority(json.loads(pdns_current_path.read_bytes()), require_current=True)
 print('S05 current-source PowerDNS Authoritative algorithm-18 replay verified 18 trials across online and presigned zones.')
@@ -3897,6 +3955,13 @@ print('S05 historical-source PowerDNS Recursor and both Rust views matched 140 t
 recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-295f8ad.json'
 verify_group(ROOT, [recursor_current_path],
              'bf6da794dfca725fd6a2ed5a7794d073fee5fca6fbcb1626c8e933125054531b',
+             'S05 historical-source PowerDNS Recursor and Rust algorithm-18 comparison')
+verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=False)
+print('S05 historical-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
+
+recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-a3d859a.json'
+verify_group(ROOT, [recursor_current_path],
+             'cc32fc2d3c2ca86bebaebd03e16e5c3d724d6a6650fc3ef37907bfa70714e613',
              'S05 current-source PowerDNS Recursor and Rust algorithm-18 comparison')
 verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=True)
 print('S05 current-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
@@ -3906,7 +3971,8 @@ for revision, expected_digest, current in [
         ('72ac421', 'd7acd8cb7edbde5612a806540eeb079106d7987b1ea66e74b6604f4cdc8245cd', False),
         (archived_s05_short, '3709e111b3d0d46f340f1d8c4d3c4578eb52b4068a7366cccc364584f3f6da98', False),
         ('c579eb8', 'c9eb01b9682c6eda7aee26ea9ddf0c7652a6313c19cd249e08ea400a946bbcee', False),
-        ('295f8ad', 'e256a337411d608893fc8314772e8bfa5813b79292b7433e676b7d800f42b492', True)]:
+        ('295f8ad', 'e256a337411d608893fc8314772e8bfa5813b79292b7433e676b7d800f42b492', False),
+        ('a3d859a', 'a3927ec0116d0a23a1b09da4ed7e2b77d64c23976fa1b9dfa7609193cff54e40', True)]:
     bind_paths = [s05 / f'pq-dnssec-bind-{route}-{revision}.json' for route in ('ipv6', 'iterative')]
     verify_group(ROOT, bind_paths, expected_digest,
                  'S05 BIND encrypted IPv6 and iterative reruns')
@@ -3983,9 +4049,18 @@ print('S05 historical-source cross-zone runs matched 120 typed replies and repea
 
 current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-295f8ad-{run}.json' for run in ('a', 'b')]
 verify_group(ROOT, current_cross_zone_paths, 'e0f92db6819b45b6e4f87e1d5300ca7015e4707d129da8b0fc76cb94aafc85d4',
+             'S05 historical-source PowerDNS and Rust cross-zone DNSSEC aliases')
+verify_cross_zone(*(json.loads(path.read_bytes()) for path in current_cross_zone_paths))
+print('S05 historical-source cross-zone runs matched 120 typed replies and repeated the peer observations.')
+
+current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-a3d859a-{run}.json' for run in ('a', 'b')]
+verify_group(ROOT, current_cross_zone_paths, '960201085a8d83905ae1b02d3953595570a4c607fb6d89c3d8f16e3e0c16250b',
              'S05 current-source PowerDNS and Rust cross-zone DNSSEC aliases')
 verify_cross_zone(*(json.loads(path.read_bytes()) for path in current_cross_zone_paths))
 print('S05 current-source cross-zone runs matched 120 typed replies and repeated the peer observations.')
+for path in current_cross_zone_paths:
+    replay = json.loads(path.read_bytes())
+    validate_runtime_source(replay['runtime_source'], ROOT, replay['source_commit'])
 
 signed_overlap_path = s05 / 'resolver-signed-ecs-overlap-58c9b2c.json'
 verify_group(ROOT, [signed_overlap_path], '244cc28c0fa7b6e6f0c81577e5d378536e86e5f22737823dbadf3c63c85974cc',
@@ -4029,7 +4104,9 @@ signed_ecs_profiles = (
     ('d0e5bc0b72ead3807dd3221f1596df6d01d6ebc4', ('overlap', 'exact', 'zero-cap'),
      'd51a309f9f9b63751a77212a5b2a51bdd974aec4925b4e67dae032f42a0b93f9', False),
     ('295f8adb4128ef15a65f16091648c494416a7314', ('overlap', 'exact', 'zero-cap'),
-     'e545ddce4a5c7e2029326aeddaacf2f377b580eb789fad84db37041e9e753285', True),
+     'e545ddce4a5c7e2029326aeddaacf2f377b580eb789fad84db37041e9e753285', False),
+    ('a3d859a752b1707331e077768235030eb246d8b8', ('overlap', 'exact', 'zero-cap'),
+     '20c840f3b11e5b59b713ecfa2a54ed34942c67fab47a08c95d4aaf783e5108ab', True),
 )
 for revision, schedules, digest, current in signed_ecs_profiles:
     profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]
@@ -4103,8 +4180,11 @@ if any(previous['cases'] != pq_mtl_380dab5['cases'] for previous in (
 pq_mtl_a2292be = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a2292be.json',
     'a1904b46165d7b5c05883ab61ca8e71f6f98822127b0ef3416d550d5109ebb18',
     'a2292be84a20d0d7495fc2b2f0718c7874e313e5', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+pq_mtl_9cb17b4 = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9cb17b4.json',
     '1f77e4b17c7b18be5d0cafe1ab91f2827271f3de4fb79cbfba912aa51f85b7ad',
+    '9cb17b4d85a7fd7295bd040dd8ad86eb0cb5fb1f', require_current=False)
+pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    'dde811247804de35da6e7a8c0d87df56e3f29bd3f2b40ab6fed1f4c9bf30b358',
     LATEST_PQ_REPLAY, require_current=True)
 expected_algorithm_cases = pq_mtl_380dab5['cases']
 for case in expected_algorithm_cases:
@@ -4172,8 +4252,10 @@ padding_policy = checked_policy('pq-dnssec-policy-380dab5.json',
     'df0a7ab43755021cd4d47e273a23b24157f8b312d73b2391a571983ba07a1803', require_current=False)
 policy_a2292be = checked_policy('pq-dnssec-policy-a2292be.json',
     '4ed6779ef69e2931a670c328a32cc612ca48d7e208aaa805a17f6ee978fd51d8', require_current=False)
+policy_9cb17b4 = checked_policy('pq-dnssec-policy-9cb17b4.json',
+    'deae699b5427782fb13e783d798ffb4c8e4ddc054bf563ffc51ade6741b37777', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'deae699b5427782fb13e783d798ffb4c8e4ddc054bf563ffc51ade6741b37777', require_current=True)
+    'b0d98c50b4666fd0a199dea2387c806ad56c912d837dfd540126461ee1ee66f9', require_current=True)
 if latest_policy['cases'] != padding_policy['cases']:
     raise ValueError('S05 advertised-PQ replay changed a reply or the archived cold peer counts')
 if latest_policy['cases'] != policy_a2292be['cases']:

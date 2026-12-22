@@ -44,6 +44,14 @@ its valid NXDOMAIN retains signed SOA/NSEC proofs and its checked invalid
 denial returns SERVFAIL. This correction restores that behavior; it introduces
 no intentional compatibility exception.
 
+The final source `a3d859a` reuses the existing boxed query when normalizing
+a validated negative result. Strict Rust 1.99.1 workspace Clippy passed
+with warnings denied. The [final first run](resolver-iterative-nxdomain-a3d859a-a.json)
+and [independent repeat](resolver-iterative-nxdomain-a3d859a-b.json) again
+passed all 360 replies with identical typed outcomes. All suites below
+were repeated after this final source change. The later merge of `dev`
+at `4bf9c16` adds benchmark tooling and preserves these runtime objects.
+
 ## Refreshed evidence
 
 After the runtime correction, the following suites were actually rerun.
@@ -52,18 +60,18 @@ continue to require the corrected runtime.
 
 | Scope | Recorded result |
 |---|---|
-| Positive and negative admission | [Eight stock/observer daemons, 48 replies and 24 cache snapshots](resolver-admission-cache-54ae4b1.json); ten rejection controls. |
+| Positive and negative admission | [Eight stock/observer daemons, 48 replies and 24 cache snapshots](resolver-admission-cache-a3d859a.json); ten rejection controls. |
 | Native ECS source cap zero | [Two independent runs](resolver-ecs-cap-zero-native-54ae4b1-pair.json); unchanged client replies and cold/warm peer work. |
-| Unsolicited iterative ECS | [Two independent runs](resolver-iterative-unsolicited-ecs-native-295f8ad-pair.json); ordinary signed control accepted and unsolicited scope rejected in both validation modes. |
-| Stale referral | [Publication and subsequent reads](resolver-stale-referral-cache-295f8ad.json), plus [both recovery deadline orders](resolver-stale-referral-recovery-295f8ad.json). |
-| Signed encrypted ECS | Six DoT/DoH overlap, exact-source and source-zero profiles at `295f8ad`: 512 replies and 256 selected-entry snapshots across stock and observer daemons. |
-| MTL forks | [Twelve trials](pq-dnssec-mtl-forks-295f8ad.json), including downstream Unbound validation. |
-| Algorithm-19 rollover | [Two ZSK schedules](pq-dnssec-mtl-rollover-295f8ad.json) and [144 KSK/parent-DS transition replies](pq-dnssec-mtl-ksk-295f8ad.json). |
-| PowerDNS Authoritative | [Eighteen online/presigned algorithm-18 trials](pq-dnssec-powerdns-authority-295f8ad.json). |
-| PowerDNS Recursor | [Ten paired algorithm-18 scenarios](pq-dnssec-powerdns-recursor-295f8ad.json), covering 140 typed replies. |
-| BIND | [64 encrypted IPv6 trials](pq-dnssec-bind-ipv6-295f8ad.json) and [seven iterative scenarios twice](pq-dnssec-bind-live-parent-ds-295f8ad.json). |
-| Cross-zone aliases | [First run](pq-dnssec-cross-zone-295f8ad-a.json) and [repeat](pq-dnssec-cross-zone-295f8ad-b.json); 120 typed replies. |
-| Integrated algorithms and policy | [42-workload algorithm suite](pq-dnssec-algorithms-9cb17b4.json) and [55-scenario policy suite](pq-dnssec-policy-9cb17b4.json), each repeated in a fresh isolated process with unchanged typed summaries. |
+| Unsolicited iterative ECS | [Two independent runs](resolver-iterative-unsolicited-ecs-native-a3d859a-pair.json); ordinary signed control accepted and unsolicited scope rejected in both validation modes. |
+| Stale referral | [Publication and subsequent reads](resolver-stale-referral-cache-a3d859a.json), plus [both recovery deadline orders](resolver-stale-referral-recovery-a3d859a.json). |
+| Signed encrypted ECS | Six DoT/DoH overlap, exact-source and source-zero profiles at `a3d859a`: 512 replies and 256 selected-entry snapshots across stock and observer daemons. |
+| MTL forks | [Twelve trials](pq-dnssec-mtl-forks-a3d859a.json), including downstream Unbound validation. |
+| Algorithm-19 rollover | [Two ZSK schedules](pq-dnssec-mtl-rollover-a3d859a.json) and [144 KSK/parent-DS transition replies](pq-dnssec-mtl-ksk-a3d859a.json). |
+| PowerDNS Authoritative | [Eighteen online/presigned algorithm-18 trials](pq-dnssec-powerdns-authority-a3d859a.json). |
+| PowerDNS Recursor | [Ten paired algorithm-18 scenarios](pq-dnssec-powerdns-recursor-a3d859a.json), covering 140 typed replies. |
+| BIND | [64 encrypted IPv6 trials](pq-dnssec-bind-ipv6-a3d859a.json) and [seven iterative scenarios twice](pq-dnssec-bind-live-parent-ds-a3d859a.json). |
+| Cross-zone aliases | [First run](pq-dnssec-cross-zone-a3d859a-a.json) and [repeat](pq-dnssec-cross-zone-a3d859a-b.json); 120 typed replies. |
+| Integrated algorithms and policy | [42-workload algorithm suite](pq-dnssec-algorithms-a3d859a.json) and [55-scenario policy suite](pq-dnssec-policy-a3d859a.json), each repeated in a fresh isolated process with unchanged typed summaries. |
 
 All peers were synthetic, in private network namespaces. The installed DNS
 service was not started. The PowerDNS cross-zone runner needed a short
@@ -77,7 +85,13 @@ regressions reject NS NODATA, different owners and different classes, and cover
 both negative-result representations. The evidence checker also tests altered
 results, phase order, DO/CD state, reused processes and the failing baseline.
 The full repository evidence verifier includes the new regression and all
-refreshed source bindings.
+refreshed source bindings. Final verification passed:
+
+- `cargo +1.99.1 fmt --all -- --check`.
+- `cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings`.
+- `cargo +1.99.1 test --workspace --locked --offline`: 977 passed; 14 ignored tests retain their separate fixture requirements.
+- `python3 -Bu tools/reference/verify_evidence.py`: 356 tests passed and the full source-bound evidence index verified.
+- `python3 tools/check_api_plan.py`: 287 method/path pairs consistent; optional client and upstream-source comparisons were not requested for this resolver change.
 
 Q027, Q043 and Q044 remain open for their outstanding integrated evidence and
 independent reviews. The added negative-result decisions remain unmeasured

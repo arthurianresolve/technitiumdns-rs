@@ -1,0 +1,7092 @@
+{
+  "authority_files_sha256": {
+    "backend": "2bf5d16520c52a2ce017ef7279ae8a4e9a44c03e7fe4d92147b4dcd7f887e7f0",
+    "control": "a73e80c4650ef6ba02e9c070262291749f8cf662375e94ac3e701f749272f22a",
+    "schema": "b8c9abc2b08d951908eadd456c88349ff15e929a604bc03e76e62da5c1b9e41e",
+    "server": "4dbb577435554a8032031d9684b07af257cfdb417844c63b2832fae1af95306c",
+    "util": "b5812fb14dfc0125db844580686067ec4f7c14ac957b3d7b741527fb8aed4488"
+  },
+  "before": false,
+  "case": "S05-PQ-DNSSEC-002",
+  "daemon_sha256": "69eb4c17ab87087bc6d80184d96794abc287b9d00e1080fe93da0e92a6f9fc13",
+  "namespace": "net:[4026532863]",
+  "outer_namespace": "net:[4026531840]",
+  "pdns_library_sha256": {
+    "pdns-rec18/libboost_context.so.1.83.0": "db7200cdffcd9344d850ae845854e294699c500979d921bf45d66337c43a2b86",
+    "pdns-rec18/libnetsnmp.so.40": "c85574a4ab075956e487bdf831bb3484680311b1865084ad4e30206179b333d1",
+    "pdns-rec18/libnetsnmp.so.40.2.1": "c85574a4ab075956e487bdf831bb3484680311b1865084ad4e30206179b333d1",
+    "pdns-rec18/libnetsnmpagent.so.40": "213ac6cce4a7d8423d1568e042ac1e7f30abf56ff3b94b9d5fbf53181d1b2d6a",
+    "pdns-rec18/libnetsnmpagent.so.40.2.1": "213ac6cce4a7d8423d1568e042ac1e7f30abf56ff3b94b9d5fbf53181d1b2d6a",
+    "pdns-rec18/libnetsnmphelpers.so.40": "9efa5cb5f93959729183179a134b06d92914d652fc368b16690fb59c869753be",
+    "pdns-rec18/libnetsnmphelpers.so.40.2.1": "9efa5cb5f93959729183179a134b06d92914d652fc368b16690fb59c869753be",
+    "pdns-rec18/libnetsnmpmibs.so.40": "a9f894cf356ef129b85f3bae511ada1b2eab802b40c30ec2285605200edd9a4b",
+    "pdns-rec18/libnetsnmpmibs.so.40.2.1": "a9f894cf356ef129b85f3bae511ada1b2eab802b40c30ec2285605200edd9a4b",
+    "pdns-rec18/libsnmp.so.40": "2382349803680b0b2b5282023cf0a378989bd76c2daa11f2f93ee8ceacc2f998",
+    "pdns-rec18/libsnmp.so.40.2.1": "2382349803680b0b2b5282023cf0a378989bd76c2daa11f2f93ee8ceacc2f998",
+    "pdns18/libboost_program_options.so.1.83.0": "354c882597083950d0df032f1c0e14e56b827565860185f3440cf5b23ae1ce41",
+    "pdns18/libluajit-5.1.so.2": "5168c9cbd4caeb9d6a5220f8db2f9a97feef11d2cad649f10eff4b3dfc0a3981",
+    "pdns18/libluajit-5.1.so.2.1.1737090214": "5168c9cbd4caeb9d6a5220f8db2f9a97feef11d2cad649f10eff4b3dfc0a3981"
+  },
+  "pids": [
+    1659534,
+    1659535,
+    1659536
+  ],
+  "recursor_sha256": "439f51df8ae7e647ac76c58ecd5c1ffa7248091008727436ef36049299a4dbf8",
+  "recursor_version": "5.6.0-alpha0.215.master.g3c046737b",
+  "rows": [
+    {
+      "actor": "recursor",
+      "name": "address-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.23",
+          "pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.23",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.23",
+          "www.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "www.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.classic.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ],
+          [
+            "address-pq.classic.test",
+            5,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2656,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.classic.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ],
+          [
+            "address-pq.classic.test",
+            5,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2656,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-pq.classic.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.classic.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ],
+          [
+            "address-pq.classic.test",
+            5,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2656,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "address-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.classic.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ],
+          [
+            "address-pq.classic.test",
+            5,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2656,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          ".",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "address-pq.classic.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.classic.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ],
+          [
+            "address-pq.classic.test",
+            5,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2656,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nodata-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.23",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "v6.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.classic.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5179,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.classic.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5179,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-pq.classic.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.classic.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5179,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.classic.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5179,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-pq.classic.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.classic.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5179,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nxdomain-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.23",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nxdomain-pq.classic.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.classic.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5198,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.classic.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5198,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-pq.classic.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.classic.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5198,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-pq.classic.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.classic.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5198,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-pq.classic.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.classic.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-pq.classic.test",
+            5,
+            15
+          ],
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5198,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "address-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "www.classic.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-classic.pq.test",
+            "www.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.classic.test",
+            1,
+            15
+          ],
+          [
+            "address-classic.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2661,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-classic.pq.test",
+            "www.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.classic.test",
+            1,
+            15
+          ],
+          [
+            "address-classic.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2661,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-classic.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-classic.pq.test",
+            "www.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.classic.test",
+            1,
+            15
+          ],
+          [
+            "address-classic.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2661,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "address-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "www.classic.test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-classic.pq.test",
+            "www.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.classic.test",
+            1,
+            15
+          ],
+          [
+            "address-classic.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2661,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "www.classic.test",
+          "DS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "address-classic.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-classic.pq.test",
+            "www.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.classic.test",
+            1,
+            15
+          ],
+          [
+            "address-classic.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2661,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nodata-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "v6.classic.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-classic.pq.test",
+            "v6.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "v6.classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2838,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-classic.pq.test",
+            "v6.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "v6.classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2838,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "A"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-classic.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-classic.pq.test",
+            "v6.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "v6.classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2838,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-classic.pq.test",
+            "v6.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "v6.classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2838,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.classic.test",
+          "DS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-classic.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-classic.pq.test",
+            "v6.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "v6.classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 0,
+        "size": 2838,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nxdomain-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "absent.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nxdomain-classic.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-classic.pq.test",
+            "absent.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 3,
+        "size": 2852,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-classic.pq.test",
+            "absent.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 3,
+        "size": 2852,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-classic.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-classic.pq.test",
+            "absent.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 3,
+        "size": 2852,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-classic.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-classic.pq.test",
+            "absent.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 3,
+        "size": 2852,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.classic.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "classic.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-classic.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-classic.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": true,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-classic.pq.test",
+            "absent.classic.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-classic.pq.test",
+            5,
+            18
+          ],
+          [
+            "classic.test",
+            6,
+            15
+          ],
+          [
+            "classic.test",
+            47,
+            15
+          ]
+        ],
+        "rcode": 3,
+        "size": 2852,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "address-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.unsigned.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2549,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.unsigned.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2549,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-pq.unsigned.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.unsigned.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2549,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "address-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.unsigned.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2549,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "address-pq.unsigned.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-pq.unsigned.test",
+            "www.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "www.pq.test",
+            1,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2549,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nodata-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.unsigned.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5072,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.unsigned.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5072,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-pq.unsigned.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.unsigned.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5072,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.unsigned.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5072,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.pq.test",
+          "A"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-pq.unsigned.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-pq.unsigned.test",
+            "v6.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "v6.pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 5072,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nxdomain-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.unsigned.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5091,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.unsigned.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5091,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-pq.unsigned.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.unsigned.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5091,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-pq.unsigned.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.unsigned.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5091,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-pq.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-pq.unsigned.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5
+        ],
+        "authority": [
+          6,
+          46,
+          46,
+          47
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-pq.unsigned.test",
+            "absent.pq.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "pq.test",
+            6,
+            18
+          ],
+          [
+            "pq.test",
+            47,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 5091,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "address-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "www.unsigned.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-unsigned.pq.test",
+            "www.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "address-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2555,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "www.unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-unsigned.pq.test",
+            "www.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "address-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2555,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "www.unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "address-unsigned.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-unsigned.pq.test",
+            "www.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "address-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2555,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "address-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "www.unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-unsigned.pq.test",
+            "www.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "address-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2555,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "address-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "www.unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "address-unsigned.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [
+          "192.0.2.18"
+        ],
+        "answer": [
+          1,
+          5,
+          46
+        ],
+        "authority": [],
+        "cd": false,
+        "cnames": [
+          [
+            "address-unsigned.pq.test",
+            "www.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "address-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2555,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nodata-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "v6.unsigned.test",
+          "A"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-unsigned.pq.test",
+            "v6.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2586,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-unsigned.pq.test",
+            "v6.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2586,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nodata-unsigned.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-unsigned.pq.test",
+            "v6.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2586,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-unsigned.pq.test",
+            "v6.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2586,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nodata-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "v6.unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nodata-unsigned.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nodata-unsigned.pq.test",
+            "v6.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nodata-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 0,
+        "size": 2586,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "recursor",
+      "name": "nxdomain-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.23",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "absent.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.23",
+          "unsigned.test",
+          "DS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-unsigned.pq.test",
+            "absent.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 2592,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-unsigned.pq.test",
+            "absent.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 2592,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "ordinary",
+      "name": "nxdomain-unsigned.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-unsigned.pq.test",
+            "absent.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 2592,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-unsigned.pq.test.",
+      "peer_query_delta": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ],
+      "phase": "cold",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-unsigned.pq.test",
+            "absent.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 2592,
+        "tc": false
+      },
+      "rust_peer_queries": [
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "tcp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "absent.unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "A"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "CNAME"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "nxdomain-unsigned.pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DNSKEY"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "pq.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "DS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ],
+        [
+          "udp",
+          "127.0.0.22",
+          "unsigned.test",
+          "NS"
+        ]
+      ]
+    },
+    {
+      "actor": "strict",
+      "name": "nxdomain-unsigned.pq.test.",
+      "peer_query_delta": [],
+      "phase": "warm",
+      "reply": {
+        "aa": false,
+        "ad": false,
+        "addresses": [],
+        "answer": [
+          5,
+          46
+        ],
+        "authority": [
+          6
+        ],
+        "cd": false,
+        "cnames": [
+          [
+            "nxdomain-unsigned.pq.test",
+            "absent.unsigned.test"
+          ]
+        ],
+        "ede": [],
+        "proofs": [
+          [
+            "nxdomain-unsigned.pq.test",
+            5,
+            18
+          ]
+        ],
+        "rcode": 3,
+        "size": 2592,
+        "tc": false
+      },
+      "rust_peer_queries": []
+    }
+  ],
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "e818b3638be93e38c6fdd5b5bece64739640d113",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "05ac5c2b7874bfbf72c53a2b812830353b284ca7",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1"
+    },
+    "schema": 1
+  },
+  "source_commit": "a3d859a752b1707331e077768235030eb246d8b8"
+}

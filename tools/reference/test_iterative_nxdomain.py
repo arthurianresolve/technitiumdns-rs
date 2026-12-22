@@ -9,7 +9,7 @@ from check_iterative_nxdomain import ROOT, controls, verify_before, verify_cases
 
 class IterativeNegativeTests(unittest.TestCase):
     def setUp(self):
-        self.first, self.second = [json.loads((ROOT / f'evidence/s05/resolver-iterative-nxdomain-54ae4b1-{part}.json').read_bytes())
+        self.first, self.second = [json.loads((ROOT / f'evidence/s05/resolver-iterative-nxdomain-a3d859a-{part}.json').read_bytes())
                                    for part in ('a', 'b')]
 
     def test_pair_and_all_controls(self):
