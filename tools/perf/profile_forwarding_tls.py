@@ -181,7 +181,7 @@ def exchange(client, listener, query):
     return elapsed
 
 
-def read_ready(process):
+def read_ready(process, listener=b"DNS"):
     deadline = time.monotonic() + 5
     pending = b""
     while True:
@@ -197,7 +197,7 @@ def read_ready(process):
         pending += chunk
         while b"\n" in pending:
             line, pending = pending.split(b"\n", 1)
-            if line.startswith(b"DNS listening on "):
+            if line.startswith(listener + b" listening on "):
                 return ("127.0.0.1", int(line.rsplit(b":", 1)[1]))
 
 

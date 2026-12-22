@@ -232,6 +232,11 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
+The [DoQ reuse and native cache pressure comparisons](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
+cover S03 QUIC stream lifecycle, S05 forwarding and admission, and S06 local authority during pressure.
+The [S15 loopback profile](../evidence/s15/DOQ-CACHE-PROFILE.md) records the observed latency and lock costs.
+Integrated acceptance and release decision coverage remain open. Earlier comparisons below apply to their recorded binaries.
+
 The [integrated daemon at `f81a7e3`](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review) includes the Linux wildcard UDP listener, the Advanced Forwarding index and the explicit-peer changes. The [replay peer lockfile](../tools/resolver-spike/Cargo.lock) changed at `726bd27`. The daemon sources and workspace lockfile stayed the same. The [offline verifier](../tools/reference/verify_evidence.py) checks those inputs against the recorded runs.
 
 The daemon repeated admission, stale recovery, six signed ECS schedules and the BIND, PowerDNS and MTL comparisons. With the updated peer, all 360 replies matched expectations across two runs of [minimized NS negatives](Technitium-Rust-DNS-Checks.md#s05-minimized-ns-negative-results). The [42-workload algorithm and 55-scenario policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status) each passed twice. Independent review and integrated S05/S06 acceptance remain open.

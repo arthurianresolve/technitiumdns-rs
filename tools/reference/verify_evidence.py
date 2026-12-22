@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from compare import compare, ROOT
+from compare_resolver_pressure_reuse import verify_record as verify_pressure_reuse
 from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
 from compare_resolver_ecs_unsolicited_doh2 import require_doh
 from observe_cache import verify_pair as verify_cache_pair
@@ -1634,6 +1635,15 @@ verify_group(ROOT, [iterative_negative_before],
 verify_iterative_negative_before(json.loads(iterative_negative_before.read_bytes()),
                                  iterative_negative[0])
 print('S05 minimized NS negative replay passed 36 scenarios twice, 360 replies and nine controls.')
+
+pressure_reuse_paths = []
+for stem in ('resolver-doq-reuse', 'resolver-cache-pressure'):
+    inputs, report = (s05 / f'{stem}-{kind}.json' for kind in ('inputs', 'reference'))
+    verify_pressure_reuse(json.loads(report.read_bytes()), inputs.read_bytes())
+    pressure_reuse_paths.extend((inputs, report))
+verify_group(ROOT, pressure_reuse_paths,
+             "1f4b620819003947f94d477e671ca178456b000049dc80f1213b4d8ecfef3bf9",
+             "S05 DoQ reuse and native cache pressure reference")
 
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
 cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'

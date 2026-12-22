@@ -1,6 +1,7 @@
 """Check the local-only daemon client-loopback condition pair offline."""
 
 import hashlib
+import subprocess
 from pathlib import Path
 
 from compare_policy_lists import require
@@ -20,12 +21,13 @@ def sha(path):
 
 def validate(root, report, release):
     root = Path(root)
-    source = root / 'crates/tdnsd/src/dns.rs'
-    lines = source.read_text().splitlines()
+    source = subprocess.check_output(
+        ['git', 'show', f"{release['source_commit']}:crates/tdnsd/src/dns.rs"], cwd=root)
+    lines = source.decode().splitlines()
     require(report['schema'] == 'technitiumdns-rs.s03-daemon-loopback-policy-pair.v1'
             and report['crate_tree'] == release['crate_tree']
             and report['binary_sha256'] == release['nightly_condition_mapper']['binary_sha256']
-            and report['source_sha256'] == sha(source)
+            and report['source_sha256'] == hashlib.sha256(source).hexdigest()
             and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_daemon_loopback_policy.py')
             and lines[695].strip() == '.any(|network| network.contains(&ingress.peer.ip().to_canonical()))'
             and lines[696].strip() == '|| (default_loopback && ingress.peer.ip().is_loopback())'

@@ -213,6 +213,13 @@ These optional controls are disabled by default.
   within one policy view and isolates views, peer identity, TLS name, trust and source
   binding. The option is off by default; the [candidate profile](evidence/s05/DOH-CONNECTION-PROFILE.md)
   records the current loopback test and open original-server comparison.
+* With `--forwarding-config`, enable `--forwarder-doq-reuse` to send concurrent
+queries on separate streams of one authenticated QUIC connection. Reuse is off by
+default. Each explicit forwarder retains up to 16 sessions, separates views and
+source bindings, and replaces sessions older than 60 seconds at the next checkout.
+* With `--resolver-config`, a native cache admission under entry or byte pressure
+examines up to 16 entries at the FIFO head for answers past their TTL and permitted
+stale window. It falls back to FIFO for the remaining space. [Peer work and admission cost](evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 * With `--forwarding-config`, `--forwarder-edns-padding` opts explicit DoT and
   DoH forwarders into 128-byte DNS query padding when EDNS is present and the
   padded message fits the advertised size. Upstream reply padding is removed

@@ -63,7 +63,7 @@ def load(root, name):
     return json.loads(path.read_bytes())
 
 
-def validate_counter_records(reference, candidate, handler, current_crates):
+def validate_counter_records(reference, candidate, handler, measured_crates):
     compare(reference, candidate)
     frozen = frozen_reference()
     require([{k: v for k, v in case.items() if k != 'destination_counts'}
@@ -71,7 +71,7 @@ def validate_counter_records(reference, candidate, handler, current_crates):
             'Q045 counter capture changed the pinned original outcomes')
     require(reference['assemblies'] == frozen['assemblies']
             and candidate['commit'] == handler['commit'] == COMMIT
-            and candidate['runtime_source']['objects']['crates'] == handler['crate_tree'] == current_crates,
+            and candidate['runtime_source']['objects']['crates'] == handler['crate_tree'] == measured_crates,
             'Q045 handler or runtime source identity differs')
     require(handler['case'] == 'S03-UDP-DEST-001'
             and handler['observer'] == 'tdns-transport::serve_udp handler'
@@ -311,8 +311,9 @@ def validate_scope_candidates(root, candidate_map, release, site_map):
             'S03 release scope candidate map or open denominator differs')
     source_lines = {}
     for path, digest in candidate_map['source_sha256'].items():
-        require(sha(root / path) == digest, f'S03 candidate source differs: {path}')
-        source_lines[path] = (root / path).read_text().splitlines()
+        blob = subprocess.check_output(['git', 'show', f"{release['source_commit']}:{path}"], cwd=root)
+        require(hashlib.sha256(blob).hexdigest() == digest, f'S03 measured source differs: {path}')
+        source_lines[path] = blob.decode().splitlines()
     locations = set()
     expected_source_only = {'S03-TLS-POLICY': [
         ('crates/tdns-resolver/src/backend.rs', 488, 'TLS route-mode predicate'),
@@ -886,7 +887,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
                     daemon_egress_source, recursion_availability, loopback_policy, any_udp,
-                    dot_policy, branch_ledger, current_crates):
+                    dot_policy, branch_ledger, measured_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -905,7 +906,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                     'S03-EARLY': 2, 'S03-TLS-POLICY': 0}
     require(status['schema'] == 'technitiumdns-rs.s03-critical-coverage.v1'
             and status['source_commit'] == COMMIT
-            and status['crate_tree'] == current_crates
+            and status['crate_tree'] == measured_crates
             and status['release_profile_harness_source_commit'] == release_pairs['runtime_commit']
             and len(release_pairs['pairs']) == 4
             and len(receive_pair['pairs']) == 2
@@ -982,13 +983,13 @@ def verify(root):
         ).splitlines()
         require(len(source) == 2 and source[0] == source[1],
                 f'Q045 reference probe or comparator changed: {path}')
-    current_crates = subprocess.check_output(
-        ['git', 'rev-parse', 'HEAD:crates'], cwd=root, text=True,
+    measured_crates = subprocess.check_output(
+        ['git', 'rev-parse', f'{COMMIT}:crates'], cwd=root, text=True,
     ).strip()
     reference = reports['evidence/s03/q045/source-25cdaf3-reference.json']
     candidate = reports['evidence/s03/q045/source-25cdaf3-rust.json']
     handler = reports['evidence/s03/q045/handler-counters-25cdaf3.json']
-    validate_counter_records(reference, candidate, handler, current_crates)
+    validate_counter_records(reference, candidate, handler, measured_crates)
     for name, digest in handler['inputs_sha256'].items():
         require(sha(root / name) == digest, f'Q045 handler input differs: {name}')
     recursion = reports['evidence/s03/recursion-counter-replay-25cdaf3.json']
@@ -998,28 +999,28 @@ def verify(root):
     site_map = reports['evidence/s03/udp-destination-site-map-25cdaf3.json']
     validate_site_map(site_map, destination)
     validate_release_mapping(root, reports['evidence/s03/release-instrumentation-a7dd593.json'],
-                             current_crates, site_map)
+                             measured_crates, site_map)
     release_pairs = reports['evidence/s03/release-profile-pairs-64944a7.json']
-    validate_release_pairs(root, release_pairs, current_crates)
+    validate_release_pairs(root, release_pairs, measured_crates)
     validate_scope_candidates(
         root, reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'], site_map)
     receive_pair = reports['evidence/s03/udp-destination-harness-pairs-2ea9ffb.json']
-    validate_receive_pair(root, receive_pair, current_crates)
+    validate_receive_pair(root, receive_pair, measured_crates)
     listener_tls = reports['evidence/s03/listener-tls-pairs-7ece6e7.json']
-    validate_listener_tls_pairs(root, listener_tls, current_crates)
+    validate_listener_tls_pairs(root, listener_tls, measured_crates)
     egress_source = reports['evidence/s03/egress-source-pairs-e6cfebf.json']
     validate_egress_source_pairs(
         root, egress_source,
-        reports['evidence/s03/release-scope-candidates-a7dd593.json'], current_crates)
+        reports['evidence/s03/release-scope-candidates-a7dd593.json'], measured_crates)
     daemon_destination = reports['evidence/s03/udp-destination-daemon-pairs-804d233.json']
     validate_daemon_destination_pairs(
         root, daemon_destination,
-        reports['evidence/s03/release-instrumentation-a7dd593.json'], current_crates)
+        reports['evidence/s03/release-instrumentation-a7dd593.json'], measured_crates)
     daemon_recursion = reports['evidence/s03/daemon-recursion-pair-e3ab05b.json']
     validate_daemon_recursion_pair(
         root, daemon_recursion,
-        reports['evidence/s03/release-instrumentation-a7dd593.json'], current_crates)
+        reports['evidence/s03/release-instrumentation-a7dd593.json'], measured_crates)
     release_occurrences = reports['evidence/s03/release-occurrences-8c8778e.json']
     validate_release_occurrences(
         root, release_occurrences,
@@ -1040,7 +1041,7 @@ def verify(root):
         root, daemon_egress_source,
         reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'],
-        current_crates)
+        measured_crates)
     recursion_availability = reports['evidence/s03/recursion-availability-pairs-bee5a1e.json']
     validate_recursion_availability(
         root, recursion_availability,
@@ -1068,7 +1069,7 @@ def verify(root):
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
                     daemon_egress_source, recursion_availability, loopback_policy, any_udp,
-                    dot_policy, branch_ledger, current_crates)
+                    dot_policy, branch_ledger, measured_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',
