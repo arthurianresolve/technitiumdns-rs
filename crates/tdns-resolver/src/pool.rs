@@ -595,6 +595,13 @@ impl Pool {
         let deadline = ingress_deadline.min(now + Duration::from_millis(limits.client_ms));
         let (mut receiver, _permit, stale) = {
             let mut state = self.state.lock().unwrap();
+            // Scoped entries may be selected by a different client key than
+            // the one that published them. Reclaim expired scopes on every
+            // lookup in this bounded tuple so they cannot occupy cache bytes
+            // or admission slots after their stale window has ended.
+            if key.ecs.is_some() {
+                state.prune_expired_scope(&key, limits);
+            }
             // CD may reuse a still-live checked entry, never the reverse.
             // A cold bypass continues to have its own worker and cache.
             if key.unchecked {

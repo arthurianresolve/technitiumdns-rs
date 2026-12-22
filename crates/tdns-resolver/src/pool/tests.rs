@@ -626,6 +626,63 @@ fn s05_ecs_001_native_scope_index_is_bounded_and_eviction_cleans_it() {
     );
 }
 
+#[tokio::test]
+async fn s05_ecs_001_native_lookup_reclaims_expired_scoped_entries() {
+    let limits = Limits {
+        stale_secs: 120,
+        max_ecs_v4: 32,
+        ..Limits::default()
+    };
+    let pool = Pool::new(Vec::new(), limits);
+    let narrow = ecs_key("198.51.100.8/32");
+    let client = ecs_key("198.51.100.77/32");
+    let broad = ecs_key("198.51.0.0/16");
+    let mut expired = scoped_answer(&narrow, [192, 0, 2, 24], 24, 181);
+    Arc::get_mut(&mut expired).unwrap().stale_allowed = true;
+    let fresh = scoped_answer(&broad, [192, 0, 2, 16], 16, 0);
+    {
+        let mut state = pool.state.lock().unwrap();
+        state.publish(&narrow, &Ok(expired), limits);
+        state.publish(&broad, &Ok(fresh.clone()), limits);
+        assert_eq!(state.cache.len(), 2);
+        assert_eq!(state.scoped[&State::base(&narrow)].len(), 2);
+    }
+
+    let hit = pool
+        .lookup_with_address(
+            client,
+            Some("198.51.100.77".parse().unwrap()),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(Arc::ptr_eq(&hit.answer, &fresh));
+    let remaining = {
+        let state = pool.state.lock().unwrap();
+        let base = State::base(&narrow);
+        (
+            state.cache.contains_key(&narrow),
+            state.cache.len(),
+            state.scoped[&base]
+                .iter()
+                .map(|entry| entry.value.clone())
+                .collect::<Vec<_>>(),
+            state.order.len(),
+            state.bytes,
+            state
+                .cache
+                .values()
+                .map(|entry| entry.charge)
+                .sum::<usize>(),
+        )
+    };
+    assert!(!remaining.0);
+    assert_eq!(remaining.1, 1);
+    assert_eq!(remaining.2, [broad]);
+    assert_eq!(remaining.3, 1);
+    assert_eq!(remaining.4, remaining.5);
+}
+
 #[test]
 fn stale_refresh_retry_is_independent_of_cold_failure_interval() {
     let cached_key = key("retry.example.");
