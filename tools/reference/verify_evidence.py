@@ -3853,35 +3853,41 @@ for transport, digest in [
                 raise ValueError(f'S05 signed {transport} ECS peer work differs after DS signal reuse')
 print('Historical S05 signed encrypted overlap retained both views and reduced the strict view to 16 cold peer queries.')
 
-signed_ecs_revision = '3db1b1af05ea6c570453508df5c8d0dbce92cd97'
-signed_ecs_profiles = [(transport, schedule) for transport in ('dot', 'doh')
-                       for schedule in ('overlap', 'exact')]
-signed_ecs_paths = [s05 / f'resolver-signed-ecs-{transport}-{schedule}-{signed_ecs_revision[:7]}.json'
-                    for transport, schedule in signed_ecs_profiles]
-verify_group(ROOT, signed_ecs_paths, 'd682b5c97c0661a846892e506b5dac540da9e566b2c93cfa74c2caa0e2b465e4',
-             'S05 signed encrypted ECS matrix')
-signed_ecs_daemons = {'stock': set(), 'observer': set()}
-signed_ecs_processes = set()
-for path, (transport, schedule) in zip(signed_ecs_paths, signed_ecs_profiles, strict=True):
-    replay = json.loads(path.read_bytes())
-    if (replay['transport'], replay['schedule'], replay['source_commit']) != (
-            transport, schedule, signed_ecs_revision):
-        raise ValueError('S05 signed encrypted ECS matrix profile or source differs')
-    verify_signed_ecs_overlap(replay, require_current=False)
-    for role, digests in signed_ecs_daemons.items():
-        digests.add(replay[role]['daemon_sha256'])
-        for trial in replay[role]['trials']:
-            pid = trial['daemon_pid']
-            if pid in signed_ecs_processes:
-                raise ValueError('S05 signed encrypted ECS reused a daemon process across profiles')
-            signed_ecs_processes.add(pid)
-            expected = 16 if schedule == 'overlap' else 24
-            for source in SIGNED_ECS_SOURCES:
-                if sum(row['source'] == source for row in trial['queries']) != expected:
+signed_ecs_profiles = (
+    ('3db1b1af05ea6c570453508df5c8d0dbce92cd97', ('overlap', 'exact'),
+     'd682b5c97c0661a846892e506b5dac540da9e566b2c93cfa74c2caa0e2b465e4'),
+    ('5747c3077eb33d3a647b26b34b5a77313354c454', ('zero-cap',),
+     '5997788b4515ad4972cebd3773f65ea54413ec5a47c4cf14c35063bcbd452844'),
+)
+for revision, schedules, digest in signed_ecs_profiles:
+    profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]
+    paths = [s05 / f'resolver-signed-ecs-{transport}-{schedule}-{revision[:7]}.json'
+             for transport, schedule in profiles]
+    verify_group(ROOT, paths, digest, f'S05 signed encrypted ECS matrix at {revision[:7]}')
+    daemons = {'stock': set(), 'observer': set()}
+    processes = set()
+    replies = snapshots = 0
+    for path, (transport, schedule) in zip(paths, profiles, strict=True):
+        replay = json.loads(path.read_bytes())
+        if (replay['transport'], replay['schedule'], replay['source_commit']) != (transport, schedule, revision):
+            raise ValueError('S05 signed encrypted ECS matrix profile or source differs')
+        verify_signed_ecs_overlap(replay, require_current=False)
+        expected = {'overlap': 16, 'exact': 24, 'zero-cap': 8}[schedule]
+        for role, digests in daemons.items():
+            digests.add(replay[role]['daemon_sha256'])
+            for trial in replay[role]['trials']:
+                pid = trial['daemon_pid']
+                if pid in processes:
+                    raise ValueError('S05 signed encrypted ECS reused a daemon process across profiles')
+                processes.add(pid)
+                replies += len(trial['replies'])
+                snapshots += len(trial['cache'])
+                if any(sum(row['source'] == source for row in trial['queries']) != expected
+                       for source in SIGNED_ECS_SOURCES):
                     raise ValueError(f'S05 signed {transport} {schedule} ECS cold peer work differs')
-if any(len(digests) != 1 for digests in signed_ecs_daemons.values()):
-    raise ValueError('S05 signed encrypted ECS used multiple executables for the same role')
-print('S05 signed encrypted ECS verified 416 replies and 208 cache observations across four profiles.')
+    if any(len(digests) != 1 for digests in daemons.values()):
+        raise ValueError('S05 signed encrypted ECS used multiple executables for the same role')
+    print(f'S05 signed encrypted ECS at {revision[:7]} verified {replies} replies and {snapshots} cache observations.')
 
 original_signed_ecs_path = s05 / 'resolver-original-signed-ecs-5de1604.json'
 verify_group(ROOT, [original_signed_ecs_path], '05b8b72f26e4e04d9e1f13a8b9452e265dc3a2d372498318d5ac625f8de83dec',
@@ -3892,6 +3898,12 @@ original_signed_ecs_rerun = s05 / 'resolver-original-signed-ecs-3db1b1a.json'
 verify_group(ROOT, [original_signed_ecs_rerun], '4fe217bc4d2fa3f98f2f1c584fd62e2ced8a54ee92ea792c953e83f4c251a00e',
              'S05 pinned Technitium signed encrypted ECS comparison rerun')
 verify_original_signed_ecs(json.loads(original_signed_ecs_rerun.read_bytes()))
+original_signed_ecs_zero_cap = s05 / 'resolver-original-signed-ecs-zero-cap-5747c30.json'
+verify_group(ROOT, [original_signed_ecs_zero_cap], 'ef03ceb6f0e07795228fda4036300f467b409ab711d85cd8983aa191d0d8556d',
+             'S05 pinned Technitium signed encrypted ECS zero-cap comparison')
+verify_original_signed_ecs(json.loads(original_signed_ecs_zero_cap.read_bytes()))
+print('S05 pinned Technitium verified 48 signed zero-cap replies and cache observations.')
+
 
 pq_short = LATEST_PQ_REPLAY[:7]
 named_anchor_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-023c40b.json',

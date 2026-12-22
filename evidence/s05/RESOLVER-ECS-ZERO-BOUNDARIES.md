@@ -71,3 +71,7 @@ the remaining Q043 matrix and independent review stay open.
 python3 -B tools/reference/observe_zero_cap_cache.py --capture
 python3 -B tools/reference/observe_zero_cap_cache.py --verify evidence/s05/resolver-ecs-cap-zero-cache-7d7a80e.json
 ```
+
+## Signed encrypted comparison
+
+The [signed DoT and DoH replay at `5747c30`](RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md) repeats cap-zero through both ECS families. It directly observes route-local covering cache reuse and the pinned original's extra unscoped entry after an explicit source-zero query.

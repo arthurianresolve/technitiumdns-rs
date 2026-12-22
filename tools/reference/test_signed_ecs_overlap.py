@@ -85,3 +85,27 @@ class SignedEcsWireTests(unittest.TestCase):
             del query['transport']
             with self.assertRaisesRegex(ValueError, 'peer source or transport differs'):
                 check_trial(self.trial, True, require_wire=True)
+
+
+class SignedEcsZeroCapTests(unittest.TestCase):
+    def setUp(self):
+        path = ROOT / 'evidence/s05/resolver-signed-ecs-dot-zero-cap-5747c30.json'
+        self.trial = json.loads(path.read_bytes())['observer']['trials'][0]
+
+    def test_requires_an_empty_address_on_the_peer_option(self):
+        leaf = next(row for row in self.trial['queries'] if row['type'] == 'A')
+        with patch.dict(leaf, ecs_wire=leaf['ecs_wire'] + '00'):
+            with self.assertRaisesRegex(ValueError, 'only family and zero prefixes'):
+                check_scoped(self.trial, True, 'dot', 'zero-cap', require_wire=True)
+
+    def test_requires_silence_on_an_explicit_source_zero_hit(self):
+        reply = self.trial['replies'][2]
+        with patch.dict(reply, peer_queries=reply['peer_queries'] + 1):
+            with self.assertRaisesRegex(ValueError, 'lookup peer work differs'):
+                check_scoped(self.trial, True, 'dot', 'zero-cap', require_wire=True)
+
+    def test_requires_the_covering_cache_entry(self):
+        selected = self.trial['cache'][2]['selected']
+        with patch.dict(selected, covering=False):
+            with self.assertRaisesRegex(ValueError, 'selected cache entry differs'):
+                check_scoped(self.trial, True, 'dot', 'zero-cap', require_wire=True)
