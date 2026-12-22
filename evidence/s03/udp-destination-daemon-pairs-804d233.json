@@ -1,0 +1,152 @@
+{
+  "schema": "technitiumdns-rs.s03-daemon-udp-destination-pairs.v1",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "source_sha256": "fafccb2252eb11823a9ac3ef47ac186cb6905e3494561fc23a222a9cfc0e2dc1",
+  "collector_sha256": "fe725a3257ab30d5ac83cad8ca69b416d51c7c62eefb1d76ad76c0d63eac8fd3",
+  "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+  "query_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
+  "configuration": "Linux x86_64, default features, nightly release tdnsd",
+  "repetitions": [
+    [
+      {
+        "case": "S03-UDP-DEST-DAEMON-WILDCARD",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "4b4197a429e9224b7070df2e66147826b416f258b0b9883ba5464ca993f818d6",
+        "export_sha256": "223d39d364df5379e28819a84581eca440a709322a615cd1482acc2a6d889ffb",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+            "line": 18,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 2,
+            "false_count": 0
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0CsbBE5fThT8AL_5tdnsd",
+            "line": 44,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-UDP-DEST-DAEMON-CONCRETE",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "7e8542c58bc6d6c5940fc71b798d69b232c5e768712a1a94d1d1af9f1897e1cb",
+        "export_sha256": "eb18cffc64c9f71fb975b2a2043b65968b3f57ae43cfdb319092b1b1bc82e68e",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+            "line": 18,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 0,
+            "false_count": 2
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0CsbBE5fThT8AL_5tdnsd",
+            "line": 44,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      }
+    ],
+    [
+      {
+        "case": "S03-UDP-DEST-DAEMON-WILDCARD",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "2d86854ff91684dd4f2df1aad74d86122d24e4c200dfa7d5544ee2b130c6ff86",
+        "export_sha256": "c422b53def961bb94f83c95951d4b39d2f739bcab98d116c3354f9d698748bcf",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+            "line": 18,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 2,
+            "false_count": 0
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0CsbBE5fThT8AL_5tdnsd",
+            "line": 44,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-UDP-DEST-DAEMON-CONCRETE",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+        "profile_sha256": "87fcbad1ccf7895e7cd0b19cd04ccc04b9ad8b72d5f46754d1549b443be32ab8",
+        "export_sha256": "18f46fcd7dd5d1276acab461819419e333701ebcd081c71cc12d1f05b016717d",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+            "line": 18,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 0,
+            "false_count": 2
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0CsbBE5fThT8AL_5tdnsd",
+            "line": 44,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      }
+    ]
+  ],
+  "pairs": [
+    {
+      "site": "S03-UDP-DEST-D01",
+      "cases": [
+        "S03-UDP-DEST-DAEMON-WILDCARD",
+        "S03-UDP-DEST-DAEMON-CONCRETE"
+      ],
+      "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+      "verdict": "observed twice per process; invocation attribution pending"
+    },
+    {
+      "site": "S03-UDP-DEST-D03",
+      "cases": [
+        "S03-UDP-DEST-DAEMON-WILDCARD",
+        "S03-UDP-DEST-DAEMON-CONCRETE"
+      ],
+      "compiled_occurrence": "_RNCNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB4_11Destination4send0CsbBE5fThT8AL_5tdnsd",
+      "verdict": "eligible daemon release singleton pair; independent review pending"
+    }
+  ],
+  "review_status": "pending independent review"
+}

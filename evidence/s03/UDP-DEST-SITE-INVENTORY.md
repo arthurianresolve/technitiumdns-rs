@@ -51,3 +51,20 @@ The separate [nightly release mapping](release-instrumentation-a7dd593.json)
 emitted the same ten line and column locations. Its `--help` profile did not
 exercise this adapter, and neither build provides a complete critical
 denominator.
+
+[Pinned `tdnsd` release observations](udp-destination-daemon-pairs-804d233.json)
+exercise a local `example.test A` query against wildcard and concrete IPv4
+listeners in separate daemon processes, twice each. Both modes returned a
+30-byte REFUSED response with the request ID and question intact, from the
+queried loopback address and port, and exited cleanly. The binary SHA matches
+the nightly release instrumentation record. The daemon's compiled
+`Destination::send` occurrence at D03 evaluated once per case, yielding 1/0
+versus 0/1 in each repeat: one eligible daemon release pair pending review.
+`Destination::new` at D01 evaluated **twice** per process (2/0 versus 0/2):
+`bind_dns` validates the socket and `serve_datagrams` constructs its own
+destination. The aggregate profile does not distinguish those invocations, so
+the daemon observation earns no additional D01 pair credit. D02 can evaluate
+repeatedly during readiness and shutdown; no daemon D02 pair is claimed.
+Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
+the printed run directory with `--replay`. Raw profiles remain ignored under
+`.reference`; the committed record is normalized synthetic evidence only.

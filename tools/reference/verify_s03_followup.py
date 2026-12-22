@@ -11,7 +11,7 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '9d567a205aefcae27d906cef7c8db9e8ad29212324016df4ccb2374b982375b7',
+    'evidence/s03/critical-coverage-status.json': '420dad27ca602add948cfc8cf2604b1dcb75b827cb41a346aa4964fb1243035f',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -20,6 +20,7 @@ CHECKSUMS = {
     'evidence/s03/release-profile-pairs-64944a7.json': '858b2e3bd31644fb4c92350af587e13a9c19d84210dfddd11aa2cc96597b3c6f',
     'evidence/s03/release-scope-candidates-a7dd593.json': 'a0121b33799e8bd1a5a529a6a3ac95e68320c3fa870c964f621962d32f9c6249',
     'evidence/s03/udp-destination-harness-pairs-2ea9ffb.json': 'b0ddd7fdbae1a7e5b837e8886288104dedc6499f1788c4a22065e5c368962e84',
+    'evidence/s03/udp-destination-daemon-pairs-804d233.json': '6acfc23285dbf73fae0836a6c8db817019e81a8f75d95d3f0c878105e2f4eff8',
     'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
     'evidence/s03/egress-source-pairs-e6cfebf.json': '3c15ffefd461af2058fefc6b19988c701191eb1ff9a7e59ae54f51f3093d1be5',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
@@ -543,8 +544,63 @@ def validate_egress_source_pairs(root, report, scope_map, crate_tree):
                     'S03 egress pair does not match the compiled site')
 
 
+def validate_daemon_destination_pairs(root, report, release, crate_tree):
+    expected_reply = bytes.fromhex(
+        '530181050001000000000000076578616d706c6504746573740000010001')
+    require(report['schema'] == 'technitiumdns-rs.s03-daemon-udp-destination-pairs.v1'
+            and report['crate_tree'] == crate_tree
+            and report['source_sha256'] == sha(root / 'crates/tdns-transport/src/udp_destination.rs')
+            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_daemon_udp_destination.py')
+            and report['binary_sha256'] == release['nightly_condition_mapper']['binary_sha256']
+            and report['query_sha256'] == hashlib.sha256(
+                bytes.fromhex('530101000001000000000000076578616d706c6504746573740000010001')).hexdigest()
+            and report['review_status'] == 'pending independent review'
+            and len(report['repetitions']) == 2,
+            'S03 daemon destination identity differs')
+    profiles = set()
+    for trial in report['repetitions']:
+        require(len(trial) == 2 and [row['case'] for row in trial] == [
+            'S03-UDP-DEST-DAEMON-WILDCARD', 'S03-UDP-DEST-DAEMON-CONCRETE'],
+            'S03 daemon destination cases differ')
+        for case, row in zip(('wildcard', 'concrete'), trial, strict=True):
+            profiles.add(row['profile_sha256'])
+            require(row['binary_sha256'] == report['binary_sha256']
+                    and row['exit_code'] == 0
+                    and row['application'] == 'REFUSED from 127.0.0.1 with matching ID and question'
+                    and bytes.fromhex(row['response_hex']) == expected_reply
+                    and row['response_source_ip'] == '127.0.0.1'
+                    and row['response_source_port_matches_listener'] is True,
+                    'S03 daemon destination application observation differs')
+            for name, line, column, marker, count in (
+                    ('new', 18, 12, 'Destination3new', 2),
+                    ('send', 44, 23, 'Destination4send', 1)):
+                site = row['sites'][name]
+                expected = (count, 0) if case == 'wildcard' else (0, count)
+                require(site['line'] == line and site['column'] == column
+                        and marker in site['compiled_occurrence']
+                        and site['function_count'] == count
+                        and (site['true_count'], site['false_count']) == expected,
+                        'S03 daemon destination compiled counts differ')
+    require(len(profiles) == 4
+            and [row['sites'] for row in report['repetitions'][0]]
+            == [row['sites'] for row in report['repetitions'][1]],
+            'S03 daemon destination repeat differs')
+    for name, site_id, verdict in (
+            ('new', 'S03-UDP-DEST-D01', 'observed twice per process; invocation attribution pending'),
+            ('send', 'S03-UDP-DEST-D03',
+             'eligible daemon release singleton pair; independent review pending')):
+        left, right = report['repetitions'][0]
+        require(any(pair == {'site': site_id, 'cases': [left['case'], right['case']],
+                             'compiled_occurrence': left['sites'][name]['compiled_occurrence'],
+                             'verdict': verdict} for pair in report['pairs'])
+                and left['sites'][name]['compiled_occurrence']
+                == right['sites'][name]['compiled_occurrence'],
+                'S03 daemon destination pair differs')
+    require(len(report['pairs']) == 2, 'S03 daemon destination pair count differs')
+
+
 def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
-                    listener_tls, egress_source, current_crates):
+                    listener_tls, egress_source, daemon_destination, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -569,6 +625,7 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             and len(receive_pair['pairs']) == 2
             and len(listener_tls['pairs']) == 3
             and len(egress_source['pairs']) == 10
+            and len(daemon_destination['pairs']) == 2
             and scoped == set(test_pairs) == set(status['critical_scopes'])
             and {key: value['eligible_test_build_pairs'] for key, value in status['critical_scopes'].items()}
             == test_pairs
@@ -576,6 +633,13 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                  in status['critical_scopes'].items()} == harness_pairs
             and {key: value['shared_release_profile_harness_pairs'] for key, value
                  in status['critical_scopes'].items()} == shared_pairs
+            and {key: value['observed_daemon_release_pairs'] for key, value
+                 in status['critical_scopes'].items()} == {
+                     scope: (2 if scope == 'S03-UDP-DEST' else 0) for scope in scoped}
+            and {key: value['eligible_daemon_release_pairs'] for key, value
+                 in status['critical_scopes'].items()} == {
+                     scope: (1 if scope == 'S03-UDP-DEST' else 0) for scope in scoped}
+            and status['daemon_release_binary_sha256'] == daemon_destination['binary_sha256']
             and all(value['inventory'] == 'incomplete' for value in status['critical_scopes'].values())
             and status['release_denominator'] is None
             and status['release_coverage_percent'] is None
@@ -625,9 +689,13 @@ def verify(root):
     validate_egress_source_pairs(
         root, egress_source,
         reports['evidence/s03/release-scope-candidates-a7dd593.json'], current_crates)
+    daemon_destination = reports['evidence/s03/udp-destination-daemon-pairs-804d233.json']
+    validate_daemon_destination_pairs(
+        root, daemon_destination,
+        reports['evidence/s03/release-instrumentation-a7dd593.json'], current_crates)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
-                    listener_tls, egress_source, current_crates)
+                    listener_tls, egress_source, daemon_destination, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',
