@@ -36,7 +36,7 @@ sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 
 ## Q045 · Wildcard UDP destination identity
 
-`S03-UDP-DEST-001`. The pinned server source configures wildcard IPv4 and IPv6 listeners by default and obtains each datagram's local destination from `ReceiveMessageFromAsync` packet information. Capture the original process with two destination addresses on one wildcard listener. Hold the first reply while the second completes, then check both source addresses, request listener identities, DNS replies and counters. Repeat on IPv6, a concrete bind and after shutdown. Replay the same schedule through the Rust daemon. The [Linux regressions](../evidence/s03/WILDCARD-UDP.md) passed for reordered IPv4 replies, IPv6, dual-stack sockets and a wildcard daemon listener. Other platforms require a concrete classic DNS bind. Q045 remains open for pinned-original runtime capture and independent review. [Pinned source](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L1769-L1799)
+`S03-UDP-DEST-001`. Two pinned-original and two Rust runs per binding compared reordered UDP replies. Wildcard and concrete IPv4 and IPv6 loopback preserved the destination. For a link-local IPv6 destination the original observed the address without its scope, logged a source socket bind failure and sent from loopback on an ephemeral port. Rust preserved the interface scope and listening port. Q045 remains open for independent review of this difference. [Runtime comparison](../evidence/s03/WILDCARD-UDP.md)
 
 ## Q022 · Partial list refresh
 
