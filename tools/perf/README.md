@@ -72,3 +72,27 @@ candidate runs, confidence intervals, allocations, per-stage drop counters
 and independent generator/NIC observations. No compatibility deviation or
 slice acceptance changes on the strength of these diagnostics.
 [Q042 release criteria](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration)
+
+## Cache recency decision
+
+The `S05-CACHE-ADMISSION-001` trial compares insertion-order eviction with
+promoting each hit by reinserting it through the same bounded cache API.
+Each policy runs four times on the same three deterministic traces in
+alternating order. Each run starts empty with room for 64 entries. Both
+policies check answer identity, bounded storage and the original TTL deadline.
+A separate ordered-map model verifies the hit and write counts.
+
+| 32,768 accesses | FIFO misses / writes | Promotion misses / writes |
+| --- | ---: | ---: |
+| 32 resident keys | 32 / 32 | 32 / 32,768 |
+| Unique sequential keys | 32,768 / 32,768 | 32,768 / 32,768 |
+| 32 hot keys with a unique key every fourth access | 14,336 / 14,336 | 8,224 / 32,768 |
+
+Retain insertion-order eviction in the daemon. Promotion by reinsertion
+saved 6,112 synthetic fills on the mixed trace but did 18,432 additional cache
+writes there. It also replaced entries on 32,736 resident hits without saving
+a fill. The report retains elapsed time for every run. Production adoption
+would require representative access traces, resolver-level upstream latency
+and lock contention measurements. This trial covers live, unscoped positive
+answers. The pinned original's eventual eviction order remains unmeasured.
+[Existing admission observations](../../evidence/s05/CACHE-ADMISSION-REVIEW.md)
