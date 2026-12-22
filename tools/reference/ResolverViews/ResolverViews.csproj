@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ResolverReply/ResolverEcsUnsolicitedQuic.cs" Link="ResolverEcsUnsolicitedQuic.cs" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Reference Include="DnsServerCore" HintPath="$(ReferenceBin)/DnsServerCore.dll" />
     <Reference Include="DnsServerCore.ApplicationCommon" HintPath="$(ReferenceBin)/DnsServerCore.ApplicationCommon.dll" />

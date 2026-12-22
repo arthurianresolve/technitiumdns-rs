@@ -17,7 +17,8 @@ internal static class ResolverEcsUnsolicitedQuic
 {
     private sealed record PeerRow(string query_hex, string response_hex, string requester, bool scoped);
 
-    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies)
+    public static async Task CaptureAsync(JsonElement spec, string config, object assemblies,
+        Func<DnsServer, Task>? installRoutes = null)
     {
         if (!OperatingSystem.IsLinux() || !QuicListener.IsSupported || !QuicConnection.IsSupported)
             throw new PlatformNotSupportedException("Pinned DoQ capture requires QUIC support");
@@ -34,6 +35,11 @@ internal static class ResolverEcsUnsolicitedQuic
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         bool reuse = spec.TryGetProperty("second_name", out var other);
         var secondQuestion = reuse ? new DnsQuestionRecord(other.GetString()!, DnsResourceRecordType.A, DnsClass.IN) : question;
+        var routeSteps = spec.TryGetProperty("steps", out var steps)
+            ? steps.EnumerateArray().Select(step => (
+                Client: step.GetProperty("client").GetInt32(),
+                Question: new DnsQuestionRecord(step.GetProperty("name").GetString()!, DnsResourceRecordType.A, DnsClass.IN))).ToArray()
+            : null;
         var endpoint = new IPEndPoint(IPAddress.Loopback, 54058);
         var peerEndpoint = new IPEndPoint(IPAddress.Parse("127.0.0.11"), 53011);
         using var certificate = X509CertificateLoader.LoadPkcs12FromFile(
@@ -93,21 +99,26 @@ internal static class ResolverEcsUnsolicitedQuic
         server.ForwarderRetries = 1;
         server.ForwarderTimeout = server.ClientTimeout = 1000;
         server.UdpPayloadSize = limit;
-        server.Forwarders = [new NameServerAddress("localhost", peerEndpoint, DnsTransportProtocol.Quic)];
+        if (installRoutes is null)
+            server.Forwarders = [new NameServerAddress("localhost", peerEndpoint, DnsTransportProtocol.Quic)];
         await server.StartAsync(true);
+        if (installRoutes is not null)
+            await installRoutes(server);
 
         Console.WriteLine(JsonSerializer.Serialize(new {
             process = Environment.ProcessId, runtime = Environment.Version.ToString(),
             culture = CultureInfo.CurrentCulture.Name, assemblies,
-            path = "DnsServer UDP/DoQ Forwarder", case_id = spec.GetProperty("case").GetString(),
+            path = installRoutes is null ? "DnsServer UDP/DoQ Forwarder" : "Advanced Forwarding UDP/DoQ", case_id = spec.GetProperty("case").GetString(),
             peer_observer_control = true, ecs_enabled = server.EDnsClientSubnet,
             forwarder_peer = peerEndpoint.ToString(), observation_ms = observationMs,
         }));
         var rows = new List<object>();
-        UdpClient[] clients = reuse ? [firstClient, firstClient, firstClient] : [firstClient, secondClient];
+        UdpClient[] clients = routeSteps is not null
+            ? routeSteps.Select(step => step.Client == 0 ? firstClient : secondClient).ToArray()
+            : reuse ? [firstClient, firstClient, firstClient] : [firstClient, secondClient];
         for (int index = 0; index < clients.Length; index++)
         {
-            var requested = reuse && index == 1 ? secondQuestion : question;
+            var requested = routeSteps is null ? (reuse && index == 1 ? secondQuestion : question) : routeSteps[index].Question;
             ushort id = checked((ushort)(firstId + index));
             var request = new DnsDatagram(id, false, DnsOpcode.StandardQuery, false, false,
                 true, false, false, false, DnsResponseCode.NoError, [requested],
@@ -197,7 +208,8 @@ internal static class ResolverEcsUnsolicitedQuic
                             throw new InvalidDataException("Extra DoQ unsolicited ECS query bytes");
                         var peerQuery = Read(data);
                         if (peerQuery.IsResponse || peerQuery.Question.Count != 1 ||
-                            !(peerQuery.Question.Single().Equals(question) || peerQuery.Question.Single().Equals(secondQuestion)))
+                            !(peerQuery.Question.Single().Equals(question) || peerQuery.Question.Single().Equals(secondQuestion)
+                                  || (routeSteps?.Any(step => step.Question.Equals(peerQuery.Question[0])) ?? false)))
                             throw new InvalidDataException("DoQ unsolicited ECS forwarded question differs");
                         bool scoped = Interlocked.Increment(ref peerRequests) == 1 && !reuse;
                         if (peerRequests > 8)
