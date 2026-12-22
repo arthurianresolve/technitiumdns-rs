@@ -400,3 +400,24 @@ This confirms the intentional difference and current cache state. The old A
 remains available while refresh retries are backed off, which preserves
 availability for this case. Independent compatibility adjudication remains
 open; this evidence does not grant Q027 or S05 acceptance.
+
+## Current-source daemon and cache replay at `ea72324`
+
+The stock daemon pair and disposable cache observer were rebuilt at
+`ea7232428fe1ec03b3d99473c319450a1e7f2a23`. Both source-bound stock runs
+repeated the stale A with EDE 3, TTL 10 then 9, two peer requests total and
+zero additional work after the first stale reply. Both instrumented runs
+observed one 1,134-byte stale-eligible entry after the NS-only referral, with
+retry set and active, zero failures and zero flights. Instrumented wire
+results matched both stock reports. The recovery replay confirmed replacement
+clears the retry state under both deadline orders, and the observer rejected
+all six mutation controls.
+
+[Stock A](resolver-stale-referral-daemon-current-ea72324-a.json) ·
+[Stock B](resolver-stale-referral-daemon-current-ea72324-b.json) ·
+[Cache publication](resolver-stale-referral-cache-ea72324.json) ·
+[Deadline recovery](resolver-stale-referral-recovery-ea72324.json)
+
+The pinned original still returns empty NOERROR where Rust retains and serves
+the stale A. Independent adjudication of that difference and broader Q027
+review remain open.

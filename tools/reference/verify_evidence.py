@@ -2082,6 +2082,8 @@ for revision, publication_digest, recovery_digest, current in (
          'f93afed30d04ecd7f393efb2c8ae2e97094494a6153a3efc57a467b8004da179', True),
         ('5bec46c', 'ccb3c4142098c873962957510d7f5200f1bda5233e9a13f9ff8ca41e306b6bc1',
          '587c7972b1da13f67272dcf441046f189a492e77212502ff5f829f71a5a96643', True),
+        ('ea72324', '948aa2edd6b8e085188ea6001897d8b1e3933c1be513c7c96eee5198271ab86f',
+         'e0a3064d379eb389a47055a6e9a0603aaa6e58e3d1dd401b929010ae1ebaf211', True),
         ('6d93eff', 'fe305fb14de921bfdf1b88247241c93aad6c81aa69afbc3c543b2f689ce27f39',
          'cf66a6962fb3bea2fc2575ace1c68270e900847a7d473c07c46387537bd5003d', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
