@@ -292,3 +292,16 @@ To verify the published stock and instrumented records offline, run
 `python3 -B tools/reference/verify_evidence.py`. A new source-bound capture
 with cache snapshots and both deadline orders uses
 `bash tools/reference/capture_stale_referral_cache.sh` at a clean source revision.
+
+## Current source-bound rerun at `f2ed959`
+
+After the resolver's ECS lookup path changed, the stock stale-referral pair,
+disposable cache observer and both deadline-order recovery schedules were
+repeated from source `f2ed9595af75661e1fc5ba13a1f5e5571cb94247`. The fresh
+stock daemons returned the stale A with EDE 3 at TTL 10 and 9, made two peer
+requests total and none after the first client. The observer again saw one
+1,134-byte stale-eligible entry with active retry and zero failures or
+flights; fresh replacement cleared retry under both 20-second stale and
+3-second stale windows. Six observer controls and the recovery controls were
+rejected. The original empty-NOERROR versus Rust stale-A difference and the
+broader Q027 matrix remain open.
