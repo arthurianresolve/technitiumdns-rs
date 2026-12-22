@@ -13,10 +13,10 @@ below are LLVM true/false branch counts for those two individual profiles.
 | Site | Rust occurrence | Wildcard | Concrete | Current evidence state |
 | --- | --- | --- | --- | --- |
 | `S03-UDP-DEST-D01` | `Destination::new`, `udp_destination.rs:18`, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
-| `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | Blocked: repeated evaluations lack invocation identity |
+| `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | Listener tests remain unattributed; a separate [single-receive release-profile harness pair](udp-destination-harness-pairs-2ea9ffb.json) measured 1/0 and 0/1, pending independent review |
 | `S03-UDP-DEST-D03` | `Destination::send`, line 44, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
 | `S03-UDP-DEST-D04` | `Destination::send`, line 49, short send | 0/1 | 0/1 | Uncovered: no short-send observation |
-| `S03-UDP-DEST-D05` | `receive_with_destination`, line 98, `MSG_TRUNC` | 0/1 | 0/0 | Uncovered: no truncated wildcard packet in this build's attributed cases |
+| `S03-UDP-DEST-D05` | `receive_with_destination`, line 98, `MSG_TRUNC` | 0/1 | 0/0 | Listener tests lack an isolated opposite outcome; the [release-profile harness](udp-destination-harness-pairs-2ea9ffb.json) measured 0/1 and 1/0, pending independent review |
 | `S03-UDP-DEST-D06` | `receive_with_destination`, line 135, link-local scope | 0/1 | 0/0 | Uncovered: Q045 functional link-local capture has no compiled pair here |
 | `S03-UDP-DEST-D07` | `receive_with_destination`, line 148, unspecified local IP | 0/1 | 0/0 | Uncovered: only concrete destinations observed |
 | `S03-UDP-DEST-D08` | `receive_with_destination`, line 148, multicast local IP | 0/1 | 0/0 | Uncovered: only unicast destinations observed |
@@ -36,6 +36,17 @@ for paths that cannot be exercised. A reviewed gap earns no coverage credit.
 
 The [critical status](critical-coverage-status.json) therefore remains
 unmeasured across all six S03 scope rows.
+The D02/D05 harness compiles the pinned adapter source into a development-only
+binary and calls `Destination::receive` once per case. Wildcard and concrete
+IPv4 sockets returned the expected payload, peer and local address; a third
+case observed `InvalidData` for a truncated wildcard packet. Two separate
+runs produced the same single-evaluation branch counts. This
+does not identify the occurrence in the measured `tdnsd` binary and adds no
+daemon release coverage credit. Raw profiles and exports remain in the
+ignored `.reference/s03-udp-receive.zctu5axg` run directory. Reproduce with
+`python3 tools/decision-coverage/s03_udp_destination_single.py`, then pass
+its printed directory to the same script with `--replay` to recompute all six
+profiles from the retained binary.
 The separate [nightly release mapping](release-instrumentation-a7dd593.json)
 emitted the same ten line and column locations. Its `--help` profile did not
 exercise this adapter, and neither build provides a complete critical

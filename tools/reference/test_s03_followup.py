@@ -5,7 +5,7 @@ import unittest
 
 from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_release_mapping, validate_release_pairs,
-                                 validate_scope_candidates, validate_site_map,
+                                 validate_receive_pair, validate_scope_candidates, validate_site_map,
                                  validate_status, verify)
 
 
@@ -28,6 +28,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.release = record('release-instrumentation-a7dd593.json')
         self.release_pairs = record('release-profile-pairs-64944a7.json')
         self.scope_candidates = record('release-scope-candidates-a7dd593.json')
+        self.receive_pair = record('udp-destination-harness-pairs-2ea9ffb.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -61,7 +62,31 @@ class S03FollowupEvidence(unittest.TestCase):
         status['release_coverage_percent'] = 100
         with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
             validate_status(ROOT, status, self.recursion, self.udp,
-                            self.destination, self.release_pairs, self.handler['crate_tree'])
+                            self.destination, self.release_pairs, self.receive_pair,
+                            self.handler['crate_tree'])
+
+        status = copy.deepcopy(self.status)
+        status['critical_scopes']['S03-UDP-DEST']['eligible_test_build_pairs'] += 1
+        with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
+            validate_status(ROOT, status, self.recursion, self.udp,
+                            self.destination, self.release_pairs, self.receive_pair,
+                            self.handler['crate_tree'])
+
+    def test_reject_receive_pair_miscredit(self):
+        report = copy.deepcopy(self.receive_pair)
+        report['observations'][0]['site']['function_count'] = 2
+        with self.assertRaisesRegex(ValueError, 'receive observation differs'):
+            validate_receive_pair(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.receive_pair)
+        report['repeated_observations'][0]['site']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'receive branch pair is not isolated'):
+            validate_receive_pair(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.receive_pair)
+        report['observations'][2]['truncation_site']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'truncation branch pair is not isolated'):
+            validate_receive_pair(ROOT, report, self.handler['crate_tree'])
 
     def test_reject_wrong_compiled_site_map(self):
         site_map = copy.deepcopy(self.site_map)

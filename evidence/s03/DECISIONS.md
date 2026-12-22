@@ -150,8 +150,12 @@ pairs. The collector rejected a wrong binary, wrong source map, merged
 profiles, cross-build pair, same-case pair, removed case, lost event and
 failed application assertion. [Compiled observations](udp-destination-decisions-25cdaf3.json)
 retain binary, profile and coverage digests. The `Destination::receive`
-branch was seen three and four times per process; without a per-invocation
-trace it has **no pair credit**. Packet-info, peer parsing, IPv6 scope,
+branch was seen three and four times per listener test, so those observations
+have **no pair credit**. A separate [single-receive harness](udp-destination-harness-pairs-2ea9ffb.json)
+compiled the same source under the nightly release profile and measured one
+evaluation for each outcome of the receive and truncation guards in two trials.
+It has no daemon release credit.
+Packet-info, peer parsing, IPv6 scope,
 destination validation, retry and send-family sites in the same file remain
 unmeasured. The [Linux site inventory](UDP-DEST-SITE-INVENTORY.md) lists the
 ten emitted branch-map sites, their observed counts and the source constructs
@@ -188,7 +192,7 @@ are still incomplete. Candidate counts do not supply a denominator.
 The six critical S03 scope rows still have no complete, reconciled release
 decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
 policy conditions remain open. The only current structural claims are the
-ten eligible test-build and release-profile harness condition pairs above;
+twelve eligible test-build and release-profile harness condition pairs above;
 they do not establish full
 critical or release MC/DC coverage. The denominator and percentage remain
 **unmeasured** in the [checked scope status](critical-coverage-status.json),

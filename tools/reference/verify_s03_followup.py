@@ -11,7 +11,7 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': 'ed8d410dd4aac005d4ae81b52d1cdfa7a71c32dc597f03b7752780792c9c7909',
+    'evidence/s03/critical-coverage-status.json': 'cc37f724ff918bb88208f97fe7ab35643e37792ce7480a52ff2859f82efa71fb',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -19,6 +19,7 @@ CHECKSUMS = {
     'evidence/s03/release-instrumentation-a7dd593.json': '291e38499ef151fe50c07b6cbd2251cd152e3c3c08eeab425b666201f84ed12d',
     'evidence/s03/release-profile-pairs-64944a7.json': '858b2e3bd31644fb4c92350af587e13a9c19d84210dfddd11aa2cc96597b3c6f',
     'evidence/s03/release-scope-candidates-a7dd593.json': 'cc25f9de6a3b63e345298cd67ae09e81598f1b194a851cbffe1f5e2f3f9fa1c7',
+    'evidence/s03/udp-destination-harness-pairs-2ea9ffb.json': 'b0ddd7fdbae1a7e5b837e8886288104dedc6499f1788c4a22065e5c368962e84',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
     'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
     'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
@@ -316,25 +317,86 @@ def validate_scope_candidates(root, candidate_map, release, site_map):
             'S03 release destination candidate map differs from attributed site map')
 
 
-def validate_status(root, status, recursion, udp, destination, release_pairs, current_crates):
+def validate_receive_pair(root, report, crate_tree):
+    source = root / 'crates/tdns-transport/src/udp_destination.rs'
+    require(report['schema'] == 'technitiumdns-rs.s03-udp-destination-harness-pairs.v1'
+            and report['crate_tree'] == crate_tree
+            and report['source_sha256'] == sha(source)
+            and report['harness_sha256'] == sha(root / 'tools/decision-coverage/s03_udp_destination_single.rs')
+            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_udp_destination_single.py')
+            and report['profile'] == 'nightly optimized release harness'
+            and [pair['site'] for pair in report['pairs']] == [
+                'S03-UDP-DEST-D02', 'S03-UDP-DEST-D05']
+            and report['daemon_release_credit'] is False,
+            'S03 isolated receive harness identity differs')
+    original = report['observations']
+    repeated = report['repeated_observations']
+    require(len(original) == len(repeated) == 3
+            and [row['case'] for row in original] == [
+                'S03-UDP-DEST-RECEIVE-WILDCARD', 'S03-UDP-DEST-RECEIVE-CONCRETE',
+                'S03-UDP-DEST-RECEIVE-TRUNCATED']
+            and report['pairs'][0]['cases'] == [row['case'] for row in original[:2]]
+            and report['pairs'][1]['cases'] == [original[0]['case'], original[2]['case']],
+            'S03 isolated receive cases differ')
+    for pair in (original, repeated):
+        require(len({row['profile_sha256'] for row in pair}) == 3
+                and [row['site']['true_count'] for row in pair] == [1, 0, 1]
+                and [row['site']['false_count'] for row in pair] == [0, 1, 0]
+                and len({row['site']['compiled_occurrence'] for row in pair}) == 1,
+                'S03 receive branch pair is not isolated')
+        for row in pair:
+            site = row['site']
+            require(row['application'] == 'pass'
+                    and row['stdout'].startswith(
+                        'truncated rejected oversized packet' if row['case'].endswith('TRUNCATED')
+                        else row['case'].split('-')[-1].lower() + ' received one packet from ')
+                    and row['binary_sha256'] == report['binary_sha256']
+                    and site['line'] == 29 and site['column'] == 12
+                    and site['function_count'] == 1
+                    and 'Destination7receive' in site['compiled_occurrence'],
+                    'S03 receive observation differs')
+        require(pair[1]['truncation_site'] is None
+                and [pair[index]['truncation_site']['true_count'] for index in (0, 2)] == [0, 1]
+                and [pair[index]['truncation_site']['false_count'] for index in (0, 2)] == [1, 0]
+                and len({pair[index]['truncation_site']['compiled_occurrence']
+                         for index in (0, 2)}) == 1
+                and all(pair[index]['truncation_site']['line'] == 98
+                        and pair[index]['truncation_site']['column'] == 16
+                        and pair[index]['truncation_site']['function_count'] == 1
+                        for index in (0, 2)),
+                'S03 truncation branch pair is not isolated')
+    require([{key: row[key] for key in ('site', 'truncation_site')} for row in original]
+            == [{key: row[key] for key in ('site', 'truncation_site')} for row in repeated]
+            and len({row['profile_sha256'] for row in original + repeated}) == 6,
+            'S03 receive repeat differs')
+
+
+def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
+                    current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
         fields = line.split('\t')
         if fields[0].startswith('S03-') and fields[1] == 'critical':
             scoped.add(fields[0])
-    expected_pairs = {'S03-RECURSE': len(recursion['pairs']),
-                      'S03-UDP-DEST': len(destination['pairs']),
-                      'S03-UDP': len(udp['pairs']),
-                      'S03-EGRESS': 1, 'S03-EARLY': 0, 'S03-TLS-POLICY': 3}
+    test_pairs = {'S03-RECURSE': len(recursion['pairs']),
+                  'S03-UDP-DEST': len(destination['pairs']),
+                  'S03-UDP': len(udp['pairs']),
+                  'S03-EGRESS': 0, 'S03-EARLY': 0, 'S03-TLS-POLICY': 0}
+    harness_pairs = {'S03-RECURSE': 0, 'S03-UDP-DEST': 2,
+                     'S03-UDP': 0, 'S03-EGRESS': 1,
+                     'S03-EARLY': 0, 'S03-TLS-POLICY': 3}
     require(status['schema'] == 'technitiumdns-rs.s03-critical-coverage.v1'
             and status['source_commit'] == COMMIT
             and status['crate_tree'] == current_crates
             and status['release_profile_harness_source_commit'] == release_pairs['runtime_commit']
             and len(release_pairs['pairs']) == 4
-            and scoped == set(expected_pairs) == set(status['critical_scopes'])
+            and len(receive_pair['pairs']) == 2
+            and scoped == set(test_pairs) == set(status['critical_scopes'])
             and {key: value['eligible_test_build_pairs'] for key, value in status['critical_scopes'].items()}
-            == expected_pairs
+            == test_pairs
+            and {key: value['eligible_release_profile_harness_pairs'] for key, value
+                 in status['critical_scopes'].items()} == harness_pairs
             and all(value['inventory'] == 'incomplete' for value in status['critical_scopes'].values())
             and status['release_denominator'] is None
             and status['release_coverage_percent'] is None
@@ -376,8 +438,10 @@ def verify(root):
     validate_scope_candidates(
         root, reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'], site_map)
+    receive_pair = reports['evidence/s03/udp-destination-harness-pairs-2ea9ffb.json']
+    validate_receive_pair(root, receive_pair, current_crates)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
-                    recursion, udp, destination, release_pairs, current_crates)
+                    recursion, udp, destination, release_pairs, receive_pair, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',
