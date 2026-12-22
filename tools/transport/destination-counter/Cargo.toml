@@ -1,0 +1,13 @@
+[package]
+name = "s03-destination-counter"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+tdns-transport = { path = "../../../crates/tdns-transport" }
+tokio = { version = "=1.54.1", features = ["macros", "net", "rt", "sync", "time"] }
