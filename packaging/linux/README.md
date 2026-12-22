@@ -25,5 +25,12 @@ current archive and `python3 -B packaging/linux/smoke.py
 target/linux-package/tdnsd-0.1.0-x86_64-unknown-linux-gnu.tar.gz` passed the
 same-archive rehearsal, including occupied DNS UDP and admin TCP ports and
 successful reuse of the released DNS port.
-System service manager integration and installed management API rollback
-remain separate S14 checks.
+## Installed service checks
+
+Extend `S14-PACKAGE-001` on disposable x86-64 and ARM64 hosts booted with
+systemd. Check installed unit readiness, UDP and TCP marker answers,
+persisted authority state across a failed upgrade and rollback, and service
+removal. Compare host resolver configuration before and after the lifecycle.
+Record cold first-query time by architecture and run the installed management
+API rollback case separately. This coverage remains planned.
+[Numa's installed-service tests](https://github.com/razvandimescu/numa/blob/1b4e36783d644c97bc883cb0b8da0be3d04a9ad0/tests/docker/install-systemd.sh#L3-L22)

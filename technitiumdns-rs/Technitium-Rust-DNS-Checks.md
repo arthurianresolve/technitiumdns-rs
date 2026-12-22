@@ -64,6 +64,8 @@ sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 
 **Control.** Suppress a route change with equal answers. Require a mismatch. The mandatory test compares two configurations using the test harness. If an operator preview is built, evaluate immutable snapshots offline without upstream traffic, live cache access or publication. Compare its predictions with those independent runs. Missing data stays unknown. Do not predict latency, DNSSEC results or future traffic. Deferring the preview leaves the existing v15 contract intact.
 
+If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://github.com/razvandimescu/numa/blob/1b4e36783d644c97bc883cb0b8da0be3d04a9ad0/src/api.rs#L413-L505) as a reference. Report the actual dispatcher decision with the query type, client and listener context. Verify route attribution with `S04-IMPACT-002` and cache and answer origin with `S08-ORIGIN-001`. Make live upstream probes explicit.
+
 ## Q025 · Admission under load
 
 **S05, repeat local answers in S06.** Use [Technitium's queue and task map](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5000-L5025). Adapt [Numa's admission tests](https://github.com/razvandimescu/numa/blob/1b4e36783d644c97bc883cb0b8da0be3d04a9ad0/src/ctx.rs#L4194-L4286) with Technitium's policy views.
