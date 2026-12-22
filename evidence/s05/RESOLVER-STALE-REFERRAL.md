@@ -326,3 +326,20 @@ versus Rust stale-A difference and the broader Q027 matrix remain open. See
 the [paired daemon reports](resolver-stale-referral-daemon-current-bd90384-a.json),
 [cache publication record](resolver-stale-referral-cache-bd90384.json), and
 [deadline recovery record](resolver-stale-referral-recovery-bd90384.json).
+
+## Current source-bound rerun at `738fbd1`
+
+The exact-input resolver regression now uses the pinned synthetic name, IDs,
+prime/referral TTLs, stale window, retry delay, refresh wait and client timeout.
+At source `738fbd11582e4b3c862d131093222a7a6089d740`, two fresh stock-daemon
+runs returned the stale A with EDE 3 at TTL 10 and 9, with two total peer
+requests and none after the first client. Two disposable observer runs each
+recorded the stale-eligible entry with active retry and zero failures or
+flights; both deadline-order recovery schedules cleared retry on replacement.
+The paired daemon reports used distinct PIDs `3299777` and `3299868` and daemon
+SHA-256 `fef45d2564e493d8d4cfb8f15155f7937f4c8ec107b8a9f808a125ed5e45aa32`.
+The observer runs used PIDs `3300143` and `3300235`; six observer controls
+were rejected. The pinned empty-NOERROR versus Rust stale-A difference and the
+broader Q027 matrix remain open. See the [paired daemon reports](resolver-stale-referral-daemon-current-738fbd1-a.json),
+[cache publication record](resolver-stale-referral-cache-738fbd1.json), and
+[deadline recovery record](resolver-stale-referral-recovery-738fbd1.json).

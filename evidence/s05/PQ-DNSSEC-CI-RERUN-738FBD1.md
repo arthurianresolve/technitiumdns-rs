@@ -1,0 +1,7 @@
+# Current Resolver CI replay at `738fbd1`
+
+The [Resolver trial workflow](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50943432716) passed on source `738fbd11582e4b3c862d131093222a7a6089d740`. It ran the default, encrypted and validation profiles, validation-profile lint, encrypted and DNSSEC replays, source-binding checks, the signed daemon matrix, algorithm 14–19 and advertised-PQ route policy replays, signed-negative checks, and native iterative unsolicited-ECS checks.
+
+The uploaded source-bound [algorithm record](pq-dnssec-algorithms-738fbd1.json) contains two isolated 42-workload runs. The [policy record](pq-dnssec-policy-738fbd1.json) contains two isolated 55-scenario runs. Their typed summaries match across both executions. Both records bind to the same daemon binary SHA-256 `064e8f140af24b0b6facebf3645949aa48a32e4d8f8f36651ddca8f926bee763`, test binary SHA-256 `465201ef109c4f70e38e8834b1ae25da79a5aec38d1ea363e6884b0026bb2810`, Cargo.lock SHA-256 `adfc6d8a61f08a527ac8ed3987072e6af514ce0b24ca9663c0430d014681da31`, and Rust `1.99.1`.
+
+The algorithm report SHA-256 is `2b57cfd9689dc3f91462fc6c94d015f6b201f1f98fce0366d00ffdb434c764e3`; the policy report SHA-256 is `4aae4a6dd205116a2bdfba9bf2a2c9ba63ba6d96ea693b0bef359a3d436e556f`. These refresh the prior `bd90384` records. Q044 remains open for external interoperability, algorithm-18 rollover, broader policy transitions, MC/DC, and independent review.
