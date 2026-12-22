@@ -145,3 +145,41 @@ The observer builds in a detached worktree and applies its probe to that
 copy. Offline controls reject a route substitution, altered lifetime or
 stale status, a missing read, a false cache-hit flag and reuse of the stock
 executable identity. [Controls](../../tools/reference/test_bind_ecs_cache_observer.py)
+
+
+## Current-source encrypted replay at `c579eb8`
+
+The source-bound [IPv6 DoT/DoH replay](pq-dnssec-bind-ipv6-c579eb8.json)
+passed 64 signed algorithm-18 trials against the pinned BIND binary, including
+valid and bogus chains, ordinary and strict validation, and hybrid and
+classical TLS controls. The [iterative replay](pq-dnssec-bind-iterative-c579eb8.json)
+repeated seven scenarios twice; its [parent-DS record](pq-dnssec-bind-live-parent-ds-c579eb8.json)
+retains the paired live observations. All records bind the daemon and BIND
+digests, source revision, lockfile, fixtures and trial results. The runtime
+source remains unchanged through the current `dev` tip. Q044's original
+Technitium comparison, independent policy review, mixed-zone rollover and
+integrated S05 acceptance remain open.
+
+## Current-source algorithm and policy replays at `24f863d`
+
+Two isolated daemon runs on Rust 1.99.1 produced identical typed summaries
+for all 42 algorithm-14–19 workloads and all 55 advertised-PQ policy
+scenarios. The [algorithm](pq-dnssec-algorithms-24f863d.json) and
+[policy](pq-dnssec-policy-24f863d.json) records bind the run processes,
+executables, lockfile, runtime snapshot and source revision. The offline
+verifier checks these current-source records against the archived expected
+outcomes; Q044 still requires independent review and the remaining integration
+and interoperability gates.
+
+## Current integrated resolver replay at `24f863d`
+
+The locked Rust 1.99.1 workspace suite passed 975 tests across 85 test groups
+with zero failures; 12 specialist probes were ignored by the default command.
+The focused S05/S06 replay passed twice for the 33-case DNSSEC matrix after
+updating the authenticated insecure-delegation peer-work expectation to
+reflect one fewer DNSKEY lookup from response-local reuse. Both runs retained
+the exact typed replies and ordered traces. The signed-negative replay also
+passed in an isolated namespace. This is candidate evidence, not independent
+review or S05 acceptance. The iterative unsolicited-ECS current-source
+replay is pending a clean-source rerun after the comparator update was
+committed.

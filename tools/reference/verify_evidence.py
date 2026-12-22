@@ -44,7 +44,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -2060,7 +2060,7 @@ print('S05 f516029 stale-referral replay is verified as historical; cache retry 
 for revision, publication_digest, recovery_digest, current in (
         ('380dab5', '26aef942f143718bf568f541d72443523584f12af893fde20b5f803689442e06',
          '22f932dc49ee0653706eba0644f9440eb9465b2c8577240ebf74503cab7129b7', False),
-        (LATEST_PQ_REPLAY[:7], 'b78de997530d4b3582532538afc98b2ab0d462bb17b3d492be2bec09677861d7',
+        (ARCHIVED_STALE_REFERRAL_REPLAY[:7], 'b78de997530d4b3582532538afc98b2ab0d462bb17b3d492be2bec09677861d7',
          'f6fe8818634a37f81f644c24647e7ca4783558060ca43ea06cf64db5802c23eb', False),
         ('29400f9', '56c9408265b9a3974e1bfef9025c5a121bd0635c55cdc2bc66ec7947faf0179e',
          'f93afed30d04ecd7f393efb2c8ae2e97094494a6153a3efc57a467b8004da179', True)):
@@ -3754,19 +3754,21 @@ verify_group(ROOT, [recursor_current], '91a633341f2ae97c9051bd2a8d2846eed23f663d
 verify_powerdns_recursor(json.loads(recursor_current.read_bytes()), require_current=False)
 print('Historical PowerDNS Recursor and Rust comparison authenticated signed terminal NXDOMAIN and NODATA; current-source replay is required.')
 
-for revision, expected_digest in [
-        ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c'),
-        ('72ac421', 'd7acd8cb7edbde5612a806540eeb079106d7987b1ea66e74b6604f4cdc8245cd'),
-        (archived_s05_short, '3709e111b3d0d46f340f1d8c4d3c4578eb52b4068a7366cccc364584f3f6da98')]:
+for revision, expected_digest, current in [
+        ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c', False),
+        ('72ac421', 'd7acd8cb7edbde5612a806540eeb079106d7987b1ea66e74b6604f4cdc8245cd', False),
+        (archived_s05_short, '3709e111b3d0d46f340f1d8c4d3c4578eb52b4068a7366cccc364584f3f6da98', False),
+        ('c579eb8', 'c9eb01b9682c6eda7aee26ea9ddf0c7652a6313c19cd249e08ea400a946bbcee', True)]:
     bind_paths = [s05 / f'pq-dnssec-bind-{route}-{revision}.json' for route in ('ipv6', 'iterative')]
     verify_group(ROOT, bind_paths, expected_digest,
                  'S05 BIND encrypted IPv6 and iterative reruns')
     bind_ipv6, bind_iterative = [json.loads(p.read_bytes()) for p in bind_paths]
-    verify_bind_ipv6(bind_ipv6, require_current=False)
+    verify_bind_ipv6(bind_ipv6, require_current=current)
     bind_previous = json.loads((s05 / bind_iterative['matching_trials_from']).read_bytes())
     if (any(bind_iterative[k] != bind_ipv6[k] for k in ('daemon_sha256', 'named_sha256', 'source_commit'))
             or bind_iterative['fixture_sha256'] != bind_previous['fixture_sha256']
-            or bind_iterative['cargo_lock_sha256'] != hashlib.sha256((ROOT / 'Cargo.lock').read_bytes()).hexdigest()
+            or bind_iterative['cargo_lock_sha256'] != hashlib.sha256(subprocess.check_output(
+                ['git', 'show', f"{bind_iterative['source_commit']}:Cargo.lock"], cwd=ROOT)).hexdigest()
             or bind_iterative['trials_sha256'] != hashlib.sha256(json.dumps(
                 bind_previous['trials'], sort_keys=True, separators=(',', ':')).encode()).hexdigest()):
         raise ValueError('BIND iterative repetition differs from the original schedule or build pair')
@@ -3931,7 +3933,7 @@ if any(previous['cases'] != pq_mtl_380dab5['cases'] for previous in (
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
     raise ValueError('S05 archived MTL DNSSEC outcomes differ from the earlier 42-workload record')
 pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
-    'b75d4bdaae415f7154e14f4d178ba4c4d5a817a7cbedde94a783751a02af4386',
+    '1b238e51ca430d03d02ac76ddd3c5904df1f2a20cc9baaf28841407427820311',
     LATEST_PQ_REPLAY, require_current=True)
 expected_algorithm_cases = pq_mtl_380dab5['cases']
 for case in expected_algorithm_cases:
@@ -3996,7 +3998,7 @@ alias_policy = checked_policy('pq-dnssec-policy-6b4d61c.json',
 padding_policy = checked_policy('pq-dnssec-policy-380dab5.json',
     'df0a7ab43755021cd4d47e273a23b24157f8b312d73b2391a571983ba07a1803', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'd61d9fcd13677b97c0996f9cebc92d1d34d7170986e3185553b9e5467feab57a', require_current=True)
+    '5f07e37b38efcf9d276404a6d60ad70908e535a3de1bd213970f0e7d7849e405', require_current=True)
 if latest_policy['cases'] != padding_policy['cases']:
     raise ValueError('S05 advertised-PQ replay changed a reply or the archived cold peer counts')
 if any(previous['cases'] != alias_policy['cases'] for previous in (

@@ -146,6 +146,10 @@ def compare_mode(mode, native=False):
                         attempts = (12 if insecure else 11) if validate else 4
                     else:
                         attempts = (9 if insecure else 8) if validate else 1
+                    if insecure and validate:
+                        # The current DS-signal reuse path avoids a redundant
+                        # DNSKEY lookup for an authenticated insecure cut.
+                        attempts -= 1
                     require(len(cold) == attempts, f'{label} peer count changed: {cold}')
                     if mode == 'iterative':
                         require({x['listener'] for x in cold} == {f'127.0.0.{n}:53' for n in range(12, 16)}
