@@ -52,3 +52,17 @@ The Rust capture used the locked Rust 1.99.1 toolchain, dnspython 2.9.2,
 cryptography 51.0.1 and h2 4.3.0. The pinned capture verified the S00
 assembly digests and used .NET SDK 10.0.405. All peers were isolated in
 loopback network namespaces.
+
+## Current-source encrypted zero-cap replay at `196b297`
+
+At source `196b29747c1e6056520baef1568ce790f89f4462`, the DoT and DoH/2
+zero-cap schedules each passed with the stock daemon and a disposable
+instrumented daemon. Each transport recorded 24 client replies across four
+independent processes per role, eight cold peer queries per source, and 24
+cache publications in the observer runs. The records bind both daemon
+digests, source, tool versions, signing key and peer traces:
+[DoT](resolver-signed-ecs-dot-zero-cap-196b297.json) and
+[DoH/2](resolver-signed-ecs-doh-zero-cap-196b297.json). This refresh retains
+the measured difference: Rust reuses the covering `/0` entry for an explicit
+source-zero client; the pinned original makes a new unscoped query. Q043
+review and the broader route, view and validation matrix remain open.

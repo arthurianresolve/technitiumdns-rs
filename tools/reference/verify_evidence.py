@@ -3877,11 +3877,13 @@ print('Historical S05 signed encrypted overlap retained both views and reduced t
 
 signed_ecs_profiles = (
     ('3db1b1af05ea6c570453508df5c8d0dbce92cd97', ('overlap', 'exact'),
-     'd682b5c97c0661a846892e506b5dac540da9e566b2c93cfa74c2caa0e2b465e4'),
+     'd682b5c97c0661a846892e506b5dac540da9e566b2c93cfa74c2caa0e2b465e4', False),
     ('5747c3077eb33d3a647b26b34b5a77313354c454', ('zero-cap',),
-     '5997788b4515ad4972cebd3773f65ea54413ec5a47c4cf14c35063bcbd452844'),
+     '5997788b4515ad4972cebd3773f65ea54413ec5a47c4cf14c35063bcbd452844', False),
+    ('196b29747c1e6056520baef1568ce790f89f4462', ('zero-cap',),
+     '23739de3bff442ea5f1e4ef6160fe8f6b0bc501b37f91ddcd623cd7fbf15b13a', True),
 )
-for revision, schedules, digest in signed_ecs_profiles:
+for revision, schedules, digest, current in signed_ecs_profiles:
     profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]
     paths = [s05 / f'resolver-signed-ecs-{transport}-{schedule}-{revision[:7]}.json'
              for transport, schedule in profiles]
@@ -3893,7 +3895,7 @@ for revision, schedules, digest in signed_ecs_profiles:
         replay = json.loads(path.read_bytes())
         if (replay['transport'], replay['schedule'], replay['source_commit']) != (transport, schedule, revision):
             raise ValueError('S05 signed encrypted ECS matrix profile or source differs')
-        verify_signed_ecs_overlap(replay, require_current=False)
+        verify_signed_ecs_overlap(replay, require_current=current)
         expected = {'overlap': 16, 'exact': 24, 'zero-cap': 8}[schedule]
         for role, digests in daemons.items():
             digests.add(replay[role]['daemon_sha256'])
