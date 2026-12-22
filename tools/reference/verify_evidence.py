@@ -4001,7 +4001,7 @@ if any(previous['cases'] != pq_mtl_380dab5['cases'] for previous in (
         pq_mtl_policy_source, pq_mtl_previous, pq_mtl_summary)):
     raise ValueError('S05 archived MTL DNSSEC outcomes differ from the earlier 42-workload record')
 pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
-    '1b238e51ca430d03d02ac76ddd3c5904df1f2a20cc9baaf28841407427820311',
+    'a1904b46165d7b5c05883ab61ca8e71f6f98822127b0ef3416d550d5109ebb18',
     LATEST_PQ_REPLAY, require_current=True)
 expected_algorithm_cases = pq_mtl_380dab5['cases']
 for case in expected_algorithm_cases:
@@ -4066,7 +4066,7 @@ alias_policy = checked_policy('pq-dnssec-policy-6b4d61c.json',
 padding_policy = checked_policy('pq-dnssec-policy-380dab5.json',
     'df0a7ab43755021cd4d47e273a23b24157f8b312d73b2391a571983ba07a1803', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    '5f07e37b38efcf9d276404a6d60ad70908e535a3de1bd213970f0e7d7849e405', require_current=True)
+    '4ed6779ef69e2931a670c328a32cc612ca48d7e208aaa805a17f6ee978fd51d8', require_current=True)
 if latest_policy['cases'] != padding_policy['cases']:
     raise ValueError('S05 advertised-PQ replay changed a reply or the archived cold peer counts')
 if any(previous['cases'] != alias_policy['cases'] for previous in (
