@@ -8,6 +8,9 @@ use crate::{selector::GroupSelector, valid_domain};
 
 mod adguard;
 mod config;
+mod index;
+
+use index::RuleIndex;
 
 pub use adguard::AdGuardUpstreams;
 pub use config::SkippedDomains;
@@ -98,6 +101,7 @@ pub struct ForwardGroup {
 pub struct ForwardingPolicy {
     clients: GroupSelector<Option<usize>>,
     groups: Vec<ForwardGroup>,
+    indexes: Vec<RuleIndex>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -122,6 +126,10 @@ impl ForwardingPolicy {
                     .map(|(network, group)| (network, Some(group)))
                     .collect(),
             ),
+            indexes: groups
+                .iter()
+                .map(|group| RuleIndex::new(&group.rules))
+                .collect(),
             groups,
         })
     }
@@ -134,23 +142,24 @@ impl ForwardingPolicy {
         locally_served: impl FnOnce() -> bool,
     ) -> Option<ForwardRoute<'_>> {
         let (network, index) = self.clients.select_network(client)?;
-        let group = &self.groups[(*index)?];
+        let index = (*index)?;
+        let group = &self.groups[index];
         if !group.enabled {
             return None;
         }
-        let (rule, targets) =
-            select_rule(group.rules.iter().map(|rule| (rule, &rule.targets)), labels)
-                .map(|(rule, targets)| (Arc::clone(rule), Arc::clone(targets)))
-                .or_else(|| {
-                    if group.upstream_files.is_empty() {
-                        return None;
-                    }
-                    let host = upstream_host(labels);
-                    group
-                        .upstream_files
-                        .iter()
-                        .find_map(|file| file.select(labels, host.as_deref()))
-                })?;
+        let (rule, targets) = self.indexes[index]
+            .select(&group.rules, labels)
+            .map(|(rule, targets)| (Arc::clone(rule), Arc::clone(targets)))
+            .or_else(|| {
+                if group.upstream_files.is_empty() {
+                    return None;
+                }
+                let host = upstream_host(labels);
+                group
+                    .upstream_files
+                    .iter()
+                    .find_map(|file| file.select(labels, host.as_deref()))
+            })?;
         if targets.is_empty() || (rule.as_ref() == "*" && locally_served()) {
             return None;
         }

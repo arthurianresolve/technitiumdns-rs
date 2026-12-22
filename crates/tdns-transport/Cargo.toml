@@ -33,5 +33,8 @@ tdns-wire = { path = "../tdns-wire" }
 tdns-testkit = { path = "../tdns-testkit" }
 tokio = { workspace = true, features = ["sync"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+nix = { version = "0.30.1", features = ["net", "uio"] }
+
 [lints]
 workspace = true

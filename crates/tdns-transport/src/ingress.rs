@@ -12,6 +12,7 @@ use tokio::task::{Id, JoinError, JoinSet};
 use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::proxy::{MAX_HEADER_BYTES, ProxyTrust};
+use crate::udp_destination::Destination;
 
 pub(crate) const DNS_HEADER: usize = 12;
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
@@ -25,7 +26,10 @@ pub async fn bind_dns(addr: SocketAddr) -> io::Result<(TcpListener, UdpSocket)> 
     loop {
         let tcp = TcpListener::bind(addr).await?;
         match UdpSocket::bind(tcp.local_addr()?).await {
-            Ok(udp) => return Ok((tcp, udp)),
+            Ok(udp) => {
+                Destination::new(&udp)?;
+                return Ok((tcp, udp));
+            }
             Err(error)
                 if addr.port() == 0 && error.kind() == io::ErrorKind::AddrInUse && retries > 0 =>
             {
@@ -129,7 +133,7 @@ impl IngressLimits {
     }
 }
 
-/// Serve UDP on a concrete address so replies have the configured source identity.
+/// Serve UDP, preserving the destination address of each query on wildcard listeners.
 /// Oversized and overloaded requests are dropped before allocating a task.
 pub async fn serve_udp<F, Reply>(
     socket: UdpSocket,
@@ -156,13 +160,7 @@ where
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
     limits.validate()?;
-    let listener = socket.local_addr()?;
-    if listener.ip().is_unspecified() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "UDP ingress requires a concrete source address",
-        ));
-    }
+    let destination = Destination::new(&socket)?;
     let socket = Arc::new(socket);
     let handler = Arc::new(handler);
     let maximum = usize::from(limits.max_request_bytes);
@@ -175,17 +173,22 @@ where
             biased;
             _ = &mut shutdown => break,
             Some(done) = active.pending.join_next_with_id(), if !active.pending.is_empty() => active.finish(done)?,
-            incoming = socket.recv_from(&mut buffer) => {
-                let (length, kernel_peer) = incoming?;
-                if !active.has_slot(kernel_peer.ip()) {
+            incoming = destination.receive(&socket, &mut buffer) => {
+                let (length, kernel_peer, listener) = match incoming {
+                    Ok(packet) => packet,
+                    Err(error) if error.kind() == io::ErrorKind::InvalidData => continue,
+                    Err(error) => return Err(error),
+                };
+                let client_peer = canonical_peer(kernel_peer);
+                if !active.has_slot(client_peer.ip()) {
                     continue;
                 }
                 let datagram = &buffer[..length];
                 let (peer, payload) = if let Some(trust) = &proxy {
-                    let Some(datagram) = trust.datagram(kernel_peer, datagram) else { continue };
+                    let Some(datagram) = trust.datagram(client_peer, datagram) else { continue };
                     datagram
                 } else {
-                    (kernel_peer, datagram)
+                    (client_peer, datagram)
                 };
                 if !(DNS_HEADER..=maximum).contains(&payload.len()) {
                     continue;
@@ -194,18 +197,18 @@ where
                 let handler = Arc::clone(&handler);
                 let ingress = Ingress {
                     peer,
-                    proxy_peer: proxy.as_ref().map(|_| kernel_peer),
-                    listener,
+                    proxy_peer: proxy.as_ref().map(|_| client_peer),
+                    listener: canonical_peer(listener),
                     transport: Transport::Udp,
                     deadline: limits.deadline()?,
                 };
                 let payload = payload.to_vec();
-                active.start(kernel_peer.ip(), async move {
+                active.start(client_peer.ip(), async move {
                     let _ = timeout_at(ingress.deadline, async {
                         if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await
                             && reply.len() >= DNS_HEADER
                         {
-                            let _ = socket.send_to(&reply, kernel_peer).await;
+                            let _ = destination.send(&socket, &reply, kernel_peer, listener).await;
                         }
                     }).await;
                 });
@@ -214,6 +217,15 @@ where
     }
     active.pending.shutdown().await;
     Ok(())
+}
+
+fn canonical_peer(address: SocketAddr) -> SocketAddr {
+    if let SocketAddr::V6(v6) = address
+        && let Some(ip) = v6.ip().to_ipv4_mapped()
+    {
+        return SocketAddr::new(ip.into(), v6.port());
+    }
+    address
 }
 
 /// Accept DNS-over-TCP on an existing listener. Connections have their own
@@ -279,6 +291,8 @@ where
                 Ok((stream, peer)) => {
                     accept_backoffs = 0;
                     let Ok(listener) = stream.local_addr() else { continue };
+                    let peer = canonical_peer(peer);
+                    let listener = canonical_peer(listener);
                     if !active.has_slot(peer.ip()) {
                         // Give completed connections one turn to return their slots.
                         tokio::task::yield_now().await;

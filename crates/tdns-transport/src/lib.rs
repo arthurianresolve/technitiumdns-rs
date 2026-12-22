@@ -16,6 +16,7 @@ mod ingress;
 mod proxy;
 mod quic;
 mod tls;
+mod udp_destination;
 
 pub use crypto::TlsKeyExchangePolicy;
 pub use doh::serve_doh2;

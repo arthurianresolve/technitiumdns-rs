@@ -13,7 +13,8 @@ All implementation, inputs and comparisons here are project-owned.
 | S05-ADMISSION-001, S05-FAILURE-001 | PROXY client fairness and route health off/on | Answer and peer counts, unanswered requests, recovery time |
 | Q025 | 2,048 sequential cold lookups, 256 excess requests over eight windows | Existing recursive peer observer, p99, child RSS, recovered lookup |
 | S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and a synthetic positive-record restore | Nanoseconds per cache lookup and independent restart checks |
-| S15-IO-001 diagnostic | Separate authority, policy, warm and cold batches, then an equal mix | 16 batches of eight per scenario, correlated A replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
+| S15-IO-001 diagnostic | Separate authority, policy, positive and negative warm, and cold batches, then an equal mix | 16 batches of eight per scenario, correlated DNS replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
+| S15-IO-001 warm-cache gate | Positive A and NXDOMAIN with SOA primed through a controlled peer, then 100 timed reads of each | Verified client answers, zero timed peer queries for each answer type, binary identity and negative-control rejection |
 | S15-IO-001 diagnostic | Held cold requests at 15/16/17 from one IP and 127/128/129 from ten IPs, followed by a fresh lookup | Default ingress limits, 160 resolver workers, upstream admissions before release, unanswered IDs and recovery |
 
 ## Reproduce
