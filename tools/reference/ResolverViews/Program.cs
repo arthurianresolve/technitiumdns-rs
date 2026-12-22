@@ -30,8 +30,9 @@ bool forwarderTrial = args.Length == 8 && args[7] == "--forwarder-trial";
 bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
 bool multiEdnsSharing = args.Length == 8 && args[7] == "--multi-target-edns-sharing";
 bool dohForwarding = args.Length == 8 && args[7] == "--doh-forwarding";
+bool doqViews = args.Length == 8 && args[7] == "--doq-views";
 bool dotForwarding = args.Length == 8 && args[7] == "--dot-forwarding";
-if ((args.Length != 7 && !forwarderTrial && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 7 && !forwarderTrial && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding && !doqViews) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -58,6 +59,25 @@ var assemblies = new[] { typeof(DnsServer).Assembly, typeof(DnsDatagram).Assembl
         throw new InvalidDataException($"Resolver view assembly digest mismatch: {name}");
     return new { identity = assembly.FullName, sha256 };
 }).ToArray();
+
+if (doqViews)
+{
+    using var forwardingApp = new App();
+    var observer = new RouteObserver(forwardingApp);
+    await ResolverEcsUnsolicitedQuic.CaptureAsync(spec, args[6], assemblies, async server =>
+    {
+        var internalServerType = typeof(DnsServer).Assembly.GetType("DnsServerCore.Dns.Applications.InternalDnsServer", true)!;
+        var internalServer = (IDnsServer)Activator.CreateInstance(internalServerType,
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null,
+            [server, "doq-view-capture", args[6]], CultureInfo.InvariantCulture)!;
+        await forwardingApp.InitializeAsync(internalServer, spec.GetProperty("forwarding").GetRawText());
+        typeof(DnsApplicationManager).GetField("_dnsAuthoritativeRequestHandlers",
+            BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(server.DnsApplicationManager, new IDnsAuthoritativeRequestHandler[] { observer });
+    });
+    Console.WriteLine(JsonSerializer.Serialize(new { routes = observer.Traces.ToArray() }));
+    return;
+}
 
 if (forwarderTrial)
 {

@@ -78,9 +78,50 @@ def port(endpoint, host, frozen):
             number.isdecimal() and 0 < int(number) <= 65535), 'unexpected endpoint')
 
 
+def verify_views(header, trial, spec, *, frozen):
+    evidence = Path(__file__).resolve().parents[2] / 'evidence'
+    expected = json.loads((evidence / 's05/resolver-doq-reuse-reference.json').read_bytes())['provenance']
+    assemblies = json.loads((evidence / 's04/forwarding-reference.json').read_bytes())['provenance']['assemblies']
+    app, = [a for a in assemblies if a['identity'].startswith('AdvancedForwardingApp,')]
+    expected['assemblies'].append(app)
+    expected['path'] = 'Advanced Forwarding UDP/DoQ'
+    require(header == expected and trial['case'] == spec['case'], 'unexpected DoQ view observer or assembly')
+    counts = [1, 1, 1, 1, 0, 1, 0]
+    peer_sources = set()
+    clients = [set(), set()]
+    forwarder, = spec['forwarding']['forwarders']
+    endpoint, = forwarder['forwarderAddresses']
+    for i, (step, row, route, count) in enumerate(zip(
+            spec['steps'], trial['rows'], trial['routes'], counts, strict=True)):
+        host = ['127.0.0.31', '127.0.0.32'][step['client']]
+        port(row['client'], host, frozen)
+        clients[step['client']].add(row['client'])
+        row['client'] = host + ':*'
+        require(route == dict(client=host, shadow=host + '/32', public_ecs=False, routes=[
+            dict(protocol='Quic', endpoint=endpoint, validation=False)]), 'unexpected view route')
+        ident = spec['first_id'] + i
+        require(row['id'] == ident and row['peer_requests'] == len(row['peers']) == count,
+                'wrong DoQ view work or ID')
+        packet(row['query_hex'], row['response_hex'], step['name'], spec['plain_answer'], ident, spec)
+        for peer in row['peers']:
+            port(peer['requester'], '127.0.0.1', frozen)
+            peer_sources.add(peer['requester'])
+            peer['requester'] = '127.0.0.1:*'
+            require(peer['scoped'] is False, 'unexpected scoped peer reply')
+            packet(peer['query_hex'], peer['response_hex'], step['name'], spec['plain_answer'], 0,
+                   spec, peer=True)
+    require(trial['peer_requests'] == sum(counts) and trial['quic_connections'] == len(peer_sources) == 1
+            and all(len(group) == 1 for group in clients) and trial['alpn'] == 'doq',
+            'wrong connection or client counts across views')
+    require(trial['cache_lookup'] == dict(address=None, ttl=None, ecs_source=None, ecs_scope=None),
+            'unexpected unscoped cache result for view-private answer')
+
+
 def verify_record(record, inputs):
     require(record['input_sha256'] == hashlib.sha256(inputs).hexdigest(), 'input digest changed')
-    verify_trial(record['provenance'], copy.deepcopy(record['trial']), json.loads(inputs), frozen=True)
+    spec = json.loads(inputs)
+    verify = verify_views if 'forwarding' in spec else verify_trial
+    verify(record['provenance'], copy.deepcopy(record['trial']), spec, frozen=True)
 
 
 def main():
@@ -89,11 +130,18 @@ def main():
     parser.add_argument('inputs', type=Path)
     args = parser.parse_args()
     inputs = args.inputs.read_bytes()
+    spec = json.loads(inputs)
     reports, processes = [], set()
     for sample in 'ab':
-        header, (trial,) = read_capture(args.run / f'reference-{sample}.jsonl')
+        if 'forwarding' in spec:
+            header, (trial, routes) = read_capture(args.run / f'{sample}-0/reference.jsonl')
+            trial['routes'] = routes['routes']
+            verify = verify_views
+        else:
+            header, (trial,) = read_capture(args.run / f'reference-{sample}.jsonl')
+            verify = verify_trial
         processes.add(header.pop('process'))
-        verify_trial(header, trial, json.loads(inputs), frozen=False)
+        verify(header, trial, spec, frozen=False)
         reports.append(dict(provenance=header, trial=trial,
                             input_sha256=hashlib.sha256(inputs).hexdigest()))
     require(len(processes) == 2 and reports[0] == reports[1], 'independent captures disagree')
