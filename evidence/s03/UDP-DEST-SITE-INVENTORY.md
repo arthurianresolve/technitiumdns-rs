@@ -12,7 +12,7 @@ below are LLVM true/false branch counts for those two individual profiles.
 
 | Site | Rust occurrence | Wildcard | Concrete | Current evidence state |
 | --- | --- | --- | --- | --- |
-| `S03-UDP-DEST-D01` | `Destination::new`, `udp_destination.rs:18`, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
+| `S03-UDP-DEST-D01` | `Destination::new`, `udp_destination.rs:18`, bound unspecified | 1/0 | 0/1 | Eligible test-build singleton and attributed daemon release pair; independent review pending |
 | `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | Listener tests remain unattributed; a separate [single-receive release-profile harness pair](udp-destination-harness-pairs-2ea9ffb.json) measured 1/0 and 0/1, pending independent review |
 | `S03-UDP-DEST-D03` | `Destination::send`, line 44, bound unspecified | 1/0 | 0/1 | Eligible singleton pair; independent review pending |
 | `S03-UDP-DEST-D04` | `Destination::send`, line 49, short send | 0/1 | 0/1 | Uncovered: no short-send observation |
@@ -62,8 +62,12 @@ the nightly release instrumentation record. The daemon's compiled
 versus 0/1 in each repeat: one eligible daemon release pair pending review.
 `Destination::new` at D01 evaluated **twice** per process (2/0 versus 0/2):
 `bind_dns` validates the socket and `serve_datagrams` constructs its own
-destination. The aggregate profile does not distinguish those invocations, so
-the daemon observation earns no additional D01 pair credit. D02 can evaluate
+destination. The [call-site replay](udp-d01-callsite-pair-d43ed0b.json) shows
+one execution at each of those two source calls in every raw profile, and the
+pinned source has exactly those two calls. Both use the same UDP socket, so
+each invocation changes from wildcard to concrete with the case while the
+other inputs remain fixed. This supplies one eligible daemon release D01 pair
+pending independent review. D02 can evaluate
 repeatedly during readiness and shutdown; no daemon D02 pair is claimed.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under

@@ -1,0 +1,127 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-d01-callsite-pair.v1",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+  "ingress_sha256": "3f29c9aca2b9c46d2ffb73569a403584bfe92a2c6ce728918a921f8d25640b10",
+  "destination_sha256": "fafccb2252eb11823a9ac3ef47ac186cb6905e3494561fc23a222a9cfc0e2dc1",
+  "udp_evidence_sha256": "6acfc23285dbf73fae0836a6c8db817019e81a8f75d95d3f0c878105e2f4eff8",
+  "collector_sha256": "aee64345f2476b1db742f558d57b1ae2b04125d302d16df97e5617a4e68e4faf",
+  "repetitions": [
+    [
+      {
+        "case": "S03-UDP-DEST-DAEMON-WILDCARD",
+        "profile_sha256": "4b4197a429e9224b7070df2e66147826b416f258b0b9883ba5464ca993f818d6",
+        "export_sha256": "9614da6e075ca0f8490284345891a0c92051858084b7203136d3ecfc55860836",
+        "calls": [
+          {
+            "line": 30,
+            "column": 17,
+            "count": 1
+          },
+          {
+            "line": 163,
+            "column": 23,
+            "count": 1
+          }
+        ],
+        "site": {
+          "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+          "function_count": 2,
+          "true_count": 2,
+          "false_count": 0
+        },
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "exit_code": 0
+      },
+      {
+        "case": "S03-UDP-DEST-DAEMON-CONCRETE",
+        "profile_sha256": "7e8542c58bc6d6c5940fc71b798d69b232c5e768712a1a94d1d1af9f1897e1cb",
+        "export_sha256": "a40ab2723228d33baf82d26aa3d573af4c88dcf249e01b26845828dc863dd349",
+        "calls": [
+          {
+            "line": 30,
+            "column": 17,
+            "count": 1
+          },
+          {
+            "line": 163,
+            "column": 23,
+            "count": 1
+          }
+        ],
+        "site": {
+          "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 2
+        },
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "exit_code": 0
+      }
+    ],
+    [
+      {
+        "case": "S03-UDP-DEST-DAEMON-WILDCARD",
+        "profile_sha256": "2d86854ff91684dd4f2df1aad74d86122d24e4c200dfa7d5544ee2b130c6ff86",
+        "export_sha256": "bca5f54a0467867e26f1de4e8aa3a86919c5d801932e891d05b47160d82e830f",
+        "calls": [
+          {
+            "line": 30,
+            "column": 17,
+            "count": 1
+          },
+          {
+            "line": 163,
+            "column": 23,
+            "count": 1
+          }
+        ],
+        "site": {
+          "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+          "function_count": 2,
+          "true_count": 2,
+          "false_count": 0
+        },
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "exit_code": 0
+      },
+      {
+        "case": "S03-UDP-DEST-DAEMON-CONCRETE",
+        "profile_sha256": "87fcbad1ccf7895e7cd0b19cd04ccc04b9ad8b72d5f46754d1549b443be32ab8",
+        "export_sha256": "2786d0b206efb0baf6b9c143c3c7f26ebc08bda7f28315ef28a12b8088497fe9",
+        "calls": [
+          {
+            "line": 30,
+            "column": 17,
+            "count": 1
+          },
+          {
+            "line": 163,
+            "column": 23,
+            "count": 1
+          }
+        ],
+        "site": {
+          "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 2
+        },
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "exit_code": 0
+      }
+    ]
+  ],
+  "pair": {
+    "site": "S03-UDP-DEST-D01",
+    "cases": [
+      "S03-UDP-DEST-DAEMON-WILDCARD",
+      "S03-UDP-DEST-DAEMON-CONCRETE"
+    ],
+    "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+    "callsite_proof": "bind_dns and serve_datagrams each call Destination::new once on the same UDP socket",
+    "rule": "unique-cause-compatible/single-condition-v1",
+    "verdict": "eligible daemon release condition pair; independent review pending"
+  },
+  "review_status": "pending independent review"
+}

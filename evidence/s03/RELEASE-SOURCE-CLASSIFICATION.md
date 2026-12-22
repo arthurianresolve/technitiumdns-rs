@@ -23,15 +23,17 @@ Nine compiled occurrences have complementary singleton counts among these
 profiles. The [recursion](RECURSION.md) C1/C2,
 [startup and dispatch](recursion-start-pairs-d43ed0b.json) and
 [UDP destination](UDP-DEST-SITE-INVENTORY.md) D03 records now attribute all
-nine as eligible daemon-release pairs pending independent review. The six
-new pairs check application results, non-target values, skipped operands and
-exact invocation. Other mapped and source-only decisions remain open.
+nine as eligible daemon-release singleton pairs pending independent review.
+The [D01 call-site replay](udp-d01-callsite-pair-d43ed0b.json) attributes a
+tenth pair with two evaluations per daemon process. These pair records check
+application results, non-target values, skipped operands and exact invocation.
+Other mapped and source-only decisions remain open.
 
 | Scope | Candidate coordinates | File/function count differences | Complementary singleton candidates | Open work |
 | --- | ---: | ---: | ---: | --- |
 | `S03-RECURSE` | 15 | 9 | 8 | Eight active daemon occurrences have eligible pairs; review referral, resolver availability, loopback predicate, `LookupResult` arms and `?` exits. |
 | `S03-UDP` | 25 | 12 | 0 | Isolate UDP encoding, truncation, EDNS, ingress and cancellation decisions. |
-| `S03-UDP-DEST` | 13 | 10 | 1 | Attribute repeated `Destination::new` and `receive` calls; isolate D04 and D06–D10 and source-only socket paths. |
+| `S03-UDP-DEST` | 13 | 10 | 1 | D01 and D03 have attributed daemon pairs; attribute repeated `receive` calls and isolate D04 and D06–D10 and source-only socket paths. |
 | `S03-EGRESS` | 59 | 17 | 0 | Bring harness pairs into daemon occurrences; isolate source rotation, binding, pool reuse, deadlines and cancellation. |
 | `S03-EARLY` | 54 | 46 | 0 | Attribute listener harness pairs; review stream admission, limits, framing and cancellation. |
 | `S03-TLS-POLICY` | 22 | 1 | 0 | Attribute listener and egress harness pairs; review route selection, trust, and unsupported native TLS setup. |
