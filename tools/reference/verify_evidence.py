@@ -3801,6 +3801,12 @@ verify_group(ROOT, [recursor_current], '91a633341f2ae97c9051bd2a8d2846eed23f663d
              'PowerDNS Recursor alias regression after DS signal reuse')
 verify_powerdns_recursor(json.loads(recursor_current.read_bytes()), require_current=False)
 print('Historical PowerDNS Recursor and Rust comparison authenticated signed terminal NXDOMAIN and NODATA; current-source replay is required.')
+recursor_current_path = s05 / 'pq-dnssec-powerdns-recursor-f8a8459.json'
+verify_group(ROOT, [recursor_current_path],
+             '6a483fe3bcc64d31931459a66d2b1c5f261a5dc7106c73d71f09bcd9c473dbe7',
+             'S05 current-source PowerDNS Recursor and Rust algorithm-18 comparison')
+verify_powerdns_recursor(json.loads(recursor_current_path.read_bytes()), require_current=True)
+print('S05 current-source PowerDNS Recursor and both Rust views matched 140 typed replies across ten scenarios.')
 
 for revision, expected_digest, current in [
         ('4b36462', '206aaabf71f6d4580f4f397d376de3343894640d77df3f0b59a7297b2320cf3c', False),
