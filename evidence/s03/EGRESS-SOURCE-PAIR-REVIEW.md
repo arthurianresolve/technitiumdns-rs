@@ -44,3 +44,19 @@ denominator and percentage unmeasured.
 Reproduce with `python3 tools/decision-coverage/s03_egress_validation_cases.py`,
 then pass its printed directory with `--replay` to recompute the 24 profiles.
 The raw profiles and binary stay ignored.
+
+## Pinned daemon release validation
+
+The [daemon source record](egress-source-daemon-pairs-72b75e2.json) repeats
+eleven synthetic CLI inputs twice, with a separate `tdnsd` process and raw
+profile per input. Valid sources started a loopback daemon and exited cleanly;
+invalid sources exited with code 2 and the exact configured-source error.
+The [collector](../../tools/decision-coverage/s03_daemon_egress_sources.py)
+replayed all 22 profiles from the pinned release binary and matched each
+condition to its compiled `OutboundSources::new` occurrence. Nine conditions
+in the table above have one-evaluation 0/1 versus 1/0 daemon pairs, pending
+independent review. The IPv6 flow-information condition at `egress.rs:188:24`
+remains harness-only: the CLI can construct an IPv6 address, scope and port,
+but it cannot set nonzero flow information. No flow-information daemon pair
+is claimed. These cases test validation, not successful outbound binding or
+connection reuse. Raw profiles remain under ignored `.reference`.

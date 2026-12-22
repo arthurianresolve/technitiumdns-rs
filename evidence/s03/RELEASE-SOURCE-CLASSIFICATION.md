@@ -25,16 +25,23 @@ profiles. The [recursion](RECURSION.md) C1/C2,
 [UDP destination](UDP-DEST-SITE-INVENTORY.md) D03 records now attribute all
 nine as eligible daemon-release singleton pairs pending independent review.
 The [D01 call-site replay](udp-d01-callsite-pair-d43ed0b.json) attributes a
-tenth pair with two evaluations per daemon process. These pair records check
-application results, non-target values, skipped operands and exact invocation.
+tenth pair with two evaluations per daemon process. The
+[egress source daemon cases](egress-source-daemon-pairs-72b75e2.json) add nine
+one-evaluation validation pairs, for 19 eligible daemon release pairs in all.
+These records check application results, non-target values, skipped operands
+and exact invocation.
 Other mapped and source-only decisions remain open.
 
-| Scope | Candidate coordinates | File/function count differences | Complementary singleton candidates | Open work |
+The following complementary-count column describes the first 12 UDP and
+recursion profiles only; the 22 egress validation profiles are in their own
+record and are not included in that column.
+
+| Scope | Candidate coordinates | File/function count differences | Complementary singletons in first 12 profiles | Open work |
 | --- | ---: | ---: | ---: | --- |
 | `S03-RECURSE` | 15 | 9 | 8 | Eight active daemon occurrences have eligible pairs; review referral, resolver availability, loopback predicate, `LookupResult` arms and `?` exits. |
 | `S03-UDP` | 25 | 12 | 0 | Isolate UDP encoding, truncation, EDNS, ingress and cancellation decisions. |
 | `S03-UDP-DEST` | 13 | 10 | 1 | D01 and D03 have attributed daemon pairs; attribute repeated `receive` calls and isolate D04 and D06–D10 and source-only socket paths. |
-| `S03-EGRESS` | 59 | 17 | 0 | Bring harness pairs into daemon occurrences; isolate source rotation, binding, pool reuse, deadlines and cancellation. |
+| `S03-EGRESS` | 59 | 17 | 0 | Nine source-validation pairs are attributed in the daemon; IPv6 flow information remains harness-only. Isolate source rotation, actual binding, pool reuse, deadlines and cancellation. |
 | `S03-EARLY` | 54 | 46 | 0 | Attribute listener harness pairs; review stream admission, limits, framing and cancellation. |
 | `S03-TLS-POLICY` | 22 | 1 | 0 | Attribute listener and egress harness pairs; review route selection, trust, and unsupported native TLS setup. |
 

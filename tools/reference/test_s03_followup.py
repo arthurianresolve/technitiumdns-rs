@@ -14,6 +14,7 @@ from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_release_pairs,
                                  validate_receive_pair, validate_scope_candidates, validate_site_map,
                                  validate_status, verify)
+from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.release_occurrences = record('release-occurrences-8c8778e.json')
         self.recursion_start_pairs = record('recursion-start-pairs-d43ed0b.json')
         self.udp_d01_callsite = record('udp-d01-callsite-pair-d43ed0b.json')
+        self.daemon_egress_source = record('egress-source-daemon-pairs-72b75e2.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -80,6 +82,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
+                            self.daemon_egress_source,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -90,6 +93,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
+                            self.daemon_egress_source,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -100,7 +104,27 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
+                            self.daemon_egress_source,
                             self.handler['crate_tree'])
+
+    def test_reject_daemon_egress_source_miscredit(self):
+        report = copy.deepcopy(self.daemon_egress_source)
+        report['repetitions'][1][2]['sites']['180:57']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'repeat differs'):
+            validate_daemon_egress_sources(ROOT, report, self.scope_candidates,
+                                           self.release, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.daemon_egress_source)
+        report['pairs'][0]['compiled_occurrence'] += 'wrong'
+        with self.assertRaisesRegex(ValueError, 'pair differs'):
+            validate_daemon_egress_sources(ROOT, report, self.scope_candidates,
+                                           self.release, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.daemon_egress_source)
+        report['repetitions'][0][1]['stderr'] = ''
+        with self.assertRaisesRegex(ValueError, 'application or site differs'):
+            validate_daemon_egress_sources(ROOT, report, self.scope_candidates,
+                                           self.release, self.handler['crate_tree'])
 
     def test_reject_udp_d01_callsite_miscredit(self):
         report = copy.deepcopy(self.udp_d01_callsite)
