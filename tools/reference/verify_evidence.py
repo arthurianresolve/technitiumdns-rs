@@ -3773,6 +3773,13 @@ if any(ksk[k] != parent_change[k] for k in ('daemon_sha256', 'nsd_sha256', 'runt
     raise ValueError('archived KSK rollover and DS transition builds differ')
 print('S05 algorithm-19 KSK rollover verified 144 replies across six publications, including four overlap restarts.')
 
+ksk_current_path = s05 / 'pq-dnssec-mtl-ksk-82b0d6b.json'
+verify_group(ROOT, [ksk_current_path],
+             'b7c8161b007d7f077e1dd921f95987b6a935101f81dc5e7e520f57895b6f7df6',
+             'S05 current-source algorithm-19 KSK rollover')
+verify_mtl_ksk(json.loads(ksk_current_path.read_bytes()), require_current=True)
+print('S05 current-source algorithm-19 KSK/parent-DS transition replay verified 144 replies across four isolated trials.')
+
 pdns_path = s05 / 'pq-dnssec-powerdns-authority-efa2883.json'
 verify_group(ROOT, [pdns_path], 'b2122264b7d83a8ea2958d19f50ae9c6cab8b8b93f8644b1992b34e91d63036d', 'S05 PowerDNS algorithm-18 authority interoperability')
 verify_powerdns_authority(json.loads(pdns_path.read_bytes()), require_current=False)

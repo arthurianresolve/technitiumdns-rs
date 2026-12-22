@@ -368,3 +368,11 @@ Two isolated runs exercised the five signed-child publications across old key, p
 [Current-source rollover report](pq-dnssec-mtl-rollover-64939a4.json) · [Capture and verifier](../../tools/reference/check_mtl_rollover.py)
 
 The existing live KSK and parent-DS transition records are separate and remain historical. Mixed-zone transitions, original-server rollover comparison, independent review, MC/DC and integrated S05 acceptance remain open.
+
+## Current-source algorithm-19 KSK and parent-DS transition at `82b0d6b`
+
+Four isolated DoT trials covered IPv4 and IPv6 clients with a persistent resolver and a resolver restarted during dual-DS publication. Across six parent/child states, the candidate authenticated the original and replacement keys, survived dual publication and DS cutover, rejected the replacement-DS state whose DNSKEY RRset was signed only by the retired key, and recovered when the replacement KSK signed the RRset. Each state also exercised authenticated denial. The source-bound report contains 144 client replies and direct observations of parent DS, child DNSKEYs, signatures, TLS hybrid group, process identities and phase timing.
+
+[Current-source report](pq-dnssec-mtl-ksk-82b0d6b.json) · [Capture and verifier](../../tools/reference/check_mtl_ksk.py)
+
+This confirms the algorithm-19 KSK transition on current runtime code. Original-server rollover comparison, broader mixed-zone policy transitions, independent review, MC/DC and integrated S05 acceptance remain open.
