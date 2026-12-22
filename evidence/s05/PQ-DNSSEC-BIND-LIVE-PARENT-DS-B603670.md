@@ -180,6 +180,9 @@ updating the authenticated insecure-delegation peer-work expectation to
 reflect one fewer DNSKEY lookup from response-local reuse. Both runs retained
 the exact typed replies and ordered traces. The signed-negative replay also
 passed in an isolated namespace. This is candidate evidence, not independent
-review or S05 acceptance. The iterative unsolicited-ECS current-source
-replay is pending a clean-source rerun after the comparator update was
-committed.
+review or S05 acceptance. The [iterative unsolicited-ECS replay](resolver-iterative-unsolicited-ecs-native-24f863d-pair.json)
+passed twice after the comparator update was committed. Both runs used five
+distinct daemon and peer processes, returned four cold peer requests, zero
+warm requests and one after expiry for each validation profile, and rejected
+all six mutation controls. The records bind to source `a97327a`, the current
+Rust runtime and probe executables.

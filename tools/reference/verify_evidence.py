@@ -1500,6 +1500,22 @@ verify_group(ROOT, iterative_ecs_candidate_paths,
              'e1a62cda59cb0ec327fd6e82fb5ae104c7d6032b6dc623b8a2c43b5f1b199d14',
              'S05 historical native iterative unsolicited ECS replay')
 print('S05 historical iterative resolver rejected the unsolicited ECS leaf before cache admission in both validation modes; DO1 plain signed control now returns A and RRSIG.')
+current_iterative_ecs_paths = [
+    s05 / 'resolver-iterative-unsolicited-ecs-native-24f863d-a.json',
+    s05 / 'resolver-iterative-unsolicited-ecs-native-24f863d-b.json',
+]
+current_iterative_ecs_pair = s05 / 'resolver-iterative-unsolicited-ecs-native-24f863d-pair.json'
+for path in current_iterative_ecs_paths:
+    validate_iterative_ecs_candidate(json.loads(path.read_bytes()), ROOT,
+                                     require_current=True)
+if (compare_iterative_ecs_independent(*current_iterative_ecs_paths, ROOT,
+                                      require_current=True)
+        != json.loads(current_iterative_ecs_pair.read_bytes())):
+    raise ValueError('S05 current iterative unsolicited ECS pair summary changed')
+verify_group(ROOT, [*current_iterative_ecs_paths, current_iterative_ecs_pair],
+             'd9fa7d83fb0174388f7a1ec0657d780bc13365564849b27dd237858ea0af4886',
+             'S05 current iterative unsolicited ECS replay at 24f863d')
+print('S05 current iterative unsolicited ECS replay passed twice with ten unique process IDs and six rejected controls.')
 cache_admission_input_path = s05 / 'resolver-cache-admission-inputs.json'
 cache_admission_report_path = s05 / 'resolver-cache-admission-reference.json'
 cache_admission_input_bytes = cache_admission_input_path.read_bytes()
