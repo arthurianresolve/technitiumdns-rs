@@ -6,7 +6,11 @@ Case: `S05-PQ-DNSSEC-001`. This assessment began before the ML-DSA patch; its
 observations below remain historical. The current candidate patches Hickory
 `0.26.4` to verify algorithm 18 and passed two source-bound integrated daemon
 replays. See [current replay evidence](PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md).
-Algorithm 19 remains `Unknown` and unsupported. This is not S05 acceptance.
+At that historical baseline algorithm 19 remained `Unknown` and unsupported.
+The current candidate separately implements draft-07 algorithm-19
+verification; see the [MTL candidate](PQ-DNSSEC-MTL-CANDIDATE.md) and
+[algorithm-14–19 replay](pq-dnssec-algorithms-738fbd1.json). This is not S05
+acceptance.
 The Rust DNSSEC implementation must not claim PQ verification based on parsing
 the algorithm number or accepting an insecure delegation.
 
@@ -52,13 +56,22 @@ full-size UDP/TCP behavior.
 
 ## Required implementation direction
 
+The recommendations below describe the pre-patch baseline. Algorithm 18 now
+has integrated valid/bogus, expiry, denial and UDP-to-TCP candidate coverage;
+algorithm 19 has its separate draft-07 verifier and route coverage. A
+persistent-resolver algorithm-18 KSK transition regression exercises DS and
+DNSKEY TTL expiry plus recovery after the bogus-result cache expires. Q044
+still requires the current-source daemon rollover route, external and
+independent review, MC/DC and a complete route matrix.
+
 1. Keep capability detection exact and separately keyed for algorithms 18 and
-   19. Until a verifier is present, runtime reports must say unsupported.
+   19. Until each verifier and route is current-source validated, runtime
+   capability reports must not claim broader signing or production support.
 2. Keep unknown-only DS handling at the current standards-oriented default;
    do not interpret an insecure response as a PQ-secure success.
-3. Before PQ capability is advertised, add independent synthetic known-valid,
-   known-invalid and expired algorithm-18 signatures to integrated daemon
-   route tests; retain algorithm 19 as a separate unsupported control. Cover
+3. Before PQ capability is advertised, retain independent synthetic known-valid,
+   known-invalid and expired algorithm-18 signatures in integrated daemon
+   route tests; keep algorithm 19 as a separate draft-specific path. Cover
    authenticated DS processing, negative proofs, AD/CD/EDE, and full-size
    UDP truncation followed by TCP retry.
 4. Evaluate authenticated-DS-triggered downgrade protection only as an

@@ -1,4 +1,45 @@
 use super::*;
+use std::sync::Mutex;
+
+fn mldsa44_signer_with_seed(name: &str, seed_byte: u8) -> DnssecSigner {
+    use ml_dsa::{Keypair, MlDsa44, Seed, SigningKey as MlSigningKey};
+
+    let key = MlSigningKey::<MlDsa44>::from_seed(&Seed::from([seed_byte; 32]));
+    let public = PublicKeyBuf::new(key.verifying_key().encode().to_vec(), Algorithm::MLDSA44);
+    DnssecSigner::new(
+        DNSKEY::from_key(&public),
+        Box::new(super::MlDsa44TestKey(key, Algorithm::MLDSA44)),
+        Name::from_ascii(name).unwrap(),
+        Duration::from_secs(3600),
+    )
+}
+
+fn publish_mldsa44_ksk_state(
+    zone: &mut SignedZone,
+    parent: &DnssecSigner,
+    ds_keys: &[&DnssecSigner],
+    child_keys: &[&DnssecSigner],
+    dnskey_signers: &[&DnssecSigner],
+    zsk: &DnssecSigner,
+    address: Ipv4Addr,
+) {
+    let owner = Name::from_ascii(QUESTION).unwrap();
+    let ds_records = ds_keys.iter().map(|signer| {
+        let public = signer.key().to_public_key().unwrap();
+        RData::DNSSEC(DNSSECRData::DS(
+            DS::from_key(&public, &owner, DigestType::SHA256).unwrap(),
+        ))
+    });
+    zone.ds = signed_rrset_with_ttl(&owner, RecordType::DS, ds_records, &[parent], 1).unwrap();
+
+    let dnskeys = child_keys
+        .iter()
+        .map(|signer| RData::DNSSEC(DNSSECRData::DNSKEY(signer.to_dnskey())));
+    zone.child_key =
+        signed_rrset_with_ttl(&owner, RecordType::DNSKEY, dnskeys, dnskey_signers, 1).unwrap();
+    zone.leaf =
+        signed_rrset_with_ttl(&owner, RecordType::A, [RData::A(A(address))], &[zsk], 1).unwrap();
+}
 
 #[derive(Clone, Copy, Debug)]
 enum Case {
@@ -221,6 +262,175 @@ async fn s05_pq_dnssec_001_algorithms_16_through_19_follow_unsupported_ds_policy
                 .iter()
                 .any(|row| row.query_type == RecordType::DS)
         );
+    }
+}
+
+#[tokio::test]
+async fn s05_pq_dnssec_001_mldsa44_ksk_rollover_requires_an_authenticated_current_signature() {
+    let fixture = Fixture::new().await.unwrap();
+    let parent = zone_signer(PARENT).unwrap();
+    let zsk = zone_signer(QUESTION).unwrap();
+    let old = mldsa44_signer_with_seed(QUESTION, 0x31);
+    let new = mldsa44_signer_with_seed(QUESTION, 0x92);
+    assert_ne!(old.to_dnskey(), new.to_dnskey());
+
+    let initial = SignedZone::with_keys(&parent, &zsk, FIRST_ANSWER).unwrap();
+    let anchor = Arc::clone(&initial.anchor);
+    let zone = Arc::new(Mutex::new(initial));
+    let responder: Responder = {
+        let zone = Arc::clone(&zone);
+        Arc::new(move |wire, question| {
+            zone.lock()
+                .unwrap()
+                .respond(Scenario::Signed, wire, question)
+        })
+    };
+
+    let phases = [
+        (
+            "initial",
+            vec![&old],
+            vec![&old, &zsk],
+            vec![&old],
+            Ipv4Addr::new(192, 0, 2, 31),
+            true,
+        ),
+        (
+            "prepublish",
+            vec![&old],
+            vec![&old, &new, &zsk],
+            vec![&old, &new],
+            Ipv4Addr::new(192, 0, 2, 32),
+            true,
+        ),
+        (
+            "both_ds",
+            vec![&old, &new],
+            vec![&old, &new, &zsk],
+            vec![&old, &new],
+            Ipv4Addr::new(192, 0, 2, 33),
+            true,
+        ),
+        (
+            "cutover",
+            vec![&new],
+            vec![&old, &new, &zsk],
+            vec![&old, &new],
+            Ipv4Addr::new(192, 0, 2, 34),
+            true,
+        ),
+        (
+            "retired_signature",
+            vec![&new],
+            vec![&old, &new, &zsk],
+            vec![&old],
+            Ipv4Addr::new(192, 0, 2, 35),
+            false,
+        ),
+        (
+            "replacement",
+            vec![&new],
+            vec![&new, &zsk],
+            vec![&new],
+            Ipv4Addr::new(192, 0, 2, 36),
+            true,
+        ),
+    ];
+
+    let mut builder = fixture
+        .forwarder(Transport::Dot, HOST, true)
+        .unwrap()
+        .with_trust_anchor(Arc::clone(&anchor));
+    builder.options_mut().positive_max_ttl = Some(Duration::from_secs(1));
+    let resolver = builder.build().unwrap();
+    let adapter = Adapter::HickoryForward(Box::new(resolver));
+
+    for (index, (phase, ds_keys, child_keys, dnskey_signers, address, secure)) in
+        phases.into_iter().enumerate()
+    {
+        if index > 0 {
+            // Let positive DNS, DS and DNSKEY entries expire before the next
+            // publication. The bogus phase also populates the bounded DNSSEC
+            // failure cache, so allow that entry to expire before repair.
+            let delay = if phase == "replacement" {
+                Duration::from_millis(10_200)
+            } else {
+                Duration::from_millis(1_200)
+            };
+            tokio::time::sleep(delay).await;
+        }
+        publish_mldsa44_ksk_state(
+            &mut zone.lock().unwrap(),
+            &parent,
+            &ds_keys,
+            &child_keys,
+            &dnskey_signers,
+            &zsk,
+            address,
+        );
+        let (result, trace) = fixture
+            .observe_with(Transport::Dot, Arc::clone(&responder), async {
+                match adapter.lookup_message(query()).await {
+                    Ok(reply) => read_reply(reply),
+                    Err(error)
+                        if matches!(
+                            error
+                                .get_ref()
+                                .and_then(|inner| inner.downcast_ref::<NetError>()),
+                            Some(NetError::Dns(DnsError::DnssecBogus))
+                        ) =>
+                    {
+                        Ok(Outcome {
+                            address: None,
+                            proof: None,
+                            rcode: None,
+                            ad: None,
+                            ede: None,
+                            signatures: 0,
+                            validation_error: Some("dnssec_bogus"),
+                        })
+                    }
+                    Err(error) => Err(error),
+                }
+            })
+            .await
+            .unwrap();
+
+        assert!(
+            trace
+                .queries
+                .iter()
+                .any(|observation| observation.query_type == RecordType::DS),
+            "{phase}: resolver did not obtain the parent DS RRset: {:?}",
+            trace.queries
+        );
+        assert!(
+            trace
+                .queries
+                .iter()
+                .any(|observation| observation.query_type == RecordType::DNSKEY),
+            "{phase}: resolver did not obtain the child DNSKEY RRset: {:?}",
+            trace.queries
+        );
+        assert!(
+            trace
+                .queries
+                .iter()
+                .any(|observation| observation.query_type == RecordType::A),
+            "{phase}: resolver reused a cached answer across the publication: {:?}",
+            trace.queries
+        );
+        if secure {
+            assert_eq!(result.address, Some(address), "{phase}: {result:?}");
+            assert_eq!(result.proof, Some("secure"), "{phase}: {result:?}");
+            assert_eq!(result.validation_error, None, "{phase}: {result:?}");
+        } else {
+            assert_eq!(
+                result.validation_error,
+                Some("dnssec_bogus"),
+                "{phase}: stale KSK signature unexpectedly authenticated the zone"
+            );
+        }
     }
 }
 

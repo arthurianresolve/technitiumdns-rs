@@ -308,10 +308,20 @@ fn signed_rrset(
     data: impl IntoIterator<Item = RData>,
     signers: &[&DnssecSigner],
 ) -> io::Result<Vec<Record>> {
-    let mut rrset = RecordSet::with_ttl(owner.clone(), kind, TTL);
+    signed_rrset_with_ttl(owner, kind, data, signers, TTL)
+}
+
+fn signed_rrset_with_ttl(
+    owner: &Name,
+    kind: RecordType,
+    data: impl IntoIterator<Item = RData>,
+    signers: &[&DnssecSigner],
+    ttl: u32,
+) -> io::Result<Vec<Record>> {
+    let mut rrset = RecordSet::with_ttl(owner.clone(), kind, ttl);
     let mut records = Vec::new();
     for data in data {
-        let record = Record::from_rdata(owner.clone(), TTL, data);
+        let record = Record::from_rdata(owner.clone(), ttl, data);
         if record.record_type() != kind {
             return Err(io::Error::other("mixed RRset types in signed fixture"));
         }
@@ -324,7 +334,7 @@ fn signed_rrset(
             RRSIG::from_rrset(&rrset, DNSClass::IN, inception, signer).map_err(io::Error::other)?;
         records.push(Record::from_rdata(
             owner.clone(),
-            TTL,
+            ttl,
             RData::DNSSEC(DNSSECRData::RRSIG(signature)),
         ));
     }
