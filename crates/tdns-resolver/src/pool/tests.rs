@@ -683,6 +683,39 @@ async fn s05_ecs_001_native_lookup_reclaims_expired_scoped_entries() {
     assert_eq!(remaining.4, remaining.5);
 }
 
+#[tokio::test]
+async fn s05_ecs_001_native_unscoped_lookup_reclaims_expired_scoped_entries() {
+    let limits = Limits {
+        stale_secs: 120,
+        max_ecs_v4: 32,
+        ..Limits::default()
+    };
+    let pool = Pool::new(Vec::new(), limits);
+    let narrow = ecs_key("198.51.100.8/32");
+    let unscoped = key("scoped.example.");
+    let mut expired = scoped_answer(&narrow, [192, 0, 2, 24], 24, 181);
+    Arc::get_mut(&mut expired).unwrap().stale_allowed = true;
+    let fresh = scoped_answer(&unscoped, [192, 0, 2, 99], 0, 0);
+    {
+        let mut state = pool.state.lock().unwrap();
+        state.publish(&narrow, &Ok(expired), limits);
+        state.publish(&unscoped, &Ok(fresh.clone()), limits);
+        assert_eq!(state.cache.len(), 2);
+    }
+
+    let hit = pool
+        .lookup_with_address(
+            unscoped.clone(),
+            None,
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
+    assert!(Arc::ptr_eq(&hit.answer, &fresh));
+    let expired_remains = pool.state.lock().unwrap().cache.contains_key(&narrow);
+    assert!(!expired_remains);
+}
+
 #[test]
 fn stale_refresh_retry_is_independent_of_cold_failure_interval() {
     let cached_key = key("retry.example.");

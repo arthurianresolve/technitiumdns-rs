@@ -599,9 +599,7 @@ impl Pool {
             // the one that published them. Reclaim expired scopes on every
             // lookup in this bounded tuple so they cannot occupy cache bytes
             // or admission slots after their stale window has ended.
-            if key.ecs.is_some() {
-                state.prune_expired_scope(&key, limits);
-            }
+            state.prune_expired_scope(&key, limits);
             // CD may reuse a still-live checked entry, never the reverse.
             // A cold bypass continues to have its own worker and cache.
             if key.unchecked {
