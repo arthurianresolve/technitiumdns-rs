@@ -3740,6 +3740,14 @@ if (before['fixtures'] != after['fixtures'] or before['forks'] != after['forks']
 print('S05 ZSK rollover reproduced the signed-child denial failure and verified the corrected five phases twice.')
 print('S05 MTL-NSD and resolver comparison passed 12 trials, 60 direct and 24 downstream client outcomes.')
 
+mtl_rollover_current_path = s05 / 'pq-dnssec-mtl-rollover-64939a4.json'
+verify_group(ROOT, [mtl_rollover_current_path],
+             '0c3b8104360671b69e8ef561ce554dc0635f5a86bdcc29dfb5d85bfe3e74f642',
+             'S05 current-source algorithm-19 ZSK rollover')
+mtl_rollover_current = json.loads(mtl_rollover_current_path.read_bytes())
+verify_rollover(mtl_rollover_current, require_current=True)
+print('S05 current-source algorithm-19 ZSK rollover replay verified both isolated five-phase runs.')
+
 mtl_dot_path = s05 / 'pq-dnssec-mtl-dot-50d220c.json'
 verify_group(ROOT, [mtl_dot_path], '9d15c33e0ddb4e329cde44b0ef7d8c6ab01cd2fd2e293e549616f5c78e801e3e',
              'S05 native MTL-NSD DoT with ECS and parent DS controls')

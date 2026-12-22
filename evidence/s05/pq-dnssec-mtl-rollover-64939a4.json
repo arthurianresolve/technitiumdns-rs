@@ -1,0 +1,3633 @@
+{
+  "case": "S05-PQ-DNSSEC-002",
+  "source_commit": "64939a4852587d5d1407b8b9fe7e83a8dd33f607",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "53a9accca1c432a4ec34a8c6c2949d91c11398c3",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "e818b3638be93e38c6fdd5b5bece64739640d113",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "forks": {
+    "nsd": "a1b7e6262d8e4cfd6062aa5919e9c34b12ddc427",
+    "unbound": "c2ba24792aaa93c0f090873a0c856fa4f4666c9f"
+  },
+  "tools_tree": "4f0192217d5a352811820d502048a6117a0c4a08",
+  "binaries": {
+    "nsd": "f6d857efbf401480813416d8ccb711f6a6f68013440e76f39dfaa9390cf33278",
+    "unbound": "e65ebca93cb10dfcf367fca6ff1f47ad043e872c44c737c42c018ab03ebbb5a5",
+    "daemon": "915056f1fbcb6dd32aa53c5d81073d1e33f04a42615a2f6d3e97c56bf144c4b8"
+  },
+  "fixtures": {
+    "old": "712ef928c692cdcdfc4c3eb76ed9b46ed17f8cf6cd31c48c753b92165f2a1427",
+    "published": "c5fab5cd0e25cd3d1f2cc109ac52c8b872d2fd627175650d2a1f79e70420ca79",
+    "active": "9a5dd54cfce6cf0db2253de240f781b0ef871de64501de1624213c5477fdf57b",
+    "retired": "20e766a097b070cdb4eb36a257f270a069d70b1dc8e3b8a9c89ed44ba4c5cc4a",
+    "recovered": "3f4ff04e865f2ec61a5a317ec244b6fe2558010d05473c1cee3c622c2b3869a7"
+  },
+  "runs": [
+    {
+      "pids": {
+        "daemon": 417501,
+        "nsd": 417498,
+        "unbound": 417502
+      },
+      "phases": [
+        {
+          "phase": "old",
+          "serial": 1,
+          "start_ns": 570776419466861,
+          "finish_ns": 570776611486032,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.31"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "9005bd5e15376ee7d604d229dd446a8444061c85876aca5844a6d7608dd636c0",
+                    "sha256": "224f6e3fa6cc40b9edb0b80b0758c97cb986476fc3b77c292c4c75aae2c0279f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04",
+                    "sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "5940b3043d59bd7ca58427ed69859e3236ea92c1c7386b370ca93c9e84d6d552",
+                    "sha256": "cb5ff847c3eab51fd0ac5b4d253815d868b5d4805989c27789a33db7c10ea71a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "7a54c55813bc2cb3b99cdd754fdd5044d2cff9bbbd33b1855506c0244c65afa0",
+                    "sha256": "2c2908fdfc4c0fa9be2ab49fa3fa6b0a6ed1e1db3dda8b209fe086e60a42b29b"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04",
+                    "sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "8390191be04f8dbca19b5bb8645fba89d7d2a1e43a9b7157fce9b17f12a1bece",
+                    "sha256": "485f74d07ee33c0e8dcf0db0c8b2516630b2121132e830c24fc4a080211f4e01"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73",
+                    "sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.31"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "9005bd5e15376ee7d604d229dd446a8444061c85876aca5844a6d7608dd636c0",
+                    "sha256": "224f6e3fa6cc40b9edb0b80b0758c97cb986476fc3b77c292c4c75aae2c0279f"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "5940b3043d59bd7ca58427ed69859e3236ea92c1c7386b370ca93c9e84d6d552",
+                    "sha256": "cb5ff847c3eab51fd0ac5b4d253815d868b5d4805989c27789a33db7c10ea71a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "7a54c55813bc2cb3b99cdd754fdd5044d2cff9bbbd33b1855506c0244c65afa0",
+                    "sha256": "2c2908fdfc4c0fa9be2ab49fa3fa6b0a6ed1e1db3dda8b209fe086e60a42b29b"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "8390191be04f8dbca19b5bb8645fba89d7d2a1e43a9b7157fce9b17f12a1bece",
+                    "sha256": "485f74d07ee33c0e8dcf0db0c8b2516630b2121132e830c24fc4a080211f4e01"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73",
+                    "sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.31"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "9005bd5e15376ee7d604d229dd446a8444061c85876aca5844a6d7608dd636c0",
+                    "sha256": "224f6e3fa6cc40b9edb0b80b0758c97cb986476fc3b77c292c4c75aae2c0279f"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "5940b3043d59bd7ca58427ed69859e3236ea92c1c7386b370ca93c9e84d6d552",
+                    "sha256": "cb5ff847c3eab51fd0ac5b4d253815d868b5d4805989c27789a33db7c10ea71a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "7a54c55813bc2cb3b99cdd754fdd5044d2cff9bbbd33b1855506c0244c65afa0",
+                    "sha256": "2c2908fdfc4c0fa9be2ab49fa3fa6b0a6ed1e1db3dda8b209fe086e60a42b29b"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "8390191be04f8dbca19b5bb8645fba89d7d2a1e43a9b7157fce9b17f12a1bece",
+                    "sha256": "485f74d07ee33c0e8dcf0db0c8b2516630b2121132e830c24fc4a080211f4e01"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73",
+                    "sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "published",
+          "serial": 2,
+          "start_ns": 570781663220140,
+          "finish_ns": 570781792429554,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.32"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "218472424b3a57a92dc164949a3eeba324a7be247fdbb37a2bfb1fb29ed261d7",
+                    "sha256": "3b2fb9241897ea1de8e293a378e3618b923e37dda877ff578751acd705c634d9"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d",
+                    "sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "4bd3b43ce171cbfe636b8f3f9ee9cd14cd6b7a0f802ec06fee8da09cc9f01752",
+                    "sha256": "debd1eb1551d5d81f0d6d52c957e6e3bb13079bd7248403e4ed1ed8a80fcdda3"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "a34ab63ef98ba75524f70afdfc9788b9cac14494b8650456a75e1484dc1b9f5e",
+                    "sha256": "64419497358616cb7259c3fa5432c27e4de9bf5afda23057af78822fed7bf3ba"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d",
+                    "sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "f3f8a8f868f4a72e5dceb17c49cf90e55928a62a9b53e02ddc1091f1faec06db",
+                    "sha256": "d8b3d991b39c56b52eb57c9e2b1ee094d2e959f444c72f306d5ac00210dfc58f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94",
+                    "sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.32"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "218472424b3a57a92dc164949a3eeba324a7be247fdbb37a2bfb1fb29ed261d7",
+                    "sha256": "3b2fb9241897ea1de8e293a378e3618b923e37dda877ff578751acd705c634d9"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "4bd3b43ce171cbfe636b8f3f9ee9cd14cd6b7a0f802ec06fee8da09cc9f01752",
+                    "sha256": "debd1eb1551d5d81f0d6d52c957e6e3bb13079bd7248403e4ed1ed8a80fcdda3"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "a34ab63ef98ba75524f70afdfc9788b9cac14494b8650456a75e1484dc1b9f5e",
+                    "sha256": "64419497358616cb7259c3fa5432c27e4de9bf5afda23057af78822fed7bf3ba"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "f3f8a8f868f4a72e5dceb17c49cf90e55928a62a9b53e02ddc1091f1faec06db",
+                    "sha256": "d8b3d991b39c56b52eb57c9e2b1ee094d2e959f444c72f306d5ac00210dfc58f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94",
+                    "sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.32"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "218472424b3a57a92dc164949a3eeba324a7be247fdbb37a2bfb1fb29ed261d7",
+                    "sha256": "3b2fb9241897ea1de8e293a378e3618b923e37dda877ff578751acd705c634d9"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "4bd3b43ce171cbfe636b8f3f9ee9cd14cd6b7a0f802ec06fee8da09cc9f01752",
+                    "sha256": "debd1eb1551d5d81f0d6d52c957e6e3bb13079bd7248403e4ed1ed8a80fcdda3"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "a34ab63ef98ba75524f70afdfc9788b9cac14494b8650456a75e1484dc1b9f5e",
+                    "sha256": "64419497358616cb7259c3fa5432c27e4de9bf5afda23057af78822fed7bf3ba"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "f3f8a8f868f4a72e5dceb17c49cf90e55928a62a9b53e02ddc1091f1faec06db",
+                    "sha256": "d8b3d991b39c56b52eb57c9e2b1ee094d2e959f444c72f306d5ac00210dfc58f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94",
+                    "sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "active",
+          "serial": 3,
+          "start_ns": 570786844611062,
+          "finish_ns": 570786971895350,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.33"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "373c821537669b97d21c78ce8c8b1c0bcb32b37dca763e3aaab21013d463e5fe",
+                    "sha256": "724e64d0b80be48741a9fb508ac56ef1b410ccf99c6923b7b6e64e26cdec2a4a"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "97a8590986b8ccc48e1188d028d9a241725c69ac1b4cb99df7ecd1b51b5475b5",
+                    "sha256": "97a8590986b8ccc48e1188d028d9a241725c69ac1b4cb99df7ecd1b51b5475b5"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "3993dbefd9ec49f27fc1653261639e5cc9287ed3ab98b27f1b3ca324b8ed9d12",
+                    "sha256": "0e76bcada527fc07c45df75877e15957d3924e18e5a98e41db5c972a67322cde"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "41156da4d55aeeb66cd249a0afebf4fea5f4e3169532b7dad28fdcbb052505ba",
+                    "sha256": "a1c4c12ebc3d5231b9dd43dd3041b671485d2e122a9b34d59019fe5dd3b5e8bf"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "97a8590986b8ccc48e1188d028d9a241725c69ac1b4cb99df7ecd1b51b5475b5",
+                    "sha256": "8ea96b3161bce8493ca89695c8106d98d76616e71e65fc94c55f3537454514cf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "25bdd3c8e21b26a97d67d56265671cc608339cc1e530f25be2590ac38d9b3ae7",
+                    "sha256": "1e0c90fe79159278a1e94c352a32a410bf5b016651f8d38248e7c19485065906"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6",
+                    "sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "16fc3029ee353a6f2466778310846536a5b63ec244ca592173a893f4a59876bb",
+                    "sha256": "91db6bf3cedfbbda3c0ec028be1215bb81cbaf8978ba537c22a3bd6d042ec8df"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.33"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "373c821537669b97d21c78ce8c8b1c0bcb32b37dca763e3aaab21013d463e5fe",
+                    "sha256": "724e64d0b80be48741a9fb508ac56ef1b410ccf99c6923b7b6e64e26cdec2a4a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "3993dbefd9ec49f27fc1653261639e5cc9287ed3ab98b27f1b3ca324b8ed9d12",
+                    "sha256": "0e76bcada527fc07c45df75877e15957d3924e18e5a98e41db5c972a67322cde"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "41156da4d55aeeb66cd249a0afebf4fea5f4e3169532b7dad28fdcbb052505ba",
+                    "sha256": "a1c4c12ebc3d5231b9dd43dd3041b671485d2e122a9b34d59019fe5dd3b5e8bf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "25bdd3c8e21b26a97d67d56265671cc608339cc1e530f25be2590ac38d9b3ae7",
+                    "sha256": "1e0c90fe79159278a1e94c352a32a410bf5b016651f8d38248e7c19485065906"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6",
+                    "sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.33"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "373c821537669b97d21c78ce8c8b1c0bcb32b37dca763e3aaab21013d463e5fe",
+                    "sha256": "724e64d0b80be48741a9fb508ac56ef1b410ccf99c6923b7b6e64e26cdec2a4a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "3993dbefd9ec49f27fc1653261639e5cc9287ed3ab98b27f1b3ca324b8ed9d12",
+                    "sha256": "0e76bcada527fc07c45df75877e15957d3924e18e5a98e41db5c972a67322cde"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "41156da4d55aeeb66cd249a0afebf4fea5f4e3169532b7dad28fdcbb052505ba",
+                    "sha256": "a1c4c12ebc3d5231b9dd43dd3041b671485d2e122a9b34d59019fe5dd3b5e8bf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "25bdd3c8e21b26a97d67d56265671cc608339cc1e530f25be2590ac38d9b3ae7",
+                    "sha256": "1e0c90fe79159278a1e94c352a32a410bf5b016651f8d38248e7c19485065906"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6",
+                    "sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "16fc3029ee353a6f2466778310846536a5b63ec244ca592173a893f4a59876bb",
+                    "sha256": "91db6bf3cedfbbda3c0ec028be1215bb81cbaf8978ba537c22a3bd6d042ec8df"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "retired",
+          "serial": 4,
+          "start_ns": 570792023875924,
+          "finish_ns": 570792146448459,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.34"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "e962c26b91db888318eb57a4a07b1a0b442cb4e0dab0a522e6c44bb989b671f5",
+                    "sha256": "48acef6bbcc6b0f6f8441edc285daa223329641b40c4a11afc9189032ca6e1c7"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "7715bc787ab746f3fbed6653dfce4b735d12ad2fe8df8e6b5f3fd0d052465634",
+                    "sha256": "7715bc787ab746f3fbed6653dfce4b735d12ad2fe8df8e6b5f3fd0d052465634"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "0f76ae282127076f49ce37be49de1287674291ff8b1897ce53649fe8dd953e65",
+                    "sha256": "f9f41ba228b36cdf0ab77e70218e1ceb0b20f1c26e3c328b07592b1231d19cbf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "cd05c6687b31da00488d6312c89354119464f24858d7f5c2bfc9944f92aef3d7",
+                    "sha256": "3d5326fd33fbe3cc2b18826949ace85f3ad6e7b3bf71854664e752e5b484af95"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "7715bc787ab746f3fbed6653dfce4b735d12ad2fe8df8e6b5f3fd0d052465634",
+                    "sha256": "0e2173690778fab0ce45222cce4b9b72c07664aa7b684c8008a2bbe056cd65cf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "d8e4e96ec7d04051c4e355e1b595374ab3717585a5b559fa4ec4d00215ef30a5",
+                    "sha256": "002133a2926a4752aae312b842ce1d90c2ca785ce542887341ba386afd359195"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30",
+                    "sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "6cd8e0f6d54542a6015867245c1897863058bdd4d2f33c09f1eef5cc37964397",
+                    "sha256": "dd02a0a578c6c3ef6a9cbaf8ccf117cea967684b9e8c97aa5ab46c26841a45d3"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.34"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "e962c26b91db888318eb57a4a07b1a0b442cb4e0dab0a522e6c44bb989b671f5",
+                    "sha256": "48acef6bbcc6b0f6f8441edc285daa223329641b40c4a11afc9189032ca6e1c7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "0f76ae282127076f49ce37be49de1287674291ff8b1897ce53649fe8dd953e65",
+                    "sha256": "f9f41ba228b36cdf0ab77e70218e1ceb0b20f1c26e3c328b07592b1231d19cbf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 2,
+                "ad": false,
+                "aa": false,
+                "tc": false,
+                "ede": [
+                  6
+                ],
+                "addresses": [],
+                "keys": [],
+                "signatures": [],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "d8e4e96ec7d04051c4e355e1b595374ab3717585a5b559fa4ec4d00215ef30a5",
+                    "sha256": "002133a2926a4752aae312b842ce1d90c2ca785ce542887341ba386afd359195"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30",
+                    "sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.34"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "e962c26b91db888318eb57a4a07b1a0b442cb4e0dab0a522e6c44bb989b671f5",
+                    "sha256": "48acef6bbcc6b0f6f8441edc285daa223329641b40c4a11afc9189032ca6e1c7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "0f76ae282127076f49ce37be49de1287674291ff8b1897ce53649fe8dd953e65",
+                    "sha256": "f9f41ba228b36cdf0ab77e70218e1ceb0b20f1c26e3c328b07592b1231d19cbf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 2,
+                "ad": false,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "d8e4e96ec7d04051c4e355e1b595374ab3717585a5b559fa4ec4d00215ef30a5",
+                    "sha256": "002133a2926a4752aae312b842ce1d90c2ca785ce542887341ba386afd359195"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30",
+                    "sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "6cd8e0f6d54542a6015867245c1897863058bdd4d2f33c09f1eef5cc37964397",
+                    "sha256": "08b0c9e6434e1537f6b0b4f8e47cde03ea3b3b08d6f27eeac75346700436c09c"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "recovered",
+          "serial": 5,
+          "start_ns": 570853199174483,
+          "finish_ns": 570853324859474,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.35"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "524371ace571b5fd69fa661abb5b6ceaf81281da7202d7328079155684a575cf",
+                    "sha256": "9ecb359b7cfca016e6d43ec8d6365b857aa3cd975dae197fa3bb2b7a77e87a72"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4",
+                    "sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "75ee3e258c47b52583501e4142fe1253dd26a909e5a76821477db09805ec446b",
+                    "sha256": "78192d6ccb14ec6e54fd991dcb076cd063daf751ee9cdde2d9c1fe03caa0292d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "881811e2100490b48638a9d88507c823592ccc0fedf3d38339b02f1a8d48f354",
+                    "sha256": "e1981afacf0e4470dcf1f17986c391607fd04f286e37192b4be60899122b1ea7"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4",
+                    "sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "08db76c174b57f12a28f7be03ce9b97148aa6cf3fe314e166fb3d65cf86afab8",
+                    "sha256": "57e89de82f89b319e472f73998365933fd2097c84c0bc8dee25ad067645fe5fd"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d",
+                    "sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.35"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "524371ace571b5fd69fa661abb5b6ceaf81281da7202d7328079155684a575cf",
+                    "sha256": "9ecb359b7cfca016e6d43ec8d6365b857aa3cd975dae197fa3bb2b7a77e87a72"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "75ee3e258c47b52583501e4142fe1253dd26a909e5a76821477db09805ec446b",
+                    "sha256": "78192d6ccb14ec6e54fd991dcb076cd063daf751ee9cdde2d9c1fe03caa0292d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "881811e2100490b48638a9d88507c823592ccc0fedf3d38339b02f1a8d48f354",
+                    "sha256": "e1981afacf0e4470dcf1f17986c391607fd04f286e37192b4be60899122b1ea7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "08db76c174b57f12a28f7be03ce9b97148aa6cf3fe314e166fb3d65cf86afab8",
+                    "sha256": "57e89de82f89b319e472f73998365933fd2097c84c0bc8dee25ad067645fe5fd"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d",
+                    "sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.35"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "524371ace571b5fd69fa661abb5b6ceaf81281da7202d7328079155684a575cf",
+                    "sha256": "9ecb359b7cfca016e6d43ec8d6365b857aa3cd975dae197fa3bb2b7a77e87a72"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "75ee3e258c47b52583501e4142fe1253dd26a909e5a76821477db09805ec446b",
+                    "sha256": "78192d6ccb14ec6e54fd991dcb076cd063daf751ee9cdde2d9c1fe03caa0292d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "881811e2100490b48638a9d88507c823592ccc0fedf3d38339b02f1a8d48f354",
+                    "sha256": "e1981afacf0e4470dcf1f17986c391607fd04f286e37192b4be60899122b1ea7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "08db76c174b57f12a28f7be03ce9b97148aa6cf3fe314e166fb3d65cf86afab8",
+                    "sha256": "57e89de82f89b319e472f73998365933fd2097c84c0bc8dee25ad067645fe5fd"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d",
+                    "sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        }
+      ],
+      "namespace": "net:[4026532641]",
+      "outer": "net:[4026531840]"
+    },
+    {
+      "pids": {
+        "daemon": 417543,
+        "nsd": 417540,
+        "unbound": 417544
+      },
+      "phases": [
+        {
+          "phase": "old",
+          "serial": 1,
+          "start_ns": 570853519530025,
+          "finish_ns": 570853708192515,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.31"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "9005bd5e15376ee7d604d229dd446a8444061c85876aca5844a6d7608dd636c0",
+                    "sha256": "224f6e3fa6cc40b9edb0b80b0758c97cb986476fc3b77c292c4c75aae2c0279f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04",
+                    "sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "5940b3043d59bd7ca58427ed69859e3236ea92c1c7386b370ca93c9e84d6d552",
+                    "sha256": "cb5ff847c3eab51fd0ac5b4d253815d868b5d4805989c27789a33db7c10ea71a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "7a54c55813bc2cb3b99cdd754fdd5044d2cff9bbbd33b1855506c0244c65afa0",
+                    "sha256": "2c2908fdfc4c0fa9be2ab49fa3fa6b0a6ed1e1db3dda8b209fe086e60a42b29b"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04",
+                    "sha256": "194bda47e3c332682db0dcadcba769d96b03f181965242bfc4e84f674db55c04"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "8390191be04f8dbca19b5bb8645fba89d7d2a1e43a9b7157fce9b17f12a1bece",
+                    "sha256": "485f74d07ee33c0e8dcf0db0c8b2516630b2121132e830c24fc4a080211f4e01"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73",
+                    "sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.31"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "9005bd5e15376ee7d604d229dd446a8444061c85876aca5844a6d7608dd636c0",
+                    "sha256": "224f6e3fa6cc40b9edb0b80b0758c97cb986476fc3b77c292c4c75aae2c0279f"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "5940b3043d59bd7ca58427ed69859e3236ea92c1c7386b370ca93c9e84d6d552",
+                    "sha256": "cb5ff847c3eab51fd0ac5b4d253815d868b5d4805989c27789a33db7c10ea71a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "7a54c55813bc2cb3b99cdd754fdd5044d2cff9bbbd33b1855506c0244c65afa0",
+                    "sha256": "2c2908fdfc4c0fa9be2ab49fa3fa6b0a6ed1e1db3dda8b209fe086e60a42b29b"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "8390191be04f8dbca19b5bb8645fba89d7d2a1e43a9b7157fce9b17f12a1bece",
+                    "sha256": "485f74d07ee33c0e8dcf0db0c8b2516630b2121132e830c24fc4a080211f4e01"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73",
+                    "sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.31"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "9005bd5e15376ee7d604d229dd446a8444061c85876aca5844a6d7608dd636c0",
+                    "sha256": "224f6e3fa6cc40b9edb0b80b0758c97cb986476fc3b77c292c4c75aae2c0279f"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "5940b3043d59bd7ca58427ed69859e3236ea92c1c7386b370ca93c9e84d6d552",
+                    "sha256": "cb5ff847c3eab51fd0ac5b4d253815d868b5d4805989c27789a33db7c10ea71a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "7a54c55813bc2cb3b99cdd754fdd5044d2cff9bbbd33b1855506c0244c65afa0",
+                    "sha256": "2c2908fdfc4c0fa9be2ab49fa3fa6b0a6ed1e1db3dda8b209fe086e60a42b29b"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "8390191be04f8dbca19b5bb8645fba89d7d2a1e43a9b7157fce9b17f12a1bece",
+                    "sha256": "485f74d07ee33c0e8dcf0db0c8b2516630b2121132e830c24fc4a080211f4e01"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73",
+                    "sha256": "ebcce5387a890cdd41b965c61f72f6cfe6d2cb4d5239819250a46e88f3c9af73"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "published",
+          "serial": 2,
+          "start_ns": 570858759691990,
+          "finish_ns": 570858892728810,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.32"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "218472424b3a57a92dc164949a3eeba324a7be247fdbb37a2bfb1fb29ed261d7",
+                    "sha256": "3b2fb9241897ea1de8e293a378e3618b923e37dda877ff578751acd705c634d9"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d",
+                    "sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "4bd3b43ce171cbfe636b8f3f9ee9cd14cd6b7a0f802ec06fee8da09cc9f01752",
+                    "sha256": "debd1eb1551d5d81f0d6d52c957e6e3bb13079bd7248403e4ed1ed8a80fcdda3"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "a34ab63ef98ba75524f70afdfc9788b9cac14494b8650456a75e1484dc1b9f5e",
+                    "sha256": "64419497358616cb7259c3fa5432c27e4de9bf5afda23057af78822fed7bf3ba"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d",
+                    "sha256": "660c87c584c7c4e1edf1aae658f898ee6c990ced67cec315d8e95108796acb7d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "f3f8a8f868f4a72e5dceb17c49cf90e55928a62a9b53e02ddc1091f1faec06db",
+                    "sha256": "d8b3d991b39c56b52eb57c9e2b1ee094d2e959f444c72f306d5ac00210dfc58f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94",
+                    "sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.32"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "218472424b3a57a92dc164949a3eeba324a7be247fdbb37a2bfb1fb29ed261d7",
+                    "sha256": "3b2fb9241897ea1de8e293a378e3618b923e37dda877ff578751acd705c634d9"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "4bd3b43ce171cbfe636b8f3f9ee9cd14cd6b7a0f802ec06fee8da09cc9f01752",
+                    "sha256": "debd1eb1551d5d81f0d6d52c957e6e3bb13079bd7248403e4ed1ed8a80fcdda3"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "a34ab63ef98ba75524f70afdfc9788b9cac14494b8650456a75e1484dc1b9f5e",
+                    "sha256": "64419497358616cb7259c3fa5432c27e4de9bf5afda23057af78822fed7bf3ba"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "f3f8a8f868f4a72e5dceb17c49cf90e55928a62a9b53e02ddc1091f1faec06db",
+                    "sha256": "d8b3d991b39c56b52eb57c9e2b1ee094d2e959f444c72f306d5ac00210dfc58f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94",
+                    "sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.32"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "218472424b3a57a92dc164949a3eeba324a7be247fdbb37a2bfb1fb29ed261d7",
+                    "sha256": "3b2fb9241897ea1de8e293a378e3618b923e37dda877ff578751acd705c634d9"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "4bd3b43ce171cbfe636b8f3f9ee9cd14cd6b7a0f802ec06fee8da09cc9f01752",
+                    "sha256": "debd1eb1551d5d81f0d6d52c957e6e3bb13079bd7248403e4ed1ed8a80fcdda3"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "a34ab63ef98ba75524f70afdfc9788b9cac14494b8650456a75e1484dc1b9f5e",
+                    "sha256": "64419497358616cb7259c3fa5432c27e4de9bf5afda23057af78822fed7bf3ba"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "f3f8a8f868f4a72e5dceb17c49cf90e55928a62a9b53e02ddc1091f1faec06db",
+                    "sha256": "d8b3d991b39c56b52eb57c9e2b1ee094d2e959f444c72f306d5ac00210dfc58f"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": false,
+                    "path_sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94",
+                    "sha256": "40dabeb38e026375c6b88412bf209609886d718354bef02b2f6cf8e640d70b94"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "active",
+          "serial": 3,
+          "start_ns": 570863944438974,
+          "finish_ns": 570864076481123,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.33"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "373c821537669b97d21c78ce8c8b1c0bcb32b37dca763e3aaab21013d463e5fe",
+                    "sha256": "724e64d0b80be48741a9fb508ac56ef1b410ccf99c6923b7b6e64e26cdec2a4a"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "97a8590986b8ccc48e1188d028d9a241725c69ac1b4cb99df7ecd1b51b5475b5",
+                    "sha256": "97a8590986b8ccc48e1188d028d9a241725c69ac1b4cb99df7ecd1b51b5475b5"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "3993dbefd9ec49f27fc1653261639e5cc9287ed3ab98b27f1b3ca324b8ed9d12",
+                    "sha256": "0e76bcada527fc07c45df75877e15957d3924e18e5a98e41db5c972a67322cde"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "41156da4d55aeeb66cd249a0afebf4fea5f4e3169532b7dad28fdcbb052505ba",
+                    "sha256": "a1c4c12ebc3d5231b9dd43dd3041b671485d2e122a9b34d59019fe5dd3b5e8bf"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "97a8590986b8ccc48e1188d028d9a241725c69ac1b4cb99df7ecd1b51b5475b5",
+                    "sha256": "8ea96b3161bce8493ca89695c8106d98d76616e71e65fc94c55f3537454514cf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "25bdd3c8e21b26a97d67d56265671cc608339cc1e530f25be2590ac38d9b3ae7",
+                    "sha256": "1e0c90fe79159278a1e94c352a32a410bf5b016651f8d38248e7c19485065906"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6",
+                    "sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "16fc3029ee353a6f2466778310846536a5b63ec244ca592173a893f4a59876bb",
+                    "sha256": "91db6bf3cedfbbda3c0ec028be1215bb81cbaf8978ba537c22a3bd6d042ec8df"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.33"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "373c821537669b97d21c78ce8c8b1c0bcb32b37dca763e3aaab21013d463e5fe",
+                    "sha256": "724e64d0b80be48741a9fb508ac56ef1b410ccf99c6923b7b6e64e26cdec2a4a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "3993dbefd9ec49f27fc1653261639e5cc9287ed3ab98b27f1b3ca324b8ed9d12",
+                    "sha256": "0e76bcada527fc07c45df75877e15957d3924e18e5a98e41db5c972a67322cde"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "41156da4d55aeeb66cd249a0afebf4fea5f4e3169532b7dad28fdcbb052505ba",
+                    "sha256": "a1c4c12ebc3d5231b9dd43dd3041b671485d2e122a9b34d59019fe5dd3b5e8bf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "25bdd3c8e21b26a97d67d56265671cc608339cc1e530f25be2590ac38d9b3ae7",
+                    "sha256": "1e0c90fe79159278a1e94c352a32a410bf5b016651f8d38248e7c19485065906"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6",
+                    "sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.33"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "373c821537669b97d21c78ce8c8b1c0bcb32b37dca763e3aaab21013d463e5fe",
+                    "sha256": "724e64d0b80be48741a9fb508ac56ef1b410ccf99c6923b7b6e64e26cdec2a4a"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    8124,
+                    "c96ec65c0e5e01b7fbae9d47de3de13b38490f4fdff5daf73090a9ac4b49e1b8"
+                  ],
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "3993dbefd9ec49f27fc1653261639e5cc9287ed3ab98b27f1b3ca324b8ed9d12",
+                    "sha256": "0e76bcada527fc07c45df75877e15957d3924e18e5a98e41db5c972a67322cde"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "41156da4d55aeeb66cd249a0afebf4fea5f4e3169532b7dad28fdcbb052505ba",
+                    "sha256": "a1c4c12ebc3d5231b9dd43dd3041b671485d2e122a9b34d59019fe5dd3b5e8bf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "25bdd3c8e21b26a97d67d56265671cc608339cc1e530f25be2590ac38d9b3ae7",
+                    "sha256": "1e0c90fe79159278a1e94c352a32a410bf5b016651f8d38248e7c19485065906"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6",
+                    "sha256": "d85226ae2c58c0fb9bdf0f32d084c705addf604568494aa3c87d64802edd3ff6"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "16fc3029ee353a6f2466778310846536a5b63ec244ca592173a893f4a59876bb",
+                    "sha256": "91db6bf3cedfbbda3c0ec028be1215bb81cbaf8978ba537c22a3bd6d042ec8df"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "retired",
+          "serial": 4,
+          "start_ns": 570869128713163,
+          "finish_ns": 570869247558784,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.34"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "e962c26b91db888318eb57a4a07b1a0b442cb4e0dab0a522e6c44bb989b671f5",
+                    "sha256": "48acef6bbcc6b0f6f8441edc285daa223329641b40c4a11afc9189032ca6e1c7"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "7715bc787ab746f3fbed6653dfce4b735d12ad2fe8df8e6b5f3fd0d052465634",
+                    "sha256": "7715bc787ab746f3fbed6653dfce4b735d12ad2fe8df8e6b5f3fd0d052465634"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "0f76ae282127076f49ce37be49de1287674291ff8b1897ce53649fe8dd953e65",
+                    "sha256": "f9f41ba228b36cdf0ab77e70218e1ceb0b20f1c26e3c328b07592b1231d19cbf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "cd05c6687b31da00488d6312c89354119464f24858d7f5c2bfc9944f92aef3d7",
+                    "sha256": "3d5326fd33fbe3cc2b18826949ace85f3ad6e7b3bf71854664e752e5b484af95"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "7715bc787ab746f3fbed6653dfce4b735d12ad2fe8df8e6b5f3fd0d052465634",
+                    "sha256": "0e2173690778fab0ce45222cce4b9b72c07664aa7b684c8008a2bbe056cd65cf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "d8e4e96ec7d04051c4e355e1b595374ab3717585a5b559fa4ec4d00215ef30a5",
+                    "sha256": "002133a2926a4752aae312b842ce1d90c2ca785ce542887341ba386afd359195"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30",
+                    "sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "6cd8e0f6d54542a6015867245c1897863058bdd4d2f33c09f1eef5cc37964397",
+                    "sha256": "dd02a0a578c6c3ef6a9cbaf8ccf117cea967684b9e8c97aa5ab46c26841a45d3"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.34"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "e962c26b91db888318eb57a4a07b1a0b442cb4e0dab0a522e6c44bb989b671f5",
+                    "sha256": "48acef6bbcc6b0f6f8441edc285daa223329641b40c4a11afc9189032ca6e1c7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "0f76ae282127076f49ce37be49de1287674291ff8b1897ce53649fe8dd953e65",
+                    "sha256": "f9f41ba228b36cdf0ab77e70218e1ceb0b20f1c26e3c328b07592b1231d19cbf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 2,
+                "ad": false,
+                "aa": false,
+                "tc": false,
+                "ede": [
+                  6
+                ],
+                "addresses": [],
+                "keys": [],
+                "signatures": [],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "d8e4e96ec7d04051c4e355e1b595374ab3717585a5b559fa4ec4d00215ef30a5",
+                    "sha256": "002133a2926a4752aae312b842ce1d90c2ca785ce542887341ba386afd359195"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30",
+                    "sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.34"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "e962c26b91db888318eb57a4a07b1a0b442cb4e0dab0a522e6c44bb989b671f5",
+                    "sha256": "48acef6bbcc6b0f6f8441edc285daa223329641b40c4a11afc9189032ca6e1c7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "0f76ae282127076f49ce37be49de1287674291ff8b1897ce53649fe8dd953e65",
+                    "sha256": "f9f41ba228b36cdf0ab77e70218e1ceb0b20f1c26e3c328b07592b1231d19cbf"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 2,
+                "ad": false,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "d8e4e96ec7d04051c4e355e1b595374ab3717585a5b559fa4ec4d00215ef30a5",
+                    "sha256": "002133a2926a4752aae312b842ce1d90c2ca785ce542887341ba386afd359195"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30",
+                    "sha256": "0cdc0db3087d32e2c768ca3136f9dd9f8de0794bc56c19afc471fd600a7b4d30"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 8124,
+                    "sid": "06b8f94b4fc72e3046f02e378f0ff46ce104d07f922a58766a527c916d995e3e",
+                    "full": true,
+                    "path_sha256": "6cd8e0f6d54542a6015867245c1897863058bdd4d2f33c09f1eef5cc37964397",
+                    "sha256": "08b0c9e6434e1537f6b0b4f8e47cde03ea3b3b08d6f27eeac75346700436c09c"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        },
+        {
+          "phase": "recovered",
+          "serial": 5,
+          "start_ns": 570930300471687,
+          "finish_ns": 570930424183173,
+          "clients": {
+            "authority": {
+              "leaf": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.35"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "524371ace571b5fd69fa661abb5b6ceaf81281da7202d7328079155684a575cf",
+                    "sha256": "9ecb359b7cfca016e6d43ec8d6365b857aa3cd975dae197fa3bb2b7a77e87a72"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4",
+                    "sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "75ee3e258c47b52583501e4142fe1253dd26a909e5a76821477db09805ec446b",
+                    "sha256": "78192d6ccb14ec6e54fd991dcb076cd063daf751ee9cdde2d9c1fe03caa0292d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "881811e2100490b48638a9d88507c823592ccc0fedf3d38339b02f1a8d48f354",
+                    "sha256": "e1981afacf0e4470dcf1f17986c391607fd04f286e37192b4be60899122b1ea7"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 2,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4",
+                    "sha256": "0a9f9c98ee0d1cadbe13acb74dfcb9337c9d4688137663a1ac20154cca76ffe4"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": false,
+                "aa": true,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "08db76c174b57f12a28f7be03ce9b97148aa6cf3fe314e166fb3d65cf86afab8",
+                    "sha256": "57e89de82f89b319e472f73998365933fd2097c84c0bc8dee25ad067645fe5fd"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d",
+                    "sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "rust": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.35"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "524371ace571b5fd69fa661abb5b6ceaf81281da7202d7328079155684a575cf",
+                    "sha256": "9ecb359b7cfca016e6d43ec8d6365b857aa3cd975dae197fa3bb2b7a77e87a72"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "75ee3e258c47b52583501e4142fe1253dd26a909e5a76821477db09805ec446b",
+                    "sha256": "78192d6ccb14ec6e54fd991dcb076cd063daf751ee9cdde2d9c1fe03caa0292d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "881811e2100490b48638a9d88507c823592ccc0fedf3d38339b02f1a8d48f354",
+                    "sha256": "e1981afacf0e4470dcf1f17986c391607fd04f286e37192b4be60899122b1ea7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "08db76c174b57f12a28f7be03ce9b97148aa6cf3fe314e166fb3d65cf86afab8",
+                    "sha256": "57e89de82f89b319e472f73998365933fd2097c84c0bc8dee25ad067645fe5fd"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d",
+                    "sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d"
+                  }
+                ],
+                "repeated": 0
+              }
+            },
+            "unbound": {
+              "leaf": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.35"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "www.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "524371ace571b5fd69fa661abb5b6ceaf81281da7202d7328079155684a575cf",
+                    "sha256": "9ecb359b7cfca016e6d43ec8d6365b857aa3cd975dae197fa3bb2b7a77e87a72"
+                  }
+                ],
+                "repeated": 0
+              },
+              "keys": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [
+                  [
+                    11117,
+                    "1f7fdf716443fa192d88d1282488dd1fc88b439900fb2571c2e1dd3b6553aa08"
+                  ],
+                  [
+                    53749,
+                    "95e563da447fbc8af4e7a23d34bbb412c80da36b03260e9b167bf98caeff84a5"
+                  ]
+                ],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 48,
+                    "tag": 11117,
+                    "sid": "50980f44b48e2e61b5a884cf03c7a341151f3bef012311bbe139d1ae4d598e3d",
+                    "full": true,
+                    "path_sha256": "75ee3e258c47b52583501e4142fe1253dd26a909e5a76821477db09805ec446b",
+                    "sha256": "78192d6ccb14ec6e54fd991dcb076cd063daf751ee9cdde2d9c1fe03caa0292d"
+                  }
+                ],
+                "repeated": 0
+              },
+              "guard": {
+                "rcode": 0,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [
+                  "192.0.2.40"
+                ],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "guard.mtl.example.",
+                    "covered": 1,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "881811e2100490b48638a9d88507c823592ccc0fedf3d38339b02f1a8d48f354",
+                    "sha256": "e1981afacf0e4470dcf1f17986c391607fd04f286e37192b4be60899122b1ea7"
+                  }
+                ],
+                "repeated": 0
+              },
+              "denial": {
+                "rcode": 3,
+                "ad": true,
+                "aa": false,
+                "tc": false,
+                "ede": [],
+                "addresses": [],
+                "keys": [],
+                "signatures": [
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 47,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": true,
+                    "path_sha256": "08db76c174b57f12a28f7be03ce9b97148aa6cf3fe314e166fb3d65cf86afab8",
+                    "sha256": "57e89de82f89b319e472f73998365933fd2097c84c0bc8dee25ad067645fe5fd"
+                  },
+                  {
+                    "owner": "mtl.example.",
+                    "covered": 6,
+                    "tag": 53749,
+                    "sid": "a49c3844e827c2c8bf6ce7a7769bfdb1899ea4b2b83363120bbf3c45f6a857e5",
+                    "full": false,
+                    "path_sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d",
+                    "sha256": "35df39a59a4c165ad8890587f7532ca21bd965293f1273c34c0b91dd1bbdd89d"
+                  }
+                ],
+                "repeated": 0
+              }
+            }
+          }
+        }
+      ],
+      "namespace": "net:[4026532696]",
+      "outer": "net:[4026531840]"
+    }
+  ]
+}

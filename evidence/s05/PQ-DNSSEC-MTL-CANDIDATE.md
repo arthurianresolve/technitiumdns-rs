@@ -360,3 +360,11 @@ The native Rust resolver and pinned MTL-NSD/MTL-Unbound fork builds were replaye
 [Current-source report](pq-dnssec-mtl-forks-f79c439.json) · [Capture and verifier](../../tools/reference/check_mtl_forks.py)
 
 This refreshes algorithm-19 implementation evidence after later resolver changes. Cross-key rollover, full mixed-zone policy transitions, independent review and integrated S05 acceptance remain open.
+
+## Current-source algorithm-19 ZSK rollover at `64939a4`
+
+Two isolated runs exercised the five signed-child publications across old key, prepublish, activation, retirement, and recovery while one resolver stayed warm. Rust authenticated old and newly signed A data through overlap, rejected the retired-only signature with SERVFAIL and EDE 6, recovered on the replacement signature, and authenticated signed NXDOMAIN at every phase. The run record binds the current runtime source and exact MTL-NSD, MTL-Unbound, daemon, and fixture digests.
+
+[Current-source rollover report](pq-dnssec-mtl-rollover-64939a4.json) · [Capture and verifier](../../tools/reference/check_mtl_rollover.py)
+
+The existing live KSK and parent-DS transition records are separate and remain historical. Mixed-zone transitions, original-server rollover comparison, independent review, MC/DC and integrated S05 acceptance remain open.
