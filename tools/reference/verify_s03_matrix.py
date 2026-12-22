@@ -8,6 +8,8 @@ import re
 from compare_policy_lists import require
 from s03_admission_stimuli import CASES as ADMISSION, TRANSPORTS, admission_expected, admission_inputs
 from s03_upstream_stimuli import CASES as UPSTREAMS, upstream_expected, upstream_inputs
+from s03_listener_stimuli import CASES as LISTENERS, TCP, listener_expected, listener_inputs
+from s03_open_sites import BY_SITE
 from s03_stimuli import CASES, expected, inputs
 from s03_stream_stimuli import CASES as STREAMS, stream_expected, stream_inputs
 
@@ -192,9 +194,22 @@ def trace(trial, case, indices, base):
         symbols.add(occurrence['compiled_occurrence'])
         keys.append(key)
         yes, no, calls = trial[case]['counts'][key]
-        # Attribute the first evaluation only where source order or a constant
-        # input proves it. A later successful iteration cannot rescue a miss.
-        if index in (147, 148, 149, 150):
+        # Repeated evaluations need an explicit invocation rule. Keep all
+        # other counts unchanged so an ambiguous evaluation fails below.
+        if index == 115:
+            # Consecutive temporary errors increment from zero. The first
+            # four must log 1, 2 and 4, with the third as the sole false.
+            four = case.endswith('/fourth')
+            require([yes, no, calls] == ([3, 1, 1] if four else [1, 0, 1])
+                    and trial[case]['counts'][f'114.{j}'] == [4 if four else 1, 0, 1],
+                    'TCP backoff sequence differs')
+            yes = int(not four)
+        elif index == 25:
+            # None exits the loop immediately. Select the first accept.
+            require(calls == 1 and yes <= 1 and no <= 1, 'HTTP/2 accepts differ')
+            if yes:
+                no = 0
+        elif index in (147, 148, 149, 150):
             # Select the successful full public encode in the small control
             # or the sole unsuccessful count check in the bounded retry.
             # Other calls (upstream, complete encoding, final retry) must all
@@ -382,6 +397,26 @@ def upstream_pairs(base, report):
     return check_pairs(base, report, decisions, 'S03-UPSTREAM-')
 
 
+def listener_pairs(base, report):
+    decisions = []
+    for mode in ('native', 'configured'):
+        for transport in TCP:
+            prefix = f'{mode}/{transport}/'
+            decisions.append(('single', (115,), (
+                (prefix + 'first', 'T', prefix + 'fourth', 'F',
+                 'First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4.'),)))
+        proxy = f'{mode}/proxy-tcp/'
+        decisions.append(('single', (113,), (
+            (proxy + 'open', 'T', proxy + 'untrusted', 'F', 'Same immediate peer with matching versus disjoint trust.'),)))
+        h2 = f'{mode}/doh2/'
+        decisions.append(('single', (25,), (
+            (h2 + 'empty', 'F', h2 + 'reply', 'T', 'First HTTP/2 accept sees connection end versus a request.'),)))
+        decisions.append(('h2-write', (27, 28), (
+            (h2 + 'reply', 'TF', h2 + 'blocked', 'TT',
+             'Both response headers succeed. Only the zero stream window blocks the body until cancellation.'),)))
+    return check_pairs(base, report, decisions, 'S03-LISTENER-')
+
+
 def check_pairs(base, report, decisions, prefix):
     pairs = {}
     for name, indices, tests in decisions:
@@ -463,21 +498,23 @@ def source_option_pairs(root, base):
     return pairs
 
 
-def ledger(root, base, matrix, streams, admission, upstreams):
+def ledger(root, base, matrix, streams, admission, upstreams, listeners):
     validate_trials(root, matrix, base, CASES, expected, inputs)
     validate_trials(root, streams, base, STREAMS, stream_expected, stream_inputs)
     validate_trials(root, admission, base, ADMISSION, admission_expected, admission_inputs)
     validate_trials(root, upstreams, base, UPSTREAMS, upstream_expected, upstream_inputs)
-    require(upstreams['h2'] == '4.3.0', 'S03 HTTP/2 peer differs')
+    validate_trials(root, listeners, base, LISTENERS, listener_expected, listener_inputs)
+    require(upstreams['h2'] == listeners['h2'] == '4.3.0', 'S03 HTTP/2 peer differs')
     require(streams['aioquic'] == admission['aioquic'] == '1.3.0', 'S03 stream peer differs')
-    profiles = [row['profile_sha256'] for report in (matrix, streams, admission, upstreams)
+    reports = (matrix, streams, admission, upstreams, listeners)
+    profiles = [row['profile_sha256'] for report in reports
                 for trial in report['trials'] for row in trial.values()]
     require(len(profiles) == len(set(profiles)), 'S03 cross-report profile reuse')
     prior = prior_pairs(root, base)
     new = matrix_pairs(base, matrix)
     for extra in (source_option_pairs(root, base), stream_pairs(base, streams),
                   admission_pairs(base, admission), write_loop_pairs(base, matrix, streams),
-                  upstream_pairs(base, upstreams)):
+                  upstream_pairs(base, upstreams), listener_pairs(base, listeners)):
         require(not new.keys() & extra.keys(), 'duplicate supplemental pair')
         new.update(extra)
     require(not prior.keys() & new.keys(), 'duplicate daemon pair')
@@ -494,14 +531,19 @@ def ledger(root, base, matrix, streams, admission, upstreams):
             row['rule'] = ('masking' if int(key.split('.')[0]) in (76, 77, 78, 80, 81, 82, 83, 84, 85)
                            else 'unique-cause-compatible')
         else:
-            outcomes = {value for report in (matrix, streams, admission, upstreams) for trial in report['trials'] for case in trial.values()
+            outcomes = {value for report in reports for trial in report['trials']
+                        for case in trial.values()
                         for value, n in zip('TF', case['counts'].get(key, [0, 0])[:2]) if n}
             row['matrix_gap'] = {0: 'not evaluated', 1: 'missing ' + ''.join(set('TF') - outcomes),
                                  2: 'independence or invocation unproven'}[len(outcomes)]
+            row['open_obligation'] = BY_SITE[int(key.split('.')[0])]
             open_by_scope[scope] += 1
         rows.append(row)
+    require(len(rows) == base['compiled_branch_records'] == sum(counts.values()) + sum(open_by_scope.values()),
+            'S03 ledger does not partition the occurrence map')
     return dict(schema='technitiumdns-rs.s03-daemon-branch-ledger.v1',
                 occurrence_sha256=matrix['inputs']['evidence/s03/release-occurrences-8c8778e.json'],
                 review_status='pending independent review',
+                gaps=dict(Counter(row['matrix_gap'] for row in rows if 'matrix_gap' in row)),
                 by_rule=dict(Counter(row['rule'] for row in rows if 'pair' in row)),
                 paired=dict(counts), unpaired=dict(open_by_scope), slots=rows)

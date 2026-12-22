@@ -61,13 +61,13 @@
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 1,
       "shared_release_profile_harness_pairs": 2,
-      "observed_daemon_release_pairs": 58,
-      "eligible_daemon_release_pairs": 58,
+      "observed_daemon_release_pairs": 72,
+      "eligible_daemon_release_pairs": 72,
       "release_candidate_sites": 54,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 46,
-      "mapped_unpaired_occurrences": 104
+      "mapped_unpaired_occurrences": 90
     },
     "S03-TLS-POLICY": {
       "eligible_test_build_pairs": 0,
@@ -106,12 +106,19 @@
   "release_folded_locations": 94,
   "daemon_matrix_report": "daemon-matrix.json",
   "daemon_branch_ledger": "daemon-branch-ledger.json",
-  "mapped_unpaired_occurrences": 190,
+  "mapped_unpaired_occurrences": 176,
   "daemon_stream_report": "daemon-streams.json",
   "daemon_admission_report": "daemon-admission.json",
   "daemon_pair_rules": {
-    "unique-cause-compatible": 156,
+    "unique-cause-compatible": 170,
     "masking": 9
   },
-  "daemon_upstream_report": "daemon-upstreams.json"
+  "daemon_upstream_report": "daemon-upstreams.json",
+  "daemon_listener_report": "daemon-listeners.json",
+  "daemon_matrix_gaps": {
+    "not evaluated": 51,
+    "missing T": 67,
+    "missing F": 53,
+    "independence or invocation unproven": 5
+  }
 }

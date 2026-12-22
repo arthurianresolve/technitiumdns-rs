@@ -19,8 +19,8 @@ below are LLVM true/false branch counts for those two individual profiles.
 | `S03-UDP-DEST-D05` | `receive_with_destination`, line 98, `MSG_TRUNC` | 0/1 | 0/0 | The daemon matrix isolates one MSG_TRUNC evaluation per process. Independent review pending. |
 | `S03-UDP-DEST-D06` | `receive_with_destination`, line 135, link-local scope | 0/1 | 0/0 | The daemon matrix compares loopback and scoped link-local IPv6 in an isolated namespace. Independent review pending. |
 | `S03-UDP-DEST-D07` | `receive_with_destination`, line 148, unspecified local IP | 0/1 | 0/0 | Uncovered: only concrete destinations observed |
-| `S03-UDP-DEST-D08` | `receive_with_destination`, line 148, multicast local IP | 0/1 | 0/0 | Uncovered: only unicast destinations observed |
-| `S03-UDP-DEST-D09` | `receive_with_destination`, line 158, read `WouldBlock` retry guard | 1/0 | 0/0 | Blocked: no attributed opposite invocation |
+| `S03-UDP-DEST-D08` | `receive_with_destination`, line 148, multicast local IP | 0/1 | 0/0 | The daemon compares specified IPv4 unicast and multicast destinations. Independent review pending. |
+| `S03-UDP-DEST-D09` | `receive_with_destination`, line 158, read `WouldBlock` retry guard | 1/0 | 0/0 | The daemon isolates a unicast read retry and the invalid multicast destination exit. Independent review pending. |
 | `S03-UDP-DEST-D10` | `send_from_destination`, line 230, write `WouldBlock` retry guard | 0/0 | 0/0 | Uncovered in these cases |
 
 The test binary's LLVM branch map does not assign condition records to every source
@@ -67,7 +67,19 @@ one execution at each of those two source calls in every raw profile, and the
 pinned source has exactly those two calls. Both use the same UDP socket, so
 each invocation changes from wildcard to concrete with the case while the
 other inputs remain fixed. This supplies one eligible daemon release D01 pair
-pending independent review. The later [daemon matrix](RELEASE-SOURCE-CLASSIFICATION.md) attributes D02 across repeated polls, D05 with an oversized datagram and D06 with two local IPv6 destinations.
+pending independent review. The later [daemon matrix](RELEASE-SOURCE-CLASSIFICATION.md)
+attributes D02 across repeated polls, D05 with an oversized datagram and D06
+with two local IPv6 destinations.
+
+The [admission trials](daemon-admission.json) pair
+`S03-ADMISSION-DESTINATION-UDP-UNICAST` with
+`S03-ADMISSION-DESTINATION-UDP-MULTICAST`. Each sends a single query to
+the wildcard socket. D07 is false in both cases. D08 changes from false to
+true, and only unicast receives a reply. D09 records one retry in each case.
+Its only false result comes from the multicast rejection. The verifier
+checks the matching invalid-data exit in `serve_datagrams` and compares
+that invocation with the sole unicast retry. D04, D07 and D10 remain open
+in the ten-site adapter map.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.
