@@ -25,7 +25,7 @@ The `bd90384` replay is retained as historical evidence. At source `738fbd11582e
 
 At source `380dab56066197fecb248bf0220d46370a676234`, both native zero-cap runs repeated the typed client and peer observations from the earlier pair. The explicit-client route sent upstream source `/0` and echoed client source `/24` with scope `/0`. Both routes made one cold request and zero warm peer requests. The four daemon PIDs were 3387627, 3387654, 3388269, 3388294. The daemon SHA-256 is `b6e8dd57040bbc16723ac956f6ee91077e882e3011b0b39a1a5acf9cb1c14313`, and the [pair report](resolver-ecs-cap-zero-native-candidate-pair.json) SHA-256 is `33b61c765084eb9ba3a309c0b9a9aa13760801247ac42d9d06f429892f1a62bd`. Seven per-run and two pair controls were rejected.
 
-The historical `d6f6b90` packet path supports `S05-NATIVE-ECS-EXPLICIT-0NET` and the former pre-readiness rejection. The current paired replay supports the accepted `/0` configuration and explicit-client packet path for `S05-NATIVE-ECS-CAP0`. Direct Rust cache metadata remains unobserved, and the original-versus-Rust cold client ECS echo difference and the full Q043 matrix still need independent review.
+The historical `d6f6b90` packet path supports `S05-NATIVE-ECS-EXPLICIT-0NET` and the former pre-readiness rejection. The paired replay supports the accepted `/0` configuration and explicit-client packet path for `S05-NATIVE-ECS-CAP0`. The [cache observer](#native-cache-publication-and-warm-selection) measured retained state separately.
 
 Reproduce the original captures only in the isolated development environment:
 
@@ -43,3 +43,31 @@ python3 -B tools/reference/verify_evidence.py
 ```
 
 Offline validation uses Python and committed source history, with no .NET runtime or DNS daemon. It verifies source freshness, frozen inputs, loaded assembly hashes, exact packet fields, direct-cache fields, process separation and cause-specific negative controls. These observations do not close Q043 or approve either deviation.
+
+## Native cache publication and warm selection
+
+The observer at `7d7a80e` replayed the same frozen inputs after the EDNS padding
+change. It ran the two schedules twice with the stock daemon and twice with a
+disposable cache observer, using eight distinct daemon processes and isolated
+loopback networks. The instrumented and stock runs matched on the client
+replies, upstream packets and request counts of `[1, 0]` for both schedules.
+[Source and observations](resolver-ecs-cap-zero-cache-7d7a80e.json)
+
+| Input under the configured `/0` cap | Pinned C# direct-cache observation | Rust publication and warm selection |
+|---|---|---|
+| No client ECS | Unscoped A at TTL 60 | One unscoped A at TTL 60 |
+| Explicit client `198.51.100.0/24` | A tagged `0.0.0.0/0` at TTL 60 | One covering `0.0.0.0/0` entry at TTL 60 with the upstream source capped to `/0` |
+
+Both Rust runs observed fresh entries and zero failures, active lookups or
+retry state at publication and warm selection. The verifier rejected an
+exact-source classification substituted for the covering entry, a missing
+cache observation, a reused daemon PID and an altered observer digest.
+
+The original cold explicit-client reply used source `/0`. Rust preserved
+the client's `/24` with scope `/0` on both replies. This wire difference,
+the remaining Q043 matrix and independent review stay open.
+
+```sh
+python3 -B tools/reference/observe_zero_cap_cache.py --capture
+python3 -B tools/reference/observe_zero_cap_cache.py --verify evidence/s05/resolver-ecs-cap-zero-cache-7d7a80e.json
+```

@@ -11,6 +11,7 @@ from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
 from compare_resolver_ecs_unsolicited_doh2 import require_doh
 from observe_cache import verify_pair as verify_cache_pair
 from observe_private_cache import check as verify_private_cache
+from observe_zero_cap_cache import check as verify_zero_cap_cache, controls as zero_cap_cache_controls
 from observe_expired_stale_cache import check_record as verify_expired_stale_cache
 from observe_plain_cache import verify_record as verify_plain_cache_record
 from replay_stale_referral_recovery import verify_recovery
@@ -942,6 +943,15 @@ verify_group(ROOT, [*native_ecs_cap_zero_paths, native_ecs_cap_zero_pair_path],
              '60c89e843d1874e50773ff2a31cf3d8df717b8bee35bf85b41aa667edfe557b9',
              'S05 current native ECS zero-cap daemon replay')
 print('S05 current native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
+zero_cap_cache_path = s05 / 'resolver-ecs-cap-zero-cache-7d7a80e.json'
+verify_group(ROOT, [zero_cap_cache_path],
+             'd9f96bbeb5a1237e6f37270408b26ad59b2dc9bf5f1a0375a1a854c6b6accd4c',
+             'S05 native ECS zero-cap cache publication and selection')
+zero_cap_cache = json.loads(zero_cap_cache_path.read_bytes())
+verify_zero_cap_cache(zero_cap_cache)
+zero_cap_cache_controls(zero_cap_cache)
+print('S05 zero-cap cache observer matched stock replies and peer work. '
+      'It verified unscoped and covering /0 entries on publication and warm reuse.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
 historical_native_ecs_private = json.loads(native_ecs_private_path.read_bytes())
 validate_native_ecs_private_report(historical_native_ecs_private, require_current=False)

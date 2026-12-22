@@ -119,9 +119,9 @@ The [two-view signed replay](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signe
 The configured zero-cap route has both a [native service regression](../crates/tdns-resolver/src/native/ecs_tests.rs)
 and a [daemon route regression](../crates/tdnsd/tests/resolver_ecs_native.rs).
 Both check the upstream `/0` packet, client ECS echo on cold and warm replies,
-and zero peer requests on warm reuse. These assertions cover configuration and
-wire behavior; direct daemon cache metadata, the rest of the Q043 matrix, and
-independent review remain open.
+and zero peer requests on warm reuse. The [paired cache observer](../evidence/s05/RESOLVER-ECS-ZERO-BOUNDARIES.md#native-cache-publication-and-warm-selection)
+also confirms an unscoped entry without client ECS and a covering `0.0.0.0/0`
+entry with explicit ECS. The broader Q043 matrix and independent review remain open.
 
 For the ineligible-entry control, configure a maximum source `/32`, prime a response with source `/24` and scope `/32`, and query source `/24`, `/25` and `/23`. Record the original direct-cache hit or miss and reported scope separately from the RFC exact-source rule. The original UDP client-wire rerun uses a positive peer observer; repeat it through the integrated Rust resolver. Preserve the upstream reported scope separately from the `/24` storage key in the Rust cache.
 
