@@ -83,3 +83,17 @@ missing rather than calling it a measured zero. The explicit denial case has
 a measured zero. All six pairs await independent review. Referral, resolver
 availability after UDP admission, loopback predicate and other source-only
 paths remain open; the six-scope release denominator is still unmeasured.
+
+## Resolver availability after client admission
+
+The [availability pair record](recursion-availability-pairs-bee5a1e.json)
+adds `S03-RECURSE-005`: the same RD=1 loopback A query under an explicit
+allow policy, with no configured resolver. It returned REFUSED. The paired
+`S03-RECURSE-001` policy case had a synthetic local resolver, returned the
+expected A answer and measured one upstream request. The no-resolver case
+has no upstream counter; the record leaves it missing, rather than calling
+it a measured zero. Two repetitions and raw-profile replay attribute one
+evaluation each of `dispatch`'s `self.has_resolver` operand at
+`tdns-engine/src/lib.rs:244:46` and `route`'s later `!self.has_resolver`
+guard at line 392. `allowed` stays true in both cases. These two pairs await
+independent review and do not close the referral or source-only obligations.

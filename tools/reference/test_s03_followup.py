@@ -15,6 +15,7 @@ from verify_s03_followup import (validate_counter_records, validate_decisions,
                                  validate_receive_pair, validate_scope_candidates, validate_site_map,
                                  validate_status, verify)
 from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
+from verify_s03_recursion_availability import validate as validate_recursion_availability
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,6 +46,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.recursion_start_pairs = record('recursion-start-pairs-d43ed0b.json')
         self.udp_d01_callsite = record('udp-d01-callsite-pair-d43ed0b.json')
         self.daemon_egress_source = record('egress-source-daemon-pairs-72b75e2.json')
+        self.recursion_availability = record('recursion-availability-pairs-bee5a1e.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -82,7 +84,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
-                            self.daemon_egress_source,
+                            self.daemon_egress_source, self.recursion_availability,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -93,7 +95,7 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
-                            self.daemon_egress_source,
+                            self.daemon_egress_source, self.recursion_availability,
                             self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
@@ -104,8 +106,21 @@ class S03FollowupEvidence(unittest.TestCase):
                             self.listener_tls, self.egress_source, self.daemon_destination,
                             self.daemon_recursion, self.release_occurrences,
                             self.recursion_start_pairs, self.udp_d01_callsite,
-                            self.daemon_egress_source,
+                            self.daemon_egress_source, self.recursion_availability,
                             self.handler['crate_tree'])
+
+    def test_reject_recursion_availability_miscredit(self):
+        report = copy.deepcopy(self.recursion_availability)
+        report['trials'][1]['no_resolver']['upstream_request_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'application observation differs'):
+            validate_recursion_availability(ROOT, report, self.release,
+                                            self.daemon_recursion)
+
+        report = copy.deepcopy(self.recursion_availability)
+        report['trials'][0]['no_resolver']['sites']['route_resolver']['true_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'compiled counts differ'):
+            validate_recursion_availability(ROOT, report, self.release,
+                                            self.daemon_recursion)
 
     def test_reject_daemon_egress_source_miscredit(self):
         report = copy.deepcopy(self.daemon_egress_source)

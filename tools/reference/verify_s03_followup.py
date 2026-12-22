@@ -8,11 +8,12 @@ import subprocess
 from compare_policy_lists import require
 from compare_wildcard_udp import compare, frozen_reference
 from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
+from verify_s03_recursion_availability import validate as validate_recursion_availability
 
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': '14559a0b6e002208958ecba6bed811f77e3e9b2d9e73462887ad81c384c60432',
+    'evidence/s03/critical-coverage-status.json': '977c60a9d1b7881be52eff85b11845ed35197cb3aff3d87625917b576153abc4',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
@@ -27,6 +28,7 @@ CHECKSUMS = {
     'evidence/s03/recursion-start-pairs-d43ed0b.json': '8e71e6520bc0d91b43a4061ce96458312b2ee8f9041191862a3f1d6c4a24a406',
     'evidence/s03/udp-d01-callsite-pair-d43ed0b.json': 'd232c13588771c8f969e78bc12a1b0f687678339dfeb87cad47b83002071e08c',
     'evidence/s03/egress-source-daemon-pairs-72b75e2.json': 'cdc8519cb2d08b453d14953768d1512d9c661c9aca3778ef15c44a04bf73a404',
+    'evidence/s03/recursion-availability-pairs-bee5a1e.json': 'af48dad64c44d710f594b1e5533fec02ef912f2d8820ffbd3301b5016daef0f5',
     'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
     'evidence/s03/egress-source-pairs-e6cfebf.json': '3c15ffefd461af2058fefc6b19988c701191eb1ff9a7e59ae54f51f3093d1be5',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
@@ -873,7 +875,7 @@ def validate_udp_d01_callsite(root, report, release, udp_daemon):
 def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
-                    daemon_egress_source, current_crates):
+                    daemon_egress_source, recursion_availability, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -912,17 +914,19 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                  in status['critical_scopes'].items()} == shared_pairs
             and {key: value['observed_daemon_release_pairs'] for key, value
                  in status['critical_scopes'].items()} == {
-                     scope: (2 if scope == 'S03-UDP-DEST' else 8 if scope == 'S03-RECURSE'
+                     scope: (2 if scope == 'S03-UDP-DEST' else 10 if scope == 'S03-RECURSE'
                              else 9 if scope == 'S03-EGRESS' else 0)
                      for scope in scoped}
             and {key: value['eligible_daemon_release_pairs'] for key, value
                  in status['critical_scopes'].items()} == {
-                     scope: (2 if scope == 'S03-UDP-DEST' else 8 if scope == 'S03-RECURSE'
+                     scope: (2 if scope == 'S03-UDP-DEST' else 10 if scope == 'S03-RECURSE'
                              else 9 if scope == 'S03-EGRESS' else 0)
                      for scope in scoped}
             and status['daemon_release_binary_sha256'] == daemon_destination['binary_sha256']
             and status['udp_d01_callsite_report'] == 'udp-d01-callsite-pair-d43ed0b.json'
             and status['egress_source_daemon_report'] == 'egress-source-daemon-pairs-72b75e2.json'
+            and status['recursion_availability_report'] == 'recursion-availability-pairs-bee5a1e.json'
+            and len(recursion_availability['pairs']) == 2
             and udp_d01_callsite['pair']['site'] == 'S03-UDP-DEST-D01'
             and status['recursion_start_pair_report'] == 'recursion-start-pairs-d43ed0b.json'
             and len(recursion_start_pairs['pairs']) == 6
@@ -1020,11 +1024,16 @@ def verify(root):
         reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'],
         current_crates)
+    recursion_availability = reports['evidence/s03/recursion-availability-pairs-bee5a1e.json']
+    validate_recursion_availability(
+        root, recursion_availability,
+        reports['evidence/s03/release-instrumentation-a7dd593.json'],
+        daemon_recursion)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
                     recursion, udp, destination, release_pairs, receive_pair,
                     listener_tls, egress_source, daemon_destination, daemon_recursion,
                     release_occurrences, recursion_start_pairs, udp_d01_callsite,
-                    daemon_egress_source, current_crates)
+                    daemon_egress_source, recursion_availability, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',
