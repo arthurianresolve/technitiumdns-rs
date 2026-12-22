@@ -50,8 +50,9 @@ The adapter tests cover algorithms 18 and 19 below authenticated DS suffixes
 and named PQ anchors, plus parent-side NS/DS validation and classical-only
 behavior. An isolated named anchor validates locally. A trusted enclosing
 parent keeps the authenticated DS lookup and advertised PQ requirement in
-scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) The [algorithm-19 KSK rollover](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-ksk-rollover) covers dual DS, cutover, restart during overlap and retirement. The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) reproduced the signed alias denial correction. A persistent-resolver adapter regression checks algorithm-18 dual DS, cutover, retired-signature rejection and replacement recovery across DS, DNSKEY and answer TTL expiry. The integrated daemon rollover route, cross-zone policy transitions and resource qualification,
-pinned-original policy evidence and independent review remain open.
+scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors) The [algorithm-19 KSK rollover](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-ksk-rollover) covers dual DS, cutover, restart during overlap and retirement. The [PowerDNS Recursor comparison](../evidence/s05/PQ-DNSSEC-POWERDNS-RECURSOR.md) reproduced the signed alias denial correction.
+
+The [BIND algorithm-18 KSK replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-CB3C5CC.md) verified overlapping DS records, cutover, retired-signature rejection and recovery after failure backoff through a persistent native TCP daemon. Broader rollover transports and signed denial, cross-zone policy transitions, resource qualification, pinned-original policy evidence and independent review remain open.
 
 ## External implementation and deployment evidence
 

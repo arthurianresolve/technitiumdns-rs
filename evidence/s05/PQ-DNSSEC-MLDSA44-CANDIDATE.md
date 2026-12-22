@@ -45,9 +45,11 @@ cache before repair. Every phase observes fresh A, DS and DNSKEY peer queries
 and checks the expected answer or DNSSEC-bogus result. The targeted test and
 all five tests in the PQ probe module pass on Rust 1.99.1.
 
-This is adapter-level cryptographic and cache-transition coverage. It does not
-exercise the integrated daemon route or authoritative rollover. Those Q044
-gates and independent review remain open.
+The [integrated BIND replay](PQ-DNSSEC-BIND-KSK-CB3C5CC.md) then ran the
+six states twice through a persistent native TCP resolver with advertised-PQ
+validation. It confirmed warm reuse, retirement rejection and recovery after
+the failure cache expired. Independent review, the broader route matrix and
+authoritative rollover remain open.
 
 The daemon runs in [`PQ-DNSSEC-INTEGRATED-14-19.md`](PQ-DNSSEC-INTEGRATED-14-19.md)
 predate this patch. Current source-bound valid/bogus algorithm-18 route and

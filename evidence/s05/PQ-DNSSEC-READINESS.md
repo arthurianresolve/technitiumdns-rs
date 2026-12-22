@@ -59,10 +59,10 @@ full-size UDP/TCP behavior.
 The recommendations below describe the pre-patch baseline. Algorithm 18 now
 has integrated valid/bogus, expiry, denial and UDP-to-TCP candidate coverage;
 algorithm 19 has its separate draft-07 verifier and route coverage. A
-persistent-resolver algorithm-18 KSK transition regression exercises DS and
-DNSKEY TTL expiry plus recovery after the bogus-result cache expires. Q044
-still requires the current-source daemon rollover route, external and
-independent review, MC/DC and a complete route matrix.
+persistent-resolver [BIND algorithm-18 KSK replay](PQ-DNSSEC-BIND-KSK-CB3C5CC.md)
+exercises the native TCP daemon across DS and DNSKEY TTL expiry and recovery
+after failure backoff. Q044 still requires broader route and interoperability
+coverage, independent review and MC/DC.
 
 1. Keep capability detection exact and separately keyed for algorithms 18 and
    19. Until each verifier and route is current-source validated, runtime
