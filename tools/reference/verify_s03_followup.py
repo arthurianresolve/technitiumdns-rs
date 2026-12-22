@@ -11,15 +11,16 @@ from compare_wildcard_udp import compare, frozen_reference
 
 COMMIT = '25cdaf3ca3620f66f2eece1454dcac5a3747ff9b'
 CHECKSUMS = {
-    'evidence/s03/critical-coverage-status.json': 'cc37f724ff918bb88208f97fe7ab35643e37792ce7480a52ff2859f82efa71fb',
+    'evidence/s03/critical-coverage-status.json': '6b8de75fa63a8c546ca4f9343fbe1a6644d015b607e722d81155a5272b64b607',
     'evidence/s03/recursion-counter-replay-25cdaf3.json': '12ab567561fae5611ed66586565b7751058dd4102010ae9b02db5fd7e7709394',
     'evidence/s03/udp-counter-replay-25cdaf3.json': 'f1915dc865804858a5551eff75e5aaa9484ae201a108d52eb48e502f1c48d156',
     'evidence/s03/udp-destination-decisions-25cdaf3.json': 'c82bafd8fc1efe31d6e7ad1c9da4930c02efb103b2c1717c36c9716df377ae9f',
     'evidence/s03/udp-destination-site-map-25cdaf3.json': '147d15040f15ac0be12aef0fec9742cb9fc28ee41d112e40e8f21a9f5a86cbc6',
     'evidence/s03/release-instrumentation-a7dd593.json': '291e38499ef151fe50c07b6cbd2251cd152e3c3c08eeab425b666201f84ed12d',
     'evidence/s03/release-profile-pairs-64944a7.json': '858b2e3bd31644fb4c92350af587e13a9c19d84210dfddd11aa2cc96597b3c6f',
-    'evidence/s03/release-scope-candidates-a7dd593.json': 'cc25f9de6a3b63e345298cd67ae09e81598f1b194a851cbffe1f5e2f3f9fa1c7',
+    'evidence/s03/release-scope-candidates-a7dd593.json': 'a0121b33799e8bd1a5a529a6a3ac95e68320c3fa870c964f621962d32f9c6249',
     'evidence/s03/udp-destination-harness-pairs-2ea9ffb.json': 'b0ddd7fdbae1a7e5b837e8886288104dedc6499f1788c4a22065e5c368962e84',
+    'evidence/s03/listener-tls-pairs-7ece6e7.json': 'daa7aa4e7642fd9159b29d27a7e258ccee2b3b2300efb3e39bc3356b26609110',
     'evidence/s03/q045/source-25cdaf3-reference.json': '5095182d6559e79da460475c43ea040f2dfbc101f612981eb32647afef4a8818',
     'evidence/s03/q045/source-25cdaf3-rust.json': 'e5dbbfeebfaf826ba7c1366ee87010132660bdc2ee8635131f9080c5b3a040c6',
     'evidence/s03/q045/handler-counters-25cdaf3.json': '008e1f33031a7377db022ff2f7d093b455443fbca42246532f73c8a3aa0f414f',
@@ -293,7 +294,10 @@ def validate_scope_candidates(root, candidate_map, release, site_map):
         require(sha(root / path) == digest, f'S03 candidate source differs: {path}')
         source_lines[path] = (root / path).read_text().splitlines()
     locations = set()
-    for scope in candidate_map['scopes'].values():
+    expected_source_only = {'S03-TLS-POLICY': [
+        ('crates/tdns-resolver/src/backend.rs', 488, 'TLS route-mode predicate'),
+        ('crates/tdns-resolver/src/backend.rs', 490, 'TLS configuration Result propagation')]}
+    for name, scope in candidate_map['scopes'].items():
         sites = scope['sites']
         require(len(sites) == scope['mapped_candidate_sites']
                 and scope['classification'].startswith('critical source-range candidates;')
@@ -309,6 +313,19 @@ def validate_scope_candidates(root, candidate_map, release, site_map):
                     and site['nearest_function'] and site['branch_records'] >= 1,
                     'S03 source candidate location or expression differs')
             locations.add((path, line, site['column']))
+        source_only = scope['source_only_obligations']
+        require([(row['path'], row['line'], row['obligation']) for row in source_only]
+                == expected_source_only.get(name, []),
+                'S03 source-only obligation inventory differs')
+        for row in source_only:
+            path, line = row['path'], row['line']
+            require(path in source_lines
+                    and any(start <= line <= end for start, end
+                            in scope['selected_source_ranges'][path])
+                    and row['source_line'] == source_lines[path][line - 1].strip()
+                    and row['classification'] == 'source-only; pair and daemon occurrence open'
+                    and not any(site['path'] == path and site['line'] == line for site in sites),
+                    'S03 source-only obligation source differs')
     require(len(locations) == 185
             and [(site['line'], site['column']) for site in
                  candidate_map['scopes']['S03-UDP-DEST']['sites']
@@ -371,8 +388,78 @@ def validate_receive_pair(root, report, crate_tree):
             'S03 receive repeat differs')
 
 
+def validate_listener_tls_pairs(root, report, crate_tree):
+    require(report['schema'] == 'technitiumdns-rs.s03-listener-tls-pairs.v1'
+            and report['crate_tree'] == crate_tree
+            and report['source_sha256'] == sha(root / 'crates/tdns-transport/src/tls.rs')
+            and report['harness_sha256'] == sha(root / 'tools/decision-coverage/s03_listener_tls_cases.rs')
+            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_listener_tls_cases.py')
+            and report['profile'] == 'nightly optimized release harness'
+            and report['daemon_release_credit'] is False
+            and report['review_status'] == 'pending independent review'
+            and [pair['site'] for pair in report['pairs']] == [
+                'S03-TLS-LISTENER.quic.C1', 'S03-TLS-LISTENER.policy.C2',
+                'S03-EARLY.handshake.C1'],
+            'S03 listener TLS harness identity differs')
+    labels = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client')
+    expected_cases = ['S03-LISTENER-TLS-DOT-DEFAULT',
+                      'S03-LISTENER-TLS-DOQ-DEFAULT',
+                      'S03-LISTENER-TLS-DOT-REQUIRED',
+                      'S03-LISTENER-TLS-DOT-BAD-CLIENT']
+    expected_peer = ['accepted TLSv1.2 dot', 'bound QUIC listener',
+                     'rejected TLSv1.2', 'rejected malformed client']
+    expected_counts = {'quic': [(0, 1), (1, 0), (0, 1), (0, 1)],
+                       'policy': [(0, 1), (0, 0), (1, 0), (0, 1)]}
+    expected_handshake = [(1, 0, 1), (0, 0, 0), (0, 1, 1), (0, 1, 1)]
+    require(len(report['repetitions']) == 2
+            and report['pairs'][0]['cases'] == expected_cases[:2]
+            and report['pairs'][1]['cases'] == [expected_cases[0], expected_cases[2]]
+            and report['pairs'][2]['cases'] == [expected_cases[0], expected_cases[3]],
+            'S03 listener TLS pair cases differ')
+    profiles = set()
+    handshake_symbols = set()
+    for trial in report['repetitions']:
+        require(len(trial) == 4
+                and [row['case'] for row in trial] == expected_cases
+                and [row['peer_verdict'] for row in trial] == expected_peer,
+                'S03 listener TLS application observations differ')
+        symbols = set()
+        for index, row in enumerate(trial):
+            require(row['application'] == 'pass'
+                    and row['profile_sha256'] not in profiles
+                    and set(row['sites']) == set(expected_counts)
+                    and row['stdout'].startswith(
+                        'doq-default bound 127.0.0.1:' if index == 1
+                        else f'ready {labels[index]}\n'),
+                    'S03 listener TLS case or profile differs')
+            profiles.add(row['profile_sha256'])
+            for key, site in row['sites'].items():
+                require(site['line'] == 77 and site['column'] == {'quic': 33, 'policy': 41}[key]
+                        and site['function_count'] == 1
+                        and (site['true_count'], site['false_count']) == expected_counts[key][index]
+                        and 'server_config' in site['compiled_occurrence'],
+                        'S03 listener TLS operand counts differ')
+                symbols.add(site['compiled_occurrence'])
+            handshake = row['handshake_site']
+            handshake_symbols.add(handshake['compiled_occurrence'])
+            require(handshake['line'] == 117 and handshake['column'] == 24
+                    and 'serve_dot' in handshake['compiled_occurrence']
+                    and (handshake['true_count'], handshake['false_count'],
+                         handshake['function_count']) == expected_handshake[index]
+                    and (index == 1 or row['stdout'].endswith(
+                        f'stopped {labels[index]} handled {1 if index == 0 else 0}')),
+                    'S03 listener handshake observation differs')
+        require(len(symbols) == 1, 'S03 listener TLS compiled occurrence differs')
+    require(len(profiles) == 8 and len(handshake_symbols) == 1
+            and [row['sites'] for row in report['repetitions'][0]]
+            == [row['sites'] for row in report['repetitions'][1]]
+            and [row['handshake_site'] for row in report['repetitions'][0]]
+            == [row['handshake_site'] for row in report['repetitions'][1]],
+            'S03 listener TLS repeat differs')
+
+
 def validate_status(root, status, recursion, udp, destination, release_pairs, receive_pair,
-                    current_crates):
+                    listener_tls, current_crates):
     scope_lines = (root / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text().splitlines()
     scoped = set()
     for line in scope_lines:
@@ -385,18 +472,24 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
                   'S03-EGRESS': 0, 'S03-EARLY': 0, 'S03-TLS-POLICY': 0}
     harness_pairs = {'S03-RECURSE': 0, 'S03-UDP-DEST': 2,
                      'S03-UDP': 0, 'S03-EGRESS': 1,
-                     'S03-EARLY': 0, 'S03-TLS-POLICY': 3}
+                     'S03-EARLY': 1, 'S03-TLS-POLICY': 5}
+    shared_pairs = {'S03-RECURSE': 0, 'S03-UDP-DEST': 0,
+                    'S03-UDP': 0, 'S03-EGRESS': 0,
+                    'S03-EARLY': 2, 'S03-TLS-POLICY': 0}
     require(status['schema'] == 'technitiumdns-rs.s03-critical-coverage.v1'
             and status['source_commit'] == COMMIT
             and status['crate_tree'] == current_crates
             and status['release_profile_harness_source_commit'] == release_pairs['runtime_commit']
             and len(release_pairs['pairs']) == 4
             and len(receive_pair['pairs']) == 2
+            and len(listener_tls['pairs']) == 3
             and scoped == set(test_pairs) == set(status['critical_scopes'])
             and {key: value['eligible_test_build_pairs'] for key, value in status['critical_scopes'].items()}
             == test_pairs
             and {key: value['eligible_release_profile_harness_pairs'] for key, value
                  in status['critical_scopes'].items()} == harness_pairs
+            and {key: value['shared_release_profile_harness_pairs'] for key, value
+                 in status['critical_scopes'].items()} == shared_pairs
             and all(value['inventory'] == 'incomplete' for value in status['critical_scopes'].values())
             and status['release_denominator'] is None
             and status['release_coverage_percent'] is None
@@ -440,8 +533,11 @@ def verify(root):
         reports['evidence/s03/release-instrumentation-a7dd593.json'], site_map)
     receive_pair = reports['evidence/s03/udp-destination-harness-pairs-2ea9ffb.json']
     validate_receive_pair(root, receive_pair, current_crates)
+    listener_tls = reports['evidence/s03/listener-tls-pairs-7ece6e7.json']
+    validate_listener_tls_pairs(root, listener_tls, current_crates)
     validate_status(root, reports['evidence/s03/critical-coverage-status.json'],
-                    recursion, udp, destination, release_pairs, receive_pair, current_crates)
+                    recursion, udp, destination, release_pairs, receive_pair,
+                    listener_tls, current_crates)
     for report, paths in (
         (recursion, {
             'source_sha256': 'crates/tdns-engine/src/lib.rs',

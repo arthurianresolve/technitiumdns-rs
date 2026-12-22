@@ -4,7 +4,8 @@ from pathlib import Path
 import unittest
 
 from verify_s03_followup import (validate_counter_records, validate_decisions,
-                                 validate_release_mapping, validate_release_pairs,
+                                 validate_listener_tls_pairs, validate_release_mapping,
+                                 validate_release_pairs,
                                  validate_receive_pair, validate_scope_candidates, validate_site_map,
                                  validate_status, verify)
 
@@ -29,6 +30,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.release_pairs = record('release-profile-pairs-64944a7.json')
         self.scope_candidates = record('release-scope-candidates-a7dd593.json')
         self.receive_pair = record('udp-destination-harness-pairs-2ea9ffb.json')
+        self.listener_tls = record('listener-tls-pairs-7ece6e7.json')
         self.status = record('critical-coverage-status.json')
 
     def test_current_evidence(self):
@@ -63,14 +65,35 @@ class S03FollowupEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
-                            self.handler['crate_tree'])
+                            self.listener_tls, self.handler['crate_tree'])
 
         status = copy.deepcopy(self.status)
         status['critical_scopes']['S03-UDP-DEST']['eligible_test_build_pairs'] += 1
         with self.assertRaisesRegex(ValueError, 'full critical coverage was claimed'):
             validate_status(ROOT, status, self.recursion, self.udp,
                             self.destination, self.release_pairs, self.receive_pair,
-                            self.handler['crate_tree'])
+                            self.listener_tls, self.handler['crate_tree'])
+
+    def test_reject_listener_tls_pair_miscredit(self):
+        report = copy.deepcopy(self.listener_tls)
+        report['repetitions'][0][1]['sites']['policy']['false_count'] = 1
+        with self.assertRaisesRegex(ValueError, 'listener TLS operand counts differ'):
+            validate_listener_tls_pairs(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.listener_tls)
+        report['repetitions'][1][2]['peer_verdict'] = 'accepted TLSv1.2 dot'
+        with self.assertRaisesRegex(ValueError, 'listener TLS application observations differ'):
+            validate_listener_tls_pairs(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.listener_tls)
+        report['repetitions'][0][3]['handshake_site']['false_count'] = 0
+        with self.assertRaisesRegex(ValueError, 'listener handshake observation differs'):
+            validate_listener_tls_pairs(ROOT, report, self.handler['crate_tree'])
+
+        report = copy.deepcopy(self.listener_tls)
+        report['repetitions'][1][3]['handshake_site']['compiled_occurrence'] += 'wrong'
+        with self.assertRaisesRegex(ValueError, 'listener TLS repeat differs'):
+            validate_listener_tls_pairs(ROOT, report, self.handler['crate_tree'])
 
     def test_reject_receive_pair_miscredit(self):
         report = copy.deepcopy(self.receive_pair)
@@ -121,6 +144,11 @@ class S03FollowupEvidence(unittest.TestCase):
         candidate_map = copy.deepcopy(self.scope_candidates)
         candidate_map['scopes']['S03-EARLY']['sites'][0]['source_line'] = 'wrong'
         with self.assertRaisesRegex(ValueError, 'candidate location or expression differs'):
+            validate_scope_candidates(ROOT, candidate_map, self.release, self.site_map)
+
+        candidate_map = copy.deepcopy(self.scope_candidates)
+        candidate_map['scopes']['S03-TLS-POLICY']['source_only_obligations'].pop()
+        with self.assertRaisesRegex(ValueError, 'source-only obligation inventory differs'):
             validate_scope_candidates(ROOT, candidate_map, self.release, self.site_map)
 
         report = copy.deepcopy(self.release_pairs)

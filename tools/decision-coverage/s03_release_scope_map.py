@@ -50,11 +50,18 @@ SCOPES = {
         'tdns-transport/src/tls.rs': ((28, 97),),
         'tdns-transport/src/egress.rs': ((58, 151),),
         'tdns-transport/src/doq_client.rs': ((27, 62),),
+        'tdns-resolver/src/backend.rs': ((488, 490),),
         'tdns-resolver/src/backend/tls.rs': ((1, 40),),
         'tdnsd/src/forwarding.rs': ((90, 121),),
         'tdnsd/src/dns.rs': ((130, 141),),
         'tdnsd/src/main.rs': ((165, 168), (706, 711)),
     },
+}
+SOURCE_ONLY = {
+    'S03-TLS-POLICY': (
+        ('tdns-resolver/src/backend.rs', 488, 'TLS route-mode predicate'),
+        ('tdns-resolver/src/backend.rs', 490, 'TLS configuration Result propagation'),
+    ),
 }
 EXPECTED_COUNTS = {
     'S03-RECURSE': 15,
@@ -122,9 +129,18 @@ def main():
         sites.sort(key=lambda row: (row['path'], row['line'], row['column']))
         if len(sites) != EXPECTED_COUNTS[scope]:
             raise ValueError(f'{scope}: release branch site count changed')
+        source_only = []
+        for path, line, obligation in SOURCE_ONLY.get(scope, ()):
+            if any(branch[0] == line for branch in files[path]['branches']):
+                raise ValueError(f'{scope}: source-only site now has a compiled branch: {path}:{line}')
+            source_only.append({'path': f'crates/{path}', 'line': line,
+                                'source_line': sources[path][line - 1].strip(),
+                                'obligation': obligation,
+                                'classification': 'source-only; pair and daemon occurrence open'})
         scopes[scope] = {'selected_source_ranges': {f'crates/{path}': intervals
                                                       for path, intervals in ranges.items()},
                          'mapped_candidate_sites': len(sites), 'sites': sites,
+                         'source_only_obligations': source_only,
                          'classification': 'critical source-range candidates; expression and unsupported-construct review open'}
     all_sites = {(row['path'], row['line'], row['column']) for scope in scopes.values()
                  for row in scope['sites']}

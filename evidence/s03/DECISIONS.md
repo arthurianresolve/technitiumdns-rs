@@ -183,16 +183,26 @@ compiled occurrences belong to the harness-linked transport library, not
 the measured `tdnsd` binary. The offline verifier checks source and binary
 identities, per-case profiles, application outcomes and pair attribution.
 
+A [listener TLS harness](LISTENER-TLS-PAIR-REVIEW.md) isolated both operands of
+the `TlsIdentity::server_config` version decision in DoT-default, DoQ-default,
+DoT-required and malformed-client cases. The TLS 1.2 peer accepted only the
+default DoT case, and the handler ran only after that completed handshake;
+eight raw profiles replayed to the same compiled occurrences. Two version
+operand pairs are canonically owned by `S03-TLS-POLICY` and shared with
+`S03-EARLY`; the handshake guard pair belongs to `S03-EARLY`. They do not prove
+the full early-data dispatch path or daemon release coverage.
+
 The [six-scope source review](RELEASE-SOURCE-CLASSIFICATION.md) now records
 188 mapped candidate memberships at 185 distinct source locations and names
-the remaining unsupported constructs. Its source-range map is tied to the
-nightly `tdnsd` release binary, but classification and isolated evaluations
-are still incomplete. Candidate counts do not supply a denominator.
+the remaining unsupported constructs. It also retains two source-only native
+TLS setup obligations with no emitted branch records. Its source-range map is
+tied to the nightly `tdnsd` release binary, but classification and isolated
+evaluations are still incomplete. Candidate counts do not supply a denominator.
 
 The six critical S03 scope rows still have no complete, reconciled release
 decision inventory. Other dispatcher, UDP encoder, egress, early-data and TLS
 policy conditions remain open. The only current structural claims are the
-twelve eligible test-build and release-profile harness condition pairs above;
+fifteen unique eligible test-build and release-profile harness condition pairs above;
 they do not establish full
 critical or release MC/DC coverage. The denominator and percentage remain
 **unmeasured** in the [checked scope status](critical-coverage-status.json),

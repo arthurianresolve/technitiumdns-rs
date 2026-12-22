@@ -2,12 +2,13 @@
   "schema": "technitiumdns-rs.s03-release-scope-candidates.v1",
   "release_source_commit": "a7dd593bf357f048fe9b74c53cf5ff91dec10c30",
   "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
-  "generator_sha256": "acef488906b759806692d2ceb2030cd0e7e84eda1db371dde63ea19235a1dc9f",
+  "generator_sha256": "3bb56958b473ab850613542a2e41e12a0dfe5c17d35819d4d96ea2e15d5754d5",
   "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
   "profile_sha256": "265ec2027d829a76a43c0283b6a64897d1333af09e540e94220772bab89bded0",
-  "llvm_export_sha256": "18e65e95bbb3f3f5a9e217e0bcda1ae7abf7f0932ed1d7095b414134f300f7f0",
+  "llvm_export_sha256": "4da520afe46527846253b174ad6ca0adec95e0e706e9f7db17ff792e4450857a",
   "source_sha256": {
     "crates/tdns-engine/src/lib.rs": "87d5e92df5c977666d2cb9936c44062d2dd476501018e14114dc0a2ae2ce1a8c",
+    "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
     "crates/tdns-resolver/src/backend/tls.rs": "f448b1eb1f3d6165d0e968a9e741cff4d31ee725797d7514f448def29ad2bd37",
     "crates/tdns-resolver/src/lib.rs": "96bcbe89b443a084edb90347b4df6d769947f3cd5f89eac20ed05fc02030f1e2",
     "crates/tdns-transport/src/crypto.rs": "c31d3cce888503aed411ac418b9c9e8ca7909250017cc78fe3e8952a78dc3570",
@@ -178,6 +179,7 @@
           "branch_records": 1
         }
       ],
+      "source_only_obligations": [],
       "classification": "critical source-range candidates; expression and unsupported-construct review open"
     },
     "S03-UDP": {
@@ -416,6 +418,7 @@
           "branch_records": 1
         }
       ],
+      "source_only_obligations": [],
       "classification": "critical source-range candidates; expression and unsupported-construct review open"
     },
     "S03-UDP-DEST": {
@@ -544,6 +547,7 @@
           "branch_records": 2
         }
       ],
+      "source_only_obligations": [],
       "classification": "critical source-range candidates; expression and unsupported-construct review open"
     },
     "S03-EGRESS": {
@@ -1068,6 +1072,7 @@
           "branch_records": 1
         }
       ],
+      "source_only_obligations": [],
       "classification": "critical source-range candidates; expression and unsupported-construct review open"
     },
     "S03-EARLY": {
@@ -1548,6 +1553,7 @@
           "branch_records": 3
         }
       ],
+      "source_only_obligations": [],
       "classification": "critical source-range candidates; expression and unsupported-construct review open"
     },
     "S03-TLS-POLICY": {
@@ -1574,6 +1580,12 @@
           [
             27,
             62
+          ]
+        ],
+        "crates/tdns-resolver/src/backend.rs": [
+          [
+            488,
+            490
           ]
         ],
         "crates/tdns-resolver/src/backend/tls.rs": [
@@ -1782,6 +1794,22 @@
           "nearest_function": "run",
           "source_line": "let tls_policy = if config.require_hybrid {",
           "branch_records": 1
+        }
+      ],
+      "source_only_obligations": [
+        {
+          "path": "crates/tdns-resolver/src/backend.rs",
+          "line": 488,
+          "source_line": "let tls = matches!(target.mode, Mode::Tls | Mode::Https)",
+          "obligation": "TLS route-mode predicate",
+          "classification": "source-only; pair and daemon occurrence open"
+        },
+        {
+          "path": "crates/tdns-resolver/src/backend.rs",
+          "line": 490,
+          "source_line": ".transpose()?;",
+          "obligation": "TLS configuration Result propagation",
+          "classification": "source-only; pair and daemon occurrence open"
         }
       ],
       "classification": "critical source-range candidates; expression and unsupported-construct review open"
