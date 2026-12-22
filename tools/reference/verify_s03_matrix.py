@@ -6,6 +6,7 @@ import json
 import re
 
 from compare_policy_lists import require
+from s03_admission_stimuli import CASES as ADMISSION, TRANSPORTS, admission_expected, admission_inputs
 from s03_stimuli import CASES, expected, inputs
 from s03_stream_stimuli import CASES as STREAMS, stream_expected, stream_inputs
 
@@ -48,8 +49,7 @@ def slots(base):
             for j, occurrence in enumerate(site['occurrences'])}
 
 
-def validate_trials(root, report, base, *, streams=False):
-    cases, check, sources = (STREAMS, stream_expected, stream_inputs) if streams else (CASES, expected, inputs)
+def validate_trials(root, report, base, cases, check, sources):
     require(report['inputs'] == sources(root) and len(report['trials']) == 2
             and re.fullmatch('[0-9a-f]{64}', report['certificate_sha256']),
             'S03 matrix inputs differ')
@@ -193,7 +193,40 @@ def trace(trial, case, indices, base):
         yes, no, calls = trial[case]['counts'][key]
         # Attribute the first evaluation only where source order or a constant
         # input proves it. A later successful iteration cannot rescue a miss.
-        if index in (47, 116) and case.endswith('good'):
+        if index == 144:
+            # One datagram, received before the next socket read. Only the
+            # multicast case has a terminal invalid-data error. Select that
+            # exit versus the sole WouldBlock guard in the unicast control.
+            multicast = case == 'destination/udp/multicast'
+            require(yes == 1 and no == int(multicast)
+                    and trial[case]['counts']['99.1'] == [int(multicast), 0, 1],
+                    'UDP read retry attribution differs')
+            yes -= no
+        elif index in (100, 109, 130):
+            # Two attempts, one peer. The first is admitted into an empty
+            # listener and remains pending through the second admission.
+            require(calls == 1 and no >= 1 and yes + no == 2, 'admission attempts differ')
+            no -= 1
+        elif index in (123, 124):
+            # UDP performs no TCP-style retry. Global capacity remains
+            # available. Subtract the first successful check of both guards.
+            require(calls == yes + no == 2 and yes >= 1, 'slot checks differ')
+            yes -= 1
+        elif index == 126:
+            # At the first completion the peer count is one or two.
+            # Only the last completion can remove the peer entry.
+            require(yes == 1 and yes + no == calls and calls in (1, 2), 'peer retirement differs')
+            yes -= no
+        elif index == 33:
+            # The first None exits the HTTP/3 read loop.
+            require(calls == no == 1 and yes <= 1, 'HTTP/3 body iterations differ')
+            no -= yes
+        elif index in (171, 173, 175, 177, 178, 179):
+            # Trust and CLI options start absent, and are set exactly once.
+            # The only false guard is the second target or flag.
+            require(yes == calls == 1 and no <= 1, 'startup guard iterations differ')
+            yes -= no
+        elif index in (47, 116) and case.endswith('good'):
             # accept_bi Err and read_frame None both exit their loops. The
             # single successful iteration must precede any terminal outcome.
             require(calls == yes == 1 and no <= 1, 'stream first iteration differs')
@@ -258,6 +291,36 @@ def stream_pairs(base, report):
     return check_pairs(base, report, decisions, 'S03-STREAM-')
 
 
+def admission_pairs(base, report):
+    decisions = []
+
+    def single(index, prefix, left, right, proof):
+        decisions.append(('single', (index,), ((prefix + left, 'F', prefix + right, 'T', proof),)))
+
+    for mode in ('native', 'configured'):
+        for transport in TRANSPORTS:
+            index = {'udp': 100, 'doq': 130}.get(transport, 109)
+            single(index, f'{mode}/{transport}/', 'two', 'one',
+                   'Second admission with one request or connection still pending from the same IP.')
+        single(33, f'{mode}/h3/', 'empty', 'post', 'First POST body read returns end of stream versus one chunk.')
+    decisions.append(('peer-capacity', (123, 124), (
+        ('native/udp/two', 'TT', 'native/udp/one', 'TF',
+         'Second datagram. The first awaits an upstream answer and global capacity is 128.'),)))
+    single(126, 'native/tcp/', 'two', 'one', 'First task completion with two admitted clients versus one.')
+    for index, guard in ((171, 'tls'), (173, 'https'), (175, 'quic')):
+        single(index, f'start/{guard}/', 'two', 'one',
+               'Second endpoint reuses the trust loaded for the first endpoint of the same protocol.')
+    for index, guard in ((177, 'hybrid'), (178, 'v4'), (179, 'v6')):
+        single(index, f'start/{guard}/', 'two', 'one',
+               'The first flag sets the option. Its only repeat triggers the usage error.')
+    single(144, 'destination/udp/', 'multicast', 'unicast',
+           'Terminal invalid multicast destination versus the sole WouldBlock retry after unicast.')
+    decisions.append(('destination', (142, 143), (
+        ('destination/udp/unicast', 'FF', 'destination/udp/multicast', 'FT',
+         'Both packets have a specified IPv4 destination at the wildcard listener.'),)))
+    return check_pairs(base, report, decisions, 'S03-ADMISSION-')
+
+
 def check_pairs(base, report, decisions, prefix):
     pairs = {}
     for name, indices, tests in decisions:
@@ -267,7 +330,7 @@ def check_pairs(base, report, decisions, prefix):
             def outcome(vector):
                 if name == 'source-options':
                     return 'T' in vector[:2] and vector[2:] == 'TT'
-                if name in ('referral-return', 'native-refusal', 'listener-versions', 'doq-frame'):
+                if name in ('referral-return', 'native-refusal', 'listener-versions', 'doq-frame', 'destination'):
                     return 'T' in vector
                 return all(value == 'T' for value in vector)
             require(outcome(a) != outcome(b), f'{name} decision did not change')
@@ -282,6 +345,36 @@ def check_pairs(base, report, decisions, prefix):
             pairs[key] = dict(cases=[prefix + case.upper().replace('/', '-') for case in (left, right)],
                               operands=keys, traces=[a, b], decisions=[outcome(a), outcome(b)],
                               non_target_proof=proof)
+    return pairs
+
+
+def write_loop_pairs(base, matrix, streams):
+    pairs = {}
+    for transport in ('dot', 'proxy-tcp', 'doq', 'tcp'):
+        left = f'native/{transport}/good'
+        if transport == 'tcp':
+            control, right, prefix = matrix, 'tcp-good', 'S03-MATRIX-'
+        else:
+            control, right, prefix = streams, f'configured/{transport}/good', 'S03-STREAM-'
+        slot = None
+        for report, case in ((streams, left), (control, right)):
+            for trial in report['trials']:
+                counts = trial[case]['counts']
+                candidates = [k for k in counts if k.startswith('121.')]
+                require(len(candidates) == 1 and slot in (None, candidates[0]),
+                        'frame write instance differs')
+                slot = candidates[0]
+                writes, exits, entries = counts[slot]
+                suffix = slot.split('.')[1]
+                require(writes > 0 and exits == entries == 1
+                        and counts['120.' + suffix] == [0, 1, 1]
+                        and counts['122.' + suffix] == [0, writes, 1],
+                        'frame write did not finish exactly once')
+        require(slot in slots(base) and slot not in pairs, 'duplicate write loop')
+        pairs[slot] = dict(cases=['S03-STREAM-' + left.upper().replace('/', '-'),
+                                  prefix + right.upper().replace('/', '-')],
+                           operands=[slot], traces=['T', 'F'], decisions=[True, False],
+                           non_target_proof='First check with prefix and DNS payload versus the terminal check after all slices advance.')
     return pairs
 
 
@@ -309,16 +402,18 @@ def source_option_pairs(root, base):
     return pairs
 
 
-def ledger(root, base, matrix, streams):
-    validate_trials(root, matrix, base)
-    validate_trials(root, streams, base, streams=True)
-    require(streams['aioquic'] == '1.3.0', 'S03 stream peer differs')
-    profiles = [row['profile_sha256'] for report in (matrix, streams)
+def ledger(root, base, matrix, streams, admission):
+    validate_trials(root, matrix, base, CASES, expected, inputs)
+    validate_trials(root, streams, base, STREAMS, stream_expected, stream_inputs)
+    validate_trials(root, admission, base, ADMISSION, admission_expected, admission_inputs)
+    require(streams['aioquic'] == admission['aioquic'] == '1.3.0', 'S03 stream peer differs')
+    profiles = [row['profile_sha256'] for report in (matrix, streams, admission)
                 for trial in report['trials'] for row in trial.values()]
     require(len(profiles) == len(set(profiles)), 'S03 cross-report profile reuse')
     prior = prior_pairs(root, base)
     new = matrix_pairs(base, matrix)
-    for extra in (source_option_pairs(root, base), stream_pairs(base, streams)):
+    for extra in (source_option_pairs(root, base), stream_pairs(base, streams),
+                  admission_pairs(base, admission), write_loop_pairs(base, matrix, streams)):
         require(not new.keys() & extra.keys(), 'duplicate supplemental pair')
         new.update(extra)
     require(not prior.keys() & new.keys(), 'duplicate daemon pair')
@@ -335,7 +430,7 @@ def ledger(root, base, matrix, streams):
             row['rule'] = ('masking' if int(key.split('.')[0]) in (76, 77, 78, 80, 81, 82, 83, 84, 85)
                            else 'unique-cause-compatible')
         else:
-            outcomes = {value for report in (matrix, streams) for trial in report['trials'] for case in trial.values()
+            outcomes = {value for report in (matrix, streams, admission) for trial in report['trials'] for case in trial.values()
                         for value, n in zip('TF', case['counts'].get(key, [0, 0])[:2]) if n}
             row['matrix_gap'] = {0: 'not evaluated', 1: 'missing ' + ''.join(set('TF') - outcomes),
                                  2: 'independence or invocation unproven'}[len(outcomes)]
@@ -344,4 +439,5 @@ def ledger(root, base, matrix, streams):
     return dict(schema='technitiumdns-rs.s03-daemon-branch-ledger.v1',
                 occurrence_sha256=matrix['inputs']['evidence/s03/release-occurrences-8c8778e.json'],
                 review_status='pending independent review',
+                by_rule=dict(Counter(row['rule'] for row in rows if 'pair' in row)),
                 paired=dict(counts), unpaired=dict(open_by_scope), slots=rows)

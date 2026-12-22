@@ -22,65 +22,65 @@
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 2,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 6,
-      "eligible_daemon_release_pairs": 6,
+      "observed_daemon_release_pairs": 8,
+      "eligible_daemon_release_pairs": 8,
       "release_candidate_sites": 13,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 1,
       "release_folded_sites": 10,
-      "mapped_unpaired_occurrences": 6
+      "mapped_unpaired_occurrences": 4
     },
     "S03-UDP": {
       "eligible_test_build_pairs": 2,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 0,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 14,
-      "eligible_daemon_release_pairs": 14,
+      "observed_daemon_release_pairs": 16,
+      "eligible_daemon_release_pairs": 16,
       "release_candidate_sites": 25,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 12,
-      "mapped_unpaired_occurrences": 23
+      "mapped_unpaired_occurrences": 21
     },
     "S03-EGRESS": {
       "eligible_test_build_pairs": 0,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 11,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 22,
-      "eligible_daemon_release_pairs": 22,
+      "observed_daemon_release_pairs": 24,
+      "eligible_daemon_release_pairs": 24,
       "release_candidate_sites": 59,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 17,
-      "mapped_unpaired_occurrences": 74
+      "mapped_unpaired_occurrences": 72
     },
     "S03-EARLY": {
       "eligible_test_build_pairs": 0,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 1,
       "shared_release_profile_harness_pairs": 2,
-      "observed_daemon_release_pairs": 40,
-      "eligible_daemon_release_pairs": 40,
+      "observed_daemon_release_pairs": 58,
+      "eligible_daemon_release_pairs": 58,
       "release_candidate_sites": 54,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 46,
-      "mapped_unpaired_occurrences": 122
+      "mapped_unpaired_occurrences": 104
     },
     "S03-TLS-POLICY": {
       "eligible_test_build_pairs": 0,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 5,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 16,
-      "eligible_daemon_release_pairs": 16,
+      "observed_daemon_release_pairs": 20,
+      "eligible_daemon_release_pairs": 20,
       "release_candidate_sites": 22,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 1,
-      "mapped_unpaired_occurrences": 8
+      "mapped_unpaired_occurrences": 4
     }
   },
   "release_denominator": null,
@@ -106,6 +106,11 @@
   "release_folded_locations": 94,
   "daemon_matrix_report": "daemon-matrix.json",
   "daemon_branch_ledger": "daemon-branch-ledger.json",
-  "mapped_unpaired_occurrences": 237,
-  "daemon_stream_report": "daemon-streams.json"
+  "mapped_unpaired_occurrences": 209,
+  "daemon_stream_report": "daemon-streams.json",
+  "daemon_admission_report": "daemon-admission.json",
+  "daemon_pair_rules": {
+    "unique-cause-compatible": 137,
+    "masking": 9
+  }
 }

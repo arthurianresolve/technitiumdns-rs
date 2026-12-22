@@ -2,21 +2,25 @@
   "schema": "technitiumdns-rs.s03-daemon-branch-ledger.v1",
   "occurrence_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
   "review_status": "pending independent review",
+  "by_rule": {
+    "unique-cause-compatible": 137,
+    "masking": 9
+  },
   "paired": {
     "S03-RECURSE": 20,
-    "S03-UDP": 14,
-    "S03-TLS-POLICY": 16,
-    "S03-EARLY": 40,
-    "S03-EGRESS": 22,
-    "S03-UDP-DEST": 6
+    "S03-UDP": 16,
+    "S03-TLS-POLICY": 20,
+    "S03-EARLY": 58,
+    "S03-EGRESS": 24,
+    "S03-UDP-DEST": 8
   },
   "unpaired": {
-    "S03-UDP": 23,
+    "S03-UDP": 21,
     "S03-RECURSE": 4,
-    "S03-EGRESS": 74,
-    "S03-EARLY": 122,
-    "S03-TLS-POLICY": 8,
-    "S03-UDP-DEST": 6
+    "S03-EGRESS": 72,
+    "S03-EARLY": 104,
+    "S03-TLS-POLICY": 4,
+    "S03-UDP-DEST": 4
   },
   "slots": [
     {
@@ -698,7 +702,7 @@
       "line": 46,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "23.1",
@@ -707,7 +711,7 @@
       "line": 46,
       "column": 24,
       "branch_index": 0,
-      "matrix_gap": "missing F"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "24.0",
@@ -916,7 +920,25 @@
       "line": 106,
       "column": 19,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-H3-EMPTY",
+          "S03-ADMISSION-NATIVE-H3-POST"
+        ],
+        "operands": [
+          "33.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First POST body read returns end of stream versus one chunk."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "33.1",
@@ -925,7 +947,25 @@
       "line": 106,
       "column": 19,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-H3-EMPTY",
+          "S03-ADMISSION-CONFIGURED-H3-POST"
+        ],
+        "operands": [
+          "33.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First POST body read returns end of stream versus one chunk."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "34.0",
@@ -2488,7 +2528,25 @@
       "line": 183,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-UDP-TWO",
+          "S03-ADMISSION-NATIVE-UDP-ONE"
+        ],
+        "operands": [
+          "100.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "100.1",
@@ -2497,7 +2555,25 @@
       "line": 183,
       "column": 20,
       "branch_index": 2,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-UDP-TWO",
+          "S03-ADMISSION-CONFIGURED-UDP-ONE"
+        ],
+        "operands": [
+          "100.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "101.0",
@@ -2813,7 +2889,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-TCP-TWO",
+          "S03-ADMISSION-NATIVE-TCP-ONE"
+        ],
+        "operands": [
+          "109.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.1",
@@ -2822,7 +2916,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-TCP-TWO",
+          "S03-ADMISSION-CONFIGURED-TCP-ONE"
+        ],
+        "operands": [
+          "109.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.2",
@@ -2831,7 +2943,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-DOH2-TWO",
+          "S03-ADMISSION-NATIVE-DOH2-ONE"
+        ],
+        "operands": [
+          "109.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.3",
@@ -2840,7 +2970,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-DOH2-TWO",
+          "S03-ADMISSION-CONFIGURED-DOH2-ONE"
+        ],
+        "operands": [
+          "109.3"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.4",
@@ -2849,7 +2997,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-DOT-TWO",
+          "S03-ADMISSION-NATIVE-DOT-ONE"
+        ],
+        "operands": [
+          "109.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.5",
@@ -2858,7 +3024,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-DOT-TWO",
+          "S03-ADMISSION-CONFIGURED-DOT-ONE"
+        ],
+        "operands": [
+          "109.5"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.6",
@@ -2867,7 +3051,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-PROXY-TCP-TWO",
+          "S03-ADMISSION-NATIVE-PROXY-TCP-ONE"
+        ],
+        "operands": [
+          "109.6"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "109.7",
@@ -2876,7 +3078,25 @@
       "line": 296,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-PROXY-TCP-TWO",
+          "S03-ADMISSION-CONFIGURED-PROXY-TCP-ONE"
+        ],
+        "operands": [
+          "109.7"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "110.0",
@@ -2885,7 +3105,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.1",
@@ -2894,7 +3114,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.2",
@@ -2903,7 +3123,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.3",
@@ -2912,7 +3132,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.4",
@@ -2921,7 +3141,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.5",
@@ -2930,7 +3150,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.6",
@@ -2939,7 +3159,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "110.7",
@@ -2948,7 +3168,7 @@
       "line": 299,
       "column": 35,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "111.0",
@@ -2957,7 +3177,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.1",
@@ -2966,7 +3186,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.2",
@@ -2975,7 +3195,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.3",
@@ -2984,7 +3204,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.4",
@@ -2993,7 +3213,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.5",
@@ -3002,7 +3222,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.6",
@@ -3011,7 +3231,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "111.7",
@@ -3020,7 +3240,7 @@
       "line": 302,
       "column": 28,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "112.0",
@@ -3839,7 +4059,25 @@
       "line": 421,
       "column": 11,
       "branch_index": 1,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-GOOD",
+          "S03-STREAM-CONFIGURED-DOT-GOOD"
+        ],
+        "operands": [
+          "121.0"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "121.1",
@@ -3848,7 +4086,25 @@
       "line": 421,
       "column": 11,
       "branch_index": 1,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD",
+          "S03-STREAM-CONFIGURED-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "121.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "121.2",
@@ -3857,7 +4113,25 @@
       "line": 421,
       "column": 11,
       "branch_index": 1,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "121.2"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "121.3",
@@ -3866,7 +4140,25 @@
       "line": 421,
       "column": 11,
       "branch_index": 1,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-TCP-GOOD",
+          "S03-MATRIX-TCP-GOOD"
+        ],
+        "operands": [
+          "121.3"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "122.0",
@@ -3920,7 +4212,26 @@
       "line": 450,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-UDP-TWO",
+          "S03-ADMISSION-NATIVE-UDP-ONE"
+        ],
+        "operands": [
+          "123.0",
+          "124.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Second datagram. The first awaits an upstream answer and global capacity is 128."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "125.0",
@@ -3938,7 +4249,25 @@
       "line": 473,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-TCP-TWO",
+          "S03-ADMISSION-NATIVE-TCP-ONE"
+        ],
+        "operands": [
+          "126.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First task completion with two admitted clients versus one."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "127.0",
@@ -3983,7 +4312,25 @@
       "line": 107,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-DOQ-TWO",
+          "S03-ADMISSION-NATIVE-DOQ-ONE"
+        ],
+        "operands": [
+          "130.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "130.1",
@@ -3992,7 +4339,25 @@
       "line": 107,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-DOQ-TWO",
+          "S03-ADMISSION-CONFIGURED-DOQ-ONE"
+        ],
+        "operands": [
+          "130.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "131.0",
@@ -4276,7 +4641,26 @@
       "line": 148,
       "column": 47,
       "branch_index": 3,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-DESTINATION-UDP-UNICAST",
+          "S03-ADMISSION-DESTINATION-UDP-MULTICAST"
+        ],
+        "operands": [
+          "142.0",
+          "143.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both packets have a specified IPv4 destination at the wildcard listener."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "144.0",
@@ -4285,7 +4669,25 @@
       "line": 158,
       "column": 27,
       "branch_index": 0,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-DESTINATION-UDP-MULTICAST",
+          "S03-ADMISSION-DESTINATION-UDP-UNICAST"
+        ],
+        "operands": [
+          "144.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Terminal invalid multicast destination versus the sole WouldBlock retry after unicast."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "145.0",
@@ -4664,7 +5066,25 @@
       "line": 93,
       "column": 40,
       "branch_index": 7,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-TLS-TWO",
+          "S03-ADMISSION-START-TLS-ONE"
+        ],
+        "operands": [
+          "171.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second endpoint reuses the trust loaded for the first endpoint of the same protocol."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "172.0",
@@ -4700,7 +5120,25 @@
       "line": 105,
       "column": 40,
       "branch_index": 9,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-HTTPS-TWO",
+          "S03-ADMISSION-START-HTTPS-ONE"
+        ],
+        "operands": [
+          "173.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second endpoint reuses the trust loaded for the first endpoint of the same protocol."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "174.0",
@@ -4736,7 +5174,25 @@
       "line": 117,
       "column": 40,
       "branch_index": 11,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-QUIC-TWO",
+          "S03-ADMISSION-START-QUIC-ONE"
+        ],
+        "operands": [
+          "175.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second endpoint reuses the trust loaded for the first endpoint of the same protocol."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "176.0",
@@ -4772,7 +5228,25 @@
       "line": 165,
       "column": 39,
       "branch_index": 11,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-HYBRID-TWO",
+          "S03-ADMISSION-START-HYBRID-ONE"
+        ],
+        "operands": [
+          "177.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first flag sets the option. Its only repeat triggers the usage error."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "178.0",
@@ -4781,7 +5255,25 @@
       "line": 206,
       "column": 32,
       "branch_index": 27,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-V4-TWO",
+          "S03-ADMISSION-START-V4-ONE"
+        ],
+        "operands": [
+          "178.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first flag sets the option. Its only repeat triggers the usage error."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "179.0",
@@ -4790,7 +5282,25 @@
       "line": 214,
       "column": 32,
       "branch_index": 28,
-      "matrix_gap": "missing F"
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-V6-TWO",
+          "S03-ADMISSION-START-V6-ONE"
+        ],
+        "operands": [
+          "179.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first flag sets the option. Its only repeat triggers the usage error."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "180.0",

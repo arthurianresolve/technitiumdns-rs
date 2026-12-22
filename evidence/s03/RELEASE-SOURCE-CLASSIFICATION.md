@@ -43,18 +43,21 @@ It links 26 previous pairs, 52 from the [first matrix](daemon-matrix.json),
 `is_some_and` guards from the [source address trials](egress-source-daemon-pairs-72b75e2.json).
 Those outer guards compare valid and unspecified addresses with the other
 family absent. The closure operands have their own slots.
-The previous nine source-validation cases use the separate masking rule.
+The [admission cases](daemon-admission.json) add 24 pairs. Four write-loop
+pairs use distinct cases from the first two matrices. This gives 137
+unique-cause-compatible pairs. The nine previous source-validation pairs
+use the separate masking rule.
 The matrix records unique-cause-compatible pairs with explicit skipped operands.
 Counts below describe candidate slots only. Independent review is pending.
 
 | Scope | Folded memberships | Eligible daemon pairs | Unpaired slots |
 | --- | ---: | ---: | ---: |
 | S03-RECURSE | 9 | 20 | 4 |
-| S03-UDP | 12 | 14 | 23 |
-| S03-UDP-DEST | 10 | 6 | 6 |
-| S03-EGRESS | 17 | 22 | 74 |
-| S03-EARLY | 46 | 40 | 122 |
-| S03-TLS-POLICY | 1 | 16 | 8 |
+| S03-UDP | 12 | 16 | 21 |
+| S03-UDP-DEST | 10 | 8 | 4 |
+| S03-EGRESS | 17 | 24 | 72 |
+| S03-EARLY | 46 | 58 | 104 |
+| S03-TLS-POLICY | 1 | 20 | 4 |
 
 Each of the first 53 cases ran twice in fresh daemon processes in an isolated
 Linux network namespace. The [stimuli and expectations](../../tools/reference/s03_stimuli.py)
@@ -81,6 +84,24 @@ The verifier requires a single true result for that terminal chunk and
 compares it with a single small chunk. It rejects mixed symbols, unexpected
 short circuits, duplicate profiles and inconsistent repeats.
 
+The [admission inputs](../../tools/reference/s03_admission_stimuli.py) run
+42 cases twice. Each `S03-ADMISSION-*` ID identifies the mode, transport
+or startup option, and variant. The first client stays active while the
+second encounters a limit of one or two. UDP waits for the upstream query,
+TCP holds the sockets open before the first byte, and DoQ holds the first
+handshake open. For startup, only the second flag or endpoint can encounter
+an already set option or trust store. The wildcard UDP cases check the
+specified unicast and multicast destinations (D08), then isolate the sole
+unicast read retry and the multicast invalid-data exit (D09). The retry on
+the subsequent multicast poll earns no separate credit.
+
+For TCP, PROXY TCP, DoT and DoQ each write-loop pair compares the first
+nonempty slice check in a native case with the final empty check in a
+separate configured case. Each call writes one whole DNS frame. Every
+successful write advances the slices and only the empty check exits.
+The verifier checks one frame entry, one terminal check, no zero-byte
+writes and matching payload bytes at the peer.
+
 Reproduce with the pinned binary and toolchain. The capture prints its private
 run directory. Keep profiles and certificate material outside Git.
 
@@ -88,9 +109,11 @@ run directory. Keep profiles and certificate material outside Git.
 python3 tools/decision-coverage/s03_reconcile.py --udp-run .reference/s03-daemon-udp.h4wetgex --recursion-run .reference/s03-daemon-recursion.ho6aycs7
 unshare -Urn python3 tools/decision-coverage/s03_matrix.py
 python3 tools/decision-coverage/s03_matrix.py --replay .reference/s03-matrix.b8qghekx
-# Stream capture alone requires aioquic 1.3.0 in the capture environment.
+# Stream and admission capture require aioquic 1.3.0 in the capture environment.
 unshare -Urn python3 tools/decision-coverage/s03_streams.py
 python3 tools/decision-coverage/s03_streams.py --replay .reference/s03-streams.h955419_
+unshare -Urn python3 tools/decision-coverage/s03_admission.py
+python3 tools/decision-coverage/s03_admission.py --replay .reference/s03-admission.huv87qm0
 ```
 
 Three coordinates belong to two scopes: `ingress.rs:179:35` is shared by

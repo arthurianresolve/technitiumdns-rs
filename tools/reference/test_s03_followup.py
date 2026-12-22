@@ -152,11 +152,12 @@ class S03FollowupEvidence(unittest.TestCase):
             else:
                 trial['wild']['counts']['137.0'][:2] = [2, 1]
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, record('daemon-streams.json'))
+                ledger(ROOT, self.release_occurrences, matrix, record('daemon-streams.json'),
+                       record('daemon-admission.json'))
 
     def test_reject_stream_miscredit(self):
         matrix = record('daemon-matrix.json')
-        for mutation in ('symbol', 'skipped', 'response', 'reused', 'first', 'repeat'):
+        for mutation in ('symbol', 'skipped', 'response', 'reused', 'first', 'write', 'repeat'):
             streams = record('daemon-streams.json')
             trial = streams['trials'][1]
             row = trial['native/doq/length']
@@ -168,12 +169,30 @@ class S03FollowupEvidence(unittest.TestCase):
                 trial['configured/h3/large']['outcome'][1] = 200
             elif mutation == 'reused':
                 row['profile_sha256'] = matrix['trials'][0]['plain']['profile_sha256']
+            elif mutation == 'write':
+                trial['native/tcp/good']['counts']['122.3'][:2] = [1, 0]
             elif mutation == 'first':
                 trial['native/doq/good']['counts']['47.0'][:2] = [1, 2]
             else:
                 trial['native/h3/large']['counts']['35.0'][0] = 2
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
-                ledger(ROOT, self.release_occurrences, matrix, streams)
+                ledger(ROOT, self.release_occurrences, matrix, streams, record('daemon-admission.json'))
+
+    def test_reject_ambiguous_admission(self):
+        matrix = record('daemon-matrix.json')
+        streams = record('daemon-streams.json')
+        for case, key, counts in (
+                ('native/tcp/one', '109.0', [1, 0]),
+                ('native/tcp/two', '126.0', [2, 0]),
+                ('native/udp/one', '124.0', [0, 2]),
+                ('native/h3/post', '33.0', [2, 1]),
+                ('start/hybrid/two', '177.0', [2, 1]),
+                ('destination/udp/multicast', '142.0', [1, 0]),
+                ('destination/udp/multicast', '144.0', [1, 2])):
+            admission = record('daemon-admission.json')
+            admission['trials'][0][case]['counts'][key][:2] = counts
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                ledger(ROOT, self.release_occurrences, matrix, streams, admission)
 
     def test_reject_recursion_availability_miscredit(self):
         report = copy.deepcopy(self.recursion_availability)
