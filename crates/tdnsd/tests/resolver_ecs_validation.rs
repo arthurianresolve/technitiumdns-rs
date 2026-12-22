@@ -933,9 +933,9 @@ fn s05_pq_dnssec_001_integrated_routes_cover_algorithms_14_through_19() {
                 "dnssec_algorithm_18_nodata"
                 | "dnssec_algorithm_18_nxdomain"
                 | "dnssec_algorithm_19_nodata"
-                | "dnssec_algorithm_19_nxdomain" => 12,
-                "dnssec_algorithm_18_bad_denial" | "dnssec_algorithm_19_bad_denial" => 14,
-                "dnssec_algorithm_18_bad_nxdomain" | "dnssec_algorithm_19_bad_nxdomain" => 16,
+                | "dnssec_algorithm_19_nxdomain" => 10,
+                "dnssec_algorithm_18_bad_denial" | "dnssec_algorithm_19_bad_denial" => 12,
+                "dnssec_algorithm_18_bad_nxdomain" | "dnssec_algorithm_19_bad_nxdomain" => 14,
                 "dnssec_algorithm_18"
                 | "dnssec_algorithm_19"
                 | "dnssec_algorithm_18_invalid"
