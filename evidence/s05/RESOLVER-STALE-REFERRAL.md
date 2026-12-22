@@ -293,15 +293,35 @@ To verify the published stock and instrumented records offline, run
 with cache snapshots and both deadline orders uses
 `bash tools/reference/capture_stale_referral_cache.sh` at a clean source revision.
 
-## Current source-bound rerun at `f2ed959`
+## Historical source-bound rerun at `f2ed959`
 
 After the resolver's ECS lookup path changed, the stock stale-referral pair,
 disposable cache observer and both deadline-order recovery schedules were
 repeated from source `f2ed9595af75661e1fc5ba13a1f5e5571cb94247`. The fresh
 stock daemons returned the stale A with EDE 3 at TTL 10 and 9, made two peer
-requests total and none after the first client. The observer again saw one
+requests total and none after the first client. The observer saw one
 1,134-byte stale-eligible entry with active retry and zero failures or
 flights; fresh replacement cleared retry under both 20-second stale and
 3-second stale windows. Six observer controls and the recovery controls were
 rejected. The original empty-NOERROR versus Rust stale-A difference and the
-broader Q027 matrix remain open.
+broader Q027 matrix remain open. See [the paired reports](resolver-stale-referral-daemon-current-f2ed959-a.json),
+[cache publication](resolver-stale-referral-cache-f2ed959.json), and
+[deadline recovery](resolver-stale-referral-recovery-f2ed959.json).
+
+## Current source-bound rerun at `bd90384`
+
+After the resolver's ECS lookup path changed, the stock stale-referral pair,
+disposable cache observer and both deadline-order recovery schedules were
+repeated from source `bd90384c67a7d1ea20a9395957404769b5c24bae`. The fresh
+stock daemons (`3118876`, `3118967`) returned the stale A with EDE 3 at TTL 10
+and 9, made two peer requests total and none after the first client. Both
+source-bound reports used daemon SHA-256
+`fef45d2564e493d8d4cfb8f15155f7937f4c8ec107b8a9f808a125ed5e45aa32` and
+rejected six controls each. Two disposable observer runs saw one 1,134-byte
+stale-eligible entry with active retry and zero failures or flights; fresh
+replacement cleared retry under both 20-second stale and 3-second stale
+windows. Six observer controls were rejected. The original empty-NOERROR
+versus Rust stale-A difference and the broader Q027 matrix remain open. See
+the [paired daemon reports](resolver-stale-referral-daemon-current-bd90384-a.json),
+[cache publication record](resolver-stale-referral-cache-bd90384.json), and
+[deadline recovery record](resolver-stale-referral-recovery-bd90384.json).

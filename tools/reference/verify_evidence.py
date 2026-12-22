@@ -939,7 +939,7 @@ native_ecs_cap_zero_pair = compare_native_ecs_cap_zero(
 if native_ecs_cap_zero_pair != json.loads(native_ecs_cap_zero_pair_path.read_bytes()):
     raise ValueError('S05 current native ECS zero-cap pair changed')
 verify_group(ROOT, [*native_ecs_cap_zero_paths, native_ecs_cap_zero_pair_path],
-             '4c266ffcb86502984235a055fe43652399867d7912e006b50e43c906daa5dc50',
+             'f3083fbf261d96593d066dc7512243ce71a2188f24ec7b68f98d9c011bc7a28e',
              'S05 current native ECS zero-cap daemon replay')
 print('S05 current native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
 native_ecs_private_path = s05 / 'resolver-ecs-private-daemon-candidate.json'
@@ -2045,27 +2045,27 @@ verify_recovery(json.loads(stale_referral_f516_recovery_path.read_bytes()),
                 stale_referral_f516_stock['provenance']['daemon_executable_sha256'])
 print('S05 f516029 stale-referral replay is verified as historical; cache retry publication and both deadline-order recovery states verified.')
 
-stale_referral_f2ed959_paths = [
-    s05 / 'resolver-stale-referral-daemon-current-f2ed959-a.json',
-    s05 / 'resolver-stale-referral-daemon-current-f2ed959-b.json',
+stale_referral_bd90384_paths = [
+    s05 / 'resolver-stale-referral-daemon-current-bd90384-a.json',
+    s05 / 'resolver-stale-referral-daemon-current-bd90384-b.json',
 ]
-compare_native_stale_referral(*stale_referral_f2ed959_paths, require_current=True)
-stale_referral_f2ed959_publication_path = s05 / 'resolver-stale-referral-cache-f2ed959.json'
-stale_referral_f2ed959_publication = json.loads(stale_referral_f2ed959_publication_path.read_bytes())
-verify_group(ROOT, [stale_referral_f2ed959_publication_path],
-             '299bffecc8925fa556d4d95943400a8c5714f4d908f917450d5342a92d7d2bbb',
-             'S05 current stale-referral cache publication at f2ed959')
-verify_stale_referral_cache_record(stale_referral_f2ed959_publication, require_current=True)
-stale_referral_f2ed959_recovery_path = s05 / 'resolver-stale-referral-recovery-f2ed959.json'
-verify_group(ROOT, [stale_referral_f2ed959_recovery_path],
-             '09adfb257f377b9007ca17bdf92355adcb9418ce627ac690601bb106d896e3b4',
-             'S05 current stale-referral deadline recovery at f2ed959')
-stale_referral_f2ed959_stock = json.loads(
-    (s05 / 'resolver-stale-referral-daemon-current-f2ed959-a.json').read_bytes())
-verify_recovery(json.loads(stale_referral_f2ed959_recovery_path.read_bytes()),
-                stale_referral_f2ed959_publication,
-                stale_referral_f2ed959_stock['provenance']['daemon_executable_sha256'])
-print('S05 f2ed959 stock and instrumented stale-referral replay is source-current; cache retry publication and both deadline-order recovery states verified.')
+compare_native_stale_referral(*stale_referral_bd90384_paths, require_current=True)
+stale_referral_bd90384_publication_path = s05 / 'resolver-stale-referral-cache-bd90384.json'
+stale_referral_bd90384_publication = json.loads(stale_referral_bd90384_publication_path.read_bytes())
+verify_group(ROOT, [stale_referral_bd90384_publication_path],
+             '8b114b4c4bce7e5222fa40961d43613448bb003ea61cb6e02736a8d0ad0247de',
+             'S05 current stale-referral cache publication at bd90384')
+verify_stale_referral_cache_record(stale_referral_bd90384_publication, require_current=True)
+stale_referral_bd90384_recovery_path = s05 / 'resolver-stale-referral-recovery-bd90384.json'
+verify_group(ROOT, [stale_referral_bd90384_recovery_path],
+             'c282e943b0925e0b929432c7a939a958251300a6cc5ed6d1cc87287a96b961d6',
+             'S05 current stale-referral deadline recovery at bd90384')
+stale_referral_bd90384_stock = json.loads(
+    (s05 / 'resolver-stale-referral-daemon-current-bd90384-a.json').read_bytes())
+verify_recovery(json.loads(stale_referral_bd90384_recovery_path.read_bytes()),
+                stale_referral_bd90384_publication,
+                stale_referral_bd90384_stock['provenance']['daemon_executable_sha256'])
+print('S05 bd90384 stock and instrumented stale-referral replay is source-current; cache retry publication and both deadline-order recovery states verified.')
 
 validation_inputs = (s05 / 'resolver-validation-inputs.json').read_bytes()
 validation_spec = json.loads(validation_inputs)
@@ -3828,7 +3828,7 @@ alias_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-6b4d61c.j
     '1648436bfe7aecf518e2e8aeb8a3ebd522769e008f28b9591870396ebbb8b790',
     '6b4d61c07872c420b2bf6675efeb245d521f8210', require_current=False)
 pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
-    '3b0a786ed75ec11968c700c2d086e485437451310ac13163f57288f2486cffa1',
+    '32d2bd6958c5846f12af70cc2f7e73be6dab53cd27c7eef78b54299b318f4585',
     LATEST_PQ_REPLAY, require_current=True)
 if any(previous['cases'] != pq_mtl_latest['cases'] for previous in (
         alias_algorithms, prior_algorithms, rollover_algorithms, compact_algorithms, named_anchor_algorithms, pq_ipv6_peer, pq_previous_peer, pq_mtl_ede, pq_mtl_retry, pq_mtl_previous_runtime,
@@ -3886,7 +3886,7 @@ prior_policy = checked_policy('pq-dnssec-policy-32ebddc.json',
 alias_policy = checked_policy('pq-dnssec-policy-6b4d61c.json',
     'b24140dd7f455a4ae0638638c5d126fe68a45d626c62f044512d4caf775a50f3', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    '7b22c5880bf05dc661f62bf03b463028b45e88d53b84342d9c7932a9c7cfe759', require_current=True)
+    '9793edd2b77344b36edcd0166d3a1f2a5f8003f9e2c6fe1d93f4f179801438c9', require_current=True)
 if any(previous['cases'] != alias_policy['cases'] for previous in (
         prior_policy, rollover_policy, compact_policy, named_anchor_policy, ipv6_policy, previous_peer_policy, ede_policy, retry_policy, previous_policy)):
     raise ValueError('S05 archived advertised-PQ policy outcomes differ from the earlier 55-scenario record')

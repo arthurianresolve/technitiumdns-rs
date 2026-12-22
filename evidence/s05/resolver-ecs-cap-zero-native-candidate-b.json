@@ -2,7 +2,7 @@
   "case": "S05-ECS-001",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "f2ed9595af75661e1fc5ba13a1f5e5571cb94247",
+    "source_commit": "bd90384c67a7d1ea20a9395957404769b5c24bae",
     "source_sha256": {
       "tools/reference/capture_native_ecs_cap_zero.sh": "8dab7093566685cdc967651d9fbab4586a8ed54ab78f61a2c417b6b70d78ca89",
       "tools/reference/replay_native_ecs_cap_zero.py": "71025c87319b57b62007dfe53acbbc08e438c129baf49f07c139d937417fa1d1",
@@ -23,7 +23,7 @@
       "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
       "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
       "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
-      "crates/tdns-resolver/src/pool.rs": "d989ffcb8baefe646d523ab4652be92d85003bdad8ec7105bf3647541abefbce",
+      "crates/tdns-resolver/src/pool.rs": "1ca1dded089c33a66fd3bd9841c12434a9d0b97257970f65ec03310b22418b2c",
       "crates/tdns-resolver/src/backend.rs": "b3e143efdf3bbc8bd88001394c7058bf7d735206c56e4a965608c7cfc5775b14",
       "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
       "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
@@ -45,7 +45,7 @@
       "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
       "crates/tdnsd/Cargo.toml": "957fe4c5195938483f07cdb3b4e5a8d4f9c4dd5a0af355f066915750b804563c"
     },
-    "daemon_executable_sha256": "df1b0121efd9e38b14e9b917c352da43f978ba12f71a0080d7a33c68e6b1c5e2",
+    "daemon_executable_sha256": "fef45d2564e493d8d4cfb8f15155f7937f4c8ec107b8a9f808a125ed5e45aa32",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "no_client_input_sha256": "a6dfd2d9a5a83a1968d2e0a9784cd4b368df3003b556c9730693ee3d92498e16",
     "no_client_original_sha256": "e4f60d8cba6609ca7e0350571f68ddef422e5fc37a4f1f6f9ab42e9a0ac2ac10",
@@ -57,8 +57,8 @@
     ]
   },
   "process_ids": [
-    2996846,
-    2996847
+    3114047,
+    3114048
   ],
   "result": {
     "no_client": {
