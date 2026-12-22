@@ -12,6 +12,87 @@ use tdns_wire::datagram::{Datagram, PrivateType, ValidatedDnssecStatus, WireErro
 use tdns_testkit::dns_fixtures::{SoaFixture, fixture_soa, put_rr, put_u16};
 
 #[test]
+fn s05_forward_004_encrypted_query_padding_preserves_edns_and_respects_the_offer() {
+    let mut query = Message::query();
+    query.metadata.checking_disabled = true;
+    query.add_query(Query::query(
+        Name::from_ascii("lab.example.com.").unwrap(),
+        RecordType::A,
+    ));
+    let bare = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    assert!(
+        bare.encode_encrypted_query_with_padding()
+            .unwrap()
+            .is_none()
+    );
+
+    let mut edns = Edns::new();
+    edns.set_dnssec_ok(true).set_max_payload(512);
+    edns.options_mut()
+        .insert(EdnsOption::Subnet(ClientSubnet::new(
+            "198.51.100.0".parse().unwrap(),
+            24,
+            0,
+        )));
+    query.set_edns(edns.clone());
+    let expected = query.to_vec().unwrap();
+    let mut exact_boundary = query.clone();
+    exact_boundary
+        .edns
+        .as_mut()
+        .unwrap()
+        .options_mut()
+        .insert(EdnsOption::Unknown(
+            65_001,
+            vec![0; 128 - expected.len() - 4],
+        ));
+    let exact_boundary = exact_boundary.to_vec().unwrap();
+    assert_eq!(exact_boundary.len(), 128);
+    let aligned = Datagram::decode(&exact_boundary).unwrap();
+    assert_eq!(
+        aligned.encode_encrypted_query_with_padding().unwrap(),
+        Some(exact_boundary)
+    );
+
+    edns.options_mut()
+        .insert(EdnsOption::Unknown(12, vec![1; 16]));
+    edns.options_mut()
+        .insert(EdnsOption::Unknown(12, vec![2; 8]));
+    query.set_edns(edns.clone());
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    let wire = request
+        .encode_encrypted_query_with_padding()
+        .unwrap()
+        .unwrap();
+    assert_eq!(wire.len(), 128);
+    let padded = Message::from_vec(&wire).unwrap();
+    let options = padded.edns.unwrap();
+    let pads = options.options().get_all(EdnsCode::Padding);
+    assert_eq!(
+        pads,
+        vec![&EdnsOption::Unknown(12, vec![0; 128 - expected.len() - 4])]
+    );
+    let mut restored = Datagram::decode(&wire).unwrap();
+    assert_eq!(restored.strip_edns_padding(), 128 - expected.len());
+    assert_eq!(restored.encode_internal().unwrap(), expected);
+
+    edns.set_max_payload(520);
+    edns.options_mut().remove(EdnsCode::Padding);
+    edns.options_mut().insert(EdnsOption::Unknown(
+        65_001,
+        vec![0; 515 - expected.len() - 4],
+    ));
+    query.set_edns(edns);
+    let wire = query.to_vec().unwrap();
+    assert_eq!(wire.len(), 515);
+    let request = Datagram::decode(&wire).unwrap();
+    assert_eq!(
+        request.encode_encrypted_query_with_padding().unwrap(),
+        Some(wire)
+    );
+}
+
+#[test]
 fn s05_forward_002_validated_a_reply_uses_local_proof_and_only_peer_ede() {
     let name = Name::from_ascii("lab.example.com.").unwrap();
     let mut client = Message::query();

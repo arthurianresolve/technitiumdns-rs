@@ -191,6 +191,10 @@ Two optional controls are disabled by default.
   within one policy view and isolates views, peer identity, TLS name, trust and source
   binding. The option is off by default; the [candidate profile](evidence/s05/DOH-CONNECTION-PROFILE.md)
   records the current loopback test and open original-server comparison.
+* With `--forwarding-config`, `--forwarder-edns-padding` opts explicit DoT and
+  DoH forwarders into 128-byte DNS query padding when EDNS is present and the
+  padded message fits the advertised size. Upstream reply padding is removed
+  before cache admission and client delivery. [Candidate evidence](evidence/s05/EDNS-PADDING.md)
 
 Core list blocking is opt-in. Add `--blocking-config policy.json` alongside a
 DNS listener. The following example uses a disposable loopback HTTP feed.

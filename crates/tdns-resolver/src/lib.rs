@@ -285,6 +285,7 @@ pub struct PeerForwarder {
     tls: Option<TlsRoute>,
     dot: Arc<tdns_transport::DotPool<Namespace>>,
     doh: Option<Arc<DohPool<Namespace>>>,
+    edns_padding: bool,
     health: Option<Arc<health::Health>>,
     sources: OutboundSources,
     limits: ForwarderLimits,
@@ -726,6 +727,7 @@ impl PeerForwarder {
             tls: None,
             dot: Arc::default(),
             doh: None,
+            edns_padding: false,
             health: None,
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
@@ -745,6 +747,12 @@ impl PeerForwarder {
     /// Opt in to bounded HTTP/2 reuse for explicit HTTPS peers on this forwarder.
     pub fn with_doh_reuse(mut self, enabled: bool) -> Self {
         self.doh = enabled.then(Arc::default);
+        self
+    }
+
+    /// Apply hop-local EDNS padding to explicit DoT and DoH exchanges.
+    pub fn with_edns_padding(mut self, enabled: bool) -> Self {
+        self.edns_padding = enabled;
         self
     }
 
@@ -1531,18 +1539,33 @@ impl PeerForwarder {
             deadline = Instant::now() + Duration::from_secs(4);
         }
         let mut upstream_query = request.with_ecs_source_cap(max_source)?;
+        let pad =
+            self.edns_padding && matches!(self.protocol, PeerProtocol::Tls | PeerProtocol::Https);
         let (mut response, size, query_bytes, upstream_ecs, upstream_address, upstream_source) = loop {
             let upstream_ecs_request = upstream_query.request_ecs()?;
             let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
             let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
             let query_bytes = upstream_query.encode_internal()?;
+            let padded = if pad {
+                upstream_query.encode_encrypted_query_with_padding()?
+            } else {
+                None
+            };
             let result = self
-                .exchange(&upstream_query, &query_bytes, namespace, deadline)
+                .exchange(
+                    &upstream_query,
+                    padded.as_deref().unwrap_or(&query_bytes),
+                    namespace,
+                    deadline,
+                )
                 .await;
             self.observe_exchange(namespace, result.as_ref().err());
-            let (response, size) = result?;
+            let (mut response, mut size) = result?;
             if !response.is_answer_to(&upstream_query) || response.is_truncated() {
                 return Err(ResolveError::InvalidResponse);
+            }
+            if pad {
+                size -= response.strip_edns_padding();
             }
             let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {
                 (None, None) | (Some(_), None) => UpstreamEcsScope::Absent,

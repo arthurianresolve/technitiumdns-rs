@@ -332,6 +332,64 @@ impl Datagram {
         self.0.edns.is_some()
     }
 
+    /// Encode padding for an unsigned encrypted upstream query with EDNS.
+    /// The block size covers the DNS message, excluding transport framing.
+    pub fn encode_encrypted_query_with_padding(&self) -> Result<Option<Vec<u8>>, WireError> {
+        const BLOCK: usize = 128;
+        const OPTION_HEADER: usize = 4;
+
+        if !self.is_request() {
+            return Err(WireError::InvalidMessage);
+        }
+        if self.is_signed() {
+            return Err(WireError::SignedMessage);
+        }
+        let Some(edns) = self.0.edns.as_ref() else {
+            return Ok(None);
+        };
+        let limit = usize::from(edns.max_payload());
+        let mut query = self.clone();
+        query.strip_edns_padding();
+        let bare = query.encode_internal()?;
+        if bare.len().is_multiple_of(BLOCK) {
+            return Ok(Some(bare));
+        }
+        let target = (bare.len() + OPTION_HEADER).next_multiple_of(BLOCK);
+        if target > limit {
+            return Ok(Some(bare));
+        }
+        query
+            .0
+            .edns
+            .as_mut()
+            .unwrap()
+            .options_mut()
+            .insert(EdnsOption::Unknown(
+                12,
+                vec![0; target - bare.len() - OPTION_HEADER],
+            ));
+        query.encode_internal().map(Some)
+    }
+
+    /// Discard hop-local EDNS padding and return its encoded size in bytes.
+    pub fn strip_edns_padding(&mut self) -> usize {
+        if self.is_signed() {
+            return 0;
+        }
+        let mut removed = 0;
+        if let Some(edns) = self.0.edns.as_mut() {
+            edns.options_mut().options.retain(|(code, option)| {
+                if let (EdnsCode::Padding, EdnsOption::Unknown(12, bytes)) = (code, option) {
+                    removed += 4 + bytes.len();
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+        removed
+    }
+
     pub fn checking_disabled(&self) -> bool {
         self.0.metadata.checking_disabled
     }
