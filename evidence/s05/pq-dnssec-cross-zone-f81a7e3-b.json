@@ -9,7 +9,7 @@
   "before": false,
   "case": "S05-PQ-DNSSEC-002",
   "daemon_sha256": "c8857ca571f9c31e4e62ba1196a23ab988d79f288f16b7b457f2af84cfd3af1a",
-  "namespace": "net:[4026532865]",
+  "namespace": "net:[4026532696]",
   "outer_namespace": "net:[4026531840]",
   "pdns_library_sha256": {
     "pdns-rec18/libboost_context.so.1.83.0": "db7200cdffcd9344d850ae845854e294699c500979d921bf45d66337c43a2b86",
@@ -28,9 +28,9 @@
     "pdns18/libluajit-5.1.so.2.1.1737090214": "5168c9cbd4caeb9d6a5220f8db2f9a97feef11d2cad649f10eff4b3dfc0a3981"
   },
   "pids": [
-    2159821,
-    2159822,
-    2159823
+    2336916,
+    2336917,
+    2336918
   ],
   "recursor_sha256": "439f51df8ae7e647ac76c58ecd5c1ffa7248091008727436ef36049299a4dbf8",
   "recursor_version": "5.6.0-alpha0.215.master.g3c046737b",
@@ -7075,5 +7075,18 @@
       },
       "rust_peer_queries": []
     }
-  ]
+  ],
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1"
+    },
+    "schema": 1
+  },
+  "source_commit": "f81a7e32ed880c0b0cdca7ba3b3667b4126a1f05"
 }

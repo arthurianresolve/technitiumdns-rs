@@ -4153,7 +4153,7 @@ for path in current_cross_zone_paths:
     validate_runtime_source(replay['runtime_source'], ROOT, replay['source_commit'], require_current=False)
 
 current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-f81a7e3-{run}.json' for run in ('a', 'b')]
-verify_group(ROOT, current_cross_zone_paths, 'a7f565bc64d69911ee73f64c32cfb90a76f43b0b62e690e41304484f510db2f7',
+verify_group(ROOT, current_cross_zone_paths, 'f6844b35863af2aed07457c8d69ebb1963c78749c7e739dc557356ee2d2e88c7',
              'S05 current-source PowerDNS and Rust cross-zone DNSSEC aliases')
 verify_cross_zone(*(json.loads(path.read_bytes()) for path in current_cross_zone_paths))
 print('S05 current-source cross-zone runs matched 120 typed replies and repeated the peer observations.')
