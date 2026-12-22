@@ -1,5 +1,10 @@
 # Positive A admission with EDE diagnostics
 
+The later [source-bound cache observer](ADMISSION-CACHE-OBSERVATION-92A7F45.md)
+directly records retained diagnostics and warm cache selection for these
+frozen native UDP inputs. The earlier packet-only observations below retain
+their recorded revisions; independent adjudication remains open.
+
 `S05-POS-EDE-ADMISSION` is a Q027/S05 compatibility deviation pending
 independent adjudication. The [synthetic input](resolver-positive-ede-inputs.json),
 [pinned original runner](../../tools/reference/ResolverPositiveEde/Program.cs),

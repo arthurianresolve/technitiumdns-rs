@@ -65,6 +65,7 @@ from compare_resolver_source_settings import validate_report as validate_source_
 from compare_resolver_stale_broad_fallback import validate_report as validate_stale_broad_reference
 from replay_native_negative_malformed import compare_independent as compare_native_negative_malformed
 from replay_native_positive_ede import compare_independent as compare_native_positive_ede
+from observe_admission_cache import verify as verify_admission_cache, controls as admission_cache_controls
 from replay_native_timeout_fallback import compare_independent as compare_native_timeout_fallback
 from replay_native_stale_broad_fallback import (
     compare_results as compare_native_stale_broad,
@@ -700,6 +701,15 @@ for path in positive_ede_native:
     verify_historical_source(json.loads(path.read_bytes()),
                              'S05 historical native positive EDE admission pair')
 print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
+
+admission_cache_path = s05 / 'resolver-admission-cache-92a7f45.json'
+verify_group(ROOT, [admission_cache_path],
+             '9055734d2d5dfbffd3dbf78186b88543bab60f717e2d29cc1cc9cfb24d8f2f3a',
+             'S05 positive and negative admission cache publications and reads')
+admission_cache = json.loads(admission_cache_path.read_bytes())
+verify_admission_cache(admission_cache)
+admission_cache_controls(admission_cache)
+print('S05 admission cache observer matched eight daemons, 48 client replies and 24 publication/read snapshots; ten controls rejected.')
 
 
 def verify_pre_positive_pair(paths, expected_digest, label, current, outcome_key):
