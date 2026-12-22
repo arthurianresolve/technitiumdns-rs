@@ -109,7 +109,7 @@ The recorded local `dev` merges of remote `f2cea2a`, `60fcb21` and `08524f4` wit
 
 The [interoperability, signed-view and performance trials](../evidence/dnscrypt/REVIEW.md) apply to their recorded builds. The earlier local run lacked Unbound, dnsdist, dnscrypt-proxy and the Go peers. After `Config::bind` changed, the management fixture needed default ingress limits. The [capture at `999407e`](../evidence/dnscrypt/SOURCE-REFRESH-999407E.md) later covered the vendored DNSSEC changes.
 
-The [release capture for `eb03567`](../evidence/dnscrypt/SOURCE-REFRESH-OXIDNS.md), published at `e0529e3`, replaced the stale protocol and administration input digests. Both event digests and all 75 site maps matched the previous record.
+The [OxiDNS refresh](../evidence/dnscrypt/SOURCE-REFRESH-OXIDNS.md) at `e0529e3` updated protocol and administration inputs. The [integrated release capture](../evidence/dnscrypt/DECISIONS.md) for `f81a7e3`, recorded in `1a2b87c`, updated the administration inputs again. The [record](../evidence/dnscrypt/decisions.json) retained both event digests and all 57 protocol and 18 administration site maps.
 
 Check the [decision inputs](../tools/decision-coverage/dnscrypt.py) with `python3 -B tools/decision-coverage/dnscrypt.py --freshness` after changes to the lockfile, manifests, vendored code, daemon or observer. Repeat the release capture and `--release --check` replay when a digest changes. [Decision mapping, skipped-input proofs and independent review](Technitium-Rust-Decision-Coverage.md#scope-before-measurement) remain open.
 

@@ -50,12 +50,16 @@ selections. The [two-view BIND trial](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT
 also exercised both ECS families on IPv6 DoT and DoH/2 with algorithm 18.
 The [signed zero-cap comparison](../evidence/s05/RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md)
 measured a pinned-server refetch where Rust reused a covering answer.
-Q043 remains open for the remaining route and validation combinations,
-replay on the changed runtime and independent review.
+The [six signed ECS profiles at `f81a7e3`](Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection)
+repeated overlap, exact-source and zero-cap checks over DoT and DoH/2.
+Q043 remains open for the other route and validation combinations and
+independent review.
 
 These are local candidate checks. Historical S03 acceptance and integrated
 S05/S06 acceptance remain separate. The compatibility deviation is pending
 independent review; release MC/DC coverage remains unmeasured.
+
+The [release-profile harness](../evidence/s03/RELEASE-PAIR-REVIEW.md) ran `S03-TLS-POLICY-001/002` twice with synthetic certificates. It recorded three eligible pairs for the hybrid group policy, TLS version selection and trust digest partitioning. The default policy negotiated with classical-only TLS 1.3 and TLS 1.2 peers. Required hybrid rejected both. These observations apply to the instrumented transport library. Daemon attribution and independent review remain open.
 
 ### P-384 listener compatibility
 
@@ -92,13 +96,14 @@ The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 adds draft-07 MTL proof verification and independent wire tests; it does not
 add signing or establish production readiness.
-The [algorithm suite](../evidence/s05/pq-dnssec-algorithms-a3d859a.json)
-and [policy suite](../evidence/s05/pq-dnssec-policy-a3d859a.json) passed
-twice at `a3d859a`, covering 42 workloads and 55 scenarios respectively.
-The policy routes included hybrid DoT and capped ECS. The [named-anchor controls](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
+The integrated daemon at `f81a7e3` passed the
+[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-726bd27.json)
+and [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-726bd27.json)
+twice each with the peer at `726bd27`. Policy routes included hybrid DoT
+and capped ECS. The [named-anchor controls](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 cover isolated anchors and anchors with a trusted enclosing parent.
 The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
-records the subsequent runtime change and required replay.
+lists the remaining validation and integration checks.
 
 The [earlier source-bound route replays](../evidence/s05/PQ-DNSSEC-INTEGRATED-18-CANDIDATE.md)
 cover valid/bogus algorithm-18 chains and large-answer UDP truncation followed

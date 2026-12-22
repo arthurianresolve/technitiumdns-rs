@@ -1,6 +1,6 @@
 # Operational resilience checks
 
-**Revision 0.12 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+**Revision 0.13 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
 
 The [S05 review](../evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. The [Q033 native rerun](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) covers the earlier S06 forwarding scope. The indexed selector reopens Q033 for integrated replay. Repeat Q031 through settings activation in S09.
 
@@ -56,6 +56,8 @@ Use event barriers and a declared deadline. A missed interruption point, unavail
 
 **Control.** Preserve the configured value B but change the source on the fresh connection in a copied trace. Require a mismatch against the reviewed observation.
 
+The [release-profile harness](../evidence/s03/RELEASE-PAIR-REVIEW.md) held the source and peer fixed for `S03-EGRESS-DEADLINE-001/002`. The peer accepted one TCP connection before the deadline and none after expiry. This isolates the `connect_before` deadline decision. Q031 source rotation and connection reuse still rely on the separate [transport comparison](../evidence/s03/EGRESS-PAIRED.md).
+
 ## Q032 · DHCP reservations and DNS ownership
 
 **S11.** Use [pfSense's distinction between reservation and first use](https://docs.netgate.com/pfsense/en/latest/services/dhcp/kea-settings.html). Trace [reservation changes](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dhcp/Scope.cs#L1478-L1499), [release and expiry](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dhcp/Scope.cs#L1365-L1419), [named reservation handling](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dhcp/DhcpServer.cs#L752-L789) and [dynamic overwrite checks](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dhcp/DhcpServer.cs#L860-L891).
@@ -75,6 +77,7 @@ The [immutable Advanced Forwarding index](../crates/tdns-policy/src/forwarding/i
   - For [`S05-UPSTREAM-DO`](Technitium-Rust-Architecture.md#resolver-checks-at-d389ec6), record client and peer DO separately on cold queries. Compare recursive forwarding and direct child authority traffic with validation held fixed. Capture OPT presence and flags independently. A missing original peer packet leaves the route comparison open.
 - `S05-FORWARD-002`. Use one peer per route. Hold the route fixed while changing DNS over TLS to DNS over HTTPS. Separately vary forwarder validation with global DNSSEC enabled. Serve controlled valid and invalid signed data with a test trust anchor. Compare the actual transport, peer, validation result, response code, AD flag, EDE with and without EDNS, and warm cache behaviour. Record any fallback. A successful TLS connection alone says nothing about DNSSEC validation.
 - For the UDP-to-TCP variant of `S05-FORWARD-002`, make the UDP peer set TC and answer the same question fully over TCP. Compare the client answer, peer identity, question and ID, ECS echo, cache admission and a warm read. Reject a mismatched or still-truncated TCP response and bound the whole attempt by the original caller deadline.
+- In the [multi-target variant](../evidence/s05/ETCHDNS-FORWARDING.md#s05-failure-001-and-s05-forward-002) of `S05-FORWARD-002`, toggle `--forwarder-question-backoff` separately from endpoint health. After SERVFAIL or a confirmed post-send timeout, check the 50 ms delay with a ready sibling and more than 100 ms remaining. Check immediate starts at or below 100 ms and when all peers are impaired. Compare per-peer requests and client TTL with [`S05-FAILURE-001`](Technitium-Rust-DNS-Checks.md#q027--stale-answer-followed-by-recovery).
 - `S05-FORWARD-003`. Keep [explicit-peer DoH/2 reuse](../evidence/s05/DOH-CONNECTION-PROFILE.md) opt-in. Repeat the daemon trial with a disconnected peer and a cancelled request. Check the new connection's source, TLS identity and view. Measure pinned-original connections and paired tail latency before changing the default.
 - `S05-FORWARD-004`. Compare opt-in [EDNS padding](../evidence/s05/EDNS-PADDING.md) on explicit DoT and DoH routes. Observe the DNS message size and options at the peer, then compare the cold answer and warm cache hit. Exercise the EDNS payload limit, existing padding, and preservation of ECS, DO and CD. Keep the paired compatibility decision pending independent review.
 
