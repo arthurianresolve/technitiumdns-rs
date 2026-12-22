@@ -212,7 +212,7 @@ listener TLS pairs shared with early-data handling count once under TLS policy.
 
 The [daemon ledger](daemon-branch-ledger.json) tracks 355 candidate
 occurrences across six scopes. The [reconciliation](RELEASE-SOURCE-CLASSIFICATION.md)
-accounts for all 94 folded records. The 146 eligible pairs leave 209 mapped
+accounts for all 94 folded records. The 165 eligible pairs leave 190 mapped
 occurrences unpaired. The earlier nine masking pairs remain
 separate from unique-cause evidence. Independent review is pending.
 

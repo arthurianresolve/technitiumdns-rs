@@ -35,26 +35,26 @@
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 0,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 16,
-      "eligible_daemon_release_pairs": 16,
+      "observed_daemon_release_pairs": 20,
+      "eligible_daemon_release_pairs": 20,
       "release_candidate_sites": 25,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 12,
-      "mapped_unpaired_occurrences": 21
+      "mapped_unpaired_occurrences": 17
     },
     "S03-EGRESS": {
       "eligible_test_build_pairs": 0,
       "inventory": "incomplete",
       "eligible_release_profile_harness_pairs": 11,
       "shared_release_profile_harness_pairs": 0,
-      "observed_daemon_release_pairs": 24,
-      "eligible_daemon_release_pairs": 24,
+      "observed_daemon_release_pairs": 39,
+      "eligible_daemon_release_pairs": 39,
       "release_candidate_sites": 59,
       "release_mapping_disparity_sites": 0,
       "release_complementary_singleton_candidates": 0,
       "release_folded_sites": 17,
-      "mapped_unpaired_occurrences": 72
+      "mapped_unpaired_occurrences": 57
     },
     "S03-EARLY": {
       "eligible_test_build_pairs": 0,
@@ -106,11 +106,12 @@
   "release_folded_locations": 94,
   "daemon_matrix_report": "daemon-matrix.json",
   "daemon_branch_ledger": "daemon-branch-ledger.json",
-  "mapped_unpaired_occurrences": 209,
+  "mapped_unpaired_occurrences": 190,
   "daemon_stream_report": "daemon-streams.json",
   "daemon_admission_report": "daemon-admission.json",
   "daemon_pair_rules": {
-    "unique-cause-compatible": 137,
+    "unique-cause-compatible": 156,
     "masking": 9
-  }
+  },
+  "daemon_upstream_report": "daemon-upstreams.json"
 }

@@ -3,21 +3,21 @@
   "occurrence_sha256": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
   "review_status": "pending independent review",
   "by_rule": {
-    "unique-cause-compatible": 137,
+    "unique-cause-compatible": 156,
     "masking": 9
   },
   "paired": {
     "S03-RECURSE": 20,
-    "S03-UDP": 16,
+    "S03-UDP": 20,
     "S03-TLS-POLICY": 20,
+    "S03-EGRESS": 39,
     "S03-EARLY": 58,
-    "S03-EGRESS": 24,
     "S03-UDP-DEST": 8
   },
   "unpaired": {
-    "S03-UDP": 21,
+    "S03-UDP": 17,
     "S03-RECURSE": 4,
-    "S03-EGRESS": 72,
+    "S03-EGRESS": 57,
     "S03-EARLY": 104,
     "S03-TLS-POLICY": 4,
     "S03-UDP-DEST": 4
@@ -531,7 +531,7 @@
       "line": 1834,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "15.0",
@@ -549,7 +549,26 @@
       "line": 1850,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-DEFAULT",
+          "S03-UPSTREAM-TLS-WRONG"
+        ],
+        "operands": [
+          "15.1",
+          "16.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only the echoed question changes. TC is clear in both replies."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "16.0",
@@ -567,7 +586,26 @@
       "line": 1850,
       "column": 44,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-DEFAULT",
+          "S03-UPSTREAM-TLS-TRUNCATED"
+        ],
+        "operands": [
+          "15.1",
+          "16.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only TC changes. Both replies echo the question and ID."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "17.0",
@@ -585,7 +623,7 @@
       "line": 1864,
       "column": 13,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "18.0",
@@ -603,7 +641,25 @@
       "line": 1870,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-NO-POOL",
+          "S03-UPSTREAM-HTTPS-DEFAULT"
+        ],
+        "operands": [
+          "18.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same HTTP/2 endpoint, connection reuse disabled versus enabled."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "19.0",
@@ -621,7 +677,26 @@
       "line": 1895,
       "column": 29,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-WRONG"
+        ],
+        "operands": [
+          "19.1",
+          "20.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only the echoed question changes. TC is clear in both replies."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "20.0",
@@ -639,7 +714,26 @@
       "line": 1895,
       "column": 61,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-TRUNCATED"
+        ],
+        "operands": [
+          "19.1",
+          "20.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only TC changes. Both replies echo the question and ID."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "21.0",
@@ -1127,7 +1221,7 @@
       "line": 75,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "39.0",
@@ -1145,7 +1239,25 @@
       "line": 106,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-H1"
+        ],
+        "operands": [
+          "39.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same pooled DoH endpoint, HTTP/2 versus HTTP/1.1 negotiation."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "40.0",
@@ -1163,7 +1275,7 @@
       "line": 117,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "41.0",
@@ -1181,7 +1293,26 @@
       "line": 117,
       "column": 34,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-TRUNCATED"
+        ],
+        "operands": [
+          "40.1",
+          "41.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both are fresh HTTP/2 connections within the age limit."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "42.0",
@@ -1190,7 +1321,7 @@
       "line": 131,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "42.1",
@@ -1208,7 +1339,25 @@
       "line": 135,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-REUSE"
+        ],
+        "operands": [
+          "43.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First versus second accepted HTTP/2 lease with one pool."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "43.1",
@@ -1226,7 +1375,7 @@
       "line": 141,
       "column": 23,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "44.1",
@@ -1244,7 +1393,7 @@
       "line": 146,
       "column": 24,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "45.1",
@@ -1733,7 +1882,7 @@
       "line": 78,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "59.1",
@@ -1751,7 +1900,7 @@
       "line": 93,
       "column": 16,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "independence or invocation unproven"
     },
     {
       "slot": "60.1",
@@ -1769,7 +1918,7 @@
       "line": 94,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "61.1",
@@ -1787,7 +1936,27 @@
       "line": 95,
       "column": 16,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE",
+          "S03-UPSTREAM-TLS-CLOSED"
+        ],
+        "operands": [
+          "60.0",
+          "61.0",
+          "62.0"
+        ],
+        "traces": [
+          "TTT",
+          "TTF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Second checkout finds a live entry. Only the closed peer has EOF."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "62.1",
@@ -1805,7 +1974,7 @@
       "line": 124,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "63.1",
@@ -1823,7 +1992,7 @@
       "line": 130,
       "column": 12,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "64.1",
@@ -1841,7 +2010,25 @@
       "line": 134,
       "column": 12,
       "branch_index": 2,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE",
+          "S03-UPSTREAM-TLS-DEFAULT"
+        ],
+        "operands": [
+          "65.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second versus first accepted DoT lease with one pool."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "65.1",
@@ -1976,7 +2163,7 @@
       "line": 118,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "71.1",
@@ -1994,7 +2181,7 @@
       "line": 139,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "72.1",
@@ -2012,7 +2199,25 @@
       "line": 167,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE-BOUND",
+          "S03-UPSTREAM-TLS-REUSE"
+        ],
+        "operands": [
+          "73.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second checkout with explicit versus unspecified local source."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "74.0",
@@ -2021,7 +2226,25 @@
       "line": 170,
       "column": 25,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE-V6",
+          "S03-UPSTREAM-TLS-REUSE-BOUND"
+        ],
+        "operands": [
+          "74.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Explicit IPv6 versus IPv4 source on the second checkout."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "75.0",
@@ -2248,7 +2471,25 @@
       "line": 244,
       "column": 29,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-V6",
+          "S03-UPSTREAM-TCP-BOUND"
+        ],
+        "operands": [
+          "89.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One connection to a namespace-local IPv6 versus IPv4 target."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "89.2",
@@ -2275,7 +2516,25 @@
       "line": 249,
       "column": 20,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-DEFAULT",
+          "S03-UPSTREAM-TCP-BOUND"
+        ],
+        "operands": [
+          "90.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One IPv4 connection, kernel versus explicit source."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "90.2",
@@ -2293,7 +2552,25 @@
       "line": 281,
       "column": 27,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-DEFAULT"
+        ],
+        "operands": [
+          "91.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same authenticated endpoint, DoT versus HTTP/2."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "91.1",
@@ -2311,7 +2588,7 @@
       "line": 284,
       "column": 13,
       "branch_index": 1,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing F"
     },
     {
       "slot": "92.1",
@@ -2347,7 +2624,7 @@
       "line": 286,
       "column": 12,
       "branch_index": 3,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "94.1",
@@ -2365,7 +2642,7 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "95.1",
@@ -2401,7 +2678,7 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "not evaluated"
+      "matrix_gap": "missing T"
     },
     {
       "slot": "95.5",
@@ -4723,7 +5000,28 @@
       "line": 1121,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "independence or invocation unproven"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-DEFAULT",
+          "S03-UPSTREAM-TCP-NO-GLUE"
+        ],
+        "operands": [
+          "147.0",
+          "148.0",
+          "149.0",
+          "150.0"
+        ],
+        "traces": [
+          "FFFF",
+          "FT--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The capped MX answer loses answers. Both responses have zero authority and additional records and no EDNS."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "149.0",
@@ -4741,7 +5039,28 @@
       "line": 1123,
       "column": 16,
       "branch_index": 4,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-DEFAULT",
+          "S03-UPSTREAM-TCP-GLUE"
+        ],
+        "operands": [
+          "147.0",
+          "148.0",
+          "149.0",
+          "150.0"
+        ],
+        "traces": [
+          "FFFF",
+          "FFFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The single MX answer fits. Only additional addresses are lost in the capped encoding."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "151.0",
@@ -4813,7 +5132,26 @@
       "line": 1180,
       "column": 12,
       "branch_index": 5,
-      "matrix_gap": "missing T"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-GLUE",
+          "S03-UPSTREAM-TCP-NO-GLUE"
+        ],
+        "operands": [
+          "156.0",
+          "157.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both questions are MX and both answers exceed 512 bytes."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "157.0",
@@ -4822,7 +5160,26 @@
       "line": 1181,
       "column": 16,
       "branch_index": 6,
-      "matrix_gap": "not evaluated"
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-GLUE",
+          "S03-UPSTREAM-TCP-OTHER"
+        ],
+        "operands": [
+          "156.0",
+          "157.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both oversized answers carry the same 32 additional addresses."
+      },
+      "rule": "unique-cause-compatible"
     },
     {
       "slot": "158.0",
