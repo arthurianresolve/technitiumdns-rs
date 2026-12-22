@@ -74,9 +74,9 @@ def peer_queries(path, ecs_family=None):
     return rows
 
 
-def tls_control(root, mode, group):
+def tls_control(root, mode, group, *, endpoint=f'[{PEER}]:8854'):
     alpn = 'h2' if mode == 'https' else 'dot'
-    cmd = ['openssl', 's_client', '-connect', f'[{PEER}]:8854', '-servername', HOST,
+    cmd = ['openssl', 's_client', '-connect', endpoint, '-servername', HOST,
            '-verify_hostname', HOST, '-verify_return_error', '-CAfile', str(root / 'ca.crt'),
            '-tls1_3', '-groups', group, '-alpn', alpn]
     output = subprocess.run(cmd, input='', text=True, capture_output=True, timeout=4, check=True).stdout
