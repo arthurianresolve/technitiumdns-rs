@@ -29,7 +29,9 @@ tenth pair with two evaluations per daemon process. The
 [egress source daemon cases](egress-source-daemon-pairs-72b75e2.json) add nine
 one-evaluation validation pairs; [resolver availability
 cases](recursion-availability-pairs-bee5a1e.json) add two more, for 21
-eligible daemon release pairs in all.
+eligible daemon release pairs in those records. The
+[client loopback pair](recursion-loopback-daemon-pair-ed0664f.json) adds one
+more, for 22 eligible daemon release pairs in all.
 These records check application results, non-target values, skipped operands
 and exact invocation.
 Other mapped and source-only decisions remain open.
@@ -40,7 +42,7 @@ record and are not included in that column.
 
 | Scope | Candidate coordinates | File/function count differences | Complementary singletons in first 12 profiles | Open work |
 | --- | ---: | ---: | ---: | --- |
-| `S03-RECURSE` | 15 | 9 | 8 | Ten active daemon occurrences have eligible pairs across the first 12 profiles and the availability supplement; review referral, loopback predicate, `LookupResult` arms and `?` exits. |
+| `S03-RECURSE` | 15 | 9 | 8 | Eleven daemon occurrences have eligible pairs across the first 12 profiles, availability supplement and loopback pair; review referral, `LookupResult` arms and `?` exits. |
 | `S03-UDP` | 25 | 12 | 0 | Isolate UDP encoding, truncation, EDNS, ingress and cancellation decisions. |
 | `S03-UDP-DEST` | 13 | 10 | 1 | D01 and D03 have attributed daemon pairs; attribute repeated `receive` calls and isolate D04 and D06–D10 and source-only socket paths. |
 | `S03-EGRESS` | 59 | 17 | 0 | Nine source-validation pairs are attributed in the daemon; IPv6 flow information remains harness-only. Isolate source rotation, actual binding, pool reuse, deadlines and cancellation. |

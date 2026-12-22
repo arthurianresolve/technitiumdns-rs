@@ -1,0 +1,149 @@
+{
+  "schema": "technitiumdns-rs.s03-daemon-loopback-policy-pair.v1",
+  "crate_tree": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+  "binary_sha256": "2a8b119e6f9afeb25aaee772604eefb49b0c2cda12b673cd42f7ea3a6970b212",
+  "source_sha256": "429898577e015cd8912c62b6ccb253b306468225bb706ba89e8c9a80e8e932b8",
+  "collector_sha256": "d02bedb1709e3ef4165395efdb2698a238fade803e72928823e23265b6a545ff",
+  "trials": [
+    [
+      {
+        "case": "S03-RECURSE-006",
+        "source_class": "loopback",
+        "reply_source_matches_destination": true,
+        "response_hex": "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
+        "upstream_request_count": 1,
+        "upstream_request_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
+        "exit_code": 0,
+        "profile_sha256": "2615a929fca1829190afb1b0939a8d3cd0a5416f07308d7247582c3d75b7490f",
+        "export_sha256": "8428bf64ffb9658f84b95c34c49f9200970d1956d9da00a413b5849e83a35050",
+        "sites": {
+          "clients": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "default_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "peer_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-RECURSE-007",
+        "source_class": "local nonloopback",
+        "reply_source_matches_destination": true,
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "upstream_request_count": 0,
+        "upstream_request_sha256": null,
+        "exit_code": 0,
+        "profile_sha256": "f39e8a647b8c71d8b75d0e929db9483ae905a50f04a3321c7eef35b2c8d9c619",
+        "export_sha256": "0300bb7326f871a4040667a425545d4b6212729fab107bd5a6e217ef70792903",
+        "sites": {
+          "clients": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "default_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "peer_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      }
+    ],
+    [
+      {
+        "case": "S03-RECURSE-006",
+        "source_class": "loopback",
+        "reply_source_matches_destination": true,
+        "response_hex": "530181800001000100000000076578616d706c6504746573740000010001c00c000100010000003c0004c0000235",
+        "upstream_request_count": 1,
+        "upstream_request_sha256": "aa3a4931a6c13d66e7d40e2468026a6b50bab85a5544ae39ca0df99e2a597730",
+        "exit_code": 0,
+        "profile_sha256": "c4b53659201837c5b05b40bbaceec39dba2cd27a97fb7a6614f2397632b30504",
+        "export_sha256": "f395b163550847b0b7ab25d878551879e74d03fa1f20641a21028c8f6e80da90",
+        "sites": {
+          "clients": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "default_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "peer_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        }
+      },
+      {
+        "case": "S03-RECURSE-007",
+        "source_class": "local nonloopback",
+        "reply_source_matches_destination": true,
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "upstream_request_count": 0,
+        "upstream_request_sha256": null,
+        "exit_code": 0,
+        "profile_sha256": "5303808ad1000c4dca4938929aa1090340334aeca53639009962130022af5d10",
+        "export_sha256": "223a7976a4cbd19e57bd55e3cf23be449edb2109525bf31f1f70755a62631c3b",
+        "sites": {
+          "clients": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "default_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "peer_loopback": {
+            "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        }
+      }
+    ]
+  ],
+  "pair": {
+    "id": "S03-RECURSE.client.loopback.C2",
+    "cases": [
+      "S03-RECURSE-006",
+      "S03-RECURSE-007"
+    ],
+    "compiled_occurrence": "_RNCNvNtCsbBE5fThT8AL_5tdnsd3dns5starts1_0B5_",
+    "non_target_proof": "clients.any false and default_loopback true in both; only locally sourced peer class changes",
+    "rule": "unique-cause-compatible/recursion-v1",
+    "verdict": "eligible daemon release condition pair; independent review pending"
+  },
+  "review_status": "pending independent review"
+}

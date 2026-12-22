@@ -81,7 +81,7 @@ and upstream observations. It attributes these conditions:
 The no-resolver UDP case has no upstream counter; its record leaves that value
 missing rather than calling it a measured zero. The explicit denial case has
 a measured zero. All six pairs await independent review. Referral, resolver
-availability after UDP admission, loopback predicate and other source-only
+availability after UDP admission and other source-only
 paths remain open; the six-scope release denominator is still unmeasured.
 
 ## Resolver availability after client admission
@@ -97,3 +97,20 @@ evaluation each of `dispatch`'s `self.has_resolver` operand at
 `tdns-engine/src/lib.rs:244:46` and `route`'s later `!self.has_resolver`
 guard at line 392. `allowed` stays true in both cases. These two pairs await
 independent review and do not close the referral or source-only obligations.
+
+## Default client loopback condition
+
+The [loopback pair record](recursion-loopback-daemon-pair-ed0664f.json) adds
+`S03-RECURSE-006/007` to the pinned release daemon. With the same wildcard
+listener, default client policy, RD=1 query and local synthetic upstream, a
+loopback peer received the expected A answer and sent one measured upstream
+request. A nonloopback address assigned to this host, routed back to the same
+host, received REFUSED and sent zero measured upstream requests. The collector
+records only the address class; it confirms the self-route before starting
+the daemon. Two independent repetitions attribute one evaluation per process
+of `tdnsd/src/dns.rs:697:41`: `1/0` versus `0/1`. The client-list condition
+is false and the default-loopback operand true in both cases. Replay the four
+ignored raw profiles with
+`python3 tools/decision-coverage/s03_daemon_loopback_policy.py --replay <run-directory>`.
+The pair awaits independent review. Referral, `LookupResult` and source-only
+paths remain open; the six-scope release denominator is unmeasured.
