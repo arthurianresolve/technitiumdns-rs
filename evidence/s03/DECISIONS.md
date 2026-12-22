@@ -210,10 +210,11 @@ The [checked status](critical-coverage-status.json) distinguishes six eligible
 nightly test-build pairs from 19 release-profile harness pairs. The two
 listener TLS pairs shared with early-data handling count once under TLS policy.
 
-At `be26342`, the [release daemon](RELEASE-SOURCE-CLASSIFICATION.md) has 22
+The [release daemon](RELEASE-SOURCE-CLASSIFICATION.md) has 24
 eligible pairs pending independent review. Eleven cover [recursion](RECURSION.md),
 including [resolver availability](RECURSION.md#resolver-availability-after-client-admission),
 the [default client loopback condition](RECURSION.md#default-client-loopback-condition),
+two cover [UDP query-type routing](udp-any-daemon-pairs-eba08a9.json),
 two cover [UDP destination initialization and sending](UDP-DEST-SITE-INVENTORY.md)
 and nine cover [outbound source validation](EGRESS-SOURCE-PAIR-REVIEW.md).
 The D01 attribution accounts for both calls to `Destination::new` per process.
