@@ -15,6 +15,7 @@ import verify_s03_matrix as matrix
 from s03_scope_audit import validate_audit
 from s03_linked_counters import validate_linked
 from s03_link_diagnostics import validate as validate_link_diagnostics
+from s03_slice_patterns import validate as validate_slice_patterns
 from s03_transport_review import review as review_extensions
 from s03_shared_review import validate as validate_shared_inventory
 from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_measurements
@@ -527,6 +528,7 @@ def derive(root):
     reports = {name: read(name) for name in GROUPS}
     validate_ordinary(root, reports, read('ordinary'))
     census = read('counters')
+    validate_slice_patterns(root, base, read('slice-patterns'))
     linked = read('linked')
     validate_linked(base, census, linked)
     transport = read('transport-extensions')
@@ -562,9 +564,9 @@ def verify_current_transport(root):
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
-                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics'}
+                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics', 'slice-patterns'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '31125a6bd9db2997b8a4fa27062fb5e645bc4ff88a81910cf014176624367b4d', 'S03 refreshed release')
+    verify_group(root, paths, 'acc481d5a085f729be9f22b8090a253d08105613381ddf5a6a0684bf0fd8b603', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

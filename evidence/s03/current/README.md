@@ -5,6 +5,10 @@ source, profile and shared-helper observations can close the same obligation.
 The [link diagnostics](LINK-DIAGNOSTICS.md) distinguish discarded counters
 from measured zero and show why missing code symbols cannot justify an
 exclusion. These controls preserve the open coverage totals.
+The [slice/enum observer control](SLICE-PATTERN-OBSERVER.md) also demonstrates
+that two implicit checks can share one aggregate pattern counter. Slot `334.0`
+retains its missing subcondition mapping and pair evidence; the diagnostic
+earns no daemon coverage credit.
 
 The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
 all 157 project Rust files, including source-only Booleans and unresolved

@@ -22,6 +22,11 @@ The report retains macro containment even when an enclosing Boolean node also
 matches exactly. Matching the outer node does not qualify expanded decisions.
 Every span records its original map partition and compiled/folded record counts;
 no compiled copy is merged with another.
+The [slice/enum observer diagnostic](SLICE-PATTERN-OBSERVER.md) demonstrates
+two implicit checks with one mapped pattern in its control function. An exact
+pattern relation supplies neither the daemon's implicit condition mapping nor
+separate MC/DC observations. Structural pattern parts and typed constraints
+remain review work.
 
 The inverse view retains 3,139 pre-cfg syntax leaves. Of these, 1,759 have an
 exact node relation, while 1,380 require build/cfg and source review. Neither
