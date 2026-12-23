@@ -18,6 +18,7 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Structural pattern trees + inverse source/LLVM relations | The [pattern inventory](PATTERN-STRUCTURE.md) retains all roots and their source parts, including 1,466 roots without exact pattern links. | Syntax nodes are not a condition denominator; typed constraints and the daemon's implicit compiled checks remain unresolved. |
 | Controlled empty/duplicate ECS bytes + decoder boundary controls + bounded helper body + homogeneous guards | The [ECS absence pair](ECS-OPTIONS.md) identifies the first actual helper entry in two passing cases. Surplus-byte input is independently rejected before helper execution. | The compound slice pattern and uniqueness false outcome retain separate obligations; wire-path observations do not establish all typed construction paths. |
 | Resolved ELF method calls + exact helper instructions + hardware events + raw counts + untraced controls | The [daemon length candidate](ECS-PATTERN-HARDWARE.md) maps two actual pattern checks and identifies complete helper invocations. The skipped constructor value is read from a real first element in the duplicate case. | Constructor false, typed feasibility and independent observer review remain open. The overlapping aggregate slot receives no closure or extra denominator credit. |
+| Complete owner/child source bodies + dependency dispatch/clone anchors + public-API counterexamples + compiler privacy controls | The [construction dossier](ECS-CONSTRUCTION.md) bounds a proposed Subnet key/variant invariant to the safe wrapper API and explains potential infeasibility at `334.0` and `336.0`. It corrects missing policy construction/transfer paths in the initial inspection. | Body accounting and finite API witnesses do not prove arbitrary Rust semantics. Independent semantic/infeasibility review remains pending; both gaps stay visible and no daemon coverage is added. |
 | Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
 
 The first combinations have already reduced invocation and source-formula gaps
@@ -35,6 +36,15 @@ build with its own complete mapping and profiles. A fresh build cannot borrow
 the archived profiles. Classify source-only and vendor-patch obligations before
 declaring the release critical denominator. Keep genuinely infeasible conditions
 visible for review rather than silently dropping them.
+
+The construction dossier demonstrates another useful combination: source
+syntax bounds the review set, compiler controls check the public boundary,
+and component counterexamples prevent an overbroad type claim. The actual
+daemon instruction mapping then identifies which false edge the proposed
+constraint would affect. This closes the missing construction-path
+accounting, while leaving its semantic acceptance and compiled-gap
+disposition to independent review. More wire fuzzing cannot substitute for
+that review, and probe coverage cannot be transferred to the daemon.
 
 Current totals remain 265 primary candidates / 125 open, 66 supplementary S03
 candidates / 28 open, and 101 shared candidates / 671 open. Shared totals include

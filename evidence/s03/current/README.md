@@ -13,8 +13,14 @@ from measured zero and show why missing code symbols cannot justify an
 exclusion. These controls preserve the open coverage totals.
 The [slice/enum observer control](SLICE-PATTERN-OBSERVER.md) also demonstrates
 that two implicit checks can share one aggregate pattern counter. Slot `334.0`
-retains its missing subcondition mapping and pair evidence; the diagnostic
-earns no daemon coverage credit.
+has a later [daemon instruction mapping](ECS-PATTERN-HARDWARE.md) and a
+separate length-condition candidate. Constructor-false feasibility and
+pair/observer review remain open; the diagnostic earns no daemon credit.
+
+The [construction dossier](ECS-CONSTRUCTION.md) accounts for all 81 wrapper
+and production child-module bodies, with separate API witnesses and compiler
+privacy controls. Its proposed infeasibility at `334.0` and `336.0` remains
+pending independent review and grants no exclusion or coverage credit.
 
 The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
 all 157 project Rust files, including source-only Booleans and unresolved
