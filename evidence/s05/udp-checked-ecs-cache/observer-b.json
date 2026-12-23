@@ -1,0 +1,1612 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "source_commit": "71de8a36699f13961471e76ecd5bea5a2fa0bdc0",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "tools/reference/replay_udp_checked_ecs_cache.py": "40c10086c72f8de366c3650061bd9d9f9f2f34db5aeee74b6988d5f66eaedf27",
+    "tools/reference/compare_native_validation_ecs.py": "558aa0fe66b43e62036bdf67908ead61163ee6cb0e41fa22878ec1718404504b",
+    "tools/reference/compare_resolver_validation_ecs.py": "ad254d9f3f7fb62070cdc98e0a22a79358ac27da0c37225fb4ef6a41b65c8b3e",
+    "tools/reference/replay_s05_integrated.py": "ed5d2772bdc5b58d35fcaa19a78f400628f4789adecf51cdb71bf7e2ab32db98",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "evidence/s05/resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+    "evidence/s05/resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd"
+  },
+  "daemon_sha256": "936ca8a73da0556bfb36b30ccc79bc73539a79fcef83afce03c3100d930ab3c0",
+  "peer_sha256": "a1e04cd181333c8569a3bc601601582e289b378b714068fb36c065d5ded4b594",
+  "crypto_version": "43.0.0",
+  "processes": [
+    2410803,
+    2410805
+  ],
+  "trials": [
+    {
+      "scenario": "signed_ecs",
+      "validation": true,
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "new_leaf": 1,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 1,
+          "new_leaf": 0,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 2,
+          "new_leaf": 1,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 2,
+          "new_leaf": 0,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 10,
+          "new_leaf": 1,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 10,
+          "new_leaf": 0,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "rrsig_crypto_validity": "valid",
+          "rrsig_matches_peer_leaf": true
+        }
+      ],
+      "peer": [
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": ".",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        }
+      ],
+      "peer_delta_per_query": [
+        1,
+        0,
+        1,
+        0,
+        8,
+        0
+      ],
+      "peer_leaf_signature_validity": "valid"
+    },
+    {
+      "scenario": "altered_signature_ecs",
+      "validation": true,
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "new_leaf": 1,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 1,
+          "new_leaf": 0,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.77",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 2,
+          "new_leaf": 1,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            1,
+            46
+          ],
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "reply_ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [],
+          "peer_queries": 2,
+          "new_leaf": 0,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "rrsig_crypto_validity": "invalid",
+          "rrsig_matches_peer_leaf": true
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "addresses": [],
+          "signatures": [],
+          "reply_ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 10,
+          "new_leaf": 1,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "rrsig_crypto_validity": null,
+          "rrsig_matches_peer_leaf": null
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "addresses": [],
+          "signatures": [],
+          "reply_ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 10,
+          "new_leaf": 0,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "rrsig_crypto_validity": null,
+          "rrsig_matches_peer_leaf": null
+        }
+      ],
+      "peer": [
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 1,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "answer_types": [
+            1,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "lab.example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "example.com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        },
+        {
+          "name": "com.",
+          "type": 43,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            43,
+            46
+          ]
+        },
+        {
+          "name": ".",
+          "type": 48,
+          "source": "127.0.0.22",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "answer_types": [
+            48,
+            46
+          ]
+        }
+      ],
+      "peer_delta_per_query": [
+        1,
+        0,
+        1,
+        0,
+        8,
+        0
+      ],
+      "peer_leaf_signature_validity": "invalid"
+    }
+  ],
+  "snapshots": [
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410803,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410803,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 3644,
+      "cached": null,
+      "client_source": 32,
+      "ecs": "198.51.101.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 2,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410803,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 2,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 3644,
+      "cached": true,
+      "client_source": 32,
+      "ecs": "198.51.101.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": false,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 2,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410803,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 2,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 5466,
+      "cached": null,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 3,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410803,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 3,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 5466,
+      "cached": true,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": false,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": false,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 3,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410803,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 3,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410805,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410805,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 3644,
+      "cached": null,
+      "client_source": 32,
+      "ecs": "198.51.101.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 2,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410805,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 2,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 3644,
+      "cached": true,
+      "client_source": 32,
+      "ecs": "198.51.101.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": false,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 2,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410805,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 2,
+      "truncated": false,
+      "unchecked": true
+    },
+    {
+      "bytes": 5466,
+      "cached": null,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 5,
+          "unchecked": false,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 3,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410805,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 3,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 5466,
+      "cached": true,
+      "client_source": 32,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": false,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 5,
+          "unchecked": false,
+          "validating": true
+        },
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 32,
+          "ecs": "198.51.101.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.101.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": false,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": true,
+          "validating": true
+        }
+      ],
+      "entry_count": 3,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2410805,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 3,
+      "truncated": false,
+      "unchecked": false
+    }
+  ],
+  "overlay_sha256": "309ea7b2dad0d4587afc43b2e203abd2f99db80bc6702f460a3835ab0d711d19"
+}

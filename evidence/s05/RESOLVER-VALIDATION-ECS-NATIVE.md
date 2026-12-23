@@ -5,7 +5,9 @@ reviewed at commit `6a8cc8c`. Q043 and S05 remain open for the wider ECS
 matrix, individual compatibility adjudication, direct daemon cache-state
 observation and current integrated acceptance.
 
-These captures are historical observations. Current-source acceptance requires
+The [current stock/observer replay](udp-checked-ecs-cache/README.md) repeats the exact six-query UDP schedule, independently verifies the signatures and records the three cache partitions directly. Its metadata closes that schedule’s direct-state gap; load impact and wider integration remain open.
+
+These earlier captures are historical observations. Current-source acceptance requires
 a fresh candidate capture and review against the pinned reference.
 
 The [frozen synthetic inputs](resolver-validation-ecs-inputs.json) and
