@@ -143,10 +143,21 @@ For `S05-ECS-001`, compare the answer, client ECS fields, upstream traffic and s
 
 ### Scope selection and expiry
 
-The [held broad-first campaign](../evidence/s05/broad-first-routes/README.md) adds 580 processes at all 12 native positions with both client/ECS families, validation modes and DO-set/DO-clear forms. Four original controls reproduce 12 frozen client and eight ordered peer exchanges. Both cold requests arrive before either reply is released; broad state is observed before narrow release. Direct snapshots and packet-free ordering witnesses qualify the remaining DO-clear reverse-insertion route evidence. Actual cross-view overlap and remaining Q043 source combinations stay open.
+The [two-view public-overlap campaign](../evidence/s05/overlap-views/README.md)
+qualifies 2,320 processes at all 12 positions, both client/ECS and upstream
+socket families, validation settings, DO forms and either view primed first.
+Direct selection keeps four native entries separate with stable charges.
+Original groups retain two private host answers and omit public ECS; six
+first replies expose the private host scope with validation disabled.
+Physical listener/source witnesses qualify IPv6 upstreams independently of
+client families. Held broad-first overlap across views, IPv6 denials,
+source-zero cross-view expiry and other Q043 combinations remain open.
 
 
-The [exact/overlap query-form campaign](../evidence/s05/exact-overlap-routes/README.md) qualifies 1,170 processes across all 12 native positions, both client/ECS families and validation settings, with DO-set/DO-clear forms and a warm AD-request control. Eighteen original controls match six frozen overlap client packets and 80 typed exact-source replies. Direct state distinguishes exact keys from a covering fallback and proves actual longest selection in the narrow-first schedule. This closes the stated exact-source query-form gap; DO-clear reverse insertion and actual cross-view transitions remain open.
+The [held broad-first campaign](../evidence/s05/broad-first-routes/README.md) adds 580 processes at all 12 native positions with both client/ECS families, validation modes and DO-set/DO-clear forms. Four original controls reproduce 12 frozen client and eight ordered peer exchanges. Both cold requests arrive before either reply is released; broad state is observed before narrow release. Direct snapshots and packet-free ordering witnesses qualify the remaining DO-clear reverse-insertion route evidence. The two-view extension above supplies narrow-first overlap; held broad-first across views and remaining Q043 source combinations stay open.
+
+
+The [exact/overlap query-form campaign](../evidence/s05/exact-overlap-routes/README.md) qualifies 1,170 processes across all 12 native positions, both client/ECS families and validation settings, with DO-set/DO-clear forms and a warm AD-request control. Eighteen original controls match six frozen overlap client packets and 80 typed exact-source replies. Direct state distinguishes exact keys from a covering fallback and proves actual longest selection in the narrow-first schedule. This closes the stated exact-source query-form gap; The later broad-first and two-view extensions supply their stated route portions; held broad-first across views and other Q043 transitions remain open.
 
 
 The [broad-expiry route comparison](../evidence/s05/broad-expiry-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings with stale serving disabled. Rust selects the live narrow answer without another peer query and removes the expired broad entry, index and exact charge; original counterparts retain the live narrow entry but fetch a new global answer. Exact original packet controls and raw auditing close this broad-expiry route gap. Other stale policies, cross-view reconfiguration and broader Q043 obligations remain open.

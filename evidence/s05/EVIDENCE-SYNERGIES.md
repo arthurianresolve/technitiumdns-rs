@@ -73,6 +73,33 @@ held, including the original's two requests on one TCP/TLS session. Future
 session/caller campaigns can reuse these events and response sinks, with
 separate cancellation, disconnect, capacity and load obligations.
 
+## Private views and upstream-family extension
+
+The [2,320-process two-view campaign](overlap-views/README.md) combines actual
+public overlap, either first-view order, DO-set/DO-clear forms, AD requests,
+all 12 route positions and explicit IPv4/IPv6 upstream sockets. One retained
+socket witness per trial joins the configured endpoint to actual listener
+family and packet source. Direct native selection keeps four scoped entries
+separate; original groups retain one private answer per view and omit public
+ECS. Six original first-reply private host scopes occurred with validation
+disabled, so the first-reply bound now explicitly includes that measured case.
+
+The shared endpoint and route auditors passed fresh original common controls
+and requalified all 1,170 exact/overlap and 580 broad-first raw trials. This
+supplies the narrow-first cross-view and positive IPv6-upstream view portions
+of the queue. Held broad-first across views, IPv6 denials, source-zero expiry,
+source/cap combinations and management changes remain separate. The queue
+still has 39 decision-only rows and 41 rows with evidence gaps; this campaign
+narrows gaps without claiming whole-row closure or inherited coverage.
+
+The next reusable campaign can combine cross-view source-zero coexistence
+and independent expiry, reusing native IPv6 endpoints, actual route controls,
+absent/explicit ECS provenance, warm selection and exact byte/index release.
+It must first reproduce the original source-zero parent on unchanged common
+inputs. A later signed-denial extension can reuse the same socket witnesses.
+Session/caller and resource-cost campaigns need their own lifecycle or load
+observations; neither is discharged by these sequential functional counts.
+
 ## Boundaries for combining evidence
 
 - Retain immutable original and candidate identities, source manifests,
