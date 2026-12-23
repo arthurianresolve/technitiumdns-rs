@@ -1,0 +1,207 @@
+"""Observe the explicit multi-target cache using the independently frozen EDE replay."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from capture_s05_cache_evidence import run, same_outcomes
+from compare_policy_lists import require
+from replay_native_multi_ede_bound import SOURCES as REPLAY_SOURCES, validate_report
+from runtime_source import capture_runtime_source, objects, validate_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNTIME = Path('crates/tdns-resolver/src/lib.rs')
+PROBE = Path('tools/reference/multi_ede_cache_observer.rs')
+COLLECTOR = Path(__file__).relative_to(ROOT)
+FOLDER = ROOT / 'evidence/s05/cache-state'
+SOURCES = tuple(dict.fromkeys((*REPLAY_SOURCES, str(COLLECTOR), str(PROBE),
+                              'tools/reference/capture_s05_cache_evidence.py',
+                              'tools/reference/observe_s05_cache.py',
+                              'tools/reference/runtime_source.py')))
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+
+def historical(commit, path):
+    return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
+
+
+def overlay(source, probe):
+    def replace(before, after):
+        nonlocal source
+        require(source.count(before) == 1, 'multi-EDE cache observer anchor changed')
+        source = source.replace(before, after)
+
+    replace('        Ok(client_response)\n    }\n\n    pub async fn cache_entries',
+            '''        observe_multi_ede_cache(self, request, "peer-complete",
+            Some(u16::from(client_response.response_code()))).await;
+        Ok(client_response)
+    }
+
+    pub async fn cache_entries''')
+    start = source.index('async fn resolve_multi_shared(')
+    end = source.index('async fn resolve_multi_direct(')
+    prefix, source, suffix = source[:start], source[start:end], source[end:]
+    replace('                this_flight.result.send_replace(Some(answer));',
+            '''                observe_multi_ede_cache(&worker, &original, "before-notify",
+                    answer.as_ref().ok().map(|response| u16::from(response.response_code()))).await;
+                this_flight.result.send_replace(Some(answer));''')
+    replace('                    active.remove(&worker_key);\n                }\n            });',
+            '''                    active.remove(&worker_key);
+                }
+                drop(active);
+                observe_multi_ede_cache(&worker, &original, "after-release", None).await;
+            });''')
+    return prefix + source + suffix + '\n' + probe
+
+
+def snapshots(rows, pid):
+    require(len(rows) == 4, 'multi-EDE cache snapshots missing')
+    for row, phase in zip(rows, ('peer-complete', 'peer-complete', 'before-notify', 'after-release'), strict=True):
+        expected = dict(pid=pid, phase=phase, name='oversized-ede.lab.example.',
+                        rcode=None if phase == 'after-release' else 2,
+                        entries=0, bytes=0, invalid_entries=0, invalid_bytes=0,
+                        single_flights=0, multi_flights=0 if phase == 'after-release' else 1)
+        require(row.keys() == expected.keys() and
+                all(type(row[key]) is type(value) and row[key] == value for key, value in expected.items()),
+                'multi-EDE retained cache, accounting, flight or attribution differs')
+
+
+def validate(record):
+    commit = record['source_commit']
+    require(record['schema'] == 1 and record['case'] == 'S05-MULTI-EDE-BOUND',
+            'multi-EDE cache case differs')
+    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    require(set(record['source_sha256']) == set(SOURCES) and
+            all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
+                for path, digest in record['source_sha256'].items()),
+            'multi-EDE observer source differs')
+    expected = overlay(historical(commit, RUNTIME).decode(), historical(commit, PROBE).decode()).encode()
+    require(record['overlay_sha256'] == hashlib.sha256(expected).hexdigest(),
+            'multi-EDE observer overlay differs')
+    build = record['build']
+    require(build['runtime_objects'] == objects(ROOT, build['source_commit']) ==
+            record['runtime_source']['objects'] and
+            build['rustc'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 ') and
+            build['profile'] == 'dev' and build['features'] == [] and
+            build['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0') and
+            build['cargo_args'] == ['build', '--locked', '--offline', '-p', 'tdnsd'] and
+            build['isolated_targets'] is True and
+            build['cargo_lock_sha256'] == hashlib.sha256(historical(commit, 'Cargo.lock')).hexdigest() and
+            all(re.fullmatch('[a-f0-9]{64}', value) for value in build['log_sha256'].values()) and
+            set(build['log_sha256']) == {'stock', 'observer'}, 'multi-EDE build binding differs')
+    pids, binaries = set(), {}
+    require(len(record['runs']) == 4, 'multi-EDE stock/observer repeat missing')
+    for row, variant, repeat in zip(record['runs'], ('stock', 'stock', 'observer', 'observer'),
+                                    ('a', 'b', 'a', 'b'), strict=True):
+        report = row['report']
+        require((row['variant'], row['repeat']) == (variant, repeat) and
+                report['provenance']['source_commit'] == commit and
+                row['binary_sha256'] == report['provenance']['daemon_executable_sha256'] and
+                row['report_sha256'] == hashlib.sha256((json.dumps(report, indent=2) + '\n').encode()).hexdigest(),
+                'multi-EDE replay role or identity differs')
+        validate_report(report, require_current=False)
+        same_outcomes(record['runs'][0]['report'], report)
+        require(report['intended_bound_observed'] is True and
+                report['result']['client']['wire_bytes'] == 41136 and
+                [item['code'] for item in report['result']['client']['ede']] == [23, 22, 13],
+                'multi-EDE bounded client reply differs')
+        pid = report['process_id']
+        require(pid not in pids and binaries.setdefault(variant, row['binary_sha256']) == row['binary_sha256'],
+                'multi-EDE process reused or binary changed')
+        pids.add(pid)
+        if variant == 'stock':
+            require(row['snapshots'] == [], 'stock emitted multi-EDE observations')
+        else:
+            snapshots(row['snapshots'], pid)
+    require(binaries['stock'] != binaries['observer'], 'multi-EDE observer substituted for stock')
+    return len(pids)
+
+
+def capture(args):
+    commit = git('rev-parse', 'HEAD')
+    require(not git('status', '--porcelain', '--', *SOURCES), 'commit multi-EDE observer sources before capture')
+    runtime = capture_runtime_source(ROOT, commit)
+    expected = overlay((ROOT / RUNTIME).read_text(), (ROOT / PROBE).read_text()).encode()
+    require((args.observer_source / RUNTIME).read_bytes() == expected,
+            'multi-EDE observer source is not the declared overlay')
+    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--',
+                                    'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo'],
+                                   cwd=args.observer_source, text=True)
+    require(dirty == ' M ' + str(RUNTIME) + '\n' and
+            objects(args.observer_source, 'HEAD') == runtime['objects'] == objects(ROOT, args.build_source),
+            'multi-EDE observer has other runtime changes')
+    args.output.mkdir(parents=True, exist_ok=False)
+    temporary = args.output / 'tmp'
+    temporary.mkdir()
+    runs = []
+    binaries = {variant: sha(getattr(args, variant)) for variant in ('stock', 'observer')}
+    require(binaries['stock'] != binaries['observer'], 'stock and observer binaries are identical')
+    os.environ['TDNS_MULTI_EDE_PARENT_NETNS'] = os.readlink('/proc/self/ns/net')
+    os.environ['TDNS_MULTI_EDE_SOURCE_COMMIT'] = commit
+    for variant in ('stock', 'observer'):
+        for repeat in ('a', 'b'):
+            prefix = args.output / (variant + '-' + repeat)
+            os.environ['TDNS_SYNTHETIC_MULTI_EDE_CACHE'] = str(prefix.with_suffix('.jsonl'))
+            row = run('multi_ede_bound', getattr(args, variant), prefix.with_suffix('.log'),
+                      prefix.with_suffix('.jsonl'), temporary)
+            row.pop('command')
+            row.update(variant=variant, repeat=repeat, binary_sha256=binaries[variant])
+            if variant == 'observer':
+                snapshots(row['snapshots'], row['report']['process_id'])
+            else:
+                require(row['snapshots'] == [], 'stock emitted observer records')
+            runs.append(row)
+            require(sha(getattr(args, variant)) == binaries[variant], 'multi-EDE binary changed during capture')
+    record = dict(schema=1, case='S05-MULTI-EDE-BOUND', source_commit=commit, runtime_source=runtime,
+                  source_sha256={path: sha(ROOT / path) for path in SOURCES},
+                  overlay_sha256=hashlib.sha256(expected).hexdigest(), runs=runs,
+                  build=dict(source_commit=args.build_source, runtime_objects=objects(ROOT, args.build_source),
+                             rustc=subprocess.check_output(['rustc', '+1.99.1', '--version'], text=True).strip(),
+                             cargo=subprocess.check_output(['cargo', '+1.99.1', '--version'], text=True).strip(),
+                             cargo_lock_sha256=sha(ROOT / 'Cargo.lock'), profile='dev', features=[],
+                             environment=dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0'),
+                             cargo_args=['build', '--locked', '--offline', '-p', 'tdnsd'], isolated_targets=True,
+                             log_sha256={variant: sha(getattr(args, variant + '_build_log'))
+                                         for variant in ('stock', 'observer')}))
+    require(capture_runtime_source(ROOT, commit) == runtime and
+            all(sha(ROOT / path) == digest for path, digest in record['source_sha256'].items()),
+            'multi-EDE runtime or collector changed during capture')
+    validate(record)
+    (args.output / 'multi-ede-cache.json').write_text(json.dumps(record, indent=2) + '\n')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--instrument', action='store_true')
+    parser.add_argument('--verify', type=Path)
+    for argument in ('stock', 'observer', 'observer-source', 'stock-build-log', 'observer-build-log', 'output'):
+        parser.add_argument('--' + argument, type=Path)
+    parser.add_argument('--build-source')
+    args = parser.parse_args()
+    if args.instrument:
+        require((ROOT / '.git').is_file() and not git('status', '--porcelain', '--untracked-files=all', '--', 'crates'),
+                'instrument only clean runtime sources in a disposable worktree')
+        (ROOT / RUNTIME).write_text(overlay((ROOT / RUNTIME).read_text(), (ROOT / PROBE).read_text()))
+    elif args.verify:
+        print(validate(json.loads(args.verify.read_bytes())), 'multi-EDE cache processes verified.')
+    else:
+        require(all(getattr(args, name) for name in ('stock', 'observer', 'observer_source', 'stock_build_log',
+                                                    'observer_build_log', 'output', 'build_source')),
+                'supply both binaries, observer source, build logs, build source and output')
+        capture(args)
+
+
+if __name__ == '__main__':
+    main()

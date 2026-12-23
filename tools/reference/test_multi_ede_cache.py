@@ -1,0 +1,52 @@
+"""Reject missing observations, invented cache state and the wrong source overlay."""
+
+import copy
+import unittest
+
+from observe_multi_ede_cache import PROBE, ROOT, RUNTIME, overlay, snapshots
+
+
+class MultiEdeCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [dict(pid=1234, phase=phase, name='oversized-ede.lab.example.',
+                          rcode=None if phase == 'after-release' else 2,
+                          entries=0, bytes=0, invalid_entries=0, invalid_bytes=0,
+                          single_flights=0, multi_flights=0 if phase == 'after-release' else 1)
+                     for phase in ('peer-complete', 'peer-complete', 'before-notify', 'after-release')]
+
+    def test_completion_and_release(self):
+        snapshots(self.rows, 1234)
+
+    def test_reject_incomplete_or_invented_observations(self):
+        for field, value in (('pid', 1235), ('name', 'another.example.'), ('rcode', 0),
+                             ('entries', 1), ('bytes', 40960), ('invalid_entries', 1),
+                             ('invalid_bytes', 40960), ('single_flights', 1), ('multi_flights', 0),
+                             ('entries', False), ('phase', 'warm')):
+            with self.subTest(field=field, value=value):
+                rows = copy.deepcopy(self.rows)
+                rows[0][field] = value
+                with self.assertRaises(ValueError):
+                    snapshots(rows, 1234)
+        with self.assertRaises(ValueError):
+            snapshots([], 1234)
+        with self.assertRaises(ValueError):
+            snapshots(self.rows[:-1], 1234)
+        self.rows[-1]['multi_flights'] = 1
+        with self.assertRaises(ValueError):
+            snapshots(self.rows, 1234)
+
+    def test_overlay_requires_each_exact_anchor(self):
+        source, probe = (ROOT / RUNTIME).read_text(), (ROOT / PROBE).read_text()
+        observed = overlay(source, probe)
+        self.assertIn('"peer-complete"', observed)
+        self.assertIn('"before-notify"', observed)
+        self.assertIn('"after-release"', observed)
+        self.assertTrue(observed.endswith(probe))
+        for anchor in ('this_flight.result.send_replace(Some(answer));',
+                       'pub async fn cache_entries', 'active.remove(&worker_key);'):
+            with self.subTest(anchor=anchor), self.assertRaises(ValueError):
+                overlay(source.replace(anchor, 'changed_anchor'), probe)
+
+
+if __name__ == '__main__':
+    unittest.main()
