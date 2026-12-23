@@ -1,12 +1,12 @@
 {
   "review_status": "pending independent review",
   "totals": {
-    "candidate pair": 61,
+    "candidate pair": 66,
     "missing true": 15,
     "missing false": 6,
-    "both outcomes without a pair": 6,
     "no linked counter": 6,
-    "no function entry": 13
+    "no function entry": 13,
+    "both outcomes without a pair": 1
   },
   "slots": {
     "0.0": {
@@ -745,7 +745,7 @@
     "17.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/2 write credit and completion",
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           17,
@@ -757,7 +757,25 @@
           14,
           17
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-GET",
+          "S03-HTTP-H2-POST"
+        ],
+        "operands": [
+          "17.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Select the terminal false loop check in GET and the first true check in POST. Each writer has one entry, one granted capacity result and one successful send. Its sole false check ends the loop after its sole nonempty chunk drains."
+      }
     },
     "18.0": {
       "owner": "S03-EARLY",
@@ -814,7 +832,7 @@
     "20.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/3 pending frame and write progress",
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           114,
@@ -826,12 +844,30 @@
           157,
           271
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET",
+          "S03-HTTP-H3-POST"
+        ],
+        "operands": [
+          "20.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Select the first pending-free poll in GET and the first pending-frame flush in POST. Each request stream starts with pending None. Three send_data calls queue three frames; all three pending polls drain successfully, with one terminal inner-loop check apiece. The four pending-free and three pending-frame polls account for all seven entries."
+      }
     },
     "21.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/3 pending frame and write progress",
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           179,
@@ -843,7 +879,25 @@
           110,
           271
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET",
+          "S03-HTTP-H3-POST"
+        ],
+        "operands": [
+          "21.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Select the final false inner-loop check of the last drained GET frame and the true check preceding the first successful POST write. Each of three pending-frame polls has one terminal false check. Five true checks reconcile to five successful nonzero writes. No pending-frame poll exits early and no queued frame overlaps another."
+      }
     },
     "22.0": {
       "owner": "S03-EARLY",
@@ -2521,7 +2575,7 @@
     "81.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY version and text address families",
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           1,
@@ -2533,12 +2587,32 @@
           13,
           16
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V1",
+          "S03-PROXY-TCP-V1-CLIENT"
+        ],
+        "operands": [
+          "81.0",
+          "82.0",
+          "83.0"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same TCP4 family function, IPv4 destination and two ports. Only the client changes to IPv6. The independently probed five consumed fields end in the last port in both cases. Pinned Split::get_end has already set finished; its next returns None before any mutation. Thus the skipped destination predicate and extra-field predicate are fixed false."
+      }
     },
     "82.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY version and text address families",
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           1,
@@ -2550,7 +2624,27 @@
           12,
           16
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V1",
+          "S03-PROXY-TCP-V1-DESTINATION"
+        ],
+        "operands": [
+          "81.0",
+          "82.0",
+          "83.0"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The TCP4 family function, IPv4 client and two ports stay fixed. Only the destination changes to IPv6. Both exact headers exhaust Split while returning their last port. The independent probe and pinned read-only finished path establish the skipped extra-field predicate as false."
+      }
     },
     "83.0": {
       "owner": "S03-EARLY",

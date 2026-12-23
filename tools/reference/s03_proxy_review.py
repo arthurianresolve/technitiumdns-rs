@@ -3,6 +3,7 @@
 from compare_policy_lists import require
 import s03_proxy_cases as proxy
 from s03_transport_trials import validate as validate_trials
+from s03_proxy_fields import validate as validate_fields
 
 
 def validate(root, base, extensions, report, reports, linked):
@@ -10,7 +11,8 @@ def validate(root, base, extensions, report, reports, linked):
     return validate_trials(root, base, extensions, report, reports, linked, proxy, 'PROXY', empty_extensions=('rule/none',))
 
 
-def pairs(base, report):
+def pairs(root, base, report, fields):
+    validate_fields(root, fields)
     result = {}
 
     def add(target, operands, left, a, right, b, proof):
@@ -48,6 +50,15 @@ def pairs(base, report):
     single(76, 'rule/limit', 'rule/many', '255 versus 256 valid trust rules. from_rules runs once in each process.')
     single(77, 'udp/v2', 'udp/untrusted', 'One datagram from 127.0.0.1. Only the trust rule changes to 127.0.0.2.')
     single(80, 'tcp/v2', 'tcp/v1', 'One complete PROXY header. Only v1 starts with the PROXY text signature.')
+    add(81, [81, 82, 83], 'tcp/v1', 'FFF', 'tcp/v1-client', 'T--',
+        'Same TCP4 family function, IPv4 destination and two ports. Only the client changes to IPv6. '
+        'The independently probed five consumed fields end in the last port in both cases. '
+        'Pinned Split::get_end has already set finished; its next returns None before any mutation. '
+        'Thus the skipped destination predicate and extra-field predicate are fixed false.')
+    add(82, [81, 82, 83], 'tcp/v1', 'FFF', 'tcp/v1-destination', 'FT-',
+        'The TCP4 family function, IPv4 client and two ports stay fixed. Only the destination changes to IPv6. '
+        'Both exact headers exhaust Split while returning their last port. The independent probe and pinned '
+        'read-only finished path establish the skipped extra-field predicate as false.')
     add(83, [81, 82, 83], 'tcp/v1', 'FFF', 'tcp/v1-extra', 'FFT',
         'Both source and destination remain valid IPv4 addresses for TCP4. Only one extra field is appended.')
     for target, kind, vector, proof in (

@@ -82,7 +82,11 @@ class TransportReviewTests(unittest.TestCase):
                     singletons(profiles, self.reports)
 
     def test_review_is_reproducible_without_prior_verdicts(self):
-        actual = review(ROOT, self.base, self.audit, read('transport-extensions'), self.reports, self.linked, read('http'), read('proxy'), read('http-upstream'), read('bind'), read('dot-live'))
+        actual = review(
+            ROOT, self.base, self.audit, read('transport-extensions'), self.reports, self.linked,
+            http=read('http'), proxy=read('proxy'), http_upstream=read('http-upstream'),
+            bind=read('bind'), dot_live=read('dot-live'), proxy_fields=read('proxy-fields'),
+        )
         self.assertEqual(actual, read('transport-review'))
         self.assertEqual(len(actual['slots']), 107)
         for row in actual['slots'].values():

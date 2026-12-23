@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "sources": {
+    "msrv": {
+      "commit": "58cf8f9c35b355199727627d07ae34a4e2846d67",
+      "blob": "70d9c7aef2a74a586667dc327e58c0dee74aaeea",
+      "sha256": "cdef6b6f95e5af6051387612c754d4a1d3f18661b16865751355dcdee7792149",
+      "path": "library/core/src/str/iter.rs",
+      "lines": [
+        642,
+        672
+      ],
+      "excerpt_sha256": "a37fee9c50d06a39b99a039435ba6d3612c709972cbc5ba8802f6e9b5b87ebbf"
+    },
+    "nightly": {
+      "commit": "5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "blob": "657d894d388788d20d25f25c017be1139566e89a",
+      "sha256": "44339477070c76b1b4349238deb83d48df004c034a5cd7ed42562b3b3d615fda",
+      "path": "library/core/src/str/iter.rs",
+      "lines": [
+        642,
+        672
+      ],
+      "excerpt_sha256": "a37fee9c50d06a39b99a039435ba6d3612c709972cbc5ba8802f6e9b5b87ebbf"
+    }
+  },
+  "inputs": {
+    "tools/decision-coverage/s03_proxy_fields.rs": "307a614c7612281e9726cafc012cd0c9d1ab7ce77c2fb6130010062b48facece",
+    "tools/reference/s03_proxy_fields.py": "de8f29364483b0e6c4e8c62fd6634ba97da13be5038e61faef1cf58334314d25",
+    "tools/decision-coverage/s03_proxy_fields.py": "79443e0b29c454ff667e4ff2072c1369f722e82c725ae07ada61bcea8e679605",
+    "tools/reference/s03_proxy_cases.py": "b9598c2bc97d70d697862cafca60fd38e6d18569d57440da5bd92ba2c694bd3d",
+    "crates/tdns-transport/src/proxy.rs": "da0bec2463b6a36facc79b7181e3d2abbdf672d8a16e2b86fb1a068d00a67900"
+  },
+  "builds": {
+    "msrv": {
+      "rustc_vv": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+      "compiler_sha256": "b53b780f77f952062f8ca8a3b70aef2390b1e45ad91939be94afdc9543026853",
+      "probe_sha256": "03a8dc338cb0dc381eade95ffbd52e1b9383a25c5bbfc0e0241ee6abe9b8cec7",
+      "trials": [
+        [
+          {
+            "case": "tcp/v1",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-client",
+            "fields": [
+              "TCP4",
+              "2001:db8::1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              false,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-destination",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "2001:db8::2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              false
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-extra",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": false,
+            "tail_unchanged": false,
+            "second_none": true
+          }
+        ],
+        [
+          {
+            "case": "tcp/v1",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-client",
+            "fields": [
+              "TCP4",
+              "2001:db8::1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              false,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-destination",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "2001:db8::2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              false
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-extra",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": false,
+            "tail_unchanged": false,
+            "second_none": true
+          }
+        ]
+      ]
+    },
+    "nightly": {
+      "rustc_vv": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+      "compiler_sha256": "ca9d833d09469a534ca1449e71ca9961608409cdb257df96cf8035338fac28de",
+      "probe_sha256": "752c8f4a63608463e8bde9527178c2f0e9e4e66ca8d69e6220f8f78fd6d788fd",
+      "trials": [
+        [
+          {
+            "case": "tcp/v1",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-client",
+            "fields": [
+              "TCP4",
+              "2001:db8::1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              false,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-destination",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "2001:db8::2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              false
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-extra",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": false,
+            "tail_unchanged": false,
+            "second_none": true
+          }
+        ],
+        [
+          {
+            "case": "tcp/v1",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-client",
+            "fields": [
+              "TCP4",
+              "2001:db8::1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              false,
+              true
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-destination",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "2001:db8::2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              false
+            ],
+            "tail_none": true,
+            "tail_unchanged": true,
+            "second_none": true
+          },
+          {
+            "case": "tcp/v1-extra",
+            "fields": [
+              "TCP4",
+              "192.0.2.1",
+              "192.0.2.2",
+              "53001",
+              "53"
+            ],
+            "family": [
+              true,
+              true
+            ],
+            "tail_none": false,
+            "tail_unchanged": false,
+            "second_none": true
+          }
+        ]
+      ]
+    }
+  }
+}
