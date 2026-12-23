@@ -428,9 +428,9 @@ no coverage credit.
 These are structural totals for the audited files, not a release critical
 denominator. All shared occurrences remain unmeasured by this inventory.
 The [source-review table](shared-source-review.tsv) now assigns proposed
-responsibilities to 189 spans in four files: 186 proposed critical and
-three proposed noncritical. The remaining 481 spans still require source
-classification. Every source decision has a stable ID, an explicit primary
+responsibilities to 361 spans in five files: 358 proposed critical and
+three proposed noncritical. The remaining 309 spans still require source
+classification. Every reviewed source decision has a stable ID, an explicit primary
 owner, related scopes and a rationale. A primary owner does not exclude
 shared responsibilities. Independent approval and mapping source-only
 constructs remain open.
@@ -441,6 +441,7 @@ constructs remain open.
 | Daemon DNS setup and dispatch | 24 | Listener/trust admission, peer selection, TLS errors and client policy |
 | Forwarding preparation | 30 | Active routes, target bounds and authenticated endpoint admission |
 | Daemon entry and operator commands | 116 | Argument dependencies, native isolation, authority approval, startup and shutdown |
+| Wire datagram operations | 172 | Decode work, ECS, correlation, padding, diagnostics, validation formatting, caching and sharing |
 
 The noncritical proposals cover only the forward-target vector reservation
 and two optional authority-preview summaries. They change neither target
@@ -458,9 +459,16 @@ or coverage. They supplement the 220 selected-range markers below. The
 spans, duplicate compiled credits, folds relabeled from active symbols,
 altered source dispositions and aliased linked-counter ranges.
 
-The shared inventory replayed byte for byte and all 85 focused tests passed.
-The full 545-test evidence verifier passed after reconciling `dev` through
-`59ff8cb826fa82eb36844136d4cefd1b710eb099` with these source-review changes.
+The [wire source-only review](WIRE-SOURCE-REVIEW.md) keeps returned Boolean
+values, authentication-status assignment, per-record filters and other
+unmapped constructs separate from these exported branch spans. They remain
+open and cannot receive credit from a caller's branch counts alone. It
+also records the pending positive-cache documentation correction against
+the unchanged runtime snapshot.
+
+The shared inventory replayed byte for byte and all 86 focused tests passed.
+The full 551-test evidence verifier passed on
+`3658765de0f1b530108b2db2967d3056cb0bc618` with these wire-review changes.
 Numeric mutation controls also reject JSON booleans used as integer
 coordinates, file-record counts or totals. The separate table keeps source
 review data outside the verifier's implementation; its digest is bound
