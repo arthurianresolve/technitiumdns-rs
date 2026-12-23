@@ -8,6 +8,7 @@ from compare_resolver_validation import same_record
 from s03_linked_counters import selected
 from s03_http_review import validate as validate_http, pairs as http_pairs
 from s03_proxy_review import validate as validate_proxy, pairs as proxy_pairs
+from s03_http_upstream_review import validate as validate_upstream_http, pairs as upstream_http_pairs
 from verify_s03_matrix import sha, slots
 
 
@@ -142,7 +143,7 @@ def singletons(profiles, reports):
     return pairs
 
 
-def review(root, base, audit, data, reports, linked, http=None, proxy=None):
+def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None):
     check_inventory(root, base, audit, data)
     missing = check_profiles(base, data, reports, linked)
     profiles = data['profiles']
@@ -161,6 +162,13 @@ def review(root, base, audit, data, reports, linked, http=None, proxy=None):
         pairs.update(extra)
         profiles = {**profiles, **new}
         reports = {**reports, 'proxy': proxy}
+    if http_upstream is not None:
+        new = validate_upstream_http(root, base, data, http_upstream, reports, linked)
+        extra = upstream_http_pairs(data, http_upstream)
+        require(not pairs.keys() & extra.keys(), 'duplicate supplementary upstream HTTP pair')
+        pairs.update(extra)
+        profiles = {**profiles, **new}
+        reports = {**reports, 'http-upstream': http_upstream}
     rows = {}
     totals = Counter()
     for key, (site, _) in slots(data).items():

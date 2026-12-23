@@ -188,7 +188,7 @@ connection. Invalid or untrusted UDP packets remain silent for the
 diagnostic and absence of readiness output.
 
 The shared [trial verifier](../../../tools/reference/s03_transport_trials.py)
-checks profile uniqueness across the original, HTTP and PROXY suites,
+checks profile uniqueness across the original, HTTP ingress, PROXY and upstream HTTP suites,
 matching function entries between maps, available counters, repeated
 counts and independent application expectations for both builds.
 
@@ -206,9 +206,9 @@ counts and independent application expectations for both builds.
 | `89.0`, `90.0` | Unspecified and multicast advertised client rejection |
 | `91.0` | First TLV check, empty tail versus an incomplete TLV header |
 
-These 17 candidates bring the supplementary total to 41, leaving 53 of
-the 94 proposed S03 slots open. The 13 feed slots remain separately assigned
-to S04. Each credited condition has exactly one evaluation and its
+These 17 candidates bring the supplementary total to 41 before the upstream
+HTTP suite below. The 13 feed slots remain separately assigned to S04.
+Each credited condition has exactly one evaluation and its
 function has one entry at each endpoint. The two-byte TLV tail exits
 before a second loop evaluation.
 
@@ -234,6 +234,53 @@ Both wrong-family v1 cases exercise `81.0` or `82.0`, then skip the
 stateful field iterator. Their observed directions receive no pair credit.
 The separate extra-field case reaches all three operands and isolates
 `83.0`.
+
+### Upstream HTTP response boundaries
+
+The [upstream HTTP suite](http-upstream.json) adds 35 cases, each run twice
+on both daemon builds, with 70 isolated instrumented profiles. The
+[synthetic expectations](../../../tools/reference/s03_http_upstream_cases.py)
+specify the exact downstream DNS reply independently of the daemon output.
+The peer records the request, negotiated protocol, response headers and
+body length. Good A replies have TTL 60; Age 10 reduces it to 50. Invalid
+responses return SERVFAIL. The 65,535-byte NULL response is truncated at
+UDP rendering; the 65,536-byte response fails upstream body admission.
+
+| Additional supplementary slots | Isolated change |
+| --- | --- |
+| `24.0` | HTTP/1.1 versus HTTP/2 ALPN |
+| `35.0`, `36.0` | First body poll, empty versus one DATA frame |
+| `37.0` | One HTTP/1.1 trailer frame versus one DATA frame |
+| `38.0`, `39.0`, `40.0` | Response status, media type and content encoding |
+| `41.0`, `42.0`, `43.0` | Declared length admission, zero and above 65,535 |
+| `44.0`, `45.0`, `46.0` | Empty, nondigit and duplicate Age fields |
+| `47.0`, `48.0` | Accumulated body overflow and empty completed body |
+
+These 15 candidates bring the supplementary total to 56, leaving 38 of
+the 94 proposed S03 slots open. The primary ledger remains at 265
+candidates and 125 open slots. No pair transfers to another compiled copy.
+Independent review and the complete release inventory remain open.
+
+HTTP/2 rejects the empty response declaring length 65,536 inside the
+protocol library before the project header guard runs. It supplies no
+credit for that guard. The `43.0` pair uses HTTP/1.1 instead. EOF-framed
+HTTP/1.1 controls complete TLS shutdown with close_notify; a bare socket
+close can fail in TLS before project body completion.
+
+Both large-body trials preserve their actual frame counts. TLS writes can
+coalesce, so only `36.0`, `37.0` and `47.0` in the maximum and oversized
+cases may vary across trials. All primary counters and other supplementary
+counters must repeat exactly. The
+[verifier](../../../tools/reference/s03_http_upstream_review.py) requires
+header admission first and reconciles each trial's frame and append counts.
+For N appends, a valid maximum has no overflow, N false overflow evaluations,
+N DATA frames, one terminal body poll and one successful completion. An
+overflow has one true and N−1 false evaluations, N DATA frames, no terminal
+poll and no completion call. The sole true overflow evaluation identifies
+the final append; the valid control's final append is false. These are
+singleton decisions. The first-poll pairs likewise select a specific
+invocation: an empty body terminates immediately, while the control has
+one DATA poll followed by one terminal poll.
 
 Other unpaired paths retain their observations. For example, the DoT idle
 check at `49.0` skips the age check on expiry. An observation at the
@@ -457,6 +504,8 @@ unshare -Urn python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -477,7 +526,8 @@ folder = ROOT / 'evidence/s03/current'
 def read(name):
     return json.loads((folder / f'{name}.json').read_bytes())
 result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
-                           {name: read(name) for name in GROUPS}, read('linked'), read('http'), read('proxy'))
+                           {name: read(name) for name in GROUPS}, read('linked'), read('http'), read('proxy'),
+                           read('http-upstream'))
 if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
     raise SystemExit('supplementary transport review differs')
 PYTHON
