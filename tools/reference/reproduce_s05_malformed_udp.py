@@ -35,7 +35,7 @@ def capture(args):
                 and (source / TEST_PATH).read_bytes() == fixture, 'regression source or test differs')
         changed = subprocess.check_output(['git', 'diff', '--name-only', 'HEAD'], cwd=source, text=True).splitlines()
         require(changed == ([TEST_PATH] if label == 'before' else []), 'unexpected regression overlay')
-        env = dict(os.environ, CARGO_TARGET_DIR=str(args.target), CARGO_INCREMENTAL='0',
+        env = dict(os.environ, CARGO_TARGET_DIR=str(args.target / label), CARGO_INCREMENTAL='0',
                    CARGO_PROFILE_DEV_DEBUG='0', TMPDIR=str(args.output))
         command = ['cargo', '+1.99.1', 'test', '--locked', '--offline', '-p', 'tdns-resolver',
                    '--test', 'sharing', '--no-run', '--message-format=json']
