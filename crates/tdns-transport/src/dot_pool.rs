@@ -1,39 +1,15 @@
 //! Exclusive DoT leases. Interrupted or rejected exchanges drop their stream.
-use crate::{DotStream, OutboundSources, TlsTrust};
-use std::collections::VecDeque;
+use crate::connection_pool::{Checkout, ExclusivePool, PoolKey, Pooled};
+use crate::{
+    ConnectionBudget, ConnectionPoolSettings, DotStream, OutboundSources, TlsTrust, Transport,
+};
 use std::io;
 use std::net::SocketAddr;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::task::{Context, Waker};
-use std::time::Duration;
 use tokio::io::{AsyncRead, ReadBuf};
 use tokio::time::Instant;
-
-const MAX_IDLE: usize = 16;
-const IDLE: Duration = Duration::from_secs(10);
-const AGE: Duration = Duration::from_secs(60);
-
-#[derive(PartialEq, Eq)]
-struct Key<K> {
-    view: K,
-    sources: OutboundSources,
-    peer: SocketAddr,
-    name: String,
-    trust: [u8; 32],
-}
-
-struct Entry<K> {
-    key: Key<K>,
-    stream: DotStream,
-    opened: Instant,
-    last: Instant,
-}
-
-fn live(now: Instant, opened: Instant, last: Instant) -> bool {
-    now.duration_since(last) < IDLE && now.duration_since(opened) < AGE
-}
 
 // A readable stream at checkout carries EOF, an error, or unsolicited bytes.
 // Discard it before sending the next question. Never replay a partial exchange.
@@ -44,29 +20,38 @@ fn quiet(stream: &mut DotStream) -> bool {
     Pin::new(stream).poll_read(&mut cx, &mut read).is_pending()
 }
 
-/// Shared by clones of one configured forwarder. Active work is bounded by the resolver.
-pub struct DotPool<K> {
-    idle: Mutex<VecDeque<Entry<K>>>,
-    reaping: AtomicBool,
+/// Authenticated destination and local binding for one DoT forwarding hop.
+pub struct DotEndpoint<'a> {
+    pub sources: OutboundSources,
+    pub peer: SocketAddr,
+    pub name: &'a str,
+    pub trust: &'a TlsTrust,
 }
 
-impl<K> Default for DotPool<K> {
+pub struct DotPool<K> {
+    inner: Arc<ExclusivePool<K, DotStream>>,
+}
+
+impl<K: Eq + Send + 'static> Default for DotPool<K> {
     fn default() -> Self {
-        Self {
-            idle: Mutex::new(VecDeque::new()),
-            reaping: AtomicBool::new(false),
-        }
+        Self::with_budget(Arc::default())
     }
 }
 
-pub struct Lease<K> {
-    entry: Entry<K>,
-    pool: Arc<DotPool<K>>,
+pub struct Lease<K: Eq + Send + 'static> {
+    entry: Pooled<K, DotStream>,
+    pool: Arc<ExclusivePool<K, DotStream>>,
 }
 
 impl<K: Eq + Send + 'static> DotPool<K> {
+    pub fn with_budget(budget: Arc<ConnectionBudget>) -> Self {
+        Self {
+            inner: ExclusivePool::new(Transport::Dot, budget),
+        }
+    }
+
     pub async fn checkout(
-        self: &Arc<Self>,
+        &self,
         view: K,
         sources: OutboundSources,
         peer: SocketAddr,
@@ -74,89 +59,71 @@ impl<K: Eq + Send + 'static> DotPool<K> {
         trust: &TlsTrust,
         deadline: Instant,
     ) -> io::Result<Lease<K>> {
-        let now = Instant::now();
-        if now >= deadline {
-            return Err(io::ErrorKind::TimedOut.into());
-        }
-        let key = Key {
+        self.checkout_with_settings(
             view,
-            sources,
-            peer,
-            name: name.into(),
-            trust: trust.digest(),
-        };
-        let cached = {
-            let mut idle = self.idle.lock().unwrap_or_else(|e| e.into_inner());
-            let index = idle.iter().position(|entry| entry.key == key);
-            index.and_then(|i| idle.remove(i))
-        };
-        if let Some(mut entry) = cached
-            && live(now, entry.opened, entry.last)
-            && quiet(&mut entry.stream)
-        {
-            sources.check_tcp_source(peer, crate::Transport::Dot)?;
-            return Ok(Lease {
-                entry,
-                pool: Arc::clone(self),
-            });
-        }
-        let stream = trust.connect(sources, peer, name, deadline).await?;
-        Ok(Lease {
-            entry: Entry {
-                key,
-                stream,
-                opened: now,
-                last: now,
+            DotEndpoint {
+                sources,
+                peer,
+                name,
+                trust,
             },
-            pool: Arc::clone(self),
-        })
+            ConnectionPoolSettings::default(),
+            deadline,
+        )
+        .await
+    }
+
+    pub async fn checkout_with_settings(
+        &self,
+        view: K,
+        endpoint: DotEndpoint<'_>,
+        settings: ConnectionPoolSettings,
+        deadline: Instant,
+    ) -> io::Result<Lease<K>> {
+        let mut key = PoolKey {
+            scope: view,
+            sources: endpoint.sources,
+            peer: endpoint.peer,
+            name: endpoint.name.into(),
+            trust: endpoint.trust.digest(),
+            uri: None,
+        };
+        loop {
+            match self.inner.checkout(key, settings, deadline).await? {
+                Checkout::Cached(mut entry) => {
+                    if quiet(&mut entry.connection) {
+                        endpoint
+                            .sources
+                            .check_tcp_source(endpoint.peer, Transport::Dot)?;
+                        return Ok(Lease {
+                            entry,
+                            pool: self.inner.clone(),
+                        });
+                    }
+                    key = entry.key;
+                }
+                Checkout::Connect(reservation) => {
+                    let stream = endpoint
+                        .trust
+                        .connect(endpoint.sources, endpoint.peer, endpoint.name, deadline)
+                        .await?;
+                    return Ok(Lease {
+                        entry: reservation.connected(stream),
+                        pool: self.inner.clone(),
+                    });
+                }
+            }
+        }
     }
 }
 
 impl<K: Eq + Send + 'static> Lease<K> {
     pub fn stream(&mut self) -> &mut DotStream {
-        &mut self.entry.stream
+        &mut self.entry.connection
     }
 
     /// Only call after a complete correlated DNS answer has been consumed.
-    pub fn recycle(mut self) {
-        let now = Instant::now();
-        if now.duration_since(self.entry.opened) >= AGE {
-            return;
-        }
-        self.entry.last = now;
-        let mut idle = self.pool.idle.lock().unwrap_or_else(|e| e.into_inner());
-        idle.retain(|entry| entry.key != self.entry.key);
-        if idle.len() == MAX_IDLE {
-            idle.pop_front();
-        }
-        idle.push_back(self.entry);
-        if !self.pool.reaping.swap(true, Ordering::Relaxed) {
-            let weak = Arc::downgrade(&self.pool);
-            tokio::spawn(async move {
-                loop {
-                    tokio::time::sleep(IDLE).await;
-                    let Some(pool) = weak.upgrade() else {
-                        break;
-                    };
-                    let mut idle = pool.idle.lock().unwrap_or_else(|e| e.into_inner());
-                    let now = Instant::now();
-                    idle.retain(|entry| live(now, entry.opened, entry.last));
-                    if idle.is_empty() {
-                        pool.reaping.store(false, Ordering::Relaxed);
-                        break;
-                    }
-                }
-            });
-        }
+    pub fn recycle(self) {
+        self.pool.recycle(self.entry);
     }
-}
-
-#[test]
-fn s03_egress_001_idle_and_age_are_independent() {
-    let t = Instant::now();
-    assert!(live(t, t, t));
-    assert!(!live(t + IDLE, t, t));
-    assert!(live(t + AGE - Duration::from_secs(1), t, t + AGE - IDLE));
-    assert!(!live(t + AGE, t, t + AGE));
 }

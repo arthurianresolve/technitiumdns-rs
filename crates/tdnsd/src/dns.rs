@@ -460,7 +460,12 @@ impl ConfiguredResolver {
                         ),
                         _ => base.for_peer(peer.address, peer.protocol),
                     };
-                    Some((forwarder.ok()?, namespace))
+                    let forwarder = forwarder.ok()?;
+                    let forwarder = match peer.connection_pool {
+                        Some(settings) => forwarder.with_connection_pool_settings(settings).ok()?,
+                        None => forwarder,
+                    };
+                    Some((forwarder, namespace))
                 };
                 let mut targets = route.targets.iter();
                 let first = pick(targets.next()?)?;
@@ -607,6 +612,7 @@ pub(crate) fn start(
             protocol: PeerProtocol::Udp,
             tls_name: None,
             doh_uri: None,
+            connection_pool: None,
         })
         .or(first_route);
     let resolver = base_peer
@@ -880,6 +886,7 @@ mod tests {
                         protocol: PeerProtocol::Udp,
                         tls_name: None,
                         doh_uri: None,
+                        connection_pool: None,
                     },
                 )]),
                 trust: None,

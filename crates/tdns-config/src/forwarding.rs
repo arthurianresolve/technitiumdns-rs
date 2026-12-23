@@ -6,6 +6,7 @@ use std::io::{self, Read};
 use std::net::IpAddr;
 use std::path::PathBuf;
 
+use crate::connection_pool::ConnectionPoolSettings;
 use ipnet::IpNet;
 use serde::{Deserialize, Deserializer, de};
 use serde_json::value::RawValue;
@@ -36,6 +37,7 @@ pub struct NamedForwarder {
     pub protocol: Protocol,
     pub addresses: Vec<String>,
     pub validate_dnssec: bool,
+    pub connection_pool: Option<ConnectionPoolSettings>,
 }
 
 pub struct Group {
@@ -214,13 +216,21 @@ impl RawConfig {
                 .map(parse_protocol)
                 .transpose()?
                 .unwrap_or_default();
+            if raw.connection_pool.is_some() && !matches!(protocol, Protocol::Tls | Protocol::Https)
+            {
+                return Err(ImportError::InvalidConfig(
+                    "connectionPool currently requires a TLS or HTTPS forwarder",
+                ));
+            }
             let entry = ForwarderRef {
                 index: forwarders.len(),
                 proxy: raw.proxy,
                 cost: raw
                     .forwarder_addresses
                     .iter()
-                    .map(|address| size_of::<NamedForwarder>() + address.len())
+                    // Expansion owns protocol, endpoint and validation fields;
+                    // pool policy stays with the named upstream.
+                    .map(|address| size_of::<(Protocol, String, bool)>() + address.len())
                     .sum(),
             };
             if by_forwarder.insert(raw.name, entry).is_some() {
@@ -230,6 +240,7 @@ impl RawConfig {
                 protocol,
                 addresses: raw.forwarder_addresses,
                 validate_dnssec: raw.dnssec_validation,
+                connection_pool: raw.connection_pool,
             });
         }
         let mut budget = MAX_EXPANDED_TARGET_BYTES;
@@ -271,6 +282,8 @@ struct RawForwarder {
     #[serde(default = "enabled")]
     dnssec_validation: bool,
     proxy: Option<String>,
+    #[serde(alias = "connection_pool")]
+    connection_pool: Option<ConnectionPoolSettings>,
 }
 
 struct ForwarderRef {
