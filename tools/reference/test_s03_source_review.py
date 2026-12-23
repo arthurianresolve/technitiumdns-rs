@@ -1,0 +1,80 @@
+"""Reject stale, ambiguous and prematurely approved source classifications."""
+
+from collections import Counter
+import csv
+from io import StringIO
+import json
+import unittest
+
+from s03_shared_review import REVIEW_FIELDS, REVIEW_TABLE, parse_source_review
+from verify_current_transport import ROOT
+
+
+class SourceReviewTableTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.audit = json.loads((ROOT / 'evidence/s03/current/scopes.json').read_bytes())
+        cls.text = (ROOT / REVIEW_TABLE).read_text()
+
+    def mutate(self, change):
+        rows = list(csv.DictReader(StringIO(self.text), delimiter='\t'))
+        change(rows)
+        result = StringIO()
+        writer = csv.DictWriter(result, fieldnames=REVIEW_FIELDS, delimiter='\t', lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows)
+        return result.getvalue()
+
+    def check(self, text):
+        return parse_source_review(ROOT, self.audit, text)
+
+    def test_all_exported_spans_of_the_four_reviewed_files_are_classified(self):
+        data = self.check(self.text)
+        self.assertEqual(Counter(path for path, _, _ in data), {
+            'crates/tdns-engine/src/lib.rs': 19, 'crates/tdnsd/src/dns.rs': 24,
+            'crates/tdnsd/src/forwarding.rs': 30, 'crates/tdnsd/src/main.rs': 116,
+        })
+        self.assertEqual(Counter(row['status'] for row in data.values()), {
+            'proposed critical': 186, 'proposed noncritical': 3,
+        })
+        row = data['crates/tdnsd/src/dns.rs', 758, 21]
+        self.assertEqual(row['scopes'], ['S03-RECURSE', 'S04-ALLOW'])
+        self.assertEqual(row['pair_status'], 'not reviewed for this inventory')
+
+    def test_a_review_cannot_silently_follow_a_changed_source_snapshot(self):
+        text = self.mutate(lambda rows: rows[0].update(source_sha256='0' * 64))
+        with self.assertRaisesRegex(ValueError, 'snapshot changed'):
+            self.check(text)
+        audit = json.loads(json.dumps(self.audit))
+        audit['source_sha256']['crates/tdns-engine/src/lib.rs'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'snapshot changed'):
+            parse_source_review(ROOT, audit, self.text)
+
+    def test_duplicate_unknown_and_nonnumeric_coordinates_are_rejected(self):
+        for field, value in (('line', '1'), ('line', 'true'), ('columns', '1'), ('columns', 'false'),
+                             ('columns', '12,12'), ('columns', '35,12')):
+            text = self.mutate(lambda rows: rows[0].update({field: value}))
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                self.check(text)
+        with self.assertRaisesRegex(ValueError, 'duplicated'):
+            self.check(self.mutate(lambda rows: rows.append(dict(rows[0]))))
+
+    def test_owner_and_related_scopes_must_be_unambiguous(self):
+        for field, value in (('owner', 'S16'), ('owner', 'S03/EGRESS'),
+                             ('related_scopes', 'S03-UDP'), ('related_scopes', 'S04-ALLOW,S03-EGRESS'),
+                             ('related_scopes', 'S04-ALLOW,S04-ALLOW')):
+            text = self.mutate(lambda rows: rows[0].update({field: value}))
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, 'responsibility or status'):
+                self.check(text)
+
+    def test_one_stable_id_cannot_describe_two_different_decisions(self):
+        def duplicate_id(rows):
+            rows[1]['decision_id'] = rows[0]['decision_id']
+        with self.assertRaisesRegex(ValueError, 'conflicting meanings'):
+            self.check(self.mutate(duplicate_id))
+
+    def test_noncritical_proposals_do_not_authorize_exclusions_or_approval(self):
+        for status in ('accepted', 'approved critical', 'approved noncritical', 'excluded'):
+            text = self.mutate(lambda rows: rows[0].update(status=status))
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, 'responsibility or status'):
+                self.check(text)

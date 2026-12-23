@@ -102,8 +102,12 @@ The [shared-source inventory](s03/current/README.md#shared-source-inventory)
 now maps all 670 previously separate shared-file spans to 772 compiled
 slots and 51 named folded records, with no unattributed file record.
 Across all 24 audited files, the three maps account for 1,444 file records,
-1,269 compiled slots and 175 folds. The 19 engine spans have proposed
-critical responsibilities; 651 spans still need source classification.
+1,269 compiled slots and 175 folds. The source-review table now classifies
+all 189 spans in the engine and three daemon files as proposals: 186
+critical and three noncritical. The remaining 481 spans still need source
+classification. Each table row pins its Rust source hash and supplies a
+stable decision ID, primary owner, related scopes and rationale.
+Noncritical proposals grant no exclusions.
 The inventory preserves 92 shared slots without linked records and 28
 additional engine lexical review leads. It grants no coverage or exclusion
 credit and does not complete the release denominator.

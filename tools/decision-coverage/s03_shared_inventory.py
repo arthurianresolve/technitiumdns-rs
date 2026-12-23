@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/reference'))
 from s03_daemon_loopback_policy import ROOT, llvm_tools, run, sha
 from s03_reconcile import named_folds
 from s03_linked_counters import extract, reconcile, selected
-from s03_shared_review import disposition, engine_markers, inputs, totals, validate
+from s03_shared_review import disposition, engine_markers, inputs, source_review, totals, validate
 
 
 def collect(binary, work):
@@ -34,6 +34,7 @@ def collect(binary, work):
         for index, branch in enumerate(function['branches']):
             path = function['filenames'][branch[6]]
             functions[path, *branch[:4]].append((symbol, index))
+    review = source_review(ROOT, audit)
     sites = []
     for path in paths:
         starts = Counter(tuple(span[:2]) for span in audit['outside_ranges'][path])
@@ -48,7 +49,7 @@ def collect(binary, work):
             sites.append(dict(path=path, line=line, column=col, end_line=end, end_column=stop, file_records=count,
                               occurrences=[dict(compiled_occurrence=name, branch_index=index, end_line=end, end_column=stop)
                                            for name, index in sorted(occurrences)], folded=names,
-                              unattributed_file_records=residual, source_review=disposition(path, line)))
+                              unattributed_file_records=residual, source_review=disposition(review, path, line, col)))
     report = dict(schema='technitiumdns-rs.s03-shared-inventory.v1', review_status='pending independent review',
                   measurement_status='not replayed; no coverage credit', binary_sha256=base['binary_sha256'],
                   scopes_sha256=sha(work / 'scopes.json'), inputs=inputs(ROOT), source_sha256={p: sha(ROOT / p) for p in paths},

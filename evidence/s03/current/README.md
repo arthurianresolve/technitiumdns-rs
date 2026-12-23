@@ -427,18 +427,28 @@ no coverage credit.
 
 These are structural totals for the audited files, not a release critical
 denominator. All shared occurrences remain unmeasured by this inventory.
-Source review proposes critical responsibilities for all 19 engine spans,
-covering 38 compiled occurrences. Each source decision has a stable ID.
-The remaining 651 spans still require source classification. Independent
-approval and mapping source-only constructs also remain open.
+The [source-review table](shared-source-review.tsv) now assigns proposed
+responsibilities to 189 spans in four files: 186 proposed critical and
+three proposed noncritical. The remaining 481 spans still require source
+classification. Every source decision has a stable ID, an explicit primary
+owner, related scopes and a rationale. A primary owner does not exclude
+shared responsibilities. Independent approval and mapping source-only
+constructs remain open.
 
-| Proposed engine responsibility | Source spans | Decisions |
+| Reviewed file | Source spans | Responsibilities |
 | --- | ---: | --- |
-| S03 UDP | 1 | Minimum configured UDP budget |
-| S03 early admission | 6 | Request/signature, EDNS version, opcode, question shape and class |
-| S03 recursion | 4 | Delegation availability, child work, native target and missing named-route isolation |
-| S04 route selection | 2 | Special and locally served route suppression |
-| S04 allow/block policy | 6 | Blocking presence, eligible CNAME responses and target-question admission |
+| Engine dispatcher | 19 | Wire admission, delegation isolation, route suppression and CNAME policy |
+| Daemon DNS setup and dispatch | 24 | Listener/trust admission, peer selection, TLS errors and client policy |
+| Forwarding preparation | 30 | Active routes, target bounds and authenticated endpoint admission |
+| Daemon entry and operator commands | 116 | Argument dependencies, native isolation, authority approval, startup and shutdown |
+
+The noncritical proposals cover only the forward-target vector reservation
+and two optional authority-preview summaries. They change neither target
+selection nor approval/publication checks. Every compiled occurrence stays
+in the inventory, and no proposal grants an exclusion. The table pins the
+exact Rust file digest for each row; a source edit cannot silently inherit
+an old classification. Duplicate coordinates, conflicting IDs, invalid
+scope sets and approval/exclusion labels fail validation.
 
 The inventory also retains 28 lexical review leads outside the selected
 engine ranges, including hook loops, matches, callbacks and propagated
@@ -448,10 +458,13 @@ or coverage. They supplement the 220 selected-range markers below. The
 spans, duplicate compiled credits, folds relabeled from active symbols,
 altered source dispositions and aliased linked-counter ranges.
 
-The shared inventory replayed byte for byte. All 78 focused tests and the
-full 533-test evidence verifier passed on `3eac52e81368eb53561400123fa1340b7c7c8456`
-plus these inventory changes. Numeric mutation controls also reject JSON
-booleans used as integer coordinates, file-record counts or totals.
+The shared inventory replayed byte for byte and all 85 focused tests passed.
+The full 545-test evidence verifier passed after reconciling `dev` through
+`59ff8cb826fa82eb36844136d4cefd1b710eb099` with these source-review changes.
+Numeric mutation controls also reject JSON booleans used as integer
+coordinates, file-record counts or totals. The separate table keeps source
+review data outside the verifier's implementation; its digest is bound
+transitively by the shared inventory and aggregate evidence pin.
 
 The `source_review` lists use one-based line and byte column. A lexical
 scan of the selected ranges records 141 propagation operators, 39 match

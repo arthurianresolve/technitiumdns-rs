@@ -538,7 +538,7 @@ def verify_current_transport(root):
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '4170fb92d54162d1b5bf842a6ccac33d34f63e76f9df4b56047ca5049c6541c2', 'S03 refreshed release')
+    verify_group(root, paths, '716ad5c0c362038e31457f2ef12d9c72036a5b7e23ae5c5fba335101032f2c0a', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

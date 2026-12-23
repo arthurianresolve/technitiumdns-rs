@@ -26,8 +26,9 @@ class SharedInventoryTests(unittest.TestCase):
         self.assertEqual(totals['compiled_slots'], 772)
         self.assertEqual(totals['folded_records'], 51)
         self.assertEqual(totals['unattributed_file_records'], 0)
-        self.assertEqual(totals['proposed critical'], 19)
-        self.assertEqual(totals['pending source review'], 651)
+        self.assertEqual(totals['proposed critical'], 186)
+        self.assertEqual(totals['proposed noncritical'], 3)
+        self.assertEqual(totals['pending source review'], 481)
         self.assertEqual(totals['slots_without_linked_records'], 92)
         self.assertEqual(data['measurement_status'], 'not replayed; no coverage credit')
         self.assertNotIn('profiles', data)
@@ -92,3 +93,9 @@ class SharedInventoryTests(unittest.TestCase):
                 symbols[ref]['cfg'] = '0x0000000000000001'
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 self.check(data)
+
+    def test_source_review_table_is_bound_transitively(self):
+        data = read('shared-inventory')
+        data['inputs']['evidence/s03/current/shared-source-review.tsv'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'inputs differ'):
+            self.check(data)

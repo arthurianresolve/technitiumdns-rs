@@ -1,6 +1,8 @@
 """Reconcile shared-file inventory without claiming measurements or exclusions."""
 
 from collections import Counter
+import csv
+from io import StringIO
 import re
 
 from compare_policy_lists import require
@@ -11,33 +13,58 @@ from verify_s03_matrix import sha, slots
 
 
 ENGINE = 'crates/tdns-engine/src/lib.rs'
-# Proposed responsibility for every exported engine span outside the selected
-# ranges. Source review is separate from independent approval and pair evidence.
-ENGINE_DECISIONS = {
-    175: ('ENGINE-UDP-MINIMUM', 'S03-UDP', 'minimum configured UDP budget', 'Reject a budget below the minimum DNS UDP limit.'),
-    254: ('ENGINE-PACKET-ADMISSION', 'S03-EARLY', 'request and signature admission', 'Suppress response packets and unverified signed requests before hooks.'),
-    268: ('ENGINE-EDNS-VERSION', 'S03-EARLY', 'EDNS version admission', 'Return BADVERS before authority, blocking and resolver dispatch.'),
-    297: ('ENGINE-OPCODE', 'S03-EARLY', 'standard opcode admission', 'Reject unsupported opcodes on the ordinary query route.'),
-    300: ('ENGINE-QUESTION-SHAPE', 'S03-EARLY', 'single-question admission', 'Reject missing or multiple questions before route selection.'),
-    303: ('ENGINE-QUESTION-CLASS', 'S03-EARLY', 'Internet-class admission', 'Refuse non-IN questions on the ordinary query route.'),
-    341: ('ENGINE-LOCAL-ROUTE-SUPPRESSION', 'S04-ROUTE', 'special and locally served route suppression', 'Application forwarding precedence depends on special or locally served names.'),
-    360: ('ENGINE-CHILD-AVAILABILITY', 'S03-RECURSE', 'delegation availability', 'Preserve the local referral when no admitted child resolver is available.'),
-    383: ('ENGINE-BLOCKING-PRESENCE', 'S04-ALLOW', 'pre-resolution blocking and CNAME policy', 'Blocking and advanced-policy presence select pre-resolution policy and later CNAME checks.'),
-    399: ('ENGINE-CHILD-WORK', 'S03-RECURSE', 'delegated versus ordinary work', 'An admitted delegated child must not fall through to ordinary forwarding.'),
-    406: ('ENGINE-NATIVE-TARGET', 'S03-RECURSE', 'native forwarding selection', 'A native forwarding target selects an explicitly named route.'),
-    407: ('ENGINE-NAMED-ROUTE-ISOLATION', 'S03-RECURSE', 'missing native route isolation', 'A missing named route fails closed rather than using another view or default resolver.'),
-    430: ('ENGINE-CNAME-ELIGIBILITY', 'S04-ALLOW', 'CNAME response policy eligibility', 'Only eligible correlated unsigned answers receive CNAME-target policy processing.'),
-    432: ('ENGINE-CNAME-QUESTION', 'S04-ALLOW', 'CNAME target query admission', 'Skip a target that cannot form a valid bounded policy question.'),
-}
+REVIEW_TABLE = 'evidence/s03/current/shared-source-review.tsv'
+REVIEW_FIELDS = ('path', 'line', 'columns', 'decision_id', 'owner', 'related_scopes',
+                 'status', 'decision', 'rationale', 'source_sha256')
 
 
+def parse_source_review(root, audit, text):
+    reader = csv.DictReader(StringIO(text), delimiter='\t')
+    require(reader.fieldnames == list(REVIEW_FIELDS), 'S03 source-review table fields differ')
+    expected = {(path, span[0], span[1]) for path, spans in audit['outside_ranges'].items()
+                if not path.startswith('crates/tdns-transport/') for span in spans}
+    paths = {path for path, _, _ in expected}
+    digests = {path: sha(root / path) for path in paths}
+    result, identities = {}, {}
+    scope = r'S(?:0[0-9]|1[0-5])(?:-[A-Z][A-Z0-9-]*)?'
+    for row in reader:
+        require(set(row) == set(REVIEW_FIELDS) and all(isinstance(value, str) for value in row.values()),
+                'S03 source-review row fields differ')
+        path = row['path']
+        require(path in paths and row['source_sha256'] == digests[path] == audit['source_sha256'][path],
+                'S03 source-review snapshot changed')
+        require(re.fullmatch('[1-9][0-9]*', row['line'])
+                and re.fullmatch('[1-9][0-9]*(?:,[1-9][0-9]*)*', row['columns']),
+                'S03 source-review coordinates differ')
+        line, columns = int(row['line']), [int(value) for value in row['columns'].split(',')]
+        require(columns == sorted(set(columns)), 'S03 source-review columns are not canonical')
+        related = row['related_scopes'].split(',') if row['related_scopes'] else []
+        require(re.fullmatch('[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+', row['decision_id'])
+                and re.fullmatch(scope, row['owner']) and all(re.fullmatch(scope, name) for name in related)
+                and related == sorted(set(related)) and row['owner'] not in related
+                and row['status'] in ('proposed critical', 'proposed noncritical')
+                and row['decision'].strip() and row['rationale'].strip(),
+                'S03 source-review responsibility or status differs')
+        identity = tuple(row[key] for key in ('path', 'owner', 'related_scopes', 'status', 'decision',
+                                              'rationale', 'source_sha256'))
+        require(identities.setdefault(row['decision_id'], identity) == identity,
+                'S03 source decision ID has conflicting meanings')
+        disposition = dict(status=row['status'], decision_id=row['decision_id'], owner=row['owner'],
+                           scopes=sorted({row['owner'], *related}), decision=row['decision'],
+                           rationale=row['rationale'], pair_status='not reviewed for this inventory')
+        for column in columns:
+            key = path, line, column
+            require(key in expected and key not in result, 'S03 source-review span is missing or duplicated')
+            result[key] = disposition
+    return result
 
-def disposition(path, line):
-    if path != ENGINE:
-        return dict(status='pending source review')
-    decision_id, owner, decision, reason = ENGINE_DECISIONS[line]
-    return dict(status='proposed critical', decision_id=decision_id, owner=owner, decision=decision, rationale=reason,
-                pair_status='not reviewed for this inventory')
+
+def source_review(root, audit):
+    return parse_source_review(root, audit, (root / REVIEW_TABLE).read_text())
+
+
+def disposition(review, path, line, column):
+    return review.get((path, line, column), dict(status='pending source review'))
 
 
 def engine_markers(root):
@@ -53,7 +80,7 @@ def engine_markers(root):
 def inputs(root):
     paths = ('tools/decision-coverage/s03_shared_inventory.py', 'tools/reference/s03_shared_review.py',
              'tools/decision-coverage/s03_reconcile.py', 'tools/reference/s03_linked_counters.py',
-             'tools/reference/s03_scope_audit.py')
+             'tools/reference/s03_scope_audit.py', REVIEW_TABLE)
     return {p: sha(root / p) for p in paths}
 
 
@@ -85,13 +112,14 @@ def validate(root, base, audit, transport, primary_linked, data):
     require(data['source_sha256'] == {p: sha(root / p) for p in paths}
             and all(data['source_sha256'][p] == audit['source_sha256'][p] for p in paths),
             'S03 shared source changed')
+    review = source_review(root, audit)
     used = {(o['compiled_occurrence'], o['branch_index']) for group in (base, transport) for _, o in slots(group).values()}
     folded = set()
     for site, (path, (line, col, end, stop, count)) in zip(data['sites'], expected, strict=True):
         require(all(type(site[k]) is int for k in ('line', 'column', 'end_line', 'end_column', 'file_records'))
                 and (site['path'], site['line'], site['column'], site['end_line'], site['end_column'], site['file_records'])
                 == (path, line, col, end, stop, count)
-                and same_record(site['source_review'], disposition(path, line)), 'S03 shared span or source disposition differs')
+                and same_record(site['source_review'], disposition(review, path, line, col)), 'S03 shared span or source disposition differs')
         residual = site['unattributed_file_records']
         require(type(residual) is int and residual >= 0
                 and len(site['occurrences']) + len(site['folded']) + residual == count,
