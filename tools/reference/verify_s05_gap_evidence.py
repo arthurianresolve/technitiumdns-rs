@@ -1,0 +1,166 @@
+"""Verify cache state and integrated signed replay evidence against pinned sources."""
+
+import ast
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from capture_s05_cache_evidence import ROOT, SUITES, validate_record
+from compare_policy_lists import require
+from runtime_source import validate_runtime_source
+from observe_s05_cache import validate_snapshots
+from replay_udp_port_reuse import validate as validate_udp_reuse
+from reproduce_s05_malformed_udp import CORRECTION, TEST_NAME, TEST_PATH
+
+
+FOLDER = ROOT / 'evidence/s05/cache-state'
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def validate_integrated(record):
+    commit = record['source_commit']
+    require(record['schema'] == 1 and record['case_ids'] ==
+            ['S05-VALIDATION', 'S05-STALE-001', 'S05-STALE-002'], 'integrated replay identity differs')
+    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())
+    require(all(record['daemon_sha256'] == row['daemon_binary_sha256'] and
+                record['peer_sha256'] == row['peer_binary_sha256'] for row in baseline['runs']),
+            'integrated replay binary lacks the recorded build binding')
+    require(record['feature'] == 'tdns-resolver/fixture-roots' and
+            record['target'] == 'x86_64-unknown-linux-gnu', 'integrated replay build differs')
+    for path, digest in {**record['source_sha256'], **record['fixtures_sha256']}.items():
+        blob = subprocess.check_output(['git', 'show', commit + ':' + path], cwd=ROOT)
+        require(hashlib.sha256(blob).hexdigest() == digest == sha(ROOT / path),
+                'integrated replay source or fixture differs ' + path)
+    require(len(record['process_ids']) == len(set(record['process_ids'])) ==
+            record['local_authority_controls'] == 47 and
+            all(type(pid) is int and pid > 0 for pid in record['process_ids']),
+            'integrated replay process or authority control missing')
+    routes = []
+    for mode, native in [('iterative', False), ('validation', False), ('tls', False),
+                         ('https', False), ('tls', True), ('https', True)]:
+        name = 'iterative' if mode == 'iterative' else 'validation'
+        fixture = json.loads((ROOT / ('evidence/s05/resolver-' + name + '-reference.json')).read_bytes())
+        routes.extend((mode, row['scenario'], row['validation'], native) for row in fixture['trials'])
+    observed, stale, extra, differences = [], [], [], []
+    for line in record['results']:
+        if line.startswith('Paired daemon '):
+            found = re.fullmatch(r'Paired daemon (\(.+\)) native (True|False) '
+                                 r'checked cold/warm/CD/checked, requests (\d+) original (\d+)', line)
+            require(found is not None, 'integrated route result malformed')
+            mode, scenario, validating = ast.literal_eval(found[1])
+            observed.append((mode, scenario, validating, found[2] == 'True'))
+            require(int(found[3]) == ((11 if validating else 4) if mode == 'iterative'
+                                     else (8 if validating else 1)),
+                    'integrated route peer work changed')
+        elif line.startswith('Pending RRSIG difference '):
+            differences.append(line)
+        elif line.startswith(('mixed ', 'mixed_bogus ', 'nodata ', 'bad_denial ')):
+            extra.append(line.split()[0])
+        else:
+            found = re.fullmatch(r'(stale_\w+) (prime|first|next|next_cd) (\[.*\]) '
+                                 r'(True|False) (\[.*\]) (\d+)', line)
+            require(found is not None, 'integrated stale result malformed')
+            stale.append((found[1], found[2]))
+            require(ast.literal_eval(found[3]) == ([28, 46] if 'aaaa' in found[1] else [1, 46])
+                    and found[4] == 'True', 'integrated stale signature or AD differs')
+            require(int(found[6]) == (8 if found[2] == 'prime' else 10),
+                    'integrated stale peer count changed')
+    require(observed == routes and len(differences) == 32, 'integrated route coverage differs')
+    require(extra == ['mixed', 'mixed_bogus', 'nodata', 'bad_denial'],
+            'integrated proof controls missing')
+    expected_stale = Counter({name: count for name, count in (
+        ('stale_valid', 8), ('stale_bogus_early', 8), ('stale_bogus_late', 8),
+        ('stale_signature_expiry', 4), ('stale_aaaa_valid', 4),
+        ('stale_aaaa_bogus_early', 4), ('stale_aaaa_bogus_late', 4))})
+    require(Counter(name for name, _ in stale) == expected_stale,
+            'integrated stale case missing')
+    require(Counter(phase for _, phase in stale) == Counter(dict.fromkeys(
+        ('prime', 'first', 'next', 'next_cd'), 10)), 'integrated stale phase missing')
+
+
+def validate_regression(record):
+    require(record['schema'] == 1 and record['case'] == 'S05-SHARING-002' and
+            record['deviation'] == 'S05-UDP-STALE-MALFORMED' and record['test'] == TEST_NAME and
+            record['rustc'].startswith('rustc 1.99.1 '), 'UDP regression identity differs')
+    source = subprocess.check_output(['git', 'show', record['source_commit'] +
+                                      ':tools/reference/reproduce_s05_malformed_udp.py'], cwd=ROOT)
+    require(record['collector_sha256'] == hashlib.sha256(source).hexdigest(),
+            'UDP regression collector source differs')
+    fixture = subprocess.check_output(['git', 'show', CORRECTION + ':' + TEST_PATH], cwd=ROOT)
+    require(len(record['runs']) == 2, 'UDP regression comparison missing')
+    for row, role, pin in zip(record['runs'], ('before', 'after'), (CORRECTION + '^', CORRECTION), strict=True):
+        commit = subprocess.check_output(['git', 'rev-parse', pin], cwd=ROOT, text=True).strip()
+        lock = subprocess.check_output(['git', 'show', commit + ':Cargo.lock'], cwd=ROOT)
+        require(row['role'] == role and row['source_commit'] == commit and
+                row['test_sha256'] == hashlib.sha256(fixture).hexdigest() and
+                row['test_origin'] == CORRECTION and row['test_overlay'] is (role == 'before') and
+                row['cargo_lock_sha256'] == hashlib.sha256(lock).hexdigest(),
+                'UDP regression runtime or test binding differs')
+        require(len(row['trials']) == 2 and [trial['repeat'] for trial in row['trials']] == ['a', 'b'],
+                'UDP regression independent trial missing')
+        for trial in row['trials']:
+            require(trial['exit_code'] == (101 if role == 'before' else 0) and
+                    trial['passed'] is (role == 'after') and
+                    trial['assertion'] == 'lookup remains pending for 50 ms',
+                    'UDP regression assertion result differs')
+    require(record['runs'][0]['binary_sha256'] != record['runs'][1]['binary_sha256'],
+            'UDP regression substituted one binary for both revisions')
+
+
+def verify(folder=FOLDER):
+    binaries = {}
+    for suite in SUITES:
+        record = json.loads((folder / (suite + '.json')).read_bytes())
+        validate_record(record)
+        for run in record['runs']:
+            require(binaries.setdefault(run['variant'], run['binary_sha256']) == run['binary_sha256'],
+                    'cache schedule binary differs')
+    records = [json.loads((folder / ('integrated-' + repeat + '.json')).read_bytes())
+               for repeat in ('a', 'b')]
+    for record in records:
+        validate_integrated(record)
+    first, second = records
+    require(set(first['process_ids']).isdisjoint(second['process_ids']) and
+            first['daemon_sha256'] == second['daemon_sha256'] and
+            first['peer_sha256'] == second['peer_sha256'] and first['results'] == second['results'],
+            'independent integrated replay outcomes or processes differ')
+    processes = set()
+    for variant in ('stock', 'observer'):
+        for repeat in ('a', 'b'):
+            record = json.loads((folder / ('udp-reuse-' + variant + '-' + repeat + '.json')).read_bytes())
+            validate_udp_reuse(record)
+            validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+            source = subprocess.check_output(['git', 'show', record['source_commit'] +
+                                               ':tools/reference/replay_udp_port_reuse.py'], cwd=ROOT)
+            require(record['source_sha256'] == hashlib.sha256(source).hexdigest() and
+                    record['ephemeral_port_range'] == [40000, 40001] and
+                    record['binary_sha256'] == binaries[variant], 'UDP reuse source or binary differs')
+            ids = {row['pid'] for row in record['trials']}
+            require(processes.isdisjoint(ids), 'UDP reuse process repeated across captures')
+            processes.update(ids)
+            rows = record['snapshots']
+            if variant == 'stock':
+                require(rows == [], 'stock emitted UDP reuse snapshots')
+                continue
+            validate_snapshots(rows)
+            require({row['pid'] for row in rows} == ids, 'UDP reuse observer process differs')
+            for trial in record['trials']:
+                observed = [row for row in rows if row['pid'] == trial['pid']]
+                require(Counter(row['event'] for row in observed) ==
+                        Counter(publish=trial['previous_transactions'] + 1, warm=1),
+                        'UDP reuse publication or warm read missing')
+                require(all(row['failure_count'] == 0 for row in observed),
+                        'old UDP transaction introduced a failure cache entry')
+    validate_regression(json.loads((folder / 'malformed-regression.json').read_bytes()))
+    return len(SUITES)
+
+
+if __name__ == '__main__':
+    print(verify(), 'paired cache schedules and both signed integrated runs verified.')

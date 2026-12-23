@@ -11,6 +11,10 @@ The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](.
 
 For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DNSCrypt.md#verification-plan). Review [signed Q021 and Q033, Q031 source binding and overload results](../evidence/dnscrypt/REVIEW.md). Repeat the namespace controls on any change to source handling and retain a separate matched-load S15 run.
 
+The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
+records the new native cache assertions, UDP port-reuse trials and signed A/AAAA
+stale replay alongside local authority. Each result retains its tested scope.
+
 ## How to run the cases
 
 - Use two isolated reference instances, disposable peers and independent observers. Restore initial state between variants. Record the input, case and variant IDs, build, policy and route generations, clock, observer window and peer counts. Repeat the reference capture before freezing the reviewed expectations. Follow the [evidence rules](Technitium-Rust-Architecture.md#evidence-for-each-assertion).

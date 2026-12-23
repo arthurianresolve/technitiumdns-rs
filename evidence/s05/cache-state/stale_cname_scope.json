@@ -1,0 +1,1334 @@
+{
+  "schema": 1,
+  "suite": "stale_cname_scope",
+  "source_commit": "5a314ef7c828e3261fc75705d624eb00827b450a",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "observer_source_sha256": "309ea7b2dad0d4587afc43b2e203abd2f99db80bc6702f460a3835ab0d711d19",
+  "collector_sha256": "56b782fa0ab09849a5998bb215bf4b25c82978fb5b50e9949781ec070a7d1c03",
+  "probe_sha256": "bfdbf317b566a68cec28c455b19a85b85539d8614a573735d9e379ebb1f07383",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "target": "x86_64-unknown-linux-gnu",
+  "features": "default",
+  "runs": [
+    {
+      "report": {
+        "case": "S05-STALE-002",
+        "path": "--resolver-config/udp",
+        "candidate_phase": "post_fix",
+        "provenance": {
+          "source_commit": "5a314ef7c828e3261fc75705d624eb00827b450a",
+          "source_committed": true,
+          "source_sha256": {
+            "tools/reference/capture_native_stale_cname_scope.sh": "71f3d03887212dc252fcd40ed867a1e86bc036ebda70a11391f539fb9376195a",
+            "tools/reference/replay_native_stale_cname_scope.py": "6a8cf1f23001b53bac1b8122e140ed7bd0e02801fa1d9f9701f6dc862ebf0f5b",
+            "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+            "tools/reference/compare_resolver_stale_cname_scope.py": "2503f0258c856bc270e45e8c95c2a0ec7f82a23a175e2722b43d4d9294f5713d",
+            "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+            "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+            "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-stale-cname-scope-inputs.json": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+            "evidence/s05/resolver-stale-cname-scope-reference.json": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445",
+            "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+            "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "crates/tdns-resolver/Cargo.toml": "0db96a9ddf72e8f6fafe8e8f8846bbd5c4b1ccf14db710d6f5915febb8e273c0",
+            "crates/tdnsd/Cargo.toml": "13f186b33f4414417604009c35f8364496726d7f8fdf9cd0eba61faeb8c77615",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "daemon_executable_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+          "input_sha256": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+          "original_reference_sha256": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445"
+        },
+        "process_id": 1530956,
+        "result": {
+          "rows": [
+            {
+              "id": "prime-broad-a",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 1,
+                    "data": "192.0.2.16"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.0.0",
+                  16,
+                  16
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.0.0",
+                    16,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 1,
+                        "data": "192.0.2.16"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.0.0",
+                      16,
+                      16
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "changed-narrow-cname-zero-ttl",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 5,
+                    "ttl": 0,
+                    "data": "target.lab.example"
+                  },
+                  {
+                    "owner": "target.lab.example",
+                    "type": 1,
+                    "ttl": 0,
+                    "data": "192.0.2.24"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 2,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 5,
+                        "ttl": 0,
+                        "data": "target.lab.example"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                },
+                {
+                  "qname": "target.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "target.lab.example",
+                        "type": 1,
+                        "ttl": 0,
+                        "data": "192.0.2.24"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "after-changed-cname",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 60,
+                    "data": "192.0.2.99"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 60,
+                        "data": "192.0.2.99"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": false,
+              "late_peer_request": false
+            }
+          ],
+          "peer_observer_control": true,
+          "direct_cache_state_observed": false
+        },
+        "original_peer_requests": [
+          1,
+          2,
+          1
+        ],
+        "controls_rejected": [
+          "recovery scoped answer changed",
+          "changed CNAME peer work removed",
+          "held reply ordering reversed",
+          "peer observer missing",
+          "committed source digest changed",
+          "daemon binary digest changed",
+          "daemon process reused"
+        ]
+      },
+      "snapshots": [],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "91eeacec5f57e1244fe708c0af0552fb9088d51759cc5af4b2c8d26eae4fe0fc",
+      "command": [
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "exec \"$@\"",
+        "s05-cache",
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/replay_native_stale_cname_scope.py",
+        "/mnt/rust-mcdc-ci/plan-check-target/s05-gaps.NosVMOVH/stock-tdnsd"
+      ],
+      "variant": "stock",
+      "repeat": "a",
+      "binary_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c"
+    },
+    {
+      "report": {
+        "case": "S05-STALE-002",
+        "path": "--resolver-config/udp",
+        "candidate_phase": "post_fix",
+        "provenance": {
+          "source_commit": "5a314ef7c828e3261fc75705d624eb00827b450a",
+          "source_committed": true,
+          "source_sha256": {
+            "tools/reference/capture_native_stale_cname_scope.sh": "71f3d03887212dc252fcd40ed867a1e86bc036ebda70a11391f539fb9376195a",
+            "tools/reference/replay_native_stale_cname_scope.py": "6a8cf1f23001b53bac1b8122e140ed7bd0e02801fa1d9f9701f6dc862ebf0f5b",
+            "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+            "tools/reference/compare_resolver_stale_cname_scope.py": "2503f0258c856bc270e45e8c95c2a0ec7f82a23a175e2722b43d4d9294f5713d",
+            "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+            "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+            "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-stale-cname-scope-inputs.json": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+            "evidence/s05/resolver-stale-cname-scope-reference.json": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445",
+            "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+            "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "crates/tdns-resolver/Cargo.toml": "0db96a9ddf72e8f6fafe8e8f8846bbd5c4b1ccf14db710d6f5915febb8e273c0",
+            "crates/tdnsd/Cargo.toml": "13f186b33f4414417604009c35f8364496726d7f8fdf9cd0eba61faeb8c77615",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "daemon_executable_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+          "input_sha256": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+          "original_reference_sha256": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445"
+        },
+        "process_id": 1532366,
+        "result": {
+          "rows": [
+            {
+              "id": "prime-broad-a",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 1,
+                    "data": "192.0.2.16"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.0.0",
+                  16,
+                  16
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.0.0",
+                    16,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 1,
+                        "data": "192.0.2.16"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.0.0",
+                      16,
+                      16
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "changed-narrow-cname-zero-ttl",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 5,
+                    "ttl": 0,
+                    "data": "target.lab.example"
+                  },
+                  {
+                    "owner": "target.lab.example",
+                    "type": 1,
+                    "ttl": 0,
+                    "data": "192.0.2.24"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 2,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 5,
+                        "ttl": 0,
+                        "data": "target.lab.example"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                },
+                {
+                  "qname": "target.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "target.lab.example",
+                        "type": 1,
+                        "ttl": 0,
+                        "data": "192.0.2.24"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "after-changed-cname",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 60,
+                    "data": "192.0.2.99"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 60,
+                        "data": "192.0.2.99"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": false,
+              "late_peer_request": false
+            }
+          ],
+          "peer_observer_control": true,
+          "direct_cache_state_observed": false
+        },
+        "original_peer_requests": [
+          1,
+          2,
+          1
+        ],
+        "controls_rejected": [
+          "recovery scoped answer changed",
+          "changed CNAME peer work removed",
+          "held reply ordering reversed",
+          "peer observer missing",
+          "committed source digest changed",
+          "daemon binary digest changed",
+          "daemon process reused"
+        ]
+      },
+      "snapshots": [],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "84e09c8a87977d2c512133b12c5c9c6adc045c801564cf0905c4d445eaa65fa1",
+      "command": [
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "exec \"$@\"",
+        "s05-cache",
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/replay_native_stale_cname_scope.py",
+        "/mnt/rust-mcdc-ci/plan-check-target/s05-gaps.NosVMOVH/stock-tdnsd"
+      ],
+      "variant": "stock",
+      "repeat": "b",
+      "binary_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c"
+    },
+    {
+      "report": {
+        "case": "S05-STALE-002",
+        "path": "--resolver-config/udp",
+        "candidate_phase": "post_fix",
+        "provenance": {
+          "source_commit": "5a314ef7c828e3261fc75705d624eb00827b450a",
+          "source_committed": true,
+          "source_sha256": {
+            "tools/reference/capture_native_stale_cname_scope.sh": "71f3d03887212dc252fcd40ed867a1e86bc036ebda70a11391f539fb9376195a",
+            "tools/reference/replay_native_stale_cname_scope.py": "6a8cf1f23001b53bac1b8122e140ed7bd0e02801fa1d9f9701f6dc862ebf0f5b",
+            "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+            "tools/reference/compare_resolver_stale_cname_scope.py": "2503f0258c856bc270e45e8c95c2a0ec7f82a23a175e2722b43d4d9294f5713d",
+            "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+            "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+            "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-stale-cname-scope-inputs.json": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+            "evidence/s05/resolver-stale-cname-scope-reference.json": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445",
+            "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+            "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "crates/tdns-resolver/Cargo.toml": "0db96a9ddf72e8f6fafe8e8f8846bbd5c4b1ccf14db710d6f5915febb8e273c0",
+            "crates/tdnsd/Cargo.toml": "13f186b33f4414417604009c35f8364496726d7f8fdf9cd0eba61faeb8c77615",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "daemon_executable_sha256": "735070f237d33a657b5a056548b8235135c162f1b77ba9735ad261be6b24deba",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+          "input_sha256": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+          "original_reference_sha256": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445"
+        },
+        "process_id": 1533154,
+        "result": {
+          "rows": [
+            {
+              "id": "prime-broad-a",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 1,
+                    "data": "192.0.2.16"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.0.0",
+                  16,
+                  16
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.0.0",
+                    16,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 1,
+                        "data": "192.0.2.16"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.0.0",
+                      16,
+                      16
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "changed-narrow-cname-zero-ttl",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 5,
+                    "ttl": 0,
+                    "data": "target.lab.example"
+                  },
+                  {
+                    "owner": "target.lab.example",
+                    "type": 1,
+                    "ttl": 0,
+                    "data": "192.0.2.24"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 2,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 5,
+                        "ttl": 0,
+                        "data": "target.lab.example"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                },
+                {
+                  "qname": "target.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "target.lab.example",
+                        "type": 1,
+                        "ttl": 0,
+                        "data": "192.0.2.24"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "after-changed-cname",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 60,
+                    "data": "192.0.2.99"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 60,
+                        "data": "192.0.2.99"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": false,
+              "late_peer_request": false
+            }
+          ],
+          "peer_observer_control": true,
+          "direct_cache_state_observed": false
+        },
+        "original_peer_requests": [
+          1,
+          2,
+          1
+        ],
+        "controls_rejected": [
+          "recovery scoped answer changed",
+          "changed CNAME peer work removed",
+          "held reply ordering reversed",
+          "peer observer missing",
+          "committed source digest changed",
+          "daemon binary digest changed",
+          "daemon process reused"
+        ]
+      },
+      "snapshots": [
+        {
+          "bytes": 1469,
+          "cached": null,
+          "client_source": 16,
+          "ecs": "198.51.0.0/16",
+          "entries": [
+            {
+              "answer_scope": "Some(Reported(16))",
+              "charge": 1469,
+              "client_source": 16,
+              "ecs": "198.51.0.0/16",
+              "eligible": true,
+              "fresh": true,
+              "generation": 0,
+              "name": "changed-scope.lab.example.",
+              "need_signatures": true,
+              "negative_with_soa": false,
+              "network": "198.51.0.0/16",
+              "positive": true,
+              "retry": false,
+              "route": 0,
+              "scope_use": "Covering",
+              "selected": null,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 1,
+              "unchecked": false,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "event": "publish",
+          "failure_count": 0,
+          "flight_count": 0,
+          "generation": 0,
+          "name": "changed-scope.lab.example.",
+          "need_signatures": true,
+          "pid": 1533154,
+          "request_in_flight": false,
+          "route": 0,
+          "scope_count": 1,
+          "truncated": false,
+          "unchecked": false
+        },
+        {
+          "bytes": 0,
+          "cached": null,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "entries": [],
+          "entry_count": 0,
+          "event": "publish",
+          "failure_count": 0,
+          "flight_count": 0,
+          "generation": 0,
+          "name": "changed-scope.lab.example.",
+          "need_signatures": true,
+          "pid": 1533154,
+          "request_in_flight": false,
+          "route": 0,
+          "scope_count": 0,
+          "truncated": false,
+          "unchecked": false
+        },
+        {
+          "bytes": 1469,
+          "cached": null,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "entries": [
+            {
+              "answer_scope": "Some(Reported(24))",
+              "charge": 1469,
+              "client_source": 24,
+              "ecs": "198.51.100.0/24",
+              "eligible": true,
+              "fresh": true,
+              "generation": 0,
+              "name": "changed-scope.lab.example.",
+              "need_signatures": true,
+              "negative_with_soa": false,
+              "network": "198.51.100.0/24",
+              "positive": true,
+              "retry": false,
+              "route": 0,
+              "scope_use": "Covering",
+              "selected": null,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 60,
+              "unchecked": false,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "event": "publish",
+          "failure_count": 0,
+          "flight_count": 0,
+          "generation": 0,
+          "name": "changed-scope.lab.example.",
+          "need_signatures": true,
+          "pid": 1533154,
+          "request_in_flight": false,
+          "route": 0,
+          "scope_count": 1,
+          "truncated": false,
+          "unchecked": false
+        }
+      ],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "ef34f0f7da098c9be4381c20faa3bb32c1eeada9e5fef0808581ffa93cdaa6bd",
+      "command": [
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "exec \"$@\"",
+        "s05-cache",
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/replay_native_stale_cname_scope.py",
+        "/mnt/rust-mcdc-ci/plan-check-target/s05-gaps.NosVMOVH/observer-tdnsd"
+      ],
+      "variant": "observer",
+      "repeat": "a",
+      "binary_sha256": "735070f237d33a657b5a056548b8235135c162f1b77ba9735ad261be6b24deba"
+    },
+    {
+      "report": {
+        "case": "S05-STALE-002",
+        "path": "--resolver-config/udp",
+        "candidate_phase": "post_fix",
+        "provenance": {
+          "source_commit": "5a314ef7c828e3261fc75705d624eb00827b450a",
+          "source_committed": true,
+          "source_sha256": {
+            "tools/reference/capture_native_stale_cname_scope.sh": "71f3d03887212dc252fcd40ed867a1e86bc036ebda70a11391f539fb9376195a",
+            "tools/reference/replay_native_stale_cname_scope.py": "6a8cf1f23001b53bac1b8122e140ed7bd0e02801fa1d9f9701f6dc862ebf0f5b",
+            "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+            "tools/reference/compare_resolver_stale_cname_scope.py": "2503f0258c856bc270e45e8c95c2a0ec7f82a23a175e2722b43d4d9294f5713d",
+            "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+            "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+            "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-stale-cname-scope-inputs.json": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+            "evidence/s05/resolver-stale-cname-scope-reference.json": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445",
+            "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+            "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "crates/tdns-resolver/Cargo.toml": "0db96a9ddf72e8f6fafe8e8f8846bbd5c4b1ccf14db710d6f5915febb8e273c0",
+            "crates/tdnsd/Cargo.toml": "13f186b33f4414417604009c35f8364496726d7f8fdf9cd0eba61faeb8c77615",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "daemon_executable_sha256": "735070f237d33a657b5a056548b8235135c162f1b77ba9735ad261be6b24deba",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+          "input_sha256": "28ccd773494cb72812b8adcf40f7c15485712155e93240ab749a1e348872be3d",
+          "original_reference_sha256": "83327332c84601a4d2c7d50c64edbbc5f54e8c98eb6e53233580748cbf911445"
+        },
+        "process_id": 1533611,
+        "result": {
+          "rows": [
+            {
+              "id": "prime-broad-a",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 1,
+                    "data": "192.0.2.16"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.0.0",
+                  16,
+                  16
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.0.0",
+                    16,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 1,
+                        "data": "192.0.2.16"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.0.0",
+                      16,
+                      16
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "changed-narrow-cname-zero-ttl",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 5,
+                    "ttl": 0,
+                    "data": "target.lab.example"
+                  },
+                  {
+                    "owner": "target.lab.example",
+                    "type": 1,
+                    "ttl": 0,
+                    "data": "192.0.2.24"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 2,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 5,
+                        "ttl": 0,
+                        "data": "target.lab.example"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                },
+                {
+                  "qname": "target.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "target.lab.example",
+                        "type": 1,
+                        "ttl": 0,
+                        "data": "192.0.2.24"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": null,
+              "late_peer_request": false
+            },
+            {
+              "id": "after-changed-cname",
+              "reply": {
+                "rcode": 0,
+                "answers": [
+                  {
+                    "owner": "changed-scope.lab.example",
+                    "type": 1,
+                    "ttl": 60,
+                    "data": "192.0.2.99"
+                  }
+                ],
+                "authority_types": [],
+                "ecs": [
+                  "198.51.100.0",
+                  24,
+                  24
+                ]
+              },
+              "peer_requests": 1,
+              "peers": [
+                {
+                  "qname": "changed-scope.lab.example",
+                  "query_ecs": [
+                    "198.51.100.0",
+                    24,
+                    0
+                  ],
+                  "response": {
+                    "rcode": 0,
+                    "answers": [
+                      {
+                        "owner": "changed-scope.lab.example",
+                        "type": 1,
+                        "ttl": 60,
+                        "data": "192.0.2.99"
+                      }
+                    ],
+                    "authority_types": [],
+                    "ecs": [
+                      "198.51.100.0",
+                      24,
+                      24
+                    ]
+                  }
+                }
+              ],
+              "client_before_peer_reply": false,
+              "late_peer_request": false
+            }
+          ],
+          "peer_observer_control": true,
+          "direct_cache_state_observed": false
+        },
+        "original_peer_requests": [
+          1,
+          2,
+          1
+        ],
+        "controls_rejected": [
+          "recovery scoped answer changed",
+          "changed CNAME peer work removed",
+          "held reply ordering reversed",
+          "peer observer missing",
+          "committed source digest changed",
+          "daemon binary digest changed",
+          "daemon process reused"
+        ]
+      },
+      "snapshots": [
+        {
+          "bytes": 1469,
+          "cached": null,
+          "client_source": 16,
+          "ecs": "198.51.0.0/16",
+          "entries": [
+            {
+              "answer_scope": "Some(Reported(16))",
+              "charge": 1469,
+              "client_source": 16,
+              "ecs": "198.51.0.0/16",
+              "eligible": true,
+              "fresh": true,
+              "generation": 0,
+              "name": "changed-scope.lab.example.",
+              "need_signatures": true,
+              "negative_with_soa": false,
+              "network": "198.51.0.0/16",
+              "positive": true,
+              "retry": false,
+              "route": 0,
+              "scope_use": "Covering",
+              "selected": null,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 1,
+              "unchecked": false,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "event": "publish",
+          "failure_count": 0,
+          "flight_count": 0,
+          "generation": 0,
+          "name": "changed-scope.lab.example.",
+          "need_signatures": true,
+          "pid": 1533611,
+          "request_in_flight": false,
+          "route": 0,
+          "scope_count": 1,
+          "truncated": false,
+          "unchecked": false
+        },
+        {
+          "bytes": 0,
+          "cached": null,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "entries": [],
+          "entry_count": 0,
+          "event": "publish",
+          "failure_count": 0,
+          "flight_count": 0,
+          "generation": 0,
+          "name": "changed-scope.lab.example.",
+          "need_signatures": true,
+          "pid": 1533611,
+          "request_in_flight": false,
+          "route": 0,
+          "scope_count": 0,
+          "truncated": false,
+          "unchecked": false
+        },
+        {
+          "bytes": 1469,
+          "cached": null,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "entries": [
+            {
+              "answer_scope": "Some(Reported(24))",
+              "charge": 1469,
+              "client_source": 24,
+              "ecs": "198.51.100.0/24",
+              "eligible": true,
+              "fresh": true,
+              "generation": 0,
+              "name": "changed-scope.lab.example.",
+              "need_signatures": true,
+              "negative_with_soa": false,
+              "network": "198.51.100.0/24",
+              "positive": true,
+              "retry": false,
+              "route": 0,
+              "scope_use": "Covering",
+              "selected": null,
+              "signatures_requested": true,
+              "stale_allowed": true,
+              "ttl": 60,
+              "unchecked": false,
+              "validating": false
+            }
+          ],
+          "entry_count": 1,
+          "event": "publish",
+          "failure_count": 0,
+          "flight_count": 0,
+          "generation": 0,
+          "name": "changed-scope.lab.example.",
+          "need_signatures": true,
+          "pid": 1533611,
+          "request_in_flight": false,
+          "route": 0,
+          "scope_count": 1,
+          "truncated": false,
+          "unchecked": false
+        }
+      ],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "d80bde1903eb68c06fe5659c2ac06add52b8fd8ced764e7a9f70675bf6138132",
+      "command": [
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "exec \"$@\"",
+        "s05-cache",
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/replay_native_stale_cname_scope.py",
+        "/mnt/rust-mcdc-ci/plan-check-target/s05-gaps.NosVMOVH/observer-tdnsd"
+      ],
+      "variant": "observer",
+      "repeat": "b",
+      "binary_sha256": "735070f237d33a657b5a056548b8235135c162f1b77ba9735ad261be6b24deba"
+    }
+  ],
+  "controls_rejected": [
+    "missing observations",
+    "truncated observation",
+    "byte accounting",
+    "scope index",
+    "entry count"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "case": "S05-SHARING-002",
+  "deviation": "S05-UDP-STALE-MALFORMED",
+  "test": "malformed_late_udp_transaction_does_not_end_current_lookup",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "source_commit": "a2ffcbbb9bde1ffc91db681bf04838ca878c4199",
+  "collector_sha256": "96620450170c4788c83ae97536b2e30a72489ca4c1434bb181eaf538aac8c048",
+  "runs": [
+    {
+      "role": "before",
+      "source_commit": "39f2dc525014206241a05995d06eb37418550ede",
+      "test_sha256": "5888daa1fcad5a60c00ce2c28ccd7bd38632b3529e4e7ec3d98e0aec9fa42355",
+      "test_origin": "c473f381671af668058d466dfd3e6315113d118b",
+      "binary_sha256": "812c8bb4a6291e844bcbf66e5b47f8679fbd839f7c166d17d59dd39448855e7f",
+      "cargo_lock_sha256": "cdee3786dfe5806e75a3ec5c3143aae4eb03b335281d12a53c8e9e625522f9b8",
+      "crates_tree": "36b9a4a10894d10a0e6ad16dc002546d5f66c383",
+      "test_overlay": true,
+      "trials": [
+        {
+          "repeat": "a",
+          "exit_code": 101,
+          "log_sha256": "c67434bc55bbdb94d0efa00d3c740213027ab69171e76ec273051fe734216fd1",
+          "assertion": "lookup remains pending for 50 ms",
+          "passed": false
+        },
+        {
+          "repeat": "b",
+          "exit_code": 101,
+          "log_sha256": "1129a77dfae3ffa7cc9e980394739542775c12385bc00fa9cf7d79b25b38cbc4",
+          "assertion": "lookup remains pending for 50 ms",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "role": "after",
+      "source_commit": "c473f381671af668058d466dfd3e6315113d118b",
+      "test_sha256": "5888daa1fcad5a60c00ce2c28ccd7bd38632b3529e4e7ec3d98e0aec9fa42355",
+      "test_origin": "c473f381671af668058d466dfd3e6315113d118b",
+      "binary_sha256": "e7c16132475e971b373acf86204558e0c2c8de50e408510a7a0c996c6b16a366",
+      "cargo_lock_sha256": "cdee3786dfe5806e75a3ec5c3143aae4eb03b335281d12a53c8e9e625522f9b8",
+      "crates_tree": "18eccf686d181cd8dfe8b8892fcc3eb45323399b",
+      "test_overlay": false,
+      "trials": [
+        {
+          "repeat": "a",
+          "exit_code": 0,
+          "log_sha256": "e5e65f1f15e12fbca842f6d8c22dd238f3a3ed69170b9e878b74a9e36113ead1",
+          "assertion": "lookup remains pending for 50 ms",
+          "passed": true
+        },
+        {
+          "repeat": "b",
+          "exit_code": 0,
+          "log_sha256": "e5e65f1f15e12fbca842f6d8c22dd238f3a3ed69170b9e878b74a9e36113ead1",
+          "assertion": "lookup remains pending for 50 ms",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

@@ -232,6 +232,12 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
+The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
+adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse
+and reconstructs the malformed-packet regression. Two signed runs each exercise a
+working local zone in 47 daemon processes. Remaining matrix, qualification and
+independent review requirements stay open.
+
 At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.
 [Release trials](../evidence/s03/DOQ-CACHE-RELEASE.md) covered peer refusal and recovery.

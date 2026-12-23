@@ -1,0 +1,80 @@
+import copy
+import json
+from pathlib import Path
+import unittest
+
+from capture_s05_cache_evidence import validate_suite
+from verify_s05_gap_evidence import validate_integrated, validate_regression
+from replay_udp_port_reuse import validate as validate_udp_reuse
+
+
+FOLDER = Path(__file__).resolve().parents[2] / 'evidence/s05/cache-state'
+
+
+def observer(suite):
+    record = json.loads((FOLDER / (suite + '.json')).read_bytes())
+    run = record['runs'][2]
+    return copy.deepcopy(run['snapshots']), run['report']
+
+
+class S05GapEvidenceTests(unittest.TestCase):
+    def test_missing_publication_is_rejected(self):
+        rows, report = observer('view_atomic')
+        rows.pop(0)
+        with self.assertRaisesRegex(ValueError, 'event coverage'):
+            validate_suite('view_atomic', rows, report)
+
+    def test_wrong_selected_view_is_rejected(self):
+        rows, report = observer('view_atomic')
+        row = next(row for row in rows if row['event'] == 'warm')
+        row['route'] = 7
+        with self.assertRaisesRegex(ValueError, 'selected view'):
+            validate_suite('view_atomic', rows, report)
+
+    def test_scoped_zero_ttl_retention_is_rejected(self):
+        rows, report = observer('ecs_stale_zero_ttl')
+        row = rows[2]
+        row['entries'][0]['network'] = '198.51.100.0/24'
+        with self.assertRaisesRegex(ValueError, 'removed disjoint data or retained old data'):
+            validate_suite('ecs_stale_zero_ttl', rows, report)
+
+    def test_changed_peer_scope_is_rejected(self):
+        rows, report = observer('ecs_v6_cap')
+        rows[0]['entries'][0]['answer_scope'] = 'Some(Reported(56))'
+        with self.assertRaisesRegex(ValueError, 'peer-reported scope'):
+            validate_suite('ecs_v6_cap', rows, report)
+
+    def test_missing_integrated_authority_control_is_rejected(self):
+        record = json.loads((FOLDER / 'integrated-a.json').read_bytes())
+        record['local_authority_controls'] -= 1
+        with self.assertRaisesRegex(ValueError, 'authority control missing'):
+            validate_integrated(record)
+
+    def test_missing_signed_stale_phase_is_rejected(self):
+        record = json.loads((FOLDER / 'integrated-a.json').read_bytes())
+        record['results'] = [row for row in record['results']
+                             if not row.startswith('stale_signature_expiry first ')]
+        with self.assertRaisesRegex(ValueError, 'stale case missing'):
+            validate_integrated(record)
+
+    def test_inferred_port_reuse_is_rejected(self):
+        record = json.loads((FOLDER / 'udp-reuse-stock-a.json').read_bytes())
+        record['trials'][0]['same_source_port'] = False
+        with self.assertRaisesRegex(ValueError, 'literal UDP source-port reuse'):
+            validate_udp_reuse(record)
+
+    def test_early_reply_during_port_reuse_is_rejected(self):
+        record = json.loads((FOLDER / 'udp-reuse-stock-a.json').read_bytes())
+        record['trials'][0]['early_client_reply'] = True
+        with self.assertRaisesRegex(ValueError, 'literal UDP source-port reuse'):
+            validate_udp_reuse(record)
+
+    def test_passing_before_regression_is_rejected(self):
+        record = json.loads((FOLDER / 'malformed-regression.json').read_bytes())
+        record['runs'][0]['trials'][0]['exit_code'] = 0
+        with self.assertRaisesRegex(ValueError, 'assertion result differs'):
+            validate_regression(record)
+
+
+if __name__ == '__main__':
+    unittest.main()

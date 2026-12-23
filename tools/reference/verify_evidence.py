@@ -225,6 +225,7 @@ from compare_resolver_doh_hostname import validate_report as validate_doh_hostna
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
 from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
+from verify_s05_gap_evidence import verify as verify_s05_gap_evidence
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4438,6 +4439,7 @@ for before, after in zip(alias_policy['cases'], latest_policy['cases'], strict=T
         raise ValueError('S05 advertised-PQ replay changed a non-count outcome or did not reduce cold peer work')
 print(f'S05 current-source advertised-PQ policy at {pq_short} validates 55 scenarios and their recorded peer-work reductions.')
 
+print(verify_s05_gap_evidence(), 'paired S05 cache schedules and both signed authority-integrated runs verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
