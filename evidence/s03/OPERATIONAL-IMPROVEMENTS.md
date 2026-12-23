@@ -47,7 +47,9 @@ The [two-interface UDP campaign](multi-interface-udp/README.md) validates existi
 handling for the second P0 item, including identical IPv6 link-local addresses,
 both reply completion orders and listener-policy isolation. Q045 independent
 review and release coverage remain open. The other four improvements remain
-open. [Explicit DoT/DoH/DoQ lifecycle controls](POOL-LIFECYCLE.md) are implemented
-with functional socket and daemon tests; native lifecycle integration remains required.
+open. [Lifecycle controls](POOL-LIFECYCLE.md) have candidate implementations
+for explicit DoT/DoH/DoQ and opt-in native DoT/DoH, with socket and daemon
+regressions. Original comparisons, current structural coverage and independent
+qualification remain required.
 Implementation records will name the tested source, configuration, commands,
 actual observations and remaining gaps. S03 remains open.

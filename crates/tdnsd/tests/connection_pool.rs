@@ -57,6 +57,15 @@ impl Scratch {
         std::fs::write(&path, serde_json::to_vec(&input).unwrap()).unwrap();
         path
     }
+    fn native_config(&self, peer: &Peer, protocol: Protocol, settings: Value) -> PathBuf {
+        std::fs::write(self.0.join("ca.pem"), &peer.pem).unwrap();
+        let target = json!({"mode":if matches!(protocol,Protocol::Dot) { "tls" } else { "https" },
+            "address":peer.address.to_string(), "tls_name":"localhost", "validate":false, "connection_pool":settings});
+        let input = json!({"views":[{"clients":"127.0.0.2/32","default":target}, {"clients":"127.0.0.3/32","default":target}]});
+        let path = self.0.join("resolver.json");
+        std::fs::write(&path, serde_json::to_vec(&input).unwrap()).unwrap();
+        path
+    }
 }
 impl Drop for Scratch {
     fn drop(&mut self) {
@@ -74,19 +83,27 @@ impl Drop for Daemon {
 impl Daemon {
     fn command(scratch: &Scratch, reuse: bool) -> Command {
         let mut command = Command::new(DAEMON);
-        command
-            .args([
-                "--admin-listen",
-                "127.0.0.1:0",
-                "--dns-listen",
-                "127.0.0.1:0",
-                "--forwarding-config",
-            ])
-            .arg(scratch.0.join("forwarding.json"))
-            .arg("--forwarding-ca")
-            .arg(scratch.0.join("ca.pem"));
-        if reuse {
-            command.args(["--forwarder-doh-reuse", "--forwarder-doq-reuse"]);
+        command.args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+        ]);
+        let native = scratch.0.join("resolver.json");
+        if native.exists() {
+            command
+                .arg("--resolver-config")
+                .arg(native)
+                .env("SSL_CERT_FILE", scratch.0.join("ca.pem"));
+        } else {
+            command
+                .arg("--forwarding-config")
+                .arg(scratch.0.join("forwarding.json"))
+                .arg("--forwarding-ca")
+                .arg(scratch.0.join("ca.pem"));
+            if reuse {
+                command.args(["--forwarder-doh-reuse", "--forwarder-doq-reuse"]);
+            }
         }
         command
     }
@@ -247,33 +264,47 @@ async fn s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum
 
 #[tokio::test]
 async fn s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readiness() {
-    for (protocol, mapped) in [
-        (Protocol::Dot, false),
-        (Protocol::Dot, true),
-        (Protocol::Doq, false),
-        (Protocol::Doq, true),
+    for (protocol, mapped, native) in [
+        (Protocol::Dot, false, false),
+        (Protocol::Dot, true, false),
+        (Protocol::Doq, false, false),
+        (Protocol::Doq, true, false),
+        (Protocol::Dot, false, true),
+        (Protocol::Dot, true, true),
     ] {
         let mut peer = Peer::start(protocol, 1, false).await;
         let scratch = Scratch::new();
-        let path = scratch.config(&peer, protocol, json!({"maxConnections":1}));
+        let path = if native {
+            scratch.native_config(&peer, protocol, json!({"maxConnections":1}))
+        } else {
+            scratch.config(&peer, protocol, json!({"maxConnections":1}))
+        };
         let mut input: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        let mut alias = input["forwarders"][0].clone();
-        alias["name"] = json!("alias");
-        alias["connectionPool"] = json!({"maxConnections":2});
-        if mapped {
-            alias["forwarderAddresses"] = json!([format!(
-                "{}://localhost:{} ([::ffff:127.0.0.1]:{})",
-                if matches!(protocol, Protocol::Doq) {
-                    "quic"
-                } else {
-                    "tls"
-                },
-                peer.address.port(),
-                peer.address.port()
-            )]);
+        if native {
+            input["views"][1]["default"]["connection_pool"]["maxConnections"] = json!(2);
+            if mapped {
+                input["views"][1]["default"]["address"] =
+                    json!(format!("[::ffff:127.0.0.1]:{}", peer.address.port()));
+            }
+        } else {
+            let mut alias = input["forwarders"][0].clone();
+            alias["name"] = json!("alias");
+            alias["connectionPool"] = json!({"maxConnections":2});
+            if mapped {
+                alias["forwarderAddresses"] = json!([format!(
+                    "{}://localhost:{} ([::ffff:127.0.0.1]:{})",
+                    if matches!(protocol, Protocol::Doq) {
+                        "quic"
+                    } else {
+                        "tls"
+                    },
+                    peer.address.port(),
+                    peer.address.port()
+                )]);
+            }
+            input["forwarders"].as_array_mut().unwrap().push(alias);
+            input["groups"][0]["forwardings"][0]["forwarders"] = json!(["secure", "alias"]);
         }
-        input["forwarders"].as_array_mut().unwrap().push(alias);
-        input["groups"][0]["forwardings"][0]["forwarders"] = json!(["secure", "alias"]);
         std::fs::write(&path, serde_json::to_vec(&input).unwrap()).unwrap();
         let process = Daemon::command(&scratch, false)
             .stdout(Stdio::piped())
@@ -309,7 +340,11 @@ async fn s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readine
             .unwrap()
             .read_to_string(&mut stdout)
             .unwrap();
-        assert!(stderr.contains("conflicting connectionPool settings"));
+        assert!(stderr.contains(if native {
+            "conflicting native connection_pool policies"
+        } else {
+            "conflicting connectionPool settings"
+        }));
         assert!(!stdout.contains("DNS listening"));
         // A successful control pumps the socket observer after the child has
         // exited. Any earlier connection would precede these two events.
@@ -345,5 +380,78 @@ async fn s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readine
         peer.event(Event::Closed(1)).await;
         assert!(peer.events.try_recv().is_err());
         peer.finish().await;
+    }
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_native_shared_limits_keep_both_views_private() {
+    for protocol in [Protocol::Dot, Protocol::H2, Protocol::Http1] {
+        let mut peer = Peer::start(protocol, 1, true).await;
+        let scratch = Scratch::new();
+        scratch.native_config(
+            &peer,
+            protocol,
+            json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000}),
+        );
+        let daemon = Daemon::start(&scratch, false);
+        let one = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+        let two = UdpSocket::bind("127.0.0.3:0").await.unwrap();
+        let kept = !matches!(protocol, Protocol::Http1);
+        query(&one, &daemon, &mut peer, 1).await;
+        peer.event(Event::Accepted(1)).await;
+        if !kept {
+            peer.event(Event::Closed(1)).await;
+        }
+        query(&one, &daemon, &mut peer, 2).await;
+        if !kept {
+            peer.event(Event::Accepted(2)).await;
+            peer.event(Event::Closed(2)).await;
+        }
+        assert!(peer.events.try_recv().is_err());
+        query(&two, &daemon, &mut peer, 3).await;
+        if kept {
+            peer.event(Event::Closed(1)).await;
+            peer.event(Event::Accepted(2)).await;
+        } else {
+            peer.event(Event::Accepted(3)).await;
+            peer.event(Event::Closed(3)).await;
+        }
+        query(&one, &daemon, &mut peer, 4).await;
+        if kept {
+            peer.event(Event::Closed(2)).await;
+            peer.event(Event::Accepted(3)).await;
+        } else {
+            peer.event(Event::Accepted(4)).await;
+            peer.event(Event::Closed(4)).await;
+        }
+        daemon.stop();
+        if kept {
+            peer.event(Event::Closed(3)).await;
+        }
+        peer.finish().await;
+    }
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_native_zero_idle_and_independent_expiry_reach_the_peer() {
+    for protocol in [Protocol::Dot, Protocol::H2] {
+        for settings in [
+            json!({"maxConnections":1,"maxIdle":0}),
+            json!({"maxConnections":1,"idleTimeoutMs":30}),
+            json!({"maxConnections":1,"maxAgeMs":30}),
+        ] {
+            let mut peer = Peer::start(protocol, 1, true).await;
+            let scratch = Scratch::new();
+            scratch.native_config(&peer, protocol, settings);
+            let daemon = Daemon::start(&scratch, false);
+            let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+            for id in 1..=2 {
+                query(&client, &daemon, &mut peer, id).await;
+                peer.event(Event::Accepted(id as usize)).await;
+                peer.event(Event::Closed(id as usize)).await;
+            }
+            daemon.stop();
+            peer.finish().await;
+        }
     }
 }

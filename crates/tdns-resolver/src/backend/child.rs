@@ -79,6 +79,7 @@ impl Backend {
                     #[cfg(feature = "dnscrypt")]
                     crypt: None,
                     runtime: TokioRuntimeProvider::default(),
+                    encrypted: None,
                     source,
                     budget,
                     cd: false,
