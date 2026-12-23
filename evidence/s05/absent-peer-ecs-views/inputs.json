@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "absent-peer-ecs-view-transitions-v1",
+  "parent_inputs": "evidence/s05/short-source-views/inputs.json",
+  "omit_peer_ecs": true,
+  "parent_sha256": "e7af9957ec51dfd22bc0618bce861e44af513f2a982729cd60d7ffe1a5a19689",
+  "parent_originals": [
+    {
+      "position": "default",
+      "path": "evidence/s05/short-source-views/original-default.json",
+      "sha256": "7745e0b88816ef74e37a25200d50668b1827ec18578766a23fdce55f9f2904d3"
+    },
+    {
+      "position": "conditional",
+      "path": "evidence/s05/short-source-views/original-conditional.json",
+      "sha256": "82b29b5ae833060cbd68af638b8746c0f531394833cbda2d694cc7778cc351cf"
+    },
+    {
+      "position": "native",
+      "path": "evidence/s05/short-source-views/original-native.json",
+      "sha256": "141f16c8cad66d344a177212024915d7b807ead6719cd346ebae5a9e6c4d6ef1"
+    }
+  ]
+}

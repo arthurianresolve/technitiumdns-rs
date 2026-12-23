@@ -60,7 +60,7 @@ class Peer(shared.Peer):
                 reply.answer.extend(self.variants[label])
             else:
                 reply.answer.append(dns.rrset.from_text(question.name, step['peer_ttl'], 'IN', 'A', step['peer_answer']))
-            if subnets:
+            if subnets and not self.spec.get('omit_peer_ecs', False):
                 options = [dns.edns.ECSOption(subnets[0].address, subnets[0].srclen, step['peer_scope'])]
         else:
             require(not subnets and question.rdtype in (DNSKEY, DS), 'view transition unexpected trust request')
