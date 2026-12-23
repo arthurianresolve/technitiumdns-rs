@@ -14,6 +14,7 @@ import s03_doq_stimuli as doq
 import verify_s03_matrix as matrix
 from s03_scope_audit import validate_audit
 from s03_linked_counters import validate_linked
+from s03_transport_review import review as review_extensions
 from verify_s03_boundaries import (
     DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, pktinfo_pairs, public_pairs, socket_pairs,
     validate_counters, validate_ordinary,
@@ -510,21 +511,27 @@ def derive(root):
         return json.loads((folder / f'{name}.json').read_bytes())
 
     base = read('map')
-    validate_audit(root, base, read('scopes'))
+    audit = read('scopes')
+    validate_audit(root, base, audit)
     check_views(root, base, read('doq-views'))
     reports = {name: read(name) for name in GROUPS}
     validate_ordinary(root, reports, read('ordinary'))
     census = read('counters')
-    validate_linked(base, census, read('linked'))
-    return ledger(root, base, list(reports.values()), read('destination'), census)
+    linked = read('linked')
+    validate_linked(base, census, linked)
+    result = ledger(root, base, list(reports.values()), read('destination'), census)
+    extension = review_extensions(root, base, audit, read('transport-extensions'), reports, linked)
+    require(same_record(extension, read('transport-review')), 'S03 supplementary transport review differs')
+    return result
 
 
 def verify_current_transport(root):
     folder = root / 'evidence/s03/current'
     paths = sorted(folder.glob('*.json'))
-    require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked'},
-            'unexpected current S03 files')
-    verify_group(root, paths, 'bf1606a7d5f2279b9b7f0c211ce4de6c251dab001308fa2508f2b823bd9b98ef', 'S03 refreshed release')
+    expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
+                'transport-extensions', 'transport-review'}
+    require({p.stem for p in paths} == expected, 'unexpected current S03 files')
+    verify_group(root, paths, '214bbf4a8d0296101d8834e222d3866c1268eeea8cbae8f4f63cce8bc605273d', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 
