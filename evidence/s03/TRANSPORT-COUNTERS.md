@@ -52,6 +52,19 @@ runs two fresh processes, requires zero initial totals, checks FORMERR and
 REFUSED replies alongside exact counters, rereads unchanged totals and verifies
 normal shutdown after the signal.
 
+At runtime source commit `33296bb2` (crates tree
+`62b1b20fba39d47aede4d9816b184aaf7ba31d4e`), the locked offline MSRV workspace
+suite passed 1,000 tests across 87 targets; 16 environment-specific tests were
+ignored in that command. The source-bind control was then run twice in fresh
+namespaces by the reproduction script, and the daemon snapshot regression also
+passed with `dnscrypt` enabled. Workspace build, formatting and strict Clippy
+passed, including all targets and all features for Clippy. The host was Linux
+x86_64, rustc 1.99.1 `58cf8f9c3`, LLVM 23.1.1. Builds disabled incremental
+compilation and development/test debug information to bound local disk use;
+the host default toolchain and committed manifests were unchanged. Execution
+preceded the source commit with identical runtime contents. These are functional
+verification results, without instrumented decision-coverage credit.
+
 Run the [reproduction script](../../tools/transport/check_counters.sh) for the
 socket and daemon cases plus two source-bind trials in fresh network namespaces.
 The source trials require a distinct namespace and loopback brought up. An
@@ -67,6 +80,9 @@ the current implementation. The historical [release ledger](current/README.md)
 and its profiles remain unchanged at their recorded source. Running the current
 evidence verifier against the changed working tree rejects the old release input
 digest at `crates/tdns-transport/src/egress.rs`; that is expected fail-closed
-freshness behavior. New measurements and independent review remain required.
+freshness behavior. The subsequently merged S05 waiter-deadline positive-record
+test also rejects its older complete-runtime snapshot on this changed runtime;
+13 negative controls pass. Its new current-source obligation is retained.
+New measurements and independent review remain required.
 No historical candidate pair, infeasibility proposal or Q045 disposition gains
 credit from these operational counters.
