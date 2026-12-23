@@ -12,8 +12,10 @@ import waiter_retry_case as case
 
 ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
 ARCHIVE_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-pool-refresh'
-GROUP_SHA = '0b951d00452edc2a74f05cc74cb06cd1102b92df9880f464e7e5a4937ec2f321'
+POOL_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-pool-refresh'
+ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, POOL_FOLDER: '0b951d00452edc2a74f05cc74cb06cd1102b92df9880f464e7e5a4937ec2f321'}
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-encrypted-refresh'
+GROUP_SHA = None
 
 
 def finite(value):
@@ -219,16 +221,18 @@ def validate(report, *, require_current=True):
     return len(seen)
 
 
-def verify_archive():
+def verify_archive(folder=ARCHIVE_FOLDER):
     from reviewed_evidence import verify_group
-    verify_group(case.ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'], ARCHIVE_SHA,
+    require(folder in ARCHIVES, 'unregistered retry deadline archive')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], ARCHIVES[folder],
                  'historical default-worker caller retry deadlines')
-    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+    return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
 def verify():
     from reviewed_evidence import verify_group
-    require(verify_archive() == 56, 'retry deadline historical matrix incomplete')
+    for archived in ARCHIVES:
+        require(verify_archive(archived) == 56, 'retry deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'retry deadline campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'default-worker caller retry deadlines')
     require((FOLDER / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
