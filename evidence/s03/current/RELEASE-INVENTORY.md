@@ -64,7 +64,7 @@ internals, generated/external source or local dependency changes out of scope.
 
 This is a structural inventory. It records no new application execution,
 condition pair, approved classification or release percentage. The prior
-265 primary, 66 supplementary and 97 shared candidates retain their own
+265 primary, 66 supplementary and 98 shared candidates retain their own
 evidence and pending independent review. The added branch slots need their
 own per-case observations and invocation proofs. Source-only constructs,
 including returned Booleans, callbacks, patterns and propagated exits, must

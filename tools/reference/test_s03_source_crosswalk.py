@@ -175,7 +175,8 @@ class CandidateSourceControls(unittest.TestCase):
                          'nested compound source trees': 19,
                          'Boolean singleton source nodes': 19,
                          'demonstrated Option singleton sources; independent review pending': 4,
-                         'unsupported singleton patterns; observer review pending': 16})
+                         'unsupported singleton patterns; observer review pending': 16,
+                         'source-bound ordered Option iterations; independent review pending': 1})
 
     def test_reordered_or_repeated_operands_cannot_share_a_decision_label(self):
         for mutation in ('reverse', 'repeat'):

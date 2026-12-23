@@ -4,9 +4,10 @@
   "release_denominator": null,
   "release_coverage_percent": null,
   "inputs": {
-    "tools/reference/s03_shared_pairs.py": "28c4ac2a665c8ddff1e6ddd09b3fef0a7cd3185fbe5230ed59309f7edca9edb0",
+    "tools/reference/s03_shared_pairs.py": "7c2e7aaf773b2003f2b3b0b7d1940e54852c09d6a7ae5aef512cd2592aab7194",
     "tools/reference/s03_boolean.py": "3893daff55f4552a7c4f78103d76601ec24d83932e428ab04d3749014a0f14bd",
     "tools/reference/s03_invocation_pairs.py": "e7a8c6d57396a9ed034f7ff70fa219b8747ce6103df4e3eec8bc938ef9518322",
+    "tools/reference/s03_listener_pairs.py": "fbbda5e77d971ab4f96cf28999489bb08163cf65534d854da7d393b4f555521f",
     "tools/reference/s03_option_patterns.py": "f3386ad1f3743f1e8437b30d48f9c402bd868c3b34b704f4624f03722cc89ef3",
     "tools/reference/s03_cli_pairs.py": "77b6e14eef286697c97f375901a4e25567c6caf1e3641d7cb668798c97c52ea0",
     "tools/reference/s03_cli_cases.py": "5495fe2920a7360989ab65f6b012d32eca78c082e162602bd68d8eb5bdc39d03",
@@ -15,15 +16,15 @@
     "evidence/s03/current/shared-measurements.json": "f4d84b02b25b3a12968e6c6a1efe849edee2a08f7f70f78b8ac88376d8c466d5",
     "evidence/s03/current/source-syntax.json": "e4686bf8e5747ec3928ea8c1436ee0cf4a4e52b1d0e3ba5c2f08a02c09d99522",
     "evidence/s03/current/option-patterns.json": "1142305ca500fc5218e2a910c5c5025f0ad98dd12eff7942c5c3ccd8de554e2a",
-    "evidence/s03/current/source-crosswalk.json": "9c8626acf5dd3ccd5e92817722e51a6394dcf13269a10a1ef50a643704a542a8"
+    "evidence/s03/current/source-crosswalk.json": "2d8e1b8dad6ff3308ba58dd51638e6c8bc21536f0ef4ae0bbb62a95614ffb034"
   },
   "totals": {
     "missing true": 207,
-    "candidate pair": 97,
+    "candidate pair": 98,
     "missing false": 104,
     "not evaluated": 261,
     "no linked counter": 92,
-    "both outcomes without a pair": 11
+    "both outcomes without a pair": 10
   },
   "slots": {
     "0.0": {
@@ -16662,7 +16663,7 @@
       "column": 24,
       "compiled_occurrence": "_RNCNvMNtCsbBE5fThT8AL_5tdnsd3dnsNtB4_6Config4bind0B6_",
       "branch_index": 8,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           76,
@@ -16674,7 +16675,95 @@
           274,
           520
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "DNS-QUIC-LISTENER",
+        "compiled_occurrence": "_RNCNvMNtCsbBE5fThT8AL_5tdnsd3dnsNtB4_6Config4bind0B6_",
+        "branch_index": 8,
+        "ordered_loop_bound": {
+          "function_body": "crates/tdnsd/src/dns.rs:3912-6620:function_body",
+          "body_sha256": "1e18f4d679d5fa5f698e96854ba6a4b790fff20b9f73be2ea33be25479849abb",
+          "repeat_region": "crates/tdnsd/src/dns.rs:6190-6582:repeat_region",
+          "loop_sha256": "6d32bd2eb9529710a4a3a463b2c37a479ca66237791164ccc0d47f36f62a4814",
+          "pattern": "crates/tdnsd/src/dns.rs:6372-6382:condition_pattern",
+          "pattern_sha256": "b2677314025b1a763f27e5d011d537bb03c439fbbe72f7c243598de0c1d4d902",
+          "iterations": 2,
+          "selected_iteration": 1,
+          "order": [
+            "DoH3",
+            "DoQ"
+          ],
+          "asynchronous_body": true,
+          "synchronous_loop": true
+        },
+        "source_observer": "demonstrated single Option::Some; independent review pending",
+        "endpoints": [
+          {
+            "case_id": "S03-MATRIX-DOT-GOOD",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "2a1ea080f422466e90ef4e8bd58c82432178b0de5e5570d169632c8daf7d94b8",
+                "counts": [
+                  0,
+                  2,
+                  1
+                ],
+                "invocation": "second iteration (DoQ) in the sole completed listener loop",
+                "iteration": 1,
+                "states": "F",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "f27298ecbe916ecb8347427855e0a42638f1f0d4e22f8f90540e68a03edb56db",
+                "counts": [
+                  0,
+                  2,
+                  1
+                ],
+                "invocation": "second iteration (DoQ) in the sole completed listener loop",
+                "iteration": 1,
+                "states": "F",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-MATRIX-DOQ-GOOD",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "e70fc4d9aa0f509b93b04c17a3c1589eba001d3387e15daf35f30d62de50a239",
+                "counts": [
+                  1,
+                  1,
+                  1
+                ],
+                "invocation": "second iteration (DoQ) in the sole completed listener loop",
+                "iteration": 1,
+                "states": "T",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "0fddeae7d3d8d40b28aa3e28343877ce8139f3c9d38c613313891529a62f6e0c",
+                "counts": [
+                  1,
+                  1,
+                  1
+                ],
+                "invocation": "second iteration (DoQ) in the sole completed listener loop",
+                "iteration": 1,
+                "states": "T",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "This decision has one Option-presence condition. The fixed array visits DoH3 then DoQ once, with no await or back edge inside either iteration. The independent dot-good and doq-good argument builders both omit DoH3, so the first guard is false. Both successful startups record exactly two guard evaluations and one body entry. The remaining DoQ guard is therefore false versus true in the second iteration. The Some branch binds synchronously and cannot silently skip another iteration."
+      }
     },
     "516.0": {
       "decision_id": "DNS-IDENTITY-READ-BOUND",
