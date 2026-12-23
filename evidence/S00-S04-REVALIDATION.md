@@ -65,12 +65,12 @@ ARM and systemd service management require separate measurements.
 ## S03 transport
 
 See the [current source map, paired cases and remaining obligations](s03/current/README.md).
-All 355 cases reproduced branch and function counts in two instrumented
+All 367 cases reproduced branch and function counts in two instrumented
 runs and matched application outcomes in two packaged Rust 1.99.1 runs.
-Of 390 mapped slots, 257 have candidate pairs and 133 remain open.
+Of 390 mapped slots, 263 have candidate pairs and 127 remain open.
 The 54 slots without raw counters remain unmeasured. New pairs include
 listener admission and retry, simulated socket errors, HTTP/2 stream
-pressure, QUIC write timeouts and DoT and HTTP/2 connection expiry.
+pressure, QUIC write timeouts, connection expiry and six upstream deadline checks.
 The two independent Rust handler-counter runs each matched all five
 destination counts. Two socket passes covered 12 DNS replies including
 scoped IPv6, collision and rebind controls. These are isolated handler

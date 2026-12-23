@@ -5,21 +5,21 @@
   "release_coverage_percent": null,
   "release_denominator": null,
   "by_rule": {
-    "unique-cause-compatible": 248,
+    "unique-cause-compatible": 254,
     "masking": 9
   },
   "paired": {
     "S03-RECURSE": 20,
     "S03-UDP": 24,
     "S03-TLS-POLICY": 20,
-    "S03-EGRESS": 58,
+    "S03-EGRESS": 64,
     "S03-EARLY": 125,
     "S03-UDP-DEST": 10
   },
   "unpaired": {
     "S03-UDP": 13,
     "S03-RECURSE": 4,
-    "S03-EGRESS": 73,
+    "S03-EGRESS": 67,
     "S03-EARLY": 37,
     "S03-TLS-POLICY": 4,
     "S03-UDP-DEST": 2
@@ -27,9 +27,16 @@
   "gaps": {
     "no profile counter": 54,
     "not evaluated": 5,
-    "missing T": 40,
+    "missing T": 34,
     "missing F": 24,
     "independence or invocation unproven": 10
+  },
+  "review_needed": {
+    "instrumentation": 54,
+    "dispatcher or input invariant": 38,
+    "dependent operand": 12,
+    "task or pool lifetime": 10,
+    "protocol or socket behavior": 13
   },
   "slots": [
     {
@@ -207,6 +214,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -245,10 +253,11 @@
       "branch_index": 4,
       "function_entered": true,
       "matrix_gap": "not evaluated",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 476
+        "function_entries": 488
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -289,10 +298,11 @@
       "branch_index": 5,
       "function_entered": true,
       "matrix_gap": "not evaluated",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 476
+        "function_entries": 488
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -333,10 +343,11 @@
       "branch_index": 6,
       "function_entered": true,
       "matrix_gap": "not evaluated",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 476
+        "function_entries": 488
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -377,10 +388,11 @@
       "branch_index": 7,
       "function_entered": true,
       "matrix_gap": "not evaluated",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 476
+        "function_entries": 488
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -640,10 +652,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 219,
-        "function_entries": 219
+        "false": 231,
+        "function_entries": 231
       },
       "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
     },
@@ -655,6 +668,7 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 37,
@@ -698,6 +712,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -708,10 +723,11 @@
       "column": 13,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 66,
+        "true": 72,
         "false": 0,
-        "function_entries": 66
+        "function_entries": 72
       },
       "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
     },
@@ -724,6 +740,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -763,6 +780,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -802,6 +820,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -812,10 +831,11 @@
       "column": 13,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 54,
+        "true": 58,
         "false": 0,
-        "function_entries": 54
+        "function_entries": 58
       },
       "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
     },
@@ -828,6 +848,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -866,6 +887,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -905,6 +927,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -997,6 +1020,7 @@
       "column": 24,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 7,
         "false": 10,
@@ -1012,6 +1036,7 @@
       "column": 24,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 7,
         "false": 10,
@@ -1191,6 +1216,7 @@
       "column": 20,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 3,
         "false": 0,
@@ -1206,6 +1232,7 @@
       "column": 20,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 3,
         "false": 0,
@@ -1331,6 +1358,7 @@
       "column": 20,
       "branch_index": 1,
       "matrix_gap": "missing T",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
         "false": 11,
@@ -1346,6 +1374,7 @@
       "column": 20,
       "branch_index": 1,
       "matrix_gap": "missing T",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
         "false": 11,
@@ -1361,6 +1390,7 @@
       "column": 20,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 11,
@@ -1376,6 +1406,7 @@
       "column": 20,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 11,
@@ -1499,6 +1530,7 @@
       "column": 52,
       "branch_index": 1,
       "matrix_gap": "missing F",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 1,
         "false": 0,
@@ -1514,6 +1546,7 @@
       "column": 52,
       "branch_index": 1,
       "matrix_gap": "missing F",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 1,
         "false": 0,
@@ -1692,6 +1725,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1701,13 +1735,25 @@
       "line": 75,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T",
-      "per_trial": {
-        "true": 0,
-        "false": 53,
-        "function_entries": 53
-      },
-      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DEADLINE-HTTPS-READY",
+          "S03-DEADLINE-HTTPS-EXPIRED"
+        ],
+        "operands": [
+          "38.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second HTTP/2 checkout after ECS refusal on the first stream."
+      }
     },
     {
       "slot": "39.0",
@@ -1718,6 +1764,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1756,6 +1803,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1795,6 +1843,7 @@
       "branch_index": 3,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1861,6 +1910,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1899,6 +1949,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1909,10 +1960,11 @@
       "column": 23,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
-        "true": 17,
+        "true": 20,
         "false": 0,
-        "function_entries": 9
+        "function_entries": 12
       },
       "open_obligation": "The dispatcher owns the pool until shutdown. Review whether its last owner can drop while the reaper is still scheduled."
     },
@@ -1925,6 +1977,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1963,6 +2016,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1973,6 +2027,7 @@
       "column": 20,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
         "false": 8,
@@ -1988,6 +2043,7 @@
       "column": 20,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
         "false": 8,
@@ -2057,6 +2113,7 @@
       "column": 20,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 8,
@@ -2072,6 +2129,7 @@
       "column": 20,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 8,
@@ -2087,12 +2145,13 @@
       "column": 20,
       "branch_index": 3,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 8,
         "function_entries": 12
       },
-      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
+      "open_obligation": "Quinn grants 16 bidirectional streams. Establish whether a seventeenth can arrive before the biased completion poll reclaims a task."
     },
     {
       "slot": "49.1",
@@ -2102,12 +2161,13 @@
       "column": 20,
       "branch_index": 3,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 8,
         "function_entries": 12
       },
-      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
+      "open_obligation": "Quinn grants 16 bidirectional streams. Establish whether a seventeenth can arrive before the biased completion poll reclaims a task."
     },
     {
       "slot": "50.0",
@@ -2345,6 +2405,7 @@
       "column": 9,
       "branch_index": 4,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 4,
         "false": 0,
@@ -2360,6 +2421,7 @@
       "column": 9,
       "branch_index": 4,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 4,
         "false": 0,
@@ -2429,6 +2491,7 @@
       "column": 8,
       "branch_index": 6,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 3,
@@ -2444,6 +2507,7 @@
       "column": 8,
       "branch_index": 6,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 3,
@@ -2541,13 +2605,25 @@
       "line": 78,
       "column": 12,
       "branch_index": 0,
-      "matrix_gap": "missing T",
-      "per_trial": {
-        "true": 0,
-        "false": 66,
-        "function_entries": 66
-      },
-      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DEADLINE-TLS-READY",
+          "S03-DEADLINE-TLS-EXPIRED"
+        ],
+        "operands": [
+          "59.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second DoT checkout after ECS refusal. Both consumed the complete first response."
+      }
     },
     {
       "slot": "59.1",
@@ -2558,6 +2634,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2568,10 +2645,11 @@
       "column": 16,
       "branch_index": 1,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
-        "true": 17,
-        "false": 49,
-        "function_entries": 66
+        "true": 18,
+        "false": 53,
+        "function_entries": 72
       },
       "open_obligation": "On a cache miss the entry does not exist. Its lifetime and socket quietness cannot be fixed across cases."
     },
@@ -2584,6 +2662,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2594,12 +2673,13 @@
       "column": 16,
       "branch_index": 2,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
-        "true": 16,
+        "true": 17,
         "false": 1,
-        "function_entries": 66
+        "function_entries": 72
       },
-      "open_obligation": "After renewal, checkout at 12s versus 16s changes liveness. The expired entry skips the socket read, which cannot be inferred."
+      "open_obligation": "Checkout at 12s versus 16s changes liveness. The expired entry skips the socket read, which cannot be inferred."
     },
     {
       "slot": "61.1",
@@ -2610,6 +2690,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2650,6 +2731,7 @@
       "branch_index": 3,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2688,6 +2770,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2726,6 +2809,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2764,6 +2848,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2774,10 +2859,11 @@
       "column": 25,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 10,
         "false": 0,
-        "function_entries": 16
+        "function_entries": 19
       },
       "open_obligation": "The dispatcher owns the pool until shutdown. Review whether its last owner can drop while the reaper is still scheduled."
     },
@@ -2790,6 +2876,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2828,6 +2915,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2919,10 +3007,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 51,
-        "function_entries": 51
+        "false": 55,
+        "function_entries": 55
       },
       "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
     },
@@ -2935,6 +3024,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2945,10 +3035,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 44,
-        "function_entries": 44
+        "false": 46,
+        "function_entries": 46
       },
       "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
     },
@@ -2961,6 +3052,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3360,6 +3452,7 @@
       "column": 24,
       "branch_index": 6,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 8,
@@ -3430,6 +3523,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3468,6 +3562,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3479,6 +3574,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3517,6 +3613,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3555,6 +3652,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3565,10 +3663,11 @@
       "column": 13,
       "branch_index": 1,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
-        "true": 50,
+        "true": 53,
         "false": 1,
-        "function_entries": 95
+        "function_entries": 101
       },
       "open_obligation": "Negotiated dot and absent ALPN both pass. An unoffered selection would have to survive TLS before this decision can reject it."
     },
@@ -3581,6 +3680,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3591,10 +3691,11 @@
       "column": 41,
       "branch_index": 2,
       "matrix_gap": "missing F",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 1,
         "false": 0,
-        "function_entries": 95
+        "function_entries": 101
       },
       "open_obligation": "Negotiated dot and absent ALPN both pass. An unoffered selection would have to survive TLS before this decision can reject it."
     },
@@ -3607,6 +3708,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3617,10 +3719,11 @@
       "column": 12,
       "branch_index": 3,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
-        "false": 95,
-        "function_entries": 95
+        "false": 100,
+        "function_entries": 101
       },
       "open_obligation": "Negotiated dot and absent ALPN both pass. An unoffered selection would have to survive TLS before this decision can reject it."
     },
@@ -3633,6 +3736,7 @@
       "branch_index": 3,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3642,13 +3746,25 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T",
-      "per_trial": {
-        "true": 0,
-        "false": 95,
-        "function_entries": 95
-      },
-      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DEADLINE-HANDSHAKE-READY",
+          "S03-DEADLINE-HANDSHAKE-EXPIRED"
+        ],
+        "operands": [
+          "95.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "TCP connected in both cases. Expiry before TLS setup leaves the peer at EOF."
+      }
     },
     {
       "slot": "95.1",
@@ -3659,6 +3775,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3668,13 +3785,25 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T",
-      "per_trial": {
-        "true": 0,
-        "false": 16,
-        "function_entries": 16
-      },
-      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DEADLINE-UDP-READY",
+          "S03-DEADLINE-UDP-EXPIRED"
+        ],
+        "operands": [
+          "95.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second UDP connect following ECS refusal. Only the ready retry sends a plain question."
+      }
     },
     {
       "slot": "95.3",
@@ -3685,6 +3814,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3694,13 +3824,25 @@
       "line": 302,
       "column": 8,
       "branch_index": 0,
-      "matrix_gap": "missing T",
-      "per_trial": {
-        "true": 0,
-        "false": 101,
-        "function_entries": 101
-      },
-      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DEADLINE-TCP-READY",
+          "S03-DEADLINE-TCP-EXPIRED"
+        ],
+        "operands": [
+          "95.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Sole TCP connect following the truncated UDP reply. Both first questions include ECS."
+      }
     },
     {
       "slot": "95.5",
@@ -3711,6 +3853,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3721,10 +3864,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 7,
-        "false": 174,
-        "function_entries": 181
+        "false": 192,
+        "function_entries": 199
       },
       "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
@@ -4088,6 +4232,7 @@
       "column": 32,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 22,
         "false": 1,
@@ -4103,10 +4248,11 @@
       "column": 32,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
-        "true": 199,
+        "true": 211,
         "false": 1,
-        "function_entries": 457
+        "function_entries": 469
       },
       "open_obligation": "A QR=1 packet suppresses the reply and skips the length test. No reply has no length. The encoder emits at least a DNS header."
     },
@@ -4118,6 +4264,7 @@
       "column": 32,
       "branch_index": 1,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 22,
         "false": 0,
@@ -4133,10 +4280,11 @@
       "column": 32,
       "branch_index": 1,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 199,
+        "true": 211,
         "false": 0,
-        "function_entries": 457
+        "function_entries": 469
       },
       "open_obligation": "A QR=1 packet suppresses the reply and skips the length test. No reply has no length. The encoder emits at least a DNS header."
     },
@@ -4148,10 +4296,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
         "true": 6,
-        "false": 1271,
-        "function_entries": 1277
+        "false": 1295,
+        "function_entries": 1301
       },
       "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
@@ -5271,6 +5420,7 @@
       "column": 28,
       "branch_index": 5,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 13,
         "false": 0,
@@ -5286,10 +5436,11 @@
       "column": 28,
       "branch_index": 5,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 16,
         "false": 0,
-        "function_entries": 135
+        "function_entries": 147
       },
       "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
@@ -5301,6 +5452,7 @@
       "column": 28,
       "branch_index": 5,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 17,
         "false": 0,
@@ -5316,6 +5468,7 @@
       "column": 28,
       "branch_index": 5,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 17,
         "false": 0,
@@ -5331,6 +5484,7 @@
       "column": 28,
       "branch_index": 5,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 15,
         "false": 0,
@@ -5346,6 +5500,7 @@
       "column": 28,
       "branch_index": 5,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 17,
         "false": 0,
@@ -6333,6 +6488,7 @@
       "column": 8,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 3,
@@ -6348,6 +6504,7 @@
       "column": 8,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 4,
@@ -6363,6 +6520,7 @@
       "column": 8,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 6,
@@ -6378,6 +6536,7 @@
       "column": 8,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
         "false": 4,
@@ -6501,12 +6660,13 @@
       "column": 12,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 3,
         "function_entries": 3
       },
-      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
+      "open_obligation": "The TLS and Quinn writers must report Ok(0) for nonempty slices. A zero-byte TCP writev result does not establish this wrapper behavior."
     },
     {
       "slot": "122.1",
@@ -6543,12 +6703,13 @@
       "column": 12,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 8,
         "function_entries": 6
       },
-      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
+      "open_obligation": "The TLS and Quinn writers must report Ok(0) for nonempty slices. A zero-byte TCP writev result does not establish this wrapper behavior."
     },
     {
       "slot": "122.3",
@@ -6641,10 +6802,11 @@
       "column": 13,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 398,
+        "true": 410,
         "false": 0,
-        "function_entries": 398
+        "function_entries": 410
       },
       "open_obligation": "Tasks::start registers the peer before spawning. A missing entry requires inconsistent task accounting."
     },
@@ -6683,10 +6845,11 @@
       "column": 16,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
-        "false": 398,
-        "function_entries": 398
+        "false": 410,
+        "function_entries": 410
       },
       "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
@@ -6699,10 +6862,11 @@
       "branch_index": 3,
       "function_entered": true,
       "matrix_gap": "not evaluated",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 398
+        "function_entries": 410
       },
       "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
@@ -6714,6 +6878,7 @@
       "column": 25,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 26,
         "false": 0,
@@ -6729,6 +6894,7 @@
       "column": 25,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 26,
         "false": 0,
@@ -7151,6 +7317,7 @@
       "column": 16,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "protocol or socket behavior",
       "per_trial": {
         "true": 0,
         "false": 14,
@@ -7248,10 +7415,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 1207,
-        "function_entries": 1207
+        "false": 1263,
+        "function_entries": 1263
       },
       "open_obligation": "A signed message must reach encode_exact without earlier rejection or signature removal."
     },
@@ -7263,12 +7431,13 @@
       "column": 12,
       "branch_index": 1,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 1207,
-        "function_entries": 1207
+        "false": 1263,
+        "function_entries": 1263
       },
-      "open_obligation": "Require a capped encoding that loses only the question or only authority records respectively."
+      "open_obligation": "The negotiated minimum is 512 bytes. Review whether a validated single DNS question can exceed the remaining question budget."
     },
     {
       "slot": "148.0",
@@ -7368,10 +7537,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 223,
-        "function_entries": 223
+        "false": 235,
+        "function_entries": 235
       },
       "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
@@ -7383,10 +7553,11 @@
       "column": 12,
       "branch_index": 1,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 223,
-        "function_entries": 223
+        "false": 235,
+        "function_entries": 235
       },
       "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
@@ -7452,10 +7623,11 @@
       "column": 20,
       "branch_index": 4,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 2,
         "false": 0,
-        "function_entries": 223
+        "function_entries": 235
       },
       "open_obligation": "The EDE check succeeded. The cloned answer retains that same EDNS value. Review false-path reachability."
     },
@@ -7523,10 +7695,11 @@
       "column": 20,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 838,
-        "function_entries": 484
+        "false": 850,
+        "function_entries": 508
       },
       "open_obligation": "A private type must survive earlier response processing and reach the public record check."
     },
@@ -8265,6 +8438,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8275,10 +8449,11 @@
       "column": 13,
       "branch_index": 0,
       "matrix_gap": "missing F",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 40,
+        "true": 44,
         "false": 0,
-        "function_entries": 40
+        "function_entries": 44
       },
       "open_obligation": "The QUIC route constructs QUIC trust. Establish whether a different variant can reach this caller."
     },
@@ -8291,6 +8466,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8329,6 +8505,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8366,12 +8543,13 @@
       "column": 8,
       "branch_index": 0,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 40,
-        "function_entries": 40
+        "false": 44,
+        "function_entries": 44
       },
-      "open_obligation": "The outbound encoder supplies a bounded question with ID zero. Review reachability before credit."
+      "open_obligation": "The daemon encodes a bounded question and clears the ID. Direct API probes use a different executable."
     },
     {
       "slot": "189.0",
@@ -8381,12 +8559,13 @@
       "column": 28,
       "branch_index": 1,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 40,
-        "function_entries": 40
+        "false": 44,
+        "function_entries": 44
       },
-      "open_obligation": "The outbound encoder supplies a bounded question with ID zero. Review reachability before credit."
+      "open_obligation": "The daemon encodes a bounded question and clears the ID. Direct API probes use a different executable."
     },
     {
       "slot": "190.0",
@@ -8396,12 +8575,13 @@
       "column": 61,
       "branch_index": 2,
       "matrix_gap": "missing T",
+      "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 40,
-        "function_entries": 40
+        "false": 44,
+        "function_entries": 44
       },
-      "open_obligation": "The outbound encoder supplies a bounded question with ID zero. Review reachability before credit."
+      "open_obligation": "The daemon encodes a bounded question and clears the ID. Direct API probes use a different executable."
     },
     {
       "slot": "191.0",
@@ -8410,13 +8590,25 @@
       "line": 126,
       "column": 8,
       "branch_index": 3,
-      "matrix_gap": "missing T",
-      "per_trial": {
-        "true": 0,
-        "false": 40,
-        "function_entries": 40
-      },
-      "open_obligation": "Attribute an expired deadline to the query check before connecting."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DEADLINE-DOQ-READY",
+          "S03-DEADLINE-DOQ-EXPIRED"
+        ],
+        "operands": [
+          "191.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second normalized DoQ query after ECS refusal. Only the ready retry opens stream 4."
+      }
     },
     {
       "slot": "192.0",
@@ -8454,6 +8646,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8492,6 +8685,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8530,6 +8724,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8540,10 +8735,11 @@
       "column": 12,
       "branch_index": 0,
       "matrix_gap": "independence or invocation unproven",
+      "review_needed": "dependent operand",
       "per_trial": {
-        "true": 4,
-        "false": 31,
-        "function_entries": 35
+        "true": 5,
+        "false": 33,
+        "function_entries": 38
       },
       "open_obligation": "An empty slot has no connection whose close reason can be held fixed. Review the short-circuit constraint."
     },
@@ -8556,6 +8752,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8595,6 +8792,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8606,6 +8804,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8644,6 +8843,7 @@
       "branch_index": 0,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8655,6 +8855,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8695,6 +8896,7 @@
       "branch_index": 1,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8706,6 +8908,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8746,6 +8949,7 @@
       "branch_index": 2,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8757,6 +8961,7 @@
       "branch_index": 3,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8797,6 +9002,7 @@
       "branch_index": 3,
       "matrix_gap": "no profile counter",
       "per_trial": null,
+      "review_needed": "instrumentation",
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {

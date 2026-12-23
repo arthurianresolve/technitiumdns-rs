@@ -18,7 +18,7 @@ import s03_edges
 import s03_leases
 import s03_supplement
 import s03_udp_sections
-from verify_current_transport import GROUPS
+from verify_current_transport import DUAL_BUILD_GROUPS, GROUPS
 
 
 def setup(folder, group):
@@ -75,8 +75,8 @@ def exercise(group, case, binary, folder):
 
 
 def capture(group, binary, work):
-    if group == 'faults':
-        raise ValueError('the fault collector already exercises both builds')
+    if group in DUAL_BUILD_GROUPS:
+        raise ValueError('this collector already exercises both builds')
     cases = json.loads((work / f'{group}.json').read_bytes())['trials'][0]
     target = work / 'ordinary' / (group + '.json')
     target.parent.mkdir(exist_ok=True, mode=0o700)
@@ -100,7 +100,7 @@ def capture(group, binary, work):
 def assemble(binary, work):
     output = dict(daemon=sha(binary), collector=sha(Path(__file__)), groups={})
     for group in GROUPS:
-        if group == 'faults':
+        if group in DUAL_BUILD_GROUPS:
             continue
         record = json.loads((work / 'ordinary' / (group + '.json')).read_bytes())
         if any(output[k] != record[k] for k in ('daemon', 'collector')):

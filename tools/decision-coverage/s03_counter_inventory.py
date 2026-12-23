@@ -9,9 +9,13 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 from s03_daemon_loopback_policy import llvm_tools, sha
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'reference'))
+from verify_current_transport import GROUPS
 
 ENTRY = re.compile(rb'^  (_R[^\n]+):\n    Hash: (0x[0-9a-f]+)\n    Counters: (\d+)\n    Function count: (\d+)$', re.M)
 
@@ -43,8 +47,7 @@ def census(work, binary):
     tool = llvm_tools() / 'llvm-profdata'
     cases = {}
     paths = []
-    for group in ('matrix', 'streams', 'admission', 'listeners', 'upstreams', 'doq', 'extra',
-                  'cold', 'pressure', 'sections', 'faults', 'leases', 'credit', 'edges'):
+    for group in GROUPS:
         report = json.loads((work / (group + '.json')).read_bytes())
         # Build, inventory and observer profiles can share the work root.
         # Only the measurement suites contribute to the census.

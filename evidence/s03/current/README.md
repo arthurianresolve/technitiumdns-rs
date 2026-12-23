@@ -19,18 +19,18 @@ annotation. Folded records receive no credit.
 | Recursion | 20 | 4 |
 | UDP | 24 | 13 |
 | UDP destination | 10 | 2 |
-| Egress | 58 | 73 |
+| Egress | 64 | 67 |
 | Early data and admission | 125 | 37 |
 | TLS policy | 20 | 4 |
-| Total | 257 | 133 |
+| Total | 263 | 127 |
 
-Of 257 candidate pairs, 248 use the unique-cause-compatible rule and nine
+Of 263 candidate pairs, 254 use the unique-cause-compatible rule and nine
 use masking. Independent review is pending. [Source-only obligations](../SOURCE-ONLY-OBLIGATIONS.md)
 and unselected conditions remain outside these counts. The release
 denominator and percentage remain unset.
 
 The [counter inventory](counters.json) checks the selected symbols in all
-710 raw profiles with `llvm-profdata show --all-functions`. It compares
+734 raw profiles with `llvm-profdata show --all-functions`. It compares
 the symbol, control-flow hash, counter count and record multiplicity across
 profiles, then checks the sum of function entries against each recorded
 slot. Of 140 symbols, 100 have one record, 13 have two and two have three.
@@ -38,7 +38,7 @@ The other 25 have no matching raw record in any trial. Their 54 slots
 (51 egress, two TLS policy and one UDP) have `per_trial: null`. A mapped
 branch alone cannot establish a measured zero or a folded record.
 
-Of the 79 other open slots, 40 lack true, 24 lack false, ten lack an
+Of the 73 other open slots, 34 lack true, 24 lack false, ten lack an
 independence or invocation proof and five were never evaluated inside
 functions that ran. For example, an empty DoQ slot has no connection
 whose close reason could be held fixed. The ledger records the separately
@@ -50,12 +50,55 @@ dispatcher using [`Unconfigured`](../../../crates/tdnsd/src/dns.rs#L366). Its lo
 selects `Miss`. Native referral tests exercise a different compiled copy.
 These observations do not exclude any slot.
 
+Each open row also identifies what needs review. The 54 missing counter
+slots require instrumentation analysis. The remaining review work concerns
+38 dispatcher or input invariants, 12 dependent operands, ten task or pool
+lifetimes and 13 protocol or socket behaviors. These assignments grant no
+exemptions. In particular, a zero-byte TCP write does not prove that the
+TLS or QUIC wrapper can return zero for a nonempty buffer.
+
+## Scope reconciliation
+
+The [scope audit](scopes.json) uses a separate LLVM file export. It starts
+with the [source ranges for all six scopes](../../../tools/reference/s03_scope_audit.py)
+and the entire transport source directory, including files with no selected
+sites. The 204 selected start coordinates must have exactly the ends and
+multiplicities in the map. A source location can belong to two scopes.
+The audit preserves all 207 memberships. The table above assigns each
+compiled slot to one primary owner.
+
+Across the 24 exported files the audit also retains 763 distinct spans
+outside the selected ranges. Each `outside_ranges` entry contains start
+line, start column, end line, end column and file record count. The 93
+transport spans have proposed owners for review.
+
+| Proposed owner | Additional transport spans | Locations |
+| --- | ---: | --- |
+| S03-EARLY | 53 | HTTP/2 request and write handling, HTTP/3 adapter, bind and limit checks, PROXY and QUIC admission |
+| S03-EGRESS | 27 | HTTP client and DoT lease liveness |
+| S04-LISTS | 13 | Feed transport |
+
+The other 670 spans belong to shared engine, resolver, wire and daemon
+files. Neither file membership nor proximity to a mapped condition proves
+criticality. The audit keeps the coordinates available for review without
+adding them to the selected ledger.
+
+The `source_review` lists use one-based line and byte column. A lexical
+scan of the selected ranges records 141 propagation operators, 39 match
+expressions or macros, 25 conditional method calls, ten selection macros
+and five iterator loops. These 220 markers can overlap mapped branches.
+They are leads for source review, with no inference about macro expansion,
+reachability or coverage. For example, the route-mode test, conditional
+construction and error exit at
+[backend.rs lines 488–490](../../../crates/tdns-resolver/src/backend.rs#L488)
+remain visible even though no LLVM branch starts in that range.
+
 ## Evidence and controls
 
-Each of 355 cases ran twice with one fresh process and one isolated
+Each of 367 cases ran twice with one fresh process and one isolated
 profile per trial. Each also ran twice on the packaged Rust 1.99.1
-daemon. The verifier compares application results in [ordinary.json](ordinary.json)
-and [faults.json](faults.json) against the corresponding instrumented runs
+daemon. The verifier compares application results in [ordinary.json](ordinary.json),
+[faults.json](faults.json) and [deadlines.json](deadlines.json) against the instrumented runs
 and each suite's independent expectations. These checks do not establish
 parity with the original server. An initial packaged DoQ control used the
 wrong certificate profile and returned SERVFAIL before any handshake.
@@ -132,6 +175,17 @@ and duplicate credits. The archived release checks run separately.
   A QR=1 UDP packet skips reply length, a stale DoT entry skips the
   socket read, and absent and negotiated DoT ALPN both pass. These
   controls add no independence credit.
+* The [12 deadline cases](deadlines.json) isolate six egress pairs.
+  A 4.3-second delay on return from a successful syscall crosses the
+  resolver worker's four-second deadline while leaving the 8.5-second
+  ingress budget intact. After ECS refusal the ready UDP, DoT, HTTP/2 and
+  DoQ controls send exactly one retry without ECS. Their expired peers see
+  only the original question. A truncated UDP reply exercises TCP
+  fallback, and a delayed successful TCP connection tests expiry before
+  the TLS handshake. All expired cases receive SERVFAIL. The controls
+  receive an A answer. In an initial DoT control, delaying the length
+  prefix stopped the body read before retry. The final pair separates
+  prefix and body and delays only the body.
 
 ## Capture and replay
 
@@ -150,6 +204,8 @@ CARGO_TARGET_DIR="$work/target" LLVM_PROFILE_FILE="$work/build-%p.profraw" \
     cargo +nightly-2026-11-09 build --release --locked --offline -p tdnsd
 binary="$work/target/release/tdnsd"
 python3 -B "$tools/s03_remap.py" "$binary" "$work" map
+python3 -B tools/reference/s03_scope_audit.py "$binary" "$work"
+python3 -B tools/reference/s03_scope_audit.py "$binary" "$work" --replay
 for group in matrix streams admission upstreams listeners
 do
     unshare -Urn python3 -B "$tools/s03_recapture.py" "$group" "$binary" "$work/$group"
@@ -173,6 +229,8 @@ python3 -B "$tools/s03_doq_pressure.py" "$binary" "$peer" "$work" --replay
 python3 -B "$tools/s03_doq_cold.py" "$binary" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_socket_faults.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_socket_faults.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_deadlines.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_deadlines.py" "$binary" "$peer" "$work" --replay
 for suite in credit edges
 do
     unshare -Urn python3 -B "$tools/s03_$suite.py" "$binary" "$work"

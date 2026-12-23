@@ -8,10 +8,14 @@ import re
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 import s03_credit_cases as credit
+import s03_deadline_cases as deadlines
 import s03_lease_cases as leases
 import s03_edge_cases as edges
 import s03_socket_cases as sockets
 import verify_s03_matrix as matrix
+
+
+DUAL_BUILD_GROUPS = {'faults', 'deadlines'}
 
 
 def validate_counters(root, base, reports, census):
@@ -64,14 +68,48 @@ def pair(prefix, cases, operands, traces, decisions, proof):
                 traces=traces, decisions=decisions, non_target_proof=proof)
 
 
-def socket_pairs(root, base, report):
-    validate(root, base, report, sockets)
+def validate_dual_build(root, base, report, suite):
+    validate(root, base, report, suite)
     package = json.loads((root / 'evidence/s01/current/linux-package.json').read_bytes())
     require(report['ordinary_sha256'] == package['builds'][0]['daemon']
             and report['strace'] == 'strace -- version 6.13', 'socket fault build differs')
     for trial in report['trials']:
         for row in trial.values():
             require(same_record(row['ordinary'], row['outcome']), 'ordinary socket outcome differs')
+
+
+def deadline_pairs(root, base, report):
+    validate_dual_build(root, base, report, deadlines)
+    require(report['h2'] == '4.3.0' and report['aioquic'] == '1.3.0', 'deadline peer differs')
+    pairs = {}
+    for proto, key, proof in (
+            ('udp', '95.2', 'Second UDP connect following ECS refusal. Only the ready retry sends a plain question.'),
+            ('tcp', '95.4', 'Sole TCP connect following the truncated UDP reply. Both first questions include ECS.'),
+            ('handshake', '95.0', 'TCP connected in both cases. Expiry before TLS setup leaves the peer at EOF.'),
+            ('tls', '59.0', 'Second DoT checkout after ECS refusal. Both consumed the complete first response.'),
+            ('https', '38.1', 'Second HTTP/2 checkout after ECS refusal on the first stream.'),
+            ('doq', '191.0', 'Second normalized DoQ query after ECS refusal. Only the ready retry opens stream 4.')):
+        cases = [proto + '/ready', proto + '/expired']
+        for trial in report['trials']:
+            for expired, case in enumerate(cases):
+                counts = trial[case]['counts']
+                calls = 1 if proto in ('tcp', 'handshake') else 2
+                require(counts[key] == [expired, calls - expired, calls], 'deadline check attribution differs')
+                if proto == 'tcp':
+                    require(counts['95.2'] == [0, 1, 1], 'initial UDP connect differs')
+                if proto in ('handshake', 'tls', 'https'):
+                    require(counts['95.4'] == [0, 1, 1], 'initial TCP connect differs')
+                if proto in ('tls', 'https'):
+                    require(counts['95.0'] == [0, 1, 1], 'initial TLS connect differs')
+                if proto == 'doq':
+                    require(counts['190.0'] == [0, 2, 2] and counts['195.0'] == [1-expired, 1, 2-expired]
+                            and counts['197.1'] == [2-expired, 0, 2-expired], 'DoQ deadline retry differs')
+        pairs[key] = pair('S03-DEADLINE-', cases, [key], ['F', 'T'], [False, True], proof)
+    return pairs
+
+
+def socket_pairs(root, base, report):
+    validate_dual_build(root, base, report, sockets)
     prefix = 'S03-FAULT-'
     singles = []
     repeated = {}
@@ -239,7 +277,7 @@ def validate_ordinary(root, reports, ordinary):
     package = json.loads((root / 'evidence/s01/current/linux-package.json').read_bytes())
     require(ordinary['daemon'] == package['builds'][0]['daemon']
             and ordinary['collector'] == matrix.sha(root / 'tools/decision-coverage/s03_ordinary.py')
-            and set(ordinary['groups']) == reports.keys() - {'faults'}, 'ordinary release identity or groups differ')
+            and set(ordinary['groups']) == reports.keys() - DUAL_BUILD_GROUPS, 'ordinary release identity or groups differ')
     for group, trials in ordinary['groups'].items():
         for observed, profiled in zip(trials, reports[group]['trials'], strict=True):
             require(same_record(observed, {k: v['outcome'] for k, v in profiled.items()}),
