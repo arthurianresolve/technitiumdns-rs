@@ -12,6 +12,7 @@ from s03_invocation_pairs import source_bound
 from s03_listener_pairs import OBSERVER as LISTENER_OBSERVER, source_bound as listener_source_bound
 from s03_correlation_pair import KEY as CORRELATION_KEY, source_bound as correlation_source_bound
 from s03_pattern_syntax import PATTERNS, pattern_parts
+from s03_ecs_options import KEY as ECS_KEY, OBSERVER as ECS_OBSERVER, source_bound as ecs_source_bound
 from verify_s03_matrix import sha, slots
 
 
@@ -213,6 +214,10 @@ def validate_shared_candidate_sources(source, shared, crosswalk, pairs, root=Non
             require(pair.get('source_observer') == LISTENER_OBSERVER
                     and same_record(pair['ordered_loop_bound'], listener_source_bound(root, source, crosswalk, known, key)),
                     'S03 ordered listener source region differs')
+        elif 'ecs_bound' in pair:
+            require(key == ECS_KEY and pair.get('source_observer') == ECS_OBSERVER
+                    and same_record(pair['ecs_bound'], ecs_source_bound(root, source, crosswalk, known)),
+                    'S03 ECS absence source region differs')
         else:
             require(not mapped['opaque_macros'], 'S03 singleton hides an opaque macro')
         if mapped['boolean_nodes']:

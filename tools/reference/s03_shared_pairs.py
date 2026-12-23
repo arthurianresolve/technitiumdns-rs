@@ -12,6 +12,7 @@ from s03_boolean import compile_formula, evaluate
 from s03_invocation_pairs import derive as homogeneous_pairs
 from s03_listener_pairs import derive as listener_pairs
 from s03_correlation_pair import derive as correlation_pair
+from s03_ecs_options import pair as ecs_absence_pair
 from s03_stimuli import expected as matrix_expected, question
 from s03_extra_stimuli import expected as extra_expected, query as extra_query
 from s03_deadline_cases import QUERY as deadline_query, expected as deadline_expected, inputs as deadline_inputs
@@ -346,6 +347,9 @@ def derive(root, shared, measurements, reports, source, crosswalk):
     correlation = correlation_pair(root, source, crosswalk, known, measurements, reports, case_id)
     require(not pairs.keys() & correlation.keys(), 'S03 correlation call slot credited twice')
     pairs.update(correlation)
+    ecs = ecs_absence_pair(root, source, crosswalk, known, measurements, reports, case_id)
+    require(not pairs.keys() & ecs.keys(), 'S03 ECS absence slot credited twice')
+    pairs.update(ecs)
     missing = {key for ref, keys in selected(shared).items()
                if measurements['records'][ref] is None for key in keys}
     rows, totals = {}, Counter()
@@ -386,6 +390,7 @@ def derive(root, shared, measurements, reports, source, crosswalk):
                                                   'tools/reference/s03_invocation_pairs.py',
                                                   'tools/reference/s03_listener_pairs.py',
                                                   'tools/reference/s03_correlation_pair.py',
+                                                  'tools/reference/s03_ecs_options.py',
                                                   'tools/reference/s03_option_patterns.py',
                                                   'tools/reference/s03_cli_pairs.py',
                                                   'tools/reference/s03_cli_cases.py',
