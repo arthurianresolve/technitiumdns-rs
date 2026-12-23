@@ -78,6 +78,9 @@ def normalize(mode, index, root):
         replies.append(actual)
     return dict(mode=mode, index=index, scenario=expected['scenario'], validating=expected['validation'],
                 process=header['process'], peer_process=json.loads((root / 'peer-process.json').read_bytes())['pid'],
+                loaded_assemblies={row['identity'].split(', ', 1)[0]: row['sha256']
+                                   for row in header['assemblies']},
+                client_query_dnssec_ok=True,
                 replies=replies, peer=peer, encrypted_connections=connections,
                 encrypted_peer_names_observed=False if mode != 'iterative' else None,
                 anchor_sha256=sha(root / 'bin/root-anchors.xml'),
