@@ -1,5 +1,10 @@
 # Native waiter lifecycle after transport counters
 
+This report retains its counter-runtime observations. The [connection-pool
+refresh](../native-waiter-lifecycle-pool-refresh/README.md) supplies the later
+runtime replay. Historical validation checks this record at its recorded
+source; the default current-source check belongs to the latest report.
+
 `S05-WAITER-CAP`, admission cases `S05-ADMISSION-001`/`S05-ADMISSION-002` and library
 cancellation under `S05-SHARING-002`, Q025/Q026. Producer and runtime source:
 **`7f9d550e`**, including the transport-counter changes at `33296bb2`.
@@ -71,7 +76,7 @@ Before/after sources, logs and hashes remain private.
 | Run | Source | Observed result |
 | --- | --- | --- |
 | `native-limit-types-before` | `7f9d550e` | `False` as queue limit zero, `True` as worker limit one and integer `1` as the namespace witness were accepted; three rejection assertions failed. |
-| `native-limit-types-after` | [Corrected validator](../../../tools/reference/verify_native_waiter_lifecycle.py), SHA-256 prefix `54b7fa83ce3d057e` | All three substitutions rejected; both focused tests passed. |
+| `native-limit-types-after` | [Corrected validator at e7f512ad](https://github.com/arthurianresolve/technitiumdns-rs/blob/e7f512ad/tools/reference/verify_native_waiter_lifecycle.py), SHA-256 prefix `54b7fa83ce3d057e` | All three substitutions rejected; both focused tests passed. |
 
 The main verifier now checks this current-source campaign before the older
 integrated-forwarder runtime guard. That guard still rejects its stale source

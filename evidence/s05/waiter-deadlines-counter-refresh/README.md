@@ -1,5 +1,9 @@
 # Paired caller deadlines after transport counters
 
+This report retains its counter-runtime observations. The [connection-pool
+refresh](../waiter-deadlines-pool-refresh/README.md) supplies the later runtime
+replay. Historical verification checks this report at its recorded source.
+
 `S05-WAITER-CAP`, Q025/Q026. Producer and runtime source: **`bd76b9df`**,
 including the transport-counter implementation at `33296bb2`. All **32 fresh
 processes** passed on VM108 in isolated loopback-only namespaces. This repeats

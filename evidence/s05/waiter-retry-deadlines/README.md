@@ -86,9 +86,9 @@ immutable observations. Before/after sources and logs are retained privately.
 | Run | Validator source | Result |
 | --- | --- | --- |
 | `cleanup-before-paired` | `3db346c4` | Three Boolean/count substitutions were accepted; all three rejection assertions failed. |
-| `cleanup-after-paired` | [Corrected paired verifier](../../../tools/reference/verify_waiter_deadlines.py), SHA-256 prefix `80ff5b638b42aeac` | All three substitutions rejected; test passed. |
+| `cleanup-after-paired` | [Corrected paired verifier at 7f9d550e](https://github.com/arthurianresolve/technitiumdns-rs/blob/7f9d550e/tools/reference/verify_waiter_deadlines.py), SHA-256 prefix `80ff5b638b42aeac` | All three substitutions rejected; test passed. |
 | `cleanup-before-retry` | `3db346c4` | Two Boolean/count substitutions were accepted; both rejection assertions failed. |
-| `cleanup-after-retry` | [Corrected retry verifier](../../../tools/reference/verify_waiter_retry_deadlines.py), SHA-256 prefix `c1c186d44f3a88ee` | Both substitutions rejected; test passed. |
+| `cleanup-after-retry` | [Corrected retry verifier at 7f9d550e](https://github.com/arthurianresolve/technitiumdns-rs/blob/7f9d550e/tools/reference/verify_waiter_retry_deadlines.py), SHA-256 prefix `c1c186d44f3a88ee` | Both substitutions rejected; test passed. |
 
 All qualified profiles passed without retry. Development pilots and a rejected
 uncommitted-source preflight are retained separately and excluded. Raw packets,
