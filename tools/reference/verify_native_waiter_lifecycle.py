@@ -11,8 +11,10 @@ from runtime_source import validate_runtime_source
 
 ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle'
 ARCHIVE_SHA = '86f17fade39c7072107f98c55cc1f6d4510ab7ae9e8095c3ec1e479feff9fc1f'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-counter-refresh'
-GROUP_SHA = '2338ec695b69259b9a5a038e019ff23ba9b545864748cc393705ee2b0e9e8293'
+COUNTER_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-counter-refresh'
+ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, COUNTER_FOLDER: '2338ec695b69259b9a5a038e019ff23ba9b545864748cc393705ee2b0e9e8293'}
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-pool-refresh'
+GROUP_SHA = None
 
 
 def validate_rows(row):
@@ -102,16 +104,18 @@ def validate(record, *, require_current=True):
     return len(ids)
 
 
-def verify_archive():
+def verify_archive(folder=ARCHIVE_FOLDER):
     from reviewed_evidence import verify_group
-    verify_group(case.ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'],
-                 ARCHIVE_SHA, 'historical native waiter lifecycle')
-    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+    require(folder in ARCHIVES, 'unregistered native waiter archive')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'],
+                 ARCHIVES[folder], 'historical native waiter lifecycle')
+    return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
 def verify(folder=FOLDER):
     from reviewed_evidence import verify_group
-    require(verify_archive() == 26, 'historical native waiter matrix incomplete')
+    for archived in ARCHIVES:
+        require(verify_archive(archived) == 26, 'historical native waiter matrix incomplete')
     require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'native waiter lifecycle')
     require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),

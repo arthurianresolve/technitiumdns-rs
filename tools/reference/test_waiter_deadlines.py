@@ -22,10 +22,11 @@ class WaiterDeadlineControls(unittest.TestCase):
         self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
 
     def test_historical_evidence_does_not_grant_current_runtime_credit(self):
-        archived = json.loads((evidence.ARCHIVE_FOLDER / 'report.json').read_bytes())
-        self.assertEqual(evidence.verify_archive(), 32)
-        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
-            evidence.validate(archived)
+        for folder in evidence.ARCHIVES:
+            archived = json.loads((folder / 'report.json').read_bytes())
+            self.assertEqual(evidence.verify_archive(folder), 32)
+            with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                evidence.validate(archived)
         archived['build']['runtime_source']['objects']['crates'] = '0' * 40
         with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
             evidence.validate(archived, require_current=False)
