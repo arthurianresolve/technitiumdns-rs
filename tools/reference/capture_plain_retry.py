@@ -26,6 +26,7 @@ SOURCES = (COLLECTOR, 'tools/reference/replay_native_timeout_fallback.py',
            'tools/reference/policy_report_wire.py', 'tools/reference/observe_s05_cache.py', str(PROBE),
            'evidence/s05/resolver-timeout-fallback-inputs.json',
            'evidence/s05/resolver-timeout-fallback-reference.json')
+base_query = native.client_query
 
 
 def runner_source(source):
@@ -42,9 +43,9 @@ def runner_source(source):
 
 
 def query(spec, index, dnssec_ok):
-    wire = bytearray(native.client_query(spec, index))
+    wire = bytearray(base_query(spec, index))
     if dnssec_ok:
-        wire[-6:-4] = b'\x80\x00'
+        wire[-4:-2] = b'\x80\x00'
     return bytes(wire)
 
 
@@ -172,8 +173,7 @@ def trial(args):
     snapshots = args.output / 'snapshots.jsonl'
     os.environ['TDNS_SYNTHETIC_CACHE_OBSERVATIONS'] = str(snapshots)
     spec, baseline = native.fixture()
-    native.client_query = lambda spec, index, original=native.client_query: (
-        original(spec, index)[:-6] + (b'\x80\x00' if args.dnssec_ok else b'\x00\x00') + original(spec, index)[-4:])
+    native.client_query = lambda spec, index: query(spec, index, bool(args.dnssec_ok))
     native.typed_client = reply
     rows, pid = native.capture(args.daemon, args.output, spec, baseline)
     result = dict(process=pid, rows=rows,
