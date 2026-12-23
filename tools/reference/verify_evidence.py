@@ -239,6 +239,7 @@ from observe_multi_ede_cache import verify as verify_multi_ede_cache
 from verify_signed_zero_denial import verify as verify_signed_zero_denial
 from verify_encrypted_zero_denial import verify as verify_encrypted_zero_denial
 from verify_checked_ecs_routes import verify as verify_checked_ecs_routes
+from verify_short_source_ecs import verify as verify_short_source_ecs
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4470,6 +4471,7 @@ print(verify_multi_ede_cache(), 'explicit-peer bounded multi-EDE stock/observer 
 print(verify_signed_zero_denial(), 'signed scoped zero-denial original/stock/observer processes verified.')
 print(verify_encrypted_zero_denial(), 'encrypted signed-denial routes, controls and cache observations verified.')
 print(verify_checked_ecs_routes(), 'CD/checked route responses, parent controls and cache partitions verified.')
+print(verify_short_source_ecs(), 'short-source socket eligibility, route controls and direct cache state verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

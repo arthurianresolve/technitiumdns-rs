@@ -382,6 +382,8 @@ The [signed encrypted ECS matrix at `3db1b1a`](../evidence/s05/RESOLVER-SIGNED-E
 
 The [CD/checked route comparison at `1f91ba09`](../evidence/s05/checked-ecs-routes/README.md) repeats valid and altered signatures across all 12 supported native route positions in both ECS families. It verifies 1752 workload replies from 292 original/stock/observer processes, including four matching original parent controls, with 600 original direct observations and 672 native snapshots. The unchecked/checked partitions and AD, ECS, EDE and peer-work differences are measured. Load, broader view/RRset combinations, IPv6 upstream sockets and independent decisions remain open; this adds no integrated acceptance.
 
+The [shorter-source socket comparison at `6d819796`](../evidence/s05/short-source-routes/README.md) verifies 584 original/stock/observer processes across all 12 supported native positions, both client/ECS families and validation settings, including eight matching original parent controls. Its 1460 workload replies, 500 original direct observations and 672 native snapshots preserve the original broad/refetch versus native narrow-selection difference. The live direct-state gap is closed; cross-view transitions, wider expiry, IPv6 upstream sockets, other Q043 schedules and independent approval remain open.
+
 </details>
 
 | Question | Status | Evidence | Required follow-up |

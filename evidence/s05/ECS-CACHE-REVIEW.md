@@ -924,3 +924,13 @@ cargo +1.99.1 test --locked --offline -p tdns-resolver --features fixture-roots 
 cargo +1.99.1 test --locked --offline -p tdns-resolver
 cargo +1.99.1 clippy -p tdns-resolver --all-targets --locked --offline -- -D warnings
 ```
+
+## Current direct-state extension for shorter sources
+
+The [source-bound socket matrix](short-source-routes/README.md) repeats both
+live shorter-source schedules at all 12 supported native route positions,
+with actual IPv4/IPv6 bound clients and both validation settings. It preserves
+the original selected-answer differences while recording actual native warm
+answer identity, retained scopes and byte/index accounting. The direct-state
+gap for those schedules is closed. Cross-view and wider expiry controls,
+IPv6 upstream sockets and compatibility approval remain separate obligations.

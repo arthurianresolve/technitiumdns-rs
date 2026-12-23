@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "short-source-socket-eligibility-v1",
+  "profiles": 192,
+  "compared_replies": 480,
+  "parent_control_processes": 8,
+  "parent_control_replies": 20,
+  "differences": {
+    "address": 192,
+    "do": 240,
+    "ecs": 192,
+    "peer_queries": 192,
+    "signature_visibility": 240
+  },
+  "details": [
+    {
+      "position": "default",
+      "transport": "udp",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "default",
+      "transport": "tcp",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "default",
+      "transport": "dot",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "default",
+      "transport": "doh",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "udp",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "tcp",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "dot",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "doh",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "native",
+      "transport": "udp",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "native",
+      "transport": "tcp",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "native",
+      "transport": "dot",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    },
+    {
+      "position": "native",
+      "transport": "doh",
+      "profiles": 16,
+      "compared_replies": 40,
+      "differences": {
+        "address": 16,
+        "do": 20,
+        "ecs": 16,
+        "peer_queries": 16,
+        "signature_visibility": 20
+      }
+    }
+  ],
+  "approval": "pending independent review"
+}
