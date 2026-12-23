@@ -173,9 +173,9 @@ class CandidateSourceControls(unittest.TestCase):
         return validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs)
 
     def test_all_candidates_match_source_without_qualifying_patterns(self):
-        self.assertEqual(self.check(self.pairs), {'compound source trees': 18,
-                         'Boolean singleton source nodes': 17,
-                         'unsupported singleton patterns; observer review pending': 13})
+        self.assertEqual(self.check(self.pairs), {'compound source trees': 39,
+                         'Boolean singleton source nodes': 19,
+                         'unsupported singleton patterns; observer review pending': 16})
 
     def test_reordered_or_repeated_operands_cannot_share_a_decision_label(self):
         for mutation in ('reverse', 'repeat'):
@@ -212,4 +212,10 @@ class CandidateSourceControls(unittest.TestCase):
         data = copy.deepcopy(self.pairs)
         data['slots']['11.0']['pair']['compiled_occurrence'] = 'another-copy'
         with self.assertRaisesRegex(ValueError, 'compiled identity'):
+            self.check(data)
+
+    def test_an_ordered_loop_proof_cannot_be_assigned_to_an_if_let(self):
+        data = copy.deepcopy(self.pairs)
+        data['slots']['601.0']['pair']['endpoints'][0]['observations'][0]['loop_counts'] = [1, 0, 1]
+        with self.assertRaisesRegex(ValueError, 'while condition'):
             self.check(data)

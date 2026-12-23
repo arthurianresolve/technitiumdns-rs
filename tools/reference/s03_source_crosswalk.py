@@ -217,6 +217,9 @@ def validate_shared_candidate_sources(source, shared, crosswalk, pairs):
                                    and contains(fact['location']['span'], pattern['location']['span'])
                                    for fact in source['files'][site['path']]['records']),
                     'S03 singleton condition pattern lacks an enclosing source decision')
+            if any('loop_counts' in observation for endpoint in pair['endpoints'] for observation in endpoint['observations']):
+                require(parents and all(parent['kind'] == 'while_condition' for parent in parents),
+                        'S03 ordered loop pair does not match a while condition')
             # Exact pattern source is retained, not promoted to a qualified
             # Boolean observer or an independently accepted MC/DC pair.
             totals['unsupported singleton patterns; observer review pending'] += 1

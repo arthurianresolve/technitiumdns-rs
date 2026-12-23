@@ -4,6 +4,7 @@ from collections import Counter
 
 from compare_policy_lists import require
 from s03_linked_counters import selected
+from s03_cli_pairs import SINGLETONS as CLI_SINGLETONS, COMPOUNDS as CLI_COMPOUNDS, loops as cli_loop_pairs
 from s03_stimuli import expected as matrix_expected, question
 from s03_extra_stimuli import expected as extra_expected, query as extra_query
 from verify_s03_matrix import sha, slots
@@ -67,7 +68,10 @@ SINGLETONS = (
      'The computed native-mode flag controls authority lifecycle setup. Its producing expression remains a separate obligation.'),
     ('668.0', 'START-DISPATCHER-MODE', ('matrix', 'plain'), ('matrix', 'native-good'),
      'Native setup produces an authority handle; ordinary setup leaves it absent and selects the configured dispatcher.'),
+
 )
+
+SINGLETONS += CLI_SINGLETONS
 
 
 COMPOUNDS = (
@@ -126,6 +130,8 @@ COMPOUNDS = (
      ('matrix', 'peer-v4'), ('extra', 'allow'), ('F--', 'TTT'), ('FTT', 'TTT'),
      'Both fixtures send the identical ordinary A query and independently prescribe the same complete, correlated, unsigned A response with no SIG or TSIG. Only the computed CNAME-policy eligibility changes. The skipped correlation and unsigned predicates are pure reads of these fixed query/response bytes and remain true.'),
 )
+
+COMPOUNDS += CLI_COMPOUNDS
 
 
 def constructor_pairs(known, measurements, reports):
@@ -263,6 +269,9 @@ def derive(root, shared, measurements, reports):
     constructors = constructor_pairs(known, measurements, reports)
     require(not pairs.keys() & constructors.keys(), 'S03 constructor slot credited twice')
     pairs.update(constructors)
+    loops = cli_loop_pairs(known, measurements, reports)
+    require(not pairs.keys() & loops.keys(), 'S03 CLI loop slot credited twice')
+    pairs.update(loops)
     missing = {key for ref, keys in selected(shared).items()
                if measurements['records'][ref] is None for key in keys}
     rows, totals = {}, Counter()
@@ -299,6 +308,7 @@ def derive(root, shared, measurements, reports):
     return dict(schema='technitiumdns-rs.s03-shared-pairs.v1', review_status='pending independent review',
                 release_denominator=None, release_coverage_percent=None,
                 inputs={p: sha(root / p) for p in ('tools/reference/s03_shared_pairs.py',
+                                                  'tools/reference/s03_cli_pairs.py',
                                                   'tools/reference/s03_stimuli.py',
                                                   'tools/reference/s03_extra_stimuli.py',
                                                   'evidence/s03/current/shared-measurements.json')},

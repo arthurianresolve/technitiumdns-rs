@@ -28,7 +28,7 @@ class SharedPairTests(unittest.TestCase):
     def test_pairs_and_all_open_slots_reconstruct_without_reading_the_old_ledger(self):
         data = self.derive()
         self.assertTrue(same_record(data, read('shared-pairs')))
-        self.assertEqual(data['totals']['candidate pair'], 48)
+        self.assertEqual(data['totals']['candidate pair'], 74)
         self.assertEqual(data['totals']['no linked counter'], 92)
         self.assertEqual(len(data['slots']), 772)
         self.assertIsNone(data['release_denominator'])
@@ -86,7 +86,7 @@ class SharedPairTests(unittest.TestCase):
 
     def test_compounds_reconstruct_short_circuiting_without_changing_non_targets(self):
         data = self.derive()
-        self.assertEqual(len(pairs.COMPOUNDS), 18)
+        self.assertEqual(len(pairs.COMPOUNDS), 39)
         for definition in pairs.COMPOUNDS:
             key = definition[0]
             row = data['slots'][key]
@@ -145,3 +145,23 @@ class SharedPairTests(unittest.TestCase):
                 pairs.constructor_pairs(slots(self.shared), data, self.reports)
         result = pairs.constructor_pairs(slots(self.shared), self.measurements, self.reports)
         self.assertEqual(set(result), {'50.0', '53.0', '72.0'})
+
+    def test_cli_loop_pairs_require_both_exact_source_order_sequences(self):
+        for key in ('554.0', '669.0'):
+            for trial in range(2):
+                digest = self.reports['cli']['trials'][trial]['base']['profile_sha256']
+                for mutation in ('missing', 'no-false', 'no-true', 'second-entry', 'changed-count'):
+                    data = copy.deepcopy(self.measurements)
+                    counts = data['profiles'][digest]
+                    if mutation == 'missing':
+                        counts.pop(key)
+                    elif mutation == 'no-false':
+                        counts[key][1] = 0
+                    elif mutation == 'no-true':
+                        counts[key][0] = 0
+                    elif mutation == 'second-entry':
+                        counts[key][2] = 2
+                    else:
+                        counts[key][0] += 1
+                    with self.subTest(key=key, trial=trial, mutation=mutation), self.assertRaisesRegex(ValueError, 'invocation sequence'):
+                        pairs.cli_loop_pairs(slots(self.shared), data, self.reports)

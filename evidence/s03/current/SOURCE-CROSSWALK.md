@@ -54,25 +54,26 @@ coverage/approval claims. Combined with the 12 source-inventory controls, all
 exact ranges for repeated condition patterns.
 
 The shared-candidate verifier also checks every candidate against this source
-view. All 18 compound candidate occurrences must name the complete ordered
+view. All 39 compound candidate occurrences must name the complete ordered
 operands of one parsed expression; the actual source operator must reproduce
-their trace and outcome in both trials. Seventeen Boolean singleton source
-nodes must have exactly one leaf. Thirteen exact singleton patterns remain
+their trace and outcome in both trials. Nineteen Boolean singleton source
+nodes must have exactly one leaf. Sixteen exact singleton patterns remain
 unsupported pending observer qualification. Source matching does not grant
 that qualification or approve any candidate.
 The flat compound checker rejects a nested Boolean formula used as an atomic
 term, including negation around a compound. Such a formula requires its own
 source evaluator and observer review; its enclosing span cannot replace leaves.
 
-Six additional controls reject operand reordering/repetition, combinations
+Seven additional controls reject operand reordering/repetition, combinations
 from different source expressions, compounds relabeled as singletons,
-source-operator/trace mismatches and substituted compiled copies. A separate
+source-operator/trace mismatches, substituted compiled copies and ordered-loop
+claims attached to a source if-let. A separate
 shared-pair control rejects a changed CNAME completion packet in either trial.
 
-The candidate-source increment on `06c26e86a97bd4fa188aaa10bc6b2931dbc1819a`
-plus these changes passed all 646 offline evidence tests and 31 focused
-shared-pair/crosswalk tests. The six candidate-source controls bring the
-source-inventory/crosswalk control set to 31 tests. Exact crosswalk replay
+The CLI/source-candidate increment on `73bcf9087beda96550a720cb124c47029e9933f4`
+plus these changes passed all 664 offline evidence tests and 51 focused
+CLI/shared/source controls. The seven candidate-source controls bring the
+source-inventory/crosswalk control set to 32 tests. Exact crosswalk replay
 also passed. Runtime Rust source and root build inputs remain unchanged.
 
 On `03decb0529201ae3953e306d2e3fed7c424cef45` plus this increment, all 639

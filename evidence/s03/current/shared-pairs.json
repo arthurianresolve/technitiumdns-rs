@@ -4,18 +4,19 @@
   "release_denominator": null,
   "release_coverage_percent": null,
   "inputs": {
-    "tools/reference/s03_shared_pairs.py": "e64575a6bfee5bfea1becd5f462d85cc48993f8b05d07e76e2e15ef813973edf",
+    "tools/reference/s03_shared_pairs.py": "a0bc0efd9bf8f109a93476bb9566635f9544bc98edc44c3556f843d26eb4f79a",
+    "tools/reference/s03_cli_pairs.py": "2ef5b85b83498f197ad8a2989bcbf3d2096f9a70389f6abde28c4e3e04debfe2",
     "tools/reference/s03_stimuli.py": "d1d47e35ebcdee5de0ab32e992bca97c4322a79d25f1176a37c42e0de3d97a99",
     "tools/reference/s03_extra_stimuli.py": "a7e608400adf00ecb56d2b720714d6586ed5a95caf8fde4043130ec516946c16",
-    "evidence/s03/current/shared-measurements.json": "a185190fbdd02f979f218343108949c04823239293cb9543c9bb48e5bfd4a1d5"
+    "evidence/s03/current/shared-measurements.json": "e4e6e0c4d7d7007a7a5a6cca5472926a735b4eafd53fbb94f0449b5fc84e5fb7"
   },
   "totals": {
-    "missing true": 231,
-    "candidate pair": 48,
-    "missing false": 92,
-    "not evaluated": 284,
+    "missing true": 214,
+    "candidate pair": 74,
+    "missing false": 103,
+    "not evaluated": 265,
     "no linked counter": 92,
-    "both outcomes without a pair": 25
+    "both outcomes without a pair": 24
   },
   "slots": {
     "0.0": {
@@ -32,13 +33,13 @@
       "trials": [
         [
           0,
-          275,
-          275
+          295,
+          295
         ],
         [
           0,
-          275,
-          275
+          295,
+          295
         ]
       ]
     },
@@ -56,13 +57,13 @@
       "trials": [
         [
           0,
-          210,
-          210
+          213,
+          213
         ],
         [
           0,
-          210,
-          210
+          213,
+          213
         ]
       ]
     },
@@ -1613,14 +1614,14 @@
       "status": "missing false",
       "trials": [
         [
-          28,
+          30,
           0,
-          28
+          30
         ],
         [
-          28,
+          30,
           0,
-          28
+          30
         ]
       ]
     },
@@ -1638,14 +1639,14 @@
       "status": "missing false",
       "trials": [
         [
-          28,
+          30,
           0,
-          28
+          30
         ],
         [
-          28,
+          30,
           0,
-          28
+          30
         ]
       ]
     },
@@ -1663,13 +1664,13 @@
       "trials": [
         [
           0,
-          15,
-          15
+          16,
+          16
         ],
         [
           0,
-          15,
-          15
+          16,
+          16
         ]
       ]
     },
@@ -1687,13 +1688,13 @@
       "trials": [
         [
           0,
-          15,
-          15
+          16,
+          16
         ],
         [
           0,
-          15,
-          15
+          16,
+          16
         ]
       ]
     },
@@ -1712,12 +1713,12 @@
         [
           0,
           0,
-          15
+          16
         ],
         [
           0,
           0,
-          15
+          16
         ]
       ]
     },
@@ -1735,13 +1736,13 @@
       "trials": [
         [
           0,
-          15,
-          15
+          16,
+          16
         ],
         [
           0,
-          15,
-          15
+          16,
+          16
         ]
       ]
     },
@@ -1760,13 +1761,13 @@
       "trials": [
         [
           0,
-          15,
-          15
+          16,
+          16
         ],
         [
           0,
-          15,
-          15
+          16,
+          16
         ]
       ]
     },
@@ -1786,12 +1787,12 @@
         [
           0,
           0,
-          15
+          16
         ],
         [
           0,
           0,
-          15
+          16
         ]
       ]
     },
@@ -1810,14 +1811,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          13,
+          14,
           2,
-          15
+          16
         ],
         [
-          13,
+          14,
           2,
-          15
+          16
         ]
       ],
       "pair": {
@@ -1893,14 +1894,14 @@
       "status": "missing false",
       "trials": [
         [
-          13,
+          14,
           0,
-          15
+          16
         ],
         [
-          13,
+          14,
           0,
-          15
+          16
         ]
       ]
     },
@@ -1919,14 +1920,14 @@
       "status": "missing false",
       "trials": [
         [
-          13,
+          14,
           0,
-          15
+          16
         ],
         [
-          13,
+          14,
           0,
-          15
+          16
         ]
       ]
     },
@@ -1945,14 +1946,14 @@
       "status": "missing false",
       "trials": [
         [
-          13,
+          14,
           0,
-          15
+          16
         ],
         [
-          13,
+          14,
           0,
-          15
+          16
         ]
       ]
     },
@@ -1969,14 +1970,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          13,
+          14,
           2,
-          15
+          16
         ],
         [
-          13,
+          14,
           2,
-          15
+          16
         ]
       ],
       "pair": {
@@ -2042,13 +2043,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2068,12 +2069,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2090,14 +2091,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          13,
-          15,
-          28
+          14,
+          16,
+          30
         ],
         [
-          13,
-          15,
-          28
+          14,
+          16,
+          30
         ]
       ],
       "pair": {
@@ -2162,14 +2163,14 @@
       "status": "missing false",
       "trials": [
         [
-          28,
+          30,
           0,
-          28
+          30
         ],
         [
-          28,
+          30,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2188,13 +2189,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2212,14 +2213,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          15,
-          13,
-          28
+          16,
+          14,
+          30
         ],
         [
-          15,
-          13,
-          28
+          16,
+          14,
+          30
         ]
       ],
       "pair": {
@@ -2285,13 +2286,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2311,12 +2312,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2336,12 +2337,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2361,12 +2362,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2386,12 +2387,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2411,12 +2412,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2485,12 +2486,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2509,13 +2510,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2534,13 +2535,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2559,13 +2560,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2584,13 +2585,13 @@
       "trials": [
         [
           0,
-          28,
-          28
+          30,
+          30
         ],
         [
           0,
-          28,
-          28
+          30,
+          30
         ]
       ]
     },
@@ -2610,12 +2611,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2635,12 +2636,12 @@
         [
           2,
           0,
-          28
+          30
         ],
         [
           2,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2660,12 +2661,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2685,12 +2686,12 @@
         [
           2,
           0,
-          28
+          30
         ],
         [
           2,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2710,12 +2711,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2735,12 +2736,12 @@
         [
           2,
           0,
-          28
+          30
         ],
         [
           2,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2760,12 +2761,12 @@
         [
           0,
           0,
-          28
+          30
         ],
         [
           0,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2785,12 +2786,12 @@
         [
           2,
           0,
-          28
+          30
         ],
         [
           2,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2810,12 +2811,12 @@
         [
           2,
           0,
-          28
+          30
         ],
         [
           2,
           0,
-          28
+          30
         ]
       ]
     },
@@ -2834,13 +2835,13 @@
       "trials": [
         [
           2,
-          26,
-          28
+          28,
+          30
         ],
         [
           2,
-          26,
-          28
+          28,
+          30
         ]
       ],
       "pair": {
@@ -2907,13 +2908,13 @@
       "trials": [
         [
           0,
-          15,
-          15
+          16,
+          16
         ],
         [
           0,
-          15,
-          15
+          16,
+          16
         ]
       ]
     },
@@ -2934,12 +2935,12 @@
         [
           0,
           0,
-          15
+          16
         ],
         [
           0,
           0,
-          15
+          16
         ]
       ]
     },
@@ -5908,13 +5909,13 @@
       "trials": [
         [
           0,
-          150,
-          150
+          166,
+          166
         ],
         [
           0,
-          150,
-          150
+          166,
+          166
         ]
       ]
     },
@@ -5934,13 +5935,13 @@
       "trials": [
         [
           0,
-          150,
-          150
+          166,
+          166
         ],
         [
           0,
-          150,
-          150
+          166,
+          166
         ]
       ]
     },
@@ -5960,13 +5961,13 @@
       "trials": [
         [
           0,
-          150,
-          150
+          166,
+          166
         ],
         [
           0,
-          150,
-          150
+          166,
+          166
         ]
       ]
     },
@@ -5986,13 +5987,13 @@
       "trials": [
         [
           0,
-          150,
-          150
+          166,
+          166
         ],
         [
           0,
-          150,
-          150
+          166,
+          166
         ]
       ]
     },
@@ -6012,13 +6013,13 @@
       "trials": [
         [
           0,
-          150,
-          150
+          166,
+          166
         ],
         [
           0,
-          150,
-          150
+          166,
+          166
         ]
       ]
     },
@@ -6038,13 +6039,13 @@
       "trials": [
         [
           0,
-          150,
-          150
+          166,
+          166
         ],
         [
           0,
-          150,
-          150
+          166,
+          166
         ]
       ]
     },
@@ -6058,17 +6059,17 @@
       "column": 43,
       "compiled_occurrence": "_RNvMs3_Csi5JzJSHcWYn_13tdns_resolverNtB5_13PeerForwarder26with_protocol_and_eviction",
       "branch_index": 6,
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          150,
-          150
+          2,
+          164,
+          166
         ],
         [
-          0,
-          150,
-          150
+          2,
+          164,
+          166
         ]
       ]
     },
@@ -6086,13 +6087,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -6110,13 +6111,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -6134,13 +6135,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -6158,13 +6159,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -6182,13 +6183,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -6206,13 +6207,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -6230,13 +6231,13 @@
       "trials": [
         [
           0,
-          1,
-          1
+          3,
+          3
         ],
         [
           0,
-          1,
-          1
+          3,
+          3
         ]
       ]
     },
@@ -10528,13 +10529,13 @@
       "trials": [
         [
           0,
-          371,
-          371
+          387,
+          387
         ],
         [
           0,
-          371,
-          371
+          387,
+          387
         ]
       ]
     },
@@ -10552,13 +10553,13 @@
       "trials": [
         [
           0,
-          371,
-          371
+          387,
+          387
         ],
         [
           0,
-          371,
-          371
+          387,
+          387
         ]
       ]
     },
@@ -10576,13 +10577,13 @@
       "trials": [
         [
           0,
-          371,
-          371
+          387,
+          387
         ],
         [
           0,
-          371,
-          371
+          387,
+          387
         ]
       ]
     },
@@ -10600,13 +10601,13 @@
       "trials": [
         [
           0,
-          360,
-          371
+          376,
+          387
         ],
         [
           0,
-          360,
-          371
+          376,
+          387
         ]
       ]
     },
@@ -15503,14 +15504,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          43,
-          463,
-          506
+          52,
+          495,
+          547
         ],
         [
-          43,
-          463,
-          506
+          52,
+          495,
+          547
         ]
       ],
       "pair": {
@@ -15575,13 +15576,13 @@
       "trials": [
         [
           0,
-          43,
-          506
+          52,
+          547
         ],
         [
           0,
-          43,
-          506
+          52,
+          547
         ]
       ]
     },
@@ -15599,13 +15600,13 @@
       "trials": [
         [
           0,
-          43,
-          506
+          52,
+          547
         ],
         [
           0,
-          43,
-          506
+          52,
+          547
         ]
       ]
     },
@@ -15623,13 +15624,13 @@
       "trials": [
         [
           0,
-          43,
-          506
+          52,
+          547
         ],
         [
           0,
-          43,
-          506
+          52,
+          547
         ]
       ]
     },
@@ -15647,13 +15648,13 @@
       "trials": [
         [
           0,
-          41,
-          506
+          50,
+          547
         ],
         [
           0,
-          41,
-          506
+          50,
+          547
         ]
       ]
     },
@@ -15672,13 +15673,13 @@
       "trials": [
         [
           0,
-          43,
-          506
+          52,
+          547
         ],
         [
           0,
-          43,
-          506
+          52,
+          547
         ]
       ]
     },
@@ -15696,13 +15697,13 @@
       "trials": [
         [
           18,
-          488,
-          506
+          529,
+          547
         ],
         [
           18,
-          488,
-          506
+          529,
+          547
         ]
       ],
       "pair": {
@@ -15774,14 +15775,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          62,
-          426,
-          506
+          64,
+          465,
+          547
         ],
         [
-          62,
-          426,
-          506
+          64,
+          465,
+          547
         ]
       ],
       "pair": {
@@ -15854,13 +15855,13 @@
       "trials": [
         [
           1,
-          505,
-          506
+          546,
+          547
         ],
         [
           1,
-          505,
-          506
+          546,
+          547
         ]
       ],
       "pair": {
@@ -15924,14 +15925,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          239,
-          255,
-          494
+          262,
+          256,
+          518
         ],
         [
-          239,
-          255,
-          494
+          262,
+          256,
+          518
         ]
       ],
       "pair": {
@@ -15995,14 +15996,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          79,
-          412,
-          494
+          80,
+          435,
+          518
         ],
         [
-          79,
-          412,
-          494
+          80,
+          435,
+          518
         ]
       ],
       "pair": {
@@ -16067,13 +16068,13 @@
       "trials": [
         [
           18,
-          60,
-          494
+          61,
+          518
         ],
         [
           18,
-          60,
-          494
+          61,
+          518
         ]
       ],
       "pair": {
@@ -16137,14 +16138,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          60,
+          61,
           18,
-          494
+          518
         ],
         [
-          60,
+          61,
           18,
-          494
+          518
         ]
       ],
       "pair": {
@@ -16211,12 +16212,12 @@
         [
           35,
           140,
-          494
+          518
         ],
         [
           35,
           140,
-          494
+          518
         ]
       ],
       "pair": {
@@ -16283,12 +16284,12 @@
         [
           64,
           111,
-          494
+          518
         ],
         [
           64,
           111,
-          494
+          518
         ]
       ],
       "pair": {
@@ -16355,12 +16356,12 @@
         [
           76,
           274,
-          494
+          518
         ],
         [
           76,
           274,
-          494
+          518
         ]
       ]
     },
@@ -16630,14 +16631,14 @@
       "status": "missing false",
       "trials": [
         [
-          122,
+          130,
           0,
-          122
+          130
         ],
         [
-          122,
+          130,
           0,
-          122
+          130
         ]
       ]
     },
@@ -16655,13 +16656,13 @@
       "trials": [
         [
           0,
-          296,
-          122
+          304,
+          130
         ],
         [
           0,
-          296,
-          122
+          304,
+          130
         ]
       ]
     },
@@ -16679,13 +16680,13 @@
       "trials": [
         [
           0,
-          296,
-          122
+          304,
+          130
         ],
         [
           0,
-          296,
-          122
+          304,
+          130
         ]
       ]
     },
@@ -16703,13 +16704,13 @@
       "trials": [
         [
           0,
-          296,
-          122
+          304,
+          130
         ],
         [
           0,
-          296,
-          122
+          304,
+          130
         ]
       ]
     },
@@ -16727,13 +16728,13 @@
       "trials": [
         [
           0,
-          296,
-          122
+          304,
+          130
         ],
         [
           0,
-          296,
-          122
+          304,
+          130
         ]
       ]
     },
@@ -16753,13 +16754,13 @@
       "trials": [
         [
           0,
-          296,
-          122
+          304,
+          130
         ],
         [
           0,
-          296,
-          122
+          304,
+          130
         ]
       ]
     },
@@ -16780,12 +16781,12 @@
         [
           0,
           0,
-          122
+          130
         ],
         [
           0,
           0,
-          122
+          130
         ]
       ]
     },
@@ -17320,13 +17321,13 @@
       "trials": [
         [
           0,
-          297,
-          297
+          305,
+          305
         ],
         [
           0,
-          297,
-          297
+          305,
+          305
         ]
       ]
     },
@@ -17344,13 +17345,13 @@
       "trials": [
         [
           0,
-          297,
-          297
+          305,
+          305
         ],
         [
           0,
-          297,
-          297
+          305,
+          305
         ]
       ]
     },
@@ -17368,13 +17369,13 @@
       "trials": [
         [
           0,
-          297,
-          297
+          305,
+          305
         ],
         [
           0,
-          297,
-          297
+          305,
+          305
         ]
       ]
     },
@@ -17392,13 +17393,13 @@
       "trials": [
         [
           0,
-          293,
-          297
+          301,
+          305
         ],
         [
           0,
-          293,
-          297
+          301,
+          305
         ]
       ]
     },
@@ -17412,19 +17413,86 @@
       "column": 15,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 0,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          2712,
-          506,
-          512
+          2857,
+          547,
+          555
         ],
         [
-          2712,
-          506,
-          512
+          2857,
+          547,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-ARGUMENT-ITERATION",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 0,
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "condition": true,
+                "decision": true,
+                "loop_counts": [
+                  2,
+                  1,
+                  1
+                ],
+                "invocation": "first loop evaluation"
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "condition": true,
+                "decision": true,
+                "loop_counts": [
+                  2,
+                  1,
+                  1
+                ],
+                "invocation": "first loop evaluation"
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-TIMEOUT-READY",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "da2e2700660d1f29ad4711a6ba8f1d707a9715650a941e946ff5e89ba877405f",
+                "condition": false,
+                "decision": false,
+                "loop_counts": [
+                  3,
+                  1,
+                  1
+                ],
+                "invocation": "final terminating evaluation"
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "ab25a50aa46c1f34d9cb2280e2a2e6c60bfa2ace162d27f9415cfe22343cac1c",
+                "condition": false,
+                "decision": false,
+                "loop_counts": [
+                  3,
+                  1,
+                  1
+                ],
+                "invocation": "final terminating evaluation"
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Singleton while-let, with source-ordered evaluations. The fixed commands contain two and three value-taking options. Each option is consumed by one successful while-let evaluation; neither command contains a help/early-return option. The single false evaluation terminates the only argument loop. Compare its first successful evaluation in base with its final terminating evaluation in timeout/ready. Exact per-case totals and one function entry are required in both trials. Pattern observer qualification and independent pair review remain pending."
+      }
     },
     "555.0": {
       "decision_id": "CLI-UNIQUE-ADMIN",
@@ -17439,14 +17507,14 @@
       "status": "missing false",
       "trials": [
         [
-          512,
+          555,
           0,
-          512
+          555
         ],
         [
-          512,
+          555,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17463,14 +17531,14 @@
       "status": "missing false",
       "trials": [
         [
-          253,
+          292,
           0,
-          512
+          555
         ],
         [
-          253,
+          292,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17489,12 +17557,12 @@
         [
           37,
           0,
-          512
+          555
         ],
         [
           37,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17513,12 +17581,12 @@
         [
           64,
           0,
-          512
+          555
         ],
         [
           64,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17537,12 +17605,12 @@
         [
           51,
           0,
-          512
+          555
         ],
         [
           51,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17561,12 +17629,12 @@
         [
           25,
           0,
-          512
+          555
         ],
         [
           25,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17585,12 +17653,12 @@
         [
           18,
           0,
-          512
+          555
         ],
         [
           18,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17607,14 +17675,14 @@
       "status": "missing false",
       "trials": [
         [
-          64,
+          66,
           0,
-          512
+          555
         ],
         [
-          64,
+          66,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17633,12 +17701,12 @@
         [
           177,
           0,
-          512
+          555
         ],
         [
           177,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17657,12 +17725,12 @@
         [
           177,
           0,
-          512
+          555
         ],
         [
           177,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17679,14 +17747,14 @@
       "status": "missing false",
       "trials": [
         [
-          214,
+          215,
           0,
-          512
+          555
         ],
         [
-          214,
+          215,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17700,17 +17768,17 @@
       "column": 36,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 13,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -17727,14 +17795,14 @@
       "status": "missing false",
       "trials": [
         [
-          15,
+          17,
           0,
-          512
+          555
         ],
         [
-          15,
+          17,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17753,12 +17821,12 @@
         [
           11,
           0,
-          512
+          555
         ],
         [
           11,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17775,14 +17843,14 @@
       "status": "missing false",
       "trials": [
         [
-          122,
+          130,
           0,
-          512
+          555
         ],
         [
-          122,
+          130,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17796,17 +17864,17 @@
       "column": 47,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 17,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -17820,17 +17888,17 @@
       "column": 42,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 18,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          3,
           0,
-          0,
-          512
+          555
         ],
         [
+          3,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -17844,17 +17912,17 @@
       "column": 37,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 19,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -17871,14 +17939,14 @@
       "status": "missing false",
       "trials": [
         [
-          14,
+          16,
           0,
-          512
+          555
         ],
         [
-          14,
+          16,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17892,17 +17960,17 @@
       "column": 43,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 22,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -17916,17 +17984,17 @@
       "column": 41,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 23,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          3,
           0,
-          0,
-          512
+          555
         ],
         [
+          3,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -17943,14 +18011,14 @@
       "status": "missing false",
       "trials": [
         [
-          111,
+          113,
           0,
-          512
+          555
         ],
         [
-          111,
+          113,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17967,14 +18035,14 @@
       "status": "missing false",
       "trials": [
         [
-          45,
+          54,
           0,
-          512
+          555
         ],
         [
-          45,
+          54,
           0,
-          512
+          555
         ]
       ]
     },
@@ -17991,14 +18059,14 @@
       "status": "missing false",
       "trials": [
         [
-          2,
+          5,
           0,
-          512
+          555
         ],
         [
-          2,
+          5,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18016,13 +18084,13 @@
       "trials": [
         [
           0,
-          2,
-          512
+          5,
+          555
         ],
         [
           0,
-          2,
-          512
+          5,
+          555
         ]
       ]
     },
@@ -18041,12 +18109,12 @@
         [
           0,
           0,
-          512
+          555
         ],
         [
           0,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18065,12 +18133,12 @@
         [
           0,
           0,
-          512
+          555
         ],
         [
           0,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18089,12 +18157,12 @@
         [
           0,
           0,
-          512
+          555
         ],
         [
           0,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18113,12 +18181,12 @@
         [
           0,
           0,
-          512
+          555
         ],
         [
           0,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18132,17 +18200,17 @@
       "column": 36,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 34,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -18156,17 +18224,17 @@
       "column": 37,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 35,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -18180,17 +18248,17 @@
       "column": 44,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 36,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          2,
           0,
-          0,
-          512
+          555
         ],
         [
+          2,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -18207,14 +18275,14 @@
       "status": "missing false",
       "trials": [
         [
-          108,
+          112,
           0,
-          512
+          555
         ],
         [
-          108,
+          112,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18228,19 +18296,66 @@
       "column": 20,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 38,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          108,
-          512
+          2,
+          110,
+          555
         ],
         [
-          0,
-          108,
-          512
+          2,
+          110,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUEST-TIMEOUT-BOUND",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 38,
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-TIMEOUT-READY",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "da2e2700660d1f29ad4711a6ba8f1d707a9715650a941e946ff5e89ba877405f",
+                "invocation": "sole function entry",
+                "condition": false,
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "ab25a50aa46c1f34d9cb2280e2a2e6c60bfa2ace162d27f9415cfe22343cac1c",
+                "invocation": "sole function entry",
+                "condition": false,
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-TIMEOUT-LOW",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "3a5f7bc02cdc97515b05d532591fc29fb7a56302d4292329a92a0a4b8614a800",
+                "invocation": "sole function entry",
+                "condition": true,
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b627d7c9f5da36800016f38ae6f3e14060f582ac8bda9915b2b7db4ab7c14130",
+                "invocation": "sole function entry",
+                "condition": true,
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "This decision has one condition. The independently prescribed 1000 ms value passes the single range guard; 99 ms is rejected before startup. The 60001 ms case separately checks the upper boundary."
+      }
     },
     "589.0": {
       "decision_id": "CLI-UNIQUE-PEER-SLOTS",
@@ -18255,14 +18370,14 @@
       "status": "missing false",
       "trials": [
         [
-          42,
+          46,
           0,
-          512
+          555
         ],
         [
-          42,
+          46,
           0,
-          512
+          555
         ]
       ]
     },
@@ -18276,19 +18391,74 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 40,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          497,
-          512
+          2,
+          536,
+          555
         ],
         [
-          0,
-          497,
-          512
+          2,
+          536,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-BACKOFF",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 40,
+        "operands": [
+          "590.0",
+          "591.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-BACKOFF-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "cdc080f7624ff729b6e4e78010123a02ca6174d57121914525f7efe191901397",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "bab4b63359315a3923ca894bd12f08359234118b1643173708791c00931cee5c",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both immutable command lines omit forwarding configuration. Adding only the feature flag or CA path changes the first condition. The skipped forwarding-absence predicate remains true by independent option presence."
+      }
     },
     "591.0": {
       "decision_id": "CLI-REQUIRES-BACKOFF",
@@ -18300,19 +18470,74 @@
       "column": 28,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 41,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ],
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-BACKOFF",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 41,
+        "operands": [
+          "590.0",
+          "591.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BACKOFF-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "407a8b46317e6a46237bb42980e116eacd8435e6d938599dcad683d7f38ae571",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "66db8ff1acaed86b8e17f033b20bf2a54d1203e7a7270cab9aca596175ffda6d",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-BACKOFF-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "cdc080f7624ff729b6e4e78010123a02ca6174d57121914525f7efe191901397",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "bab4b63359315a3923ca894bd12f08359234118b1643173708791c00931cee5c",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Feature/CA-path presence is true in both fixed commands. Only forwarding configuration presence changes. Both conditions are evaluated once in each trial; these configuration guards make no claim about exercising the selected DNS protocol."
+      }
     },
     "592.0": {
       "decision_id": "CLI-REQUIRES-SIEVE",
@@ -18324,19 +18549,75 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 42,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          497,
-          512
+          3,
+          534,
+          555
         ],
         [
-          0,
-          497,
-          512
+          3,
+          534,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-SIEVE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 42,
+        "operands": [
+          "592.0",
+          "593.0",
+          "594.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F--",
+                "logical_completion": "FTT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F--",
+                "logical_completion": "FTT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-SIEVE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "3e91ae291868ac1091ed13c8e823b7dc632c5161718dd716f95fada3fbc3a9a4",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "32960e55f6286ebee0c36d6c3f28abfbd126452b8a7aa132b8fcc307b80a3148",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both commands omit the two possible peer configurations. Adding only the feature option changes eligibility; both skipped peer-absence checks are independently true, pure reads of unchanged optional arguments."
+      }
     },
     "593.0": {
       "decision_id": "CLI-REQUIRES-SIEVE",
@@ -18348,19 +18629,75 @@
       "column": 17,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 43,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          2,
+          1,
+          555
         ],
         [
-          0,
-          0,
-          512
+          2,
+          1,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-SIEVE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 43,
+        "operands": [
+          "592.0",
+          "593.0",
+          "594.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-SIEVE-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "2c1eaf3384f5cdbf9a5e3bbb85224428b52f52b74b6807862a277f62a9716994",
+                "invocation": "sole function entry",
+                "states": "TF-",
+                "logical_completion": "TFT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "30dc3bcc92ad0c6ce8e2a4b47778d75dcef87aa1217e09095ec1557a16c858a8",
+                "invocation": "sole function entry",
+                "states": "TF-",
+                "logical_completion": "TFT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-SIEVE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "3e91ae291868ac1091ed13c8e823b7dc632c5161718dd716f95fada3fbc3a9a4",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "32960e55f6286ebee0c36d6c3f28abfbd126452b8a7aa132b8fcc307b80a3148",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "The feature is present in both commands. Only the first peer configuration is added; the other peer remains absent, including when its pure presence check is skipped."
+      }
     },
     "594.0": {
       "decision_id": "CLI-REQUIRES-SIEVE",
@@ -18372,19 +18709,75 @@
       "column": 41,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 44,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ],
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-SIEVE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 44,
+        "operands": [
+          "592.0",
+          "593.0",
+          "594.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-SIEVE-UDP",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "1b00b434f4280b9a1acd271f92e300a9931b217a8cc3ba91c170cc6310b57768",
+                "invocation": "sole function entry",
+                "states": "TTF",
+                "logical_completion": "TTF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "551e17f41981b7a75a26e3625f0b0b3bf0e7e02d14cb8360b46ebd3fc8f5997b",
+                "invocation": "sole function entry",
+                "states": "TTF",
+                "logical_completion": "TTF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-SIEVE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "3e91ae291868ac1091ed13c8e823b7dc632c5161718dd716f95fada3fbc3a9a4",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "32960e55f6286ebee0c36d6c3f28abfbd126452b8a7aa132b8fcc307b80a3148",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "The feature and first peer-absence predicates are true and evaluated in both commands. Only the second possible peer configuration is added; all three operands are evaluated once."
+      }
     },
     "595.0": {
       "decision_id": "CLI-REQUIRES-HEALTH",
@@ -18396,19 +18789,74 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 45,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          497,
-          512
+          2,
+          534,
+          555
         ],
         [
-          0,
-          497,
-          512
+          2,
+          534,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-HEALTH",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 45,
+        "operands": [
+          "595.0",
+          "596.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-HEALTH-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "86217cdc1aa6c96ac2dc7b5aa1cbc7a02b4e285f63904df53a3a594d8ab17bc1",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "e7d298a24b2de752b586d173efcc540bca836be082bb320ed5a4b701dbc70838",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both immutable command lines omit forwarding configuration. Adding only the feature flag or CA path changes the first condition. The skipped forwarding-absence predicate remains true by independent option presence."
+      }
     },
     "596.0": {
       "decision_id": "CLI-REQUIRES-HEALTH",
@@ -18420,19 +18868,74 @@
       "column": 18,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 46,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ],
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-HEALTH",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 46,
+        "operands": [
+          "595.0",
+          "596.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-HEALTH-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "b9a64243b16be57ec2f7216637961d97dd67913a08908b6f043e4ba10610df0e",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b068a17519d9eebea25aac30043ca3a77c1daf12c697b7a0d3725f49a742c775",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-HEALTH-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "86217cdc1aa6c96ac2dc7b5aa1cbc7a02b4e285f63904df53a3a594d8ab17bc1",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "e7d298a24b2de752b586d173efcc540bca836be082bb320ed5a4b701dbc70838",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Feature/CA-path presence is true in both fixed commands. Only forwarding configuration presence changes. Both conditions are evaluated once in each trial; these configuration guards make no claim about exercising the selected DNS protocol."
+      }
     },
     "597.0": {
       "decision_id": "CLI-REQUIRES-DOH-REUSE",
@@ -18444,19 +18947,74 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 47,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          14,
-          483,
-          512
+          16,
+          519,
+          555
         ],
         [
-          14,
-          483,
-          512
+          16,
+          519,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-DOH-REUSE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 47,
+        "operands": [
+          "597.0",
+          "598.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-DOH-REUSE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "d7d278620e32540cdb0a45f1d993e33f27980aaf7c74d95668f0bdf7efe92c35",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b7d97ad84fe90f5ca7af240c48fda799e3479792925be8f214bb8c7d7509112a",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both immutable command lines omit forwarding configuration. Adding only the feature flag or CA path changes the first condition. The skipped forwarding-absence predicate remains true by independent option presence."
+      }
     },
     "598.0": {
       "decision_id": "CLI-REQUIRES-DOH-REUSE",
@@ -18468,19 +19026,74 @@
       "column": 21,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 48,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          14,
-          512
+          1,
+          15,
+          555
         ],
         [
-          0,
-          14,
-          512
+          1,
+          15,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-DOH-REUSE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 48,
+        "operands": [
+          "597.0",
+          "598.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-DOH-REUSE-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "1cf6aa502f11a4946eadfeccc9e9b9fffa7b1dd036d86fbe5a4b0851cb462777",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "73fc3993475ada7e9a74106c24c6626421f67453e3d0f77f3da4cec77da093f5",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-DOH-REUSE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "d7d278620e32540cdb0a45f1d993e33f27980aaf7c74d95668f0bdf7efe92c35",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b7d97ad84fe90f5ca7af240c48fda799e3479792925be8f214bb8c7d7509112a",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Feature/CA-path presence is true in both fixed commands. Only forwarding configuration presence changes. Both conditions are evaluated once in each trial; these configuration guards make no claim about exercising the selected DNS protocol."
+      }
     },
     "599.0": {
       "decision_id": "CLI-REQUIRES-PADDING",
@@ -18492,19 +19105,74 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 51,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          496,
-          512
+          2,
+          531,
+          555
         ],
         [
-          0,
-          496,
-          512
+          2,
+          531,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-PADDING",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 51,
+        "operands": [
+          "599.0",
+          "600.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-PADDING-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "a413f2028cce3611e0df35dba69df282b2f08198a8e8d952867b8f19033e76b8",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "25497467b58c0741c188593298637b2dfa4d4ab8a8a79c5b3024ffc4c68eb162",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both immutable command lines omit forwarding configuration. Adding only the feature flag or CA path changes the first condition. The skipped forwarding-absence predicate remains true by independent option presence."
+      }
     },
     "600.0": {
       "decision_id": "CLI-REQUIRES-PADDING",
@@ -18516,19 +19184,74 @@
       "column": 24,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 52,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ],
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-REQUIRES-PADDING",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 52,
+        "operands": [
+          "599.0",
+          "600.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-PADDING-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "6a8389d09cd8e9e27428b7ae75c5e334e24d7c27823f8ddfa30685f0f6442995",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "236191b132630fd5980bad0aa23299ea0aad7cec23b36d34f3981f71add3c9b0",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-PADDING-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "a413f2028cce3611e0df35dba69df282b2f08198a8e8d952867b8f19033e76b8",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "25497467b58c0741c188593298637b2dfa4d4ab8a8a79c5b3024ffc4c68eb162",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Feature/CA-path presence is true in both fixed commands. Only forwarding configuration presence changes. Both conditions are evaluated once in each trial; these configuration guards make no claim about exercising the selected DNS protocol."
+      }
     },
     "601.0": {
       "decision_id": "CLI-PROXY-WAITER-PRESENCE",
@@ -18540,19 +19263,66 @@
       "column": 12,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 53,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          496,
-          512
+          3,
+          529,
+          555
         ],
         [
-          0,
-          496,
-          512
+          3,
+          529,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-PROXY-WAITER-PRESENCE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 53,
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "condition": false,
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "condition": false,
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-PROXY-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "846f12455fde7ac91ade67d8823fb3a06925ecd4d56314f0ed3978111de699c0",
+                "invocation": "sole function entry",
+                "condition": true,
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "20118ec5ec8b69e7bd3cf48bf028280ad94a87bd9dd165949fab7eac2f962b66",
+                "invocation": "sole function entry",
+                "condition": true,
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "This decision has one condition. Only the optional proxy-waiter setting is added to the same basic DNS command. The Some arm is entered before its independently expected missing-proxy rejection. Pattern observer qualification remains pending."
+      }
     },
     "602.0": {
       "decision_id": "CLI-PROXY-WAITER-LISTENER",
@@ -18564,17 +19334,17 @@
       "column": 12,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 54,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          3,
           0,
-          0,
-          512
+          555
         ],
         [
+          3,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -18588,19 +19358,74 @@
       "column": 39,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 55,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          1,
+          2,
+          555
         ],
         [
-          0,
-          0,
-          512
+          1,
+          2,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-PROXY-WAITER-LISTENER",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 55,
+        "operands": [
+          "602.0",
+          "603.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-PROXY-READY",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "cd05ff403e0638dfef677757d5fb4e2748cb75c0212c6f2be2550de19cebed9e",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "5657f8d312c83d5d1a92a39aed492b461f9f03658b95e1f5ded51db0603f1d0e",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-PROXY-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "846f12455fde7ac91ade67d8823fb3a06925ecd4d56314f0ed3978111de699c0",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "20118ec5ec8b69e7bd3cf48bf028280ad94a87bd9dd165949fab7eac2f962b66",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both commands supply one proxy waiter and omit proxy UDP. Proxy TCP presence is the only changing input to this two-condition listener guard; both operands are evaluated once."
+      }
     },
     "604.0": {
       "decision_id": "CLI-PROXY-WAITER-BOUND",
@@ -18613,19 +19438,66 @@
       "column": 12,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 56,
-      "status": "not evaluated",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ],
         [
-          0,
-          0,
-          512
+          1,
+          1,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-PROXY-WAITER-BOUND",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 56,
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-PROXY-READY",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "cd05ff403e0638dfef677757d5fb4e2748cb75c0212c6f2be2550de19cebed9e",
+                "invocation": "sole function entry",
+                "condition": false,
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "5657f8d312c83d5d1a92a39aed492b461f9f03658b95e1f5ded51db0603f1d0e",
+                "invocation": "sole function entry",
+                "condition": false,
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-PROXY-BOUND",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "489dbf418ff703a4c13c48b93df2a7aa5d9b97e8deb3419e51e5acc293f43dfa",
+                "invocation": "sole function entry",
+                "condition": true,
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "c084f05ca30361a91aa3cbe2c716844ec0610f47810b9342d55c95c93360ff8d",
+                "invocation": "sole function entry",
+                "condition": true,
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "This decision has one condition. Both commands configure proxy TCP and one proxy waiter. Changing the per-peer slot limit from two to one changes the sole comparison and produces the prescribed rejection."
+      }
     },
     "605.0": {
       "decision_id": "CLI-CA-FORWARDING-DEPENDENCY",
@@ -18637,19 +19509,74 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 57,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          111,
-          385,
-          512
+          113,
+          417,
+          555
         ],
         [
-          111,
-          385,
-          512
+          113,
+          417,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-CA-FORWARDING-DEPENDENCY",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 57,
+        "operands": [
+          "605.0",
+          "606.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-CA-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "a47c3ef01051523ae2754986f0fc4939e3a45d042f147559d50b9dd6af352a0f",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "f93c8a315cd0874bf36437863f1630bf6e2dbe8f7255d15963c9b20f697e13fb",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both immutable command lines omit forwarding configuration. Adding only the feature flag or CA path changes the first condition. The skipped forwarding-absence predicate remains true by independent option presence."
+      }
     },
     "606.0": {
       "decision_id": "CLI-CA-FORWARDING-DEPENDENCY",
@@ -18661,19 +19588,74 @@
       "column": 35,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 58,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          111,
-          512
+          1,
+          112,
+          555
         ],
         [
-          0,
-          111,
-          512
+          1,
+          112,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-CA-FORWARDING-DEPENDENCY",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 58,
+        "operands": [
+          "605.0",
+          "606.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-CA-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "e5e596ed687417c3cf9fb4d68fcabda3772b0680fb95f44f161a421b1f8aac42",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "c17d4456398ddd675d27ac2d01ac02acc8c801952a64a5850dc5a59555cbc3bf",
+                "invocation": "sole function entry",
+                "states": "TF",
+                "logical_completion": "TF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-CA-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "a47c3ef01051523ae2754986f0fc4939e3a45d042f147559d50b9dd6af352a0f",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "f93c8a315cd0874bf36437863f1630bf6e2dbe8f7255d15963c9b20f697e13fb",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Feature/CA-path presence is true in both fixed commands. Only forwarding configuration presence changes. Both conditions are evaluated once in each trial; these configuration guards make no claim about exercising the selected DNS protocol."
+      }
     },
     "607.0": {
       "decision_id": "CLI-NATIVE-MODE",
@@ -18685,19 +19667,75 @@
       "column": 23,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 59,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          15,
-          481,
-          512
+          17,
+          512,
+          555
         ],
         [
-          15,
-          481,
-          512
+          17,
+          512,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-NATIVE-MODE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 59,
+        "operands": [
+          "607.0",
+          "608.0",
+          "609.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-NATIVE-RESOLVER",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "33341d6ef240fb7e48f4f523e53c7928ab4263c0c1edf9f430066101dae36930",
+                "invocation": "sole function entry",
+                "states": "T--",
+                "logical_completion": "TFF",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "ba9cbfe7eaa3bcb902014f9555c3178c67aa462cda1cdfd5e1537bb01f6c5ee6",
+                "invocation": "sole function entry",
+                "states": "T--",
+                "logical_completion": "TFF",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Only resolver-configuration presence changes. Both fixed commands omit authority and state options. Their skipped Some predicates are independently false, pure reads of immutable optional arguments."
+      }
     },
     "608.0": {
       "decision_id": "CLI-NATIVE-MODE",
@@ -18712,14 +19750,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          196,
-          285,
-          512
+          197,
+          315,
+          555
         ],
         [
-          196,
-          285,
-          512
+          197,
+          315,
+          555
         ]
       ],
       "pair": {
@@ -18789,19 +19827,75 @@
       "column": 68,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 61,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          285,
-          512
+          2,
+          313,
+          555
         ],
         [
-          0,
-          285,
-          512
+          2,
+          313,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-NATIVE-MODE",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 61,
+        "operands": [
+          "607.0",
+          "608.0",
+          "609.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-NATIVE-STATE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "71ae07e054edf71316ed22c28f89a1e96a0e1933c295276bd4afd83006e61679",
+                "invocation": "sole function entry",
+                "states": "FFT",
+                "logical_completion": "FFT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b29727ab510fba1141e2c9c5159301b2544102a21802e30cabc233523e864f45",
+                "invocation": "sole function entry",
+                "states": "FFT",
+                "logical_completion": "FFT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both commands omit resolver and authority options and evaluate both predicates as false. Only the state option changes; its private fixture contains independently prescribed committed generation one. All three operands are evaluated."
+      }
     },
     "610.0": {
       "decision_id": "CLI-NATIVE-LEGACY-ISOLATION",
@@ -18817,14 +19911,14 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          211,
-          285,
-          512
+          216,
+          313,
+          555
         ],
         [
-          211,
-          285,
-          512
+          216,
+          313,
+          555
         ]
       ]
     },
@@ -18843,13 +19937,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          216,
+          555
         ],
         [
           0,
-          211,
-          512
+          216,
+          555
         ]
       ]
     },
@@ -18864,17 +19958,17 @@
       "column": 16,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 64,
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          211,
-          512
+          1,
+          215,
+          555
         ],
         [
-          0,
-          211,
-          512
+          1,
+          215,
+          555
         ]
       ]
     },
@@ -18893,13 +19987,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -18918,13 +20012,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -18943,13 +20037,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -18968,13 +20062,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -18993,13 +20087,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -19018,13 +20112,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -19043,13 +20137,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -19068,13 +20162,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -19093,13 +20187,13 @@
       "trials": [
         [
           0,
-          211,
-          512
+          215,
+          555
         ],
         [
           0,
-          211,
-          512
+          215,
+          555
         ]
       ]
     },
@@ -19113,19 +20207,75 @@
       "column": 8,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 74,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          2,
-          494,
-          512
+          5,
+          523,
+          555
         ],
         [
-          2,
-          494,
-          512
+          5,
+          523,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-STALE-PEER-REQUIREMENT",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 74,
+        "operands": [
+          "622.0",
+          "623.0",
+          "624.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "F--",
+                "logical_completion": "FTT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "F--",
+                "logical_completion": "FTT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-STALE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "bb0306a14178a561ee6b4a480576370d24209058ae7a24c4b8bb01329542345d",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b099a2f1f476d94dde6766b7f6c0d25be982d4f0724f99669a34240be757ea59",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both commands omit the two possible peer configurations. Adding only the feature option changes eligibility; both skipped peer-absence checks are independently true, pure reads of unchanged optional arguments."
+      }
     },
     "623.0": {
       "decision_id": "CLI-STALE-PEER-REQUIREMENT",
@@ -19137,19 +20287,75 @@
       "column": 34,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 75,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          1,
-          1,
-          512
+          3,
+          2,
+          555
         ],
         [
-          1,
-          1,
-          512
+          3,
+          2,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-STALE-PEER-REQUIREMENT",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 75,
+        "operands": [
+          "622.0",
+          "623.0",
+          "624.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-STALE-UDP",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "29d921a9136efbf9863a8c716b383c4236d6a1eafb19d97cae5fde44f5267888",
+                "invocation": "sole function entry",
+                "states": "TF-",
+                "logical_completion": "TFT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "255c4c8568f83d839342927c31a69904296ed6f75af9426fc07804403c469839",
+                "invocation": "sole function entry",
+                "states": "TF-",
+                "logical_completion": "TFT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-STALE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "bb0306a14178a561ee6b4a480576370d24209058ae7a24c4b8bb01329542345d",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b099a2f1f476d94dde6766b7f6c0d25be982d4f0724f99669a34240be757ea59",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "The feature is present in both commands. Only the first peer configuration is added; the other peer remains absent, including when its pure presence check is skipped."
+      }
     },
     "624.0": {
       "decision_id": "CLI-STALE-PEER-REQUIREMENT",
@@ -19161,19 +20367,75 @@
       "column": 64,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 76,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
           1,
-          512
+          2,
+          555
         ],
         [
-          0,
           1,
-          512
+          2,
+          555
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "CLI-STALE-PEER-REQUIREMENT",
+        "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+        "branch_index": 76,
+        "operands": [
+          "622.0",
+          "623.0",
+          "624.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-STALE-FORWARDING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "59fde04940a35c1f65857c0b0adfb9475a7d3263fddce62dbbfa20af7f6cae3a",
+                "invocation": "sole function entry",
+                "states": "TTF",
+                "logical_completion": "TTF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "54f9972936de745d085e29c29db44f8e3aaa1eb738995785a479e6b9a213daf1",
+                "invocation": "sole function entry",
+                "states": "TTF",
+                "logical_completion": "TTF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-STALE-MISSING",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "bb0306a14178a561ee6b4a480576370d24209058ae7a24c4b8bb01329542345d",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b099a2f1f476d94dde6766b7f6c0d25be982d4f0724f99669a34240be757ea59",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "The feature and first peer-absence predicates are true and evaluated in both commands. Only the second possible peer configuration is added; all three operands are evaluated once."
+      }
     },
     "625.0": {
       "decision_id": "CLI-RESOLVER-LIMIT-DEPENDENCY",
@@ -19188,14 +20450,14 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          283,
-          211,
-          512
+          308,
+          215,
+          555
         ],
         [
-          283,
-          211,
-          512
+          308,
+          215,
+          555
         ]
       ]
     },
@@ -19209,17 +20471,17 @@
       "column": 13,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 82,
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          283,
-          512
+          2,
+          306,
+          555
         ],
         [
-          0,
-          283,
-          512
+          2,
+          306,
+          555
         ]
       ]
     },
@@ -19233,17 +20495,17 @@
       "column": 16,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 83,
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          283,
-          512
+          2,
+          304,
+          555
         ],
         [
-          0,
-          283,
-          512
+          2,
+          304,
+          555
         ]
       ]
     },
@@ -19257,17 +20519,17 @@
       "column": 16,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 84,
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          283,
-          512
+          2,
+          302,
+          555
         ],
         [
-          0,
-          283,
-          512
+          2,
+          302,
+          555
         ]
       ]
     },
@@ -19281,17 +20543,17 @@
       "column": 12,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 85,
-      "status": "not evaluated",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          0,
-          512
+          3,
+          3,
+          555
         ],
         [
-          0,
-          0,
-          512
+          3,
+          3,
+          555
         ]
       ]
     },
@@ -19305,17 +20567,17 @@
       "column": 12,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 86,
-      "status": "not evaluated",
+      "status": "missing false",
       "trials": [
         [
+          3,
           0,
-          0,
-          512
+          555
         ],
         [
+          3,
           0,
-          0,
-          512
+          555
         ]
       ]
     },
@@ -19332,14 +20594,14 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          108,
-          386,
-          512
+          110,
+          410,
+          555
         ],
         [
-          108,
-          386,
-          512
+          110,
+          410,
+          555
         ]
       ]
     },
@@ -19356,14 +20618,14 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          42,
-          344,
-          512
+          45,
+          365,
+          555
         ],
         [
-          42,
-          344,
-          512
+          45,
+          365,
+          555
         ]
       ]
     },
@@ -19377,17 +20639,17 @@
       "column": 75,
       "compiled_occurrence": "_RINvCsbBE5fThT8AL_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
       "branch_index": 89,
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          150,
-          512
+          2,
+          153,
+          555
         ],
         [
-          0,
-          150,
-          512
+          2,
+          153,
+          555
         ]
       ]
     },
@@ -19405,13 +20667,13 @@
       "trials": [
         [
           0,
-          259,
-          259
+          261,
+          261
         ],
         [
           0,
-          259,
-          259
+          261,
+          261
         ]
       ]
     },
@@ -19429,13 +20691,13 @@
       "trials": [
         [
           0,
-          512,
-          512
+          555,
+          555
         ],
         [
           0,
-          512,
-          512
+          555,
+          555
         ]
       ]
     },
@@ -20025,19 +21287,75 @@
       "column": 9,
       "compiled_occurrence": "_RNCNvCsbBE5fThT8AL_5tdnsd3run0B3_",
       "branch_index": 0,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          15,
-          479,
-          494
+          16,
+          502,
+          518
         ],
         [
-          15,
-          479,
-          494
+          16,
+          502,
+          518
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "START-NATIVE-MODE",
+        "compiled_occurrence": "_RNCNvCsbBE5fThT8AL_5tdnsd3run0B3_",
+        "branch_index": 0,
+        "operands": [
+          "660.0",
+          "661.0",
+          "662.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-NATIVE-RESOLVER",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "33341d6ef240fb7e48f4f523e53c7928ab4263c0c1edf9f430066101dae36930",
+                "invocation": "sole function entry",
+                "states": "T--",
+                "logical_completion": "TFF",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "ba9cbfe7eaa3bcb902014f9555c3178c67aa462cda1cdfd5e1537bb01f6c5ee6",
+                "invocation": "sole function entry",
+                "states": "T--",
+                "logical_completion": "TFF",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Only resolver-configuration presence changes. Both fixed commands omit authority and state options. Their skipped Some predicates are independently false, pure reads of immutable optional arguments."
+      }
     },
     "661.0": {
       "decision_id": "START-NATIVE-MODE",
@@ -20052,14 +21370,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          196,
-          283,
-          494
+          197,
+          305,
+          518
         ],
         [
-          196,
-          283,
-          494
+          197,
+          305,
+          518
         ]
       ],
       "pair": {
@@ -20129,19 +21447,75 @@
       "column": 68,
       "compiled_occurrence": "_RNCNvCsbBE5fThT8AL_5tdnsd3run0B3_",
       "branch_index": 2,
-      "status": "missing true",
+      "status": "candidate pair",
       "trials": [
         [
-          0,
-          283,
-          494
+          2,
+          303,
+          518
         ],
         [
-          0,
-          283,
-          494
+          2,
+          303,
+          518
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "START-NATIVE-MODE",
+        "compiled_occurrence": "_RNCNvCsbBE5fThT8AL_5tdnsd3run0B3_",
+        "branch_index": 2,
+        "operands": [
+          "660.0",
+          "661.0",
+          "662.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "invocation": "sole function entry",
+                "states": "FFF",
+                "logical_completion": "FFF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-NATIVE-STATE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "71ae07e054edf71316ed22c28f89a1e96a0e1933c295276bd4afd83006e61679",
+                "invocation": "sole function entry",
+                "states": "FFT",
+                "logical_completion": "FFT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "b29727ab510fba1141e2c9c5159301b2544102a21802e30cabc233523e864f45",
+                "invocation": "sole function entry",
+                "states": "FFT",
+                "logical_completion": "FFT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both commands omit resolver and authority options and evaluate both predicates as false. Only the state option changes; its private fixture contains independently prescribed committed generation one. All three operands are evaluated."
+      }
     },
     "663.0": {
       "decision_id": "START-NATIVE-RESOLVER",
@@ -20157,14 +21531,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          15,
-          474,
-          494
+          16,
+          497,
+          518
         ],
         [
-          15,
-          474,
-          494
+          16,
+          497,
+          518
         ]
       ],
       "pair": {
@@ -20230,13 +21604,13 @@
       "trials": [
         [
           0,
-          15,
-          494
+          16,
+          518
         ],
         [
           0,
-          15,
-          494
+          16,
+          518
         ]
       ]
     },
@@ -20278,13 +21652,13 @@
       "trials": [
         [
           0,
-          122,
-          122
+          130,
+          130
         ],
         [
           0,
-          122,
-          122
+          130,
+          130
         ]
       ]
     },
@@ -20302,14 +21676,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          210,
-          277,
-          494
+          214,
+          297,
+          518
         ],
         [
-          210,
-          277,
-          494
+          214,
+          297,
+          518
         ]
       ],
       "pair": {
@@ -20373,14 +21747,14 @@
       "status": "candidate pair",
       "trials": [
         [
-          210,
-          277,
-          494
+          213,
+          297,
+          518
         ],
         [
-          210,
-          277,
-          494
+          213,
+          297,
+          518
         ]
       ],
       "pair": {
@@ -20441,19 +21815,86 @@
       "column": 15,
       "compiled_occurrence": "_RNCNvCsbBE5fThT8AL_5tdnsd3run0B3_",
       "branch_index": 8,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
-          1192,
-          485,
-          494
+          1260,
+          508,
+          518
         ],
         [
-          1192,
-          485,
-          494
+          1260,
+          508,
+          518
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "START-SERVICE-DRAIN",
+        "compiled_occurrence": "_RNCNvCsbBE5fThT8AL_5tdnsd3run0B3_",
+        "branch_index": 8,
+        "endpoints": [
+          {
+            "case_id": "S03-CLI-BASE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "891db1091fd83c1080d40b78a808f07ac5e2e50de18a8decd7282ba2db59f734",
+                "condition": true,
+                "decision": true,
+                "loop_counts": [
+                  3,
+                  1,
+                  1
+                ],
+                "invocation": "first loop evaluation"
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "53bcf32a3c2cedd9062886c161e618f4af0c231fffac990f8ce0015375d22b64",
+                "condition": true,
+                "decision": true,
+                "loop_counts": [
+                  3,
+                  1,
+                  1
+                ],
+                "invocation": "first loop evaluation"
+              }
+            ]
+          },
+          {
+            "case_id": "S03-CLI-TIMEOUT-READY",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "da2e2700660d1f29ad4711a6ba8f1d707a9715650a941e946ff5e89ba877405f",
+                "condition": false,
+                "decision": false,
+                "loop_counts": [
+                  3,
+                  1,
+                  1
+                ],
+                "invocation": "final terminating evaluation"
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "ab25a50aa46c1f34d9cb2280e2a2e6c60bfa2ace162d27f9415cfe22343cac1c",
+                "condition": false,
+                "decision": false,
+                "loop_counts": [
+                  3,
+                  1,
+                  1
+                ],
+                "invocation": "final terminating evaluation"
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Singleton while-let, with source-ordered evaluations. Both fixed commands start only admin, UDP and TCP services. The controlled SIGTERM starts shutdown and each successful exit joins one service. The sole false evaluation terminates the only root drain loop after all three joins. Compare the first join in base with the final empty-set evaluation in timeout/ready. Exact per-case totals and one function entry are required in both trials. Pattern observer qualification and independent pair review remain pending."
+      }
     }
   }
 }

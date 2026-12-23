@@ -10,7 +10,7 @@ from s03_linked_counters import selected
 from verify_s03_matrix import sha, slots
 
 
-SUPPLEMENTS = ('http', 'proxy', 'http-upstream', 'bind', 'dot-live')
+SUPPLEMENTS = ('http', 'proxy', 'http-upstream', 'bind', 'dot-live', 'cli')
 REPORT_PATH = 'evidence/s03/current/shared-measurements.json'
 INPUTS = ('tools/decision-coverage/s03_shared_measurements.py',
           'tools/reference/s03_shared_measurements.py',
