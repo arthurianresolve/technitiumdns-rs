@@ -116,6 +116,14 @@ spans do not cover those constructs automatically.
 The inventory preserves 92 shared slots without linked records and 28
 additional engine lexical review leads. It grants no coverage or exclusion
 credit and does not complete the release denominator.
+The [release-wide project-file inventory](s03/current/RELEASE-INVENTORY.md)
+extends that selection to all 65 emitted files under `crates/`: 3,003 file
+records reconcile to 2,651 compiled slots and 352 named folds. Its source
+census retains all 157 tracked project Rust files, distinguishing 92 files
+without an exported file record from two emitted files with zero branches.
+It also retains 113 emitted vendor files as a pending patch-ownership boundary.
+Added responsibilities and source-only decisions remain open, with no new
+pair or exclusion credit.
 The separate [shared measurements and pair ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
 replay all 1,024 retained profiles against these shared occurrences. The 45
 candidates comprise 30 singleton and 15 compound condition pairs. Of these,
