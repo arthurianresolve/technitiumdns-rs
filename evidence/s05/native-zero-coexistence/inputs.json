@@ -1,0 +1,18 @@
+{
+  "case": "S05-ECS-001",
+  "schedule": "native-zero-cap-coexistence",
+  "transports": ["dot", "doh"],
+  "families": [4, 6],
+  "validation": [false, true],
+  "publication_orders": ["global", "covering"],
+  "first_expiry": ["global", "covering"],
+  "repeats": ["a", "b"],
+  "short_ttl": 2,
+  "long_ttl": 60,
+  "expiry_margin_ms": 150,
+  "leaf": "lab.example.com.",
+  "clients": {"4": "198.51.100.77", "6": "2001:db8:1:100::77"},
+  "source_zero": {"4": "0.0.0.0", "6": "::"},
+  "answers": {"global": "192.0.2.10", "covering": "192.0.2.20", "refreshed-global": "192.0.2.11", "refreshed-covering": "192.0.2.21"},
+  "authority": {"name": "probe.control.test.", "address": "192.0.2.77"}
+}
