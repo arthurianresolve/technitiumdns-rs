@@ -55,6 +55,24 @@ that new decision separate. The queue now has 39 decision-only rows and 41
 rows with evidence gaps, out of 80 S05 rows. Validation-work totals remain
 separate from performance; no approval or structural-coverage credit is added.
 
+## Broad-first publication extension
+
+The [580-process broad-first campaign](broad-first-routes/README.md) uses the
+same route builder, raw packet/signature auditor and original process
+lifecycle. Both cold requests reach the peer before broad-first publication;
+actual state then proves both answers retained. Packet-free event witnesses
+preserve arrival/release/reply/observation order for offline mutation checks.
+This discharges the DO-clear reverse-insertion portion of `S05-ECS-LONGEST`;
+actual cross-view overlap and remaining Q043 source combinations stay open.
+The queue remains 39 decision-only rows and 41 rows with evidence gaps.
+
+Actual-route settings now use one shared auditor helper. Its unchanged
+predicates requalified all 1,170 prior exact/overlap raw trials before the
+580 new trials passed. Stream readers remain responsive while replies are
+held, including the original's two requests on one TCP/TLS session. Future
+session/caller campaigns can reuse these events and response sinks, with
+separate cancellation, disconnect, capacity and load obligations.
+
 ## Boundaries for combining evidence
 
 - Retain immutable original and candidate identities, source manifests,

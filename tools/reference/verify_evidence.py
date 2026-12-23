@@ -249,6 +249,7 @@ from verify_source_zero_routes import verify as verify_source_zero_routes
 from verify_broad_expiry_routes import verify as verify_broad_expiry_routes
 from verify_special_source_cap import verify as verify_special_source_cap
 from verify_exact_overlap import verify as verify_exact_overlap
+from verify_broad_first import verify as verify_broad_first
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4490,6 +4491,7 @@ print(verify_source_zero_routes(), 'source-zero route chronology, peer disclosur
 print(verify_broad_expiry_routes(), 'live narrow selection, broad expiry and scope/byte reclamation verified.')
 print(verify_special_source_cap(), 'combined source classes, capped echoes and actual cache/source selections verified.')
 print(verify_exact_overlap(), 'exact-source eligibility, overlap selection and DO/AD request preferences verified.')
+print(verify_broad_first(), 'held broad-first publications, event order and actual scope selection verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

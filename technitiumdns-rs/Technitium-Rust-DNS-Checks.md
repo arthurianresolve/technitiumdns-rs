@@ -143,6 +143,9 @@ For `S05-ECS-001`, compare the answer, client ECS fields, upstream traffic and s
 
 ### Scope selection and expiry
 
+The [held broad-first campaign](../evidence/s05/broad-first-routes/README.md) adds 580 processes at all 12 native positions with both client/ECS families, validation modes and DO-set/DO-clear forms. Four original controls reproduce 12 frozen client and eight ordered peer exchanges. Both cold requests arrive before either reply is released; broad state is observed before narrow release. Direct snapshots and packet-free ordering witnesses qualify the remaining DO-clear reverse-insertion route evidence. Actual cross-view overlap and remaining Q043 source combinations stay open.
+
+
 The [exact/overlap query-form campaign](../evidence/s05/exact-overlap-routes/README.md) qualifies 1,170 processes across all 12 native positions, both client/ECS families and validation settings, with DO-set/DO-clear forms and a warm AD-request control. Eighteen original controls match six frozen overlap client packets and 80 typed exact-source replies. Direct state distinguishes exact keys from a covering fallback and proves actual longest selection in the narrow-first schedule. This closes the stated exact-source query-form gap; DO-clear reverse insertion and actual cross-view transitions remain open.
 
 
