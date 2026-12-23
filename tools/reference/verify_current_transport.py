@@ -15,6 +15,7 @@ import verify_s03_matrix as matrix
 from s03_scope_audit import validate_audit
 from s03_linked_counters import validate_linked
 from s03_transport_review import review as review_extensions
+from s03_shared_review import validate as validate_shared_inventory
 from verify_s03_boundaries import (
     DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, pktinfo_pairs, public_pairs, socket_pairs,
     validate_counters, validate_ordinary,
@@ -519,6 +520,7 @@ def derive(root):
     census = read('counters')
     linked = read('linked')
     validate_linked(base, census, linked)
+    validate_shared_inventory(root, base, audit, read('transport-extensions'), linked, read('shared-inventory'))
     result = ledger(root, base, list(reports.values()), read('destination'), census)
     extension = review_extensions(
         root, base, audit, read('transport-extensions'), reports, linked,
@@ -533,9 +535,10 @@ def verify_current_transport(root):
     folder = root / 'evidence/s03/current'
     paths = sorted(folder.glob('*.json'))
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
-                'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live', 'proxy-fields'}
+                'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
+                'proxy-fields', 'shared-inventory'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '0873dbe81ae86d3fa3cec6bf886028e6ce72a8014943394473f9eed0a306d0de', 'S03 refreshed release')
+    verify_group(root, paths, '4170fb92d54162d1b5bf842a6ccac33d34f63e76f9df4b56047ca5049c6541c2', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

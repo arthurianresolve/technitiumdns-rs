@@ -98,6 +98,15 @@ the recently renewed age control reaches the final reaper with idle still
 valid and age expired. The 13 additional feed slots
 retain S04 ownership. Independent pair review and the full release
 inventory remain open.
+The [shared-source inventory](s03/current/README.md#shared-source-inventory)
+now maps all 670 previously separate shared-file spans to 772 compiled
+slots and 51 named folded records, with no unattributed file record.
+Across all 24 audited files, the three maps account for 1,444 file records,
+1,269 compiled slots and 175 folds. The 19 engine spans have proposed
+critical responsibilities; 651 spans still need source classification.
+The inventory preserves 92 shared slots without linked records and 28
+additional engine lexical review leads. It grants no coverage or exclusion
+credit and does not complete the release denominator.
 The two independent Rust handler-counter runs each matched all five
 destination counts. Two socket passes covered 12 DNS replies including
 scoped IPv6, collision and rebind controls. These are isolated handler
