@@ -72,15 +72,20 @@ The 54 slots without linked or raw counters remain unmeasured. New pairs include
 listener admission and retry, simulated socket errors, a simulated unspecified
 UDP destination, HTTP/2 stream pressure, QUIC write timeouts, connection
 expiry and six upstream deadline checks.
-A supplementary map of 94 proposed S03 slots has 61 candidate pairs and
-33 open slots, including 17 candidates from 55 HTTP ingress cases,
-17 from 42 PROXY cases, 15 from 35 upstream HTTP cases and three from
+A supplementary map of 94 proposed S03 slots has 66 candidate pairs and
+28 open slots, including 20 candidates from 55 HTTP ingress cases,
+19 from 42 PROXY cases, 15 from 35 upstream HTTP cases and three from
 four simulated UDP bind-failure cases and two from three DoT liveness cases. The
 HTTP passes check response status,
 fields and bodies on the ordinary and instrumented daemon. The HTTP cases
 cover exact size bounds, URI and media-type rejection, body framing and
-response headers. PROXY cases cover trust-rule bounds, address normalization,
-v1 and v2 parsing, LOCAL and opaque TLVs. Upstream HTTP cases cover ALPN,
+response headers. Write-loop candidates reconcile all pending-frame polls,
+queued frames and successful writes before selecting first or terminal
+invocations. PROXY cases cover trust-rule bounds, address normalization,
+v1 and v2 parsing, LOCAL and opaque TLVs. Pinned standard-library source
+and four field-probe processes prove the exhausted, read-only iterator path
+for the two v1 family pairs. The probe receives no daemon coverage credit.
+Upstream HTTP cases cover ALPN,
 response header admission, Age, body framing and exact DNS size bounds,
 with 70 isolated profiles. The HTTP/2 library rejects one oversized
 declared-length case before project admission; only the HTTP/1.1 trace

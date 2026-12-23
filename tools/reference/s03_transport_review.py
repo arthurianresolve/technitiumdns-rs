@@ -145,7 +145,7 @@ def singletons(profiles, reports):
     return pairs
 
 
-def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None, bind=None, dot_live=None):
+def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None, bind=None, dot_live=None, proxy_fields=None):
     check_inventory(root, base, audit, data)
     missing = check_profiles(base, data, reports, linked)
     profiles = data['profiles']
@@ -159,7 +159,7 @@ def review(root, base, audit, data, reports, linked, http=None, proxy=None, http
         reports = {**reports, 'http': http}
     if proxy is not None:
         new = validate_proxy(root, base, data, proxy, reports, linked)
-        extra = proxy_pairs(data, proxy)
+        extra = proxy_pairs(root, data, proxy, proxy_fields)
         require(not pairs.keys() & extra.keys(), 'duplicate supplementary PROXY pair')
         pairs.update(extra)
         profiles = {**profiles, **new}

@@ -141,15 +141,36 @@ in the two exports, and both trials must agree on all recorded counts.
 | `8.0`, `9.0` | HTTP/2 GET with no body, an empty DATA frame and a nonempty DATA frame |
 | `10.0`, `11.0` | HTTP/2 POST body presence and its per-chunk byte limit |
 | `14.0` | Only status 405 adds the Allow response field |
+| `17.0` | First nonempty HTTP/2 write versus its terminal drained-buffer check |
 | `18.0` | HTTP/2 write capacity granted versus cancellation after headers |
+| `20.0`, `21.0` | HTTP/3 pending-frame admission and first-write versus final-drain loop checks |
 
-These 17 additional singleton candidates join the earlier seven in this
-supplementary map. At each credited endpoint, the target has exactly one
-evaluation and the enclosing function has one entry. For the first POST
+These 20 additional candidates join the earlier seven in this
+supplementary map. Seventeen have exactly one target evaluation and one
+enclosing function entry at each credited endpoint. For the first POST
 body poll at `10.0`, the oversized chunk exits before another poll.
-Together with the earlier seven, the HTTP trials provide 24 candidates.
+Together with the earlier seven, the HTTP trials provide 27 candidates.
 The PROXY trials below add further candidates. The 13 feed slots remain
 separately assigned to S04.
+
+The three write-loop pairs select invocations from distinct successful GET
+and POST cases. Each HTTP/2 writer has one entry, one granted capacity,
+one successful send and one terminal loop check. The first check is true;
+the sole false check ends that writer after its nonempty reply drains.
+Each HTTP/3 request stream has three successful `send_data` calls, three
+pending-frame polls and four pending-free polls. Five successful nonzero
+writes account for five true inner-loop checks; three terminal false checks
+account for all three pending-frame polls. No pending-frame poll exits
+early. The stream starts with `pending: None`, and pinned h3 0.0.9
+`src/stream.rs::write` polls readiness before queuing each frame and after
+queuing it. Its first readiness poll therefore supplies the pending-free
+endpoint. The first pending-frame flush supplies the true endpoint.
+The inspected `src/stream.rs` has SHA-256
+`6e096f38a2f24ca15c43badeb0a71fb08134b98af430e2b8efcd723c5f301af6`;
+its bytes match the h3 0.0.9 archive pinned in Cargo.lock.
+For `21.0`, select the first check preceding a successful write and the
+terminal check of the last drained frame. The verifier reconciles every
+poll, queue and write count in both trials before granting these candidates.
 
 The cancellation case advertises zero stream credit. After status 200 and
 all response headers arrive, it sends RST_STREAM with CANCEL and a PING.
@@ -200,13 +221,14 @@ counts and independent application expectations for both builds.
 | `76.0` | 255 valid trust rules versus 256 |
 | `77.0` | Trusted versus untrusted immediate UDP peer |
 | `80.0` | Complete v1 versus v2 TCP header |
+| `81.0`, `82.0` | TCP4 client and destination family, with proven exhausted field state |
 | `83.0` | An extra v1 field with both address families held valid |
 | `84.0`, `85.0`, `86.0` | Binary signature, command and declared length, one field at a time |
 | `87.0`, `88.0` | LOCAL versus PROXY and the expected transport protocol |
 | `89.0`, `90.0` | Unspecified and multicast advertised client rejection |
 | `91.0` | First TLV check, empty tail versus an incomplete TLV header |
 
-These 17 candidates bring the supplementary total to 41 before the upstream
+These 19 candidates bring the supplementary total to 46 before the upstream
 HTTP suite below. The 13 feed slots remain separately assigned to S04.
 Each credited condition has exactly one evaluation and its
 function has one entry at each endpoint. The two-byte TLV tail exits
@@ -230,10 +252,26 @@ The project calls `trunc` after the three-operand decision. Parsing the
 The zero-rule CLI case fails before `from_rules` runs. It receives no
 credit for the lower bound inside that function. The IPv6 variant at
 `71.0` also remains unpaired because the IPv4 path has no IPv6 binding.
-Both wrong-family v1 cases exercise `81.0` or `82.0`, then skip the
-stateful field iterator. Their observed directions receive no pair credit.
-The separate extra-field case reaches all three operands and isolates
-`83.0`.
+The wrong-family v1 cases now have a separate
+[exhausted-field proof](proxy-fields.json). Each exact header has five
+fields, ending at the last port with no trailing separator. Production
+parsing consumes all five before checking the two families. The matching
+Rust standard library implementations set `SplitInternal.finished` while
+returning the last field; `next` then returns None before any mutation.
+This establishes a pure false value for the skipped extra-field predicate.
+The unchanged IPv4 address establishes the other skipped family value.
+
+The proof pins `library/core/src/str/iter.rs` at compiler commits
+[`58cf8f9c`](https://github.com/rust-lang/rust/blob/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/str/iter.rs#L642-L672)
+and [`5b7b37ae`](https://github.com/rust-lang/rust/blob/5b7b37aefcb5b2fba3c2392bc9065b9e4602d494/library/core/src/str/iter.rs#L642-L672),
+with whole-file Git and SHA-256 digests and a matching excerpt digest.
+The [development-only probe](../../../tools/decision-coverage/s03_proxy_fields.rs)
+ran twice in fresh processes on each compiler. It consumes the same five
+synthetic fields, observes the correct families, and returns None without
+changing the iterator's debug state. Its extra-field control returns Some
+and changes that state. These probe results supply the skipped-input proof;
+all coverage credit still comes from the actual daemon profiles. The
+extra-field daemon case continues to isolate `83.0`.
 
 ### Upstream HTTP response boundaries
 
@@ -256,7 +294,7 @@ UDP rendering; the 65,536-byte response fails upstream body admission.
 | `44.0`, `45.0`, `46.0` | Empty, nondigit and duplicate Age fields |
 | `47.0`, `48.0` | Accumulated body overflow and empty completed body |
 
-These 15 candidates bring the supplementary total to 56 before the bind
+These 15 candidates bring the supplementary total to 61 before the bind
 suite below. No pair transfers to another compiled copy.
 
 HTTP/2 rejects the empty response declaring length 65,536 inside the
@@ -304,7 +342,7 @@ The other two pairs use the first failure only. Skipped error-kind and budget
 comparisons are pure comparisons of the explicitly injected error and the
 unchanged initial budget. These cases are simulated syscall failures.
 
-The bind cases bring the supplementary total to 59 candidates before the
+The bind cases bring the supplementary total to 64 candidates before the
 DoT liveness suite below. The 13 feed slots retain S04 ownership.
 
 The upstream HTTP and bind suites reproduced all 78 raw profiles byte for byte. The full
@@ -355,12 +393,18 @@ unchanged. The supplementary verifier uses the status `candidate pair`
 for both singleton and compound decisions, preserving their operand
 traces and independent-review requirement.
 
-The supplementary total is now 61 candidate pairs and 33 open S03 slots.
+The supplementary total is now 66 candidate pairs and 28 open S03 slots.
 The primary ledger remains at 265 candidates and 125 open slots.
 Independent review, the complete source inventory and the release
 denominator remain open. Other unpaired framing, driver and configuration
 guards retain their observations.
 No feed function in the supplement recorded an entry in these trials.
+
+For the five HTTP-loop and PROXY-family additions, all 16 supporting daemon
+profiles re-extracted exactly in both maps. The field probe replayed on both
+pinned compilers. All 73 focused tests and the full evidence verifier
+(528 tests) passed on `93a9bfac3044262f4b87439089fe4656fecf14e9` plus these
+evidence changes. No production Rust or lockfile changed.
 
 The other 670 spans belong to shared engine, resolver, wire and daemon
 files. Neither file membership nor proximity to a mapped condition proves
@@ -579,6 +623,12 @@ unshare -Urn python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work" --replay
+# Save the two pinned Rust iter.rs files as .reference/rust-msrv-str-iter.rs
+# and .reference/rust-nightly-str-iter.rs using the source links above.
+# The collector rejects mismatched Git blobs, files and excerpt bytes.
+python3 -B "$tools/s03_proxy_fields.py" "$work/proxy-fields"
+python3 -B "$tools/s03_proxy_fields.py" "$work/proxy-fields" --replay
+cp "$work/proxy-fields/proxy-fields.json" "$work/proxy-fields.json"
 unshare -Urn python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work"
@@ -604,9 +654,12 @@ from verify_current_transport import ROOT, GROUPS, review_extensions
 folder = ROOT / 'evidence/s03/current'
 def read(name):
     return json.loads((folder / f'{name}.json').read_bytes())
-result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
-                           {name: read(name) for name in GROUPS}, read('linked'), read('http'), read('proxy'),
-                           read('http-upstream'), read('bind'), read('dot-live'))
+result = review_extensions(
+    ROOT, read('map'), read('scopes'), read('transport-extensions'),
+    {name: read(name) for name in GROUPS}, read('linked'),
+    http=read('http'), proxy=read('proxy'), http_upstream=read('http-upstream'),
+    bind=read('bind'), dot_live=read('dot-live'), proxy_fields=read('proxy-fields'),
+)
 if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
     raise SystemExit('supplementary transport review differs')
 PYTHON

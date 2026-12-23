@@ -96,7 +96,7 @@ class HttpReviewTests(unittest.TestCase):
     def test_every_pair_requires_its_two_specific_evaluations(self):
         original = read('http')
         actual = pairs(self.extensions, original)
-        self.assertEqual(len(actual), 17)
+        self.assertEqual(len(actual), 20)
         for key in actual:
             report = deepcopy(original)
             for row in report['trials'][1].values():
@@ -112,3 +112,13 @@ class HttpReviewTests(unittest.TestCase):
             trial['h3/duplicate']['extensions']['2.0'] = [1, 0, 1]
         with self.assertRaisesRegex(ValueError, '2.1'):
             pairs(self.extensions, report)
+
+    def test_write_loop_pairs_require_completed_invocation_accounting(self):
+        for case, key, value in (('h2/get', '18.0', [0, 1, 1]), ('h2/post', '19.0', [1, 0, 1]),
+                                  ('h3/get', '20.0', [4, 4, 8]), ('h3/post', '21.0', [5, 2, 7]),
+                                  ('h3/get', '22.0', [1, 4, 7]), ('h3/post', '23.0', [1, 2, 3])):
+            report = read('http')
+            for trial in report['trials']:
+                trial[case]['extensions'][key] = value
+            with self.subTest(case=case, key=key), self.assertRaisesRegex(ValueError, 'invocation'):
+                pairs(self.extensions, report)

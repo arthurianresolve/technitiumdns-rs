@@ -26,6 +26,9 @@ class ProxyReviewTests(unittest.TestCase):
     def check(self, report):
         return validate(ROOT, self.base, self.extensions, report, self.reports, self.linked)
 
+    def pairs(self, report):
+        return pairs(ROOT, self.extensions, report, read('proxy-fields'))
+
     def test_header_inputs_preserve_each_non_target(self):
         normal = header('tcp/v2')
         for kind, index in (('signature', 0), ('command', 12), ('length', 15)):
@@ -68,18 +71,18 @@ class ProxyReviewTests(unittest.TestCase):
 
     def test_every_trace_is_required_in_both_trials(self):
         original = read('proxy')
-        actual = pairs(self.extensions, original)
-        self.assertEqual(len(actual), 17)
+        actual = self.pairs(original)
+        self.assertEqual(len(actual), 19)
         self.assertNotIn('71.0', actual)
-        self.assertNotIn('81.0', actual)
-        self.assertNotIn('82.0', actual)
+        self.assertIn('81.0', actual)
+        self.assertIn('82.0', actual)
         for key in actual:
             report = deepcopy(original)
             for row in report['trials'][1].values():
                 if key in row['extensions']:
                     row['extensions'][key] = [1, 1, 2]
             with self.subTest(slot=key), self.assertRaisesRegex(ValueError, 'trace'):
-                pairs(self.extensions, report)
+                self.pairs(report)
 
     def test_a_skipped_condition_cannot_receive_an_evaluation(self):
         for case, key in (('rule/wide-mapped', '73.0'), ('rule/unspecified', '75.0'),
@@ -88,4 +91,4 @@ class ProxyReviewTests(unittest.TestCase):
                 report = read('proxy')
                 report['trials'][0][case]['extensions'][key] = [0, 1, 1]
                 with self.assertRaisesRegex(ValueError, 'trace'):
-                    pairs(self.extensions, report)
+                    self.pairs(report)
