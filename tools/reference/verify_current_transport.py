@@ -520,7 +520,7 @@ def derive(root):
     linked = read('linked')
     validate_linked(base, census, linked)
     result = ledger(root, base, list(reports.values()), read('destination'), census)
-    extension = review_extensions(root, base, audit, read('transport-extensions'), reports, linked)
+    extension = review_extensions(root, base, audit, read('transport-extensions'), reports, linked, read('http'))
     require(same_record(extension, read('transport-review')), 'S03 supplementary transport review differs')
     return result
 
@@ -529,9 +529,9 @@ def verify_current_transport(root):
     folder = root / 'evidence/s03/current'
     paths = sorted(folder.glob('*.json'))
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
-                'transport-extensions', 'transport-review'}
+                'transport-extensions', 'transport-review', 'http'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '214bbf4a8d0296101d8834e222d3866c1268eeea8cbae8f4f63cce8bc605273d', 'S03 refreshed release')
+    verify_group(root, paths, '77c21f83552256faed1e232132daebe71d7668aad899d83d8a0666bcf1d4afb1', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

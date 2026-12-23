@@ -118,16 +118,70 @@ to check these pairs.
 | `78.0`, `78.1` | Native and configured PROXY listeners with a trusted versus untrusted immediate peer |
 | `79.0`, `79.1` | A trusted connection closes before its header versus a complete PROXY TCP4 header |
 
-The 87 remaining proposed S03 slots include six without linked counters,
-one with no function entry, 13 unevaluated in called functions, 45 missing
-a true outcome, 14 missing a false outcome and eight with both outcomes
-but no pair. Six of those eight involve repeated frame or loop evaluations.
-The DoT idle check at `49.0` skips the age check on expiry. An observation
-at the scheduled ten-second wakeup supplies no measured age for that skip.
-At `84.0` the plain DNS packet changes both the PROXY signature and the
+### HTTP ingress boundaries
+
+The [HTTP suite](http.json) adds 55 cases, each run twice on this instrumented
+daemon and twice on the packaged MSRV daemon. Every run checks the exact
+HTTP status, response fields and body against the
+[synthetic expectations](../../../tools/reference/s03_http_cases.py).
+The 110 new profiles retain counts for both maps and receive no credit
+in the primary ledger. Their profile digests must differ from every
+earlier profile. Shared symbols must have the same function entry count
+in the two exports, and both trials must agree on all recorded counts.
+
+| Additional supplementary slots | Cases and observation |
+| --- | --- |
+| `0.0` | Explicit versus implicit HTTPS authority port |
+| `1.0`, `1.1` | Valid versus unknown DNS URI path on HTTP/2 and HTTP/3 |
+| `2.0`, `2.1` | One versus two identical DNS query parameters |
+| `3.0`, `3.1` | Encoded query within versus above the text limit |
+| `4.0`, `4.1` | DNS media type versus text/plain on the same POST body |
+| `5.0` | HTTP/2 POST with and without a declared length |
+| `7.0` | A decoded GET payload of 4,096 versus 4,097 bytes |
+| `8.0`, `9.0` | HTTP/2 GET with no body, an empty DATA frame and a nonempty DATA frame |
+| `10.0`, `11.0` | HTTP/2 POST body presence and its per-chunk byte limit |
+| `14.0` | Only status 405 adds the Allow response field |
+| `18.0` | HTTP/2 write capacity granted versus cancellation after headers |
+
+These 17 additional singleton candidates join the earlier seven in this
+supplementary map. At each credited endpoint, the target has exactly one
+evaluation and the enclosing function has one entry. For the first POST
+body poll at `10.0`, the oversized chunk exits before another poll.
+The 24 candidates leave 70 proposed S03 slots open. The 13 feed slots
+remain separately assigned to S04.
+
+The cancellation case advertises zero stream credit. After status 200 and
+all response headers arrive, it sends RST_STREAM with CANCEL and a PING.
+The matching acknowledgment confirms progress through the connection
+driver. No response body arrives. Both builds record the same outcome,
+and the instrumented writer sees one failed capacity result. The ordinary
+GET control has one successful capacity result and returns the complete
+30-byte DNS message.
+
+Both protocols also test 11, 12, 4,096 and 4,097 bytes at HTTP size admission.
+The exact-bound inputs carry malformed DNS so that the HTTP adapter passes
+them to the dispatcher. It returns a 12-byte FORMERR reply for the missing
+question or trailing bytes. HTTP returns status 200 and the DNS media type.
+An initial fixture incorrectly expected no DNS reply. The corrected
+expectations follow the dispatcher's format-error path, with ID 5301,
+QR and RD set, RCODE 1 and zero section counts. Only complete corrected
+runs contribute to this report.
+
+The capture-only QPACK encoder limits individual fields below the daemon's
+encoded DNS budget. The two oversized GET cases and the exact 4,096-byte
+GET therefore use literal field lines without a dynamic table or Huffman
+coding. Both daemon builds receive the same bytes. An early declared-length
+case also omitted its body and received an HTTP/2 protocol reset before
+the project guard. The final case sends all 4,097 declared bytes, then
+receives status 413 on both protocols.
+
+Unsupported or unpaired paths retain their observations. For example, the
+DoT idle check at `49.0` skips the age check on expiry. An observation at
+the scheduled ten-second wakeup supplies no measured age for that skip.
+At `84.0` a plain DNS packet changes both the PROXY signature and the
 bytes used as the binary command. The rejected signature skips the command
 check. Neither case establishes a fixed non-target. No feed function in
-the supplement recorded an entry in the transport trials.
+the supplement recorded an entry in these transport trials.
 
 The other 670 spans belong to shared engine, resolver, wire and daemon
 files. Neither file membership nor proximity to a mapped condition proves
@@ -342,6 +396,8 @@ python3 -B tools/reference/s03_linked_counters.py "$binary" "$work"
 python3 -B tools/reference/s03_linked_counters.py "$binary" "$work" --replay
 python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work"
 python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -362,7 +418,7 @@ folder = ROOT / 'evidence/s03/current'
 def read(name):
     return json.loads((folder / f'{name}.json').read_bytes())
 result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
-                           {name: read(name) for name in GROUPS}, read('linked'))
+                           {name: read(name) for name in GROUPS}, read('linked'), read('http'))
 if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
     raise SystemExit('supplementary transport review differs')
 PYTHON

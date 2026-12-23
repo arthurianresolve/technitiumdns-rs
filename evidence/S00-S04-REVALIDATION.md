@@ -72,6 +72,11 @@ The 54 slots without linked or raw counters remain unmeasured. New pairs include
 listener admission and retry, simulated socket errors, a simulated unspecified
 UDP destination, HTTP/2 stream pressure, QUIC write timeouts, connection
 expiry and six upstream deadline checks.
+A supplementary map of 94 proposed S03 slots has 24 singleton candidates,
+including 17 from 55 HTTP ingress cases. Both passes check response status,
+fields and bodies on the ordinary and instrumented daemon. The HTTP cases
+cover exact size bounds, URI and media-type rejection, body framing and
+response headers. The 13 additional feed slots retain S04 ownership.
 The two independent Rust handler-counter runs each matched all five
 destination counts. Two socket passes covered 12 DNS replies including
 scoped IPv6, collision and rebind controls. These are isolated handler
