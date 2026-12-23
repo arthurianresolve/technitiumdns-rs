@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "short-source-socket-eligibility-v1",
+  "name": "lab.example.com.",
+  "transports": [
+    "udp",
+    "tcp",
+    "dot",
+    "doh"
+  ],
+  "positions": [
+    "default",
+    "conditional",
+    "native"
+  ],
+  "families": [
+    4,
+    6
+  ],
+  "validation": [
+    false,
+    true
+  ],
+  "kinds": [
+    "upper",
+    "lower"
+  ],
+  "repeats": [
+    "a",
+    "b"
+  ],
+  "tls_name": "peer.lab.example.com",
+  "authority": {
+    "name": "probe.control.test.",
+    "address": "192.0.2.77"
+  },
+  "fallback": {
+    "name": "probe.fallback.test.",
+    "rule_name": "probe.rule-control.test.",
+    "address": "192.0.2.88",
+    "ttl": 0
+  },
+  "parents": [
+    {
+      "family": 4,
+      "kind": "upper",
+      "stem": "resolver-ecs-covering-client",
+      "inputs_sha256": "bc7e6baf79c4f281ce0425b6184317fcd26ce8745c1151e523d696a93d9d370a",
+      "reference_sha256": "35abb9cd4416f9f0d1bb9b3187a2a40538cc8edaa17b4fcb5cad14b6ef11579c"
+    },
+    {
+      "family": 4,
+      "kind": "lower",
+      "stem": "resolver-ecs-covering-lower",
+      "inputs_sha256": "028a1fe767cf81d6ec56ca4fb3c0ea31b1ea7a5fb9476dc901859de624e37955",
+      "reference_sha256": "0b35ee5598316bb89bea8232d705aef74a7e261e63949ea706133a549260bf77"
+    },
+    {
+      "family": 6,
+      "kind": "upper",
+      "stem": "resolver-ecs-v6-covering-client",
+      "inputs_sha256": "f219352b8431c0e8f0478e024da0a810afe148194c29b48e7ba906e2b56ac08c",
+      "reference_sha256": "3f2476da45018dd2f6cdfd21121b6e605fc81447bdffae7150b1701c57ff17f5"
+    },
+    {
+      "family": 6,
+      "kind": "lower",
+      "stem": "resolver-ecs-v6-covering-lower",
+      "inputs_sha256": "77c114830001cf2bbab038dc2c10ff6dbcbeffe6f3b6c34e5230243925d8e215",
+      "reference_sha256": "f14b44aaf55c6a82c60d570673561a8d5154df17fd37c0eb2fc5f41c3fc84433"
+    }
+  ]
+}
