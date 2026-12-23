@@ -155,7 +155,7 @@ def capture(args):
                         if index == 0:
                             require(len(trace) == (8 if validating else 1) and
                                     all(row.get('ecs') is False for row in trace),
-                                    'private source was disclosed or validation work differs')
+                                    f'{route}/{validating}/{recipe}: private source or validation work differs {trace}')
                             cold = trace
                         else:
                             require(trace == cold, 'private-source warm read repeated peer work')
