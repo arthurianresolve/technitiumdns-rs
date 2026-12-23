@@ -21,8 +21,9 @@ also contains **direct original cache tags**. After the A3 TTL-zero refresh,
 the `/16` A3 had `original_ttl=0`, `stale=true`, `expired=true`; the older
 `/24` A1 remained tagged `original_ttl=60`, `ttl=59`, `stale=false`,
 `expired=false`. Despite that live narrow record, the next covered query went
-to the peer and returned A9. This establishes the original selection and
-peer-work outcome, not the internal reason it skipped the narrow record.
+to the peer and returned A9. The [pinned-source review](cache-state/SOURCE-SELECTION.md) explains why
+the original selects the shorter scope before checking its freshness and
+does not reconsider the live narrow record.
 The Rust [first pre-change report](resolver-stale-broad-fallback-native-prefix-a.json),
 [repeat](resolver-stale-broad-fallback-native-prefix-b.json) and
 [pair comparison](resolver-stale-broad-fallback-native-prefix-pair.json)
@@ -84,3 +85,7 @@ python3 -B tools/reference/replay_native_stale_broad_fallback.py --compare \
 
 S05-STALE-SCOPE and Q027 remain open pending independent state-policy review,
 the changed-CNAME-scope adjudication and integrated acceptance.
+
+The [current direct cache pair](cache-state/stale_broad_fallback.json) now
+records removal of overlapping Rust scopes and subsequent fresh
+publications. Historical packet-only runs above did not observe that state.

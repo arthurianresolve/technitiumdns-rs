@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "case": "S05-FAILURE-001",
+  "source_commit": "6edcd54229b81522f8396c3d2c5e4466746fda99",
+  "source_sha256": {
+    "tools/reference/capture_plain_retry.py": "5093106163bddfb9575518b206237a07ba119bf3bed7d64996ca82dac5bc2e75",
+    "tools/reference/replay_native_timeout_fallback.py": "6b494e09de5e2a3a3826254e805d950c0e3eed4bd64fd7f8e4fa39775c39dbc7",
+    "tools/reference/compare_resolver_timeout_fallback.py": "a19a3d7a8fcc3affea4392f961192633c744f0c39b134791f21a714096a00ae9",
+    "tools/reference/compare_resolver_timeout.py": "b907b06254939c0e3a2564ebe36cac015e82e83435384201a063e86ca663a8dd",
+    "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+    "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "tools/reference/observe_s05_cache.py": "4076b9946dde946d30dca1660fba72c7a01b3058963d00b11a054175f342ecd5",
+    "tools/reference/s05_cache_observer.rs": "bfdbf317b566a68cec28c455b19a85b85539d8614a573735d9e379ebb1f07383",
+    "evidence/s05/resolver-timeout-fallback-inputs.json": "532ea2fd955c9a4acf2d855f13594699699941f75c9bb8a7344e9329710eddd9",
+    "evidence/s05/resolver-timeout-fallback-reference.json": "2230ee9c92bc562054cecd1dbcc2aa3d409fcf641d00f66c6dba26fa24bda2f2",
+    "tools/reference/ResolverReply/Program.cs": "531ecc1e170c49d23512a9aaaf382d47fe356c7306cc6463f312f4a92e5751dd",
+    "tools/reference/ResolverReply/ResolverAdmission.cs": "236b7a30bd1ccc60a973f257810de2068e496b6cdadad8de2f3517db40385f4a",
+    "tools/reference/ResolverReply/ResolverCacheAdmission.cs": "fd4788e2c4cc5205573972e839c58ef5998d011aee26339e984ffd938eb82e9a",
+    "tools/reference/ResolverReply/ResolverDisconnect.cs": "52c85cc3c74edcfd2f26ddc7fd085c8d8e4729c0e45475ec510d0d711e6ab4ee",
+    "tools/reference/ResolverReply/ResolverEcs.cs": "85da232450f08cd392aad74bae4c531988f80cf8675e4c55ae5ecacb385b7b49",
+    "tools/reference/ResolverReply/ResolverEcsCap.cs": "1166b84666febb243b66b6c9f5056857b54c23cf9dff61cc5d6a7b61546e50b3",
+    "tools/reference/ResolverReply/ResolverEcsChronological.cs": "f034aa71e105545f9b4b3714d37ac1a8441c9729fd2a6b1b3dd31d0bc8609d5a",
+    "tools/reference/ResolverReply/ResolverEcsOverlapLive.cs": "22100e6bd89021d2f6bd9cc7d87e827b2ada7f39f439d8ef47ca974568d41f42",
+    "tools/reference/ResolverReply/ResolverEcsRefused.cs": "4aeb441d6d15d76713867ab127b0f25b87f844bb9dd19cf1472fa4c668640d7c",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicited.cs": "09af5891d414ba49ddbe5b2ec9b18144312ab3c3419d5f0f4505d11791efdaa6",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedDoh.cs": "c91990b661359db6777b9d77509361b52d52a996f72f84caccd46f0a1cc8d86c",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs": "790537fcdd3cc036a6d8c2480a83d994e10747d96a8626991f248a5dda1aaa36",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedTcp.cs": "fc1dd0253460a3309fecc6a154cc58a230d4b911e7ec33cd9c48c7027c2a480d",
+    "tools/reference/ResolverReply/ResolverEcsViews.cs": "21f09d3f2be2b8d47de5330146d2fb40752abb1175095750915a2f7c1cdd3393",
+    "tools/reference/ResolverReply/ResolverEcsZeroDenial.cs": "c1e990b085d933b5c32fa576348498d77ddba493964524ec4fe536a3e8f2a426",
+    "tools/reference/ResolverReply/ResolverReply.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+    "tools/reference/ResolverReply/ResolverSharing.cs": "19d7423c3475ed95e6d76e443bb0c43a9502f94a6a148e9a95e9ea3445830296",
+    "tools/reference/ResolverReply/ResolverStale.cs": "23dfb1c636e398bc66adf5ad0d4b80a8f5ba399569937c2c72ef0e512281965f",
+    "tools/reference/ResolverReply/ResolverStaleReferral.cs": "42cd280b1dd67f63e323dec6ef1682e5cb2927aa4b872158af084a8e20b3c4d6",
+    "tools/reference/ResolverReply/ResolverStaleSharing.cs": "72b21a000c666f6ecce0d2628a14efec743e5640d72f0cb2c6f548d1c909e10e",
+    "tools/reference/ResolverReply/ResolverTimeout.cs": "c9c3d3465d8f054eb0618d215e37c0835d63497fb70b7328f8c322e63d962534"
+  },
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "daemon_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+  "variant": "stock",
+  "results": [
+    {
+      "process": 2862426,
+      "rows": [
+        {
+          "phase": "first",
+          "client": {
+            "id": 54300,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": false,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [
+            {
+              "edns": true,
+              "do": true
+            },
+            {
+              "edns": false,
+              "do": false
+            }
+          ],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        },
+        {
+          "phase": "next",
+          "client": {
+            "id": 54301,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": false,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        }
+      ],
+      "snapshots": [],
+      "client_dnssec_ok": false,
+      "repeat": "a"
+    },
+    {
+      "process": 2862482,
+      "rows": [
+        {
+          "phase": "first",
+          "client": {
+            "id": 54300,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": false,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [
+            {
+              "edns": true,
+              "do": true
+            },
+            {
+              "edns": false,
+              "do": false
+            }
+          ],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        },
+        {
+          "phase": "next",
+          "client": {
+            "id": 54301,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": false,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        }
+      ],
+      "snapshots": [],
+      "client_dnssec_ok": false,
+      "repeat": "b"
+    },
+    {
+      "process": 2862510,
+      "rows": [
+        {
+          "phase": "first",
+          "client": {
+            "id": 54300,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": true,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [
+            {
+              "edns": true,
+              "do": true
+            },
+            {
+              "edns": false,
+              "do": false
+            }
+          ],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        },
+        {
+          "phase": "next",
+          "client": {
+            "id": 54301,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": true,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [
+            {
+              "edns": true,
+              "do": true
+            },
+            {
+              "edns": false,
+              "do": false
+            }
+          ],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        }
+      ],
+      "snapshots": [],
+      "client_dnssec_ok": true,
+      "repeat": "a"
+    },
+    {
+      "process": 2862561,
+      "rows": [
+        {
+          "phase": "first",
+          "client": {
+            "id": 54300,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": true,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [
+            {
+              "edns": true,
+              "do": true
+            },
+            {
+              "edns": false,
+              "do": false
+            }
+          ],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        },
+        {
+          "phase": "next",
+          "client": {
+            "id": 54301,
+            "rcode": 0,
+            "ad": false,
+            "address": "192.0.2.29",
+            "ttl": 60,
+            "dnssec_ok": true,
+            "signatures": [],
+            "ede": []
+          },
+          "peer": [
+            {
+              "edns": true,
+              "do": true
+            },
+            {
+              "edns": false,
+              "do": false
+            }
+          ],
+          "within_client_budget": true,
+          "late_peer_request": false,
+          "direct_cache_state_observed": false
+        }
+      ],
+      "snapshots": [],
+      "client_dnssec_ok": true,
+      "repeat": "b"
+    }
+  ]
+}

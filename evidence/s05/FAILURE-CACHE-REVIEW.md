@@ -368,7 +368,8 @@ original DO=0 client received A `192.0.2.29` at TTL 60 on cold and warm
 queries, with peer counts `[2,0]`. Earlier Rust pairs at `458cf4d` and
 `b646746` returned the same answer but made `[2,2]` peer requests: each
 client query sent EDNS DO=1, timed out, then retried without OPT. The
-original's DO=1 behavior was not captured.
+The [later sequential DO pair](plain-retry-cache/README.md) supplies the
+original DO=1 observation and direct Rust cache state.
 
 The focused `s05_validation_003_no_edns_fallback_does_not_seed_shared_do_cache`
 regression first failed on the warm DO=0 request (`peer_do` was `Some(true)`
@@ -395,6 +396,12 @@ denial pair](resolver-ecs-zero-denial-native-current-8dd1782/comparison.json)
 passed twice with unchanged client and peer outcomes after the shared pool
 change. Individual deviation review, broader current-source S05 integration
 and acceptance remain open.
+
+The [current sequential comparison](plain-retry-cache/README.md) uses four
+original, four stock and four observer processes. The original also serves
+DO=1 warm without peer work and clears response DO. Rust preserves DO and
+refetches. Eight cache snapshots show a live signature-incomplete entry,
+selected warm only by DO=0. Independent approval remains pending.
 
 ## Late plain retry after a complete answer
 

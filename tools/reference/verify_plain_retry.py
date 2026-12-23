@@ -1,0 +1,129 @@
+"""Check sequential DO=0/1 plain retries, peer work and direct cache state."""
+
+import copy
+import hashlib
+import json
+import re
+import subprocess
+
+from capture_plain_retry import ROOT, SOURCES, runner_source
+from compare_resolver_validation import same_record
+from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
+from replay_resolver_service import require
+from runtime_source import validate_runtime_source
+
+
+FOLDER = ROOT / 'evidence/s05/plain-retry-cache'
+
+
+def historical(commit, path):
+    return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
+
+
+def identity(record):
+    require(record['schema'] == 1 and record['case'] == 'S05-FAILURE-001', 'plain-retry case differs')
+    commit = record['source_commit']
+    paths = list(SOURCES) + subprocess.check_output(
+        ['git', 'ls-tree', '-r', '--name-only', commit, '--', 'tools/reference/ResolverReply'],
+        cwd=ROOT, text=True).splitlines()
+    require(set(record['source_sha256']) == set(paths) and
+            all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
+                for path, digest in record['source_sha256'].items()), 'plain-retry capture source differs')
+    rows = record['results']
+    require([(r['client_dnssec_ok'], r['repeat']) for r in rows] ==
+            [(enabled, repeat) for enabled in (False, True) for repeat in ('a', 'b')],
+            'plain-retry DO profile or repeat missing')
+    ids = {row['process'] for row in rows}
+    require(len(ids) == len(rows) == 4 and all(type(pid) is int and pid > 0 for pid in ids),
+            'plain-retry process reused')
+    return ids
+
+
+def client(reply, index, enabled):
+    require(59 <= reply['ttl'] <= 60 and type(reply['ttl']) is int, 'plain-retry reply TTL differs')
+    expected = dict(id=54300 + index, rcode=0, ad=False, address='192.0.2.29',
+                    ttl=reply['ttl'], dnssec_ok=enabled, signatures=[], ede=[])
+    require(same_record(reply, expected), 'plain-retry client DO, signature or answer differs')
+
+
+def validate_original(record):
+    ids = identity(record)
+    expected_overlay = runner_source(historical(record['source_commit'],
+                                                'tools/reference/ResolverReply/ResolverTimeout.cs').decode())
+    require(record['runner_overlay_sha256'] == hashlib.sha256(expected_overlay.encode()).hexdigest()
+            and re.fullmatch('[a-f0-9]{64}', record['runner_sha256']) and record['sdk'] == '10.0.405',
+            'original plain-retry runner overlay or build differs')
+    baseline = json.loads((ROOT / 'evidence/s05/resolver-timeout-fallback-reference.json').read_bytes())
+    assemblies = {row['identity'].split(', ', 1)[0]: row['sha256']
+                  for row in baseline['provenance']['assemblies']}
+    for row in record['results']:
+        require(row['loaded_assemblies'] == assemblies and re.fullmatch('[a-f0-9]{64}', row['raw_sha256']),
+                'original plain-retry assemblies or raw binding differs')
+        require(row['cold_peer_queries'] == 2 and row['warm_peer_queries'] == 0 and
+                row['peer'] == [dict(edns=True, dnssec_ok=False), dict(edns=False, dnssec_ok=False)]
+                and row['published'] == baseline['trial']['published'], 'original plain-retry cache or peer work differs')
+        require(len(row['replies']) == 2, 'original plain-retry warm read missing')
+        for index, reply in enumerate(row['replies']):
+            client(reply, index, False)
+    return ids
+
+
+def validate_native(record, variant):
+    ids = identity(record)
+    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+    baseline = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())
+    binary = next(row['binary_sha256'] for row in baseline['runs'] if row['variant'] == variant)
+    require(record['variant'] == variant and record['daemon_sha256'] == binary,
+            'plain-retry stock/observer build differs')
+    if variant == 'observer':
+        require(record['overlay_sha256'] == hashlib.sha256(overlay(
+            historical(record['source_commit'], POOL).decode(),
+            historical(record['source_commit'], PROBE).decode()).encode()).hexdigest(),
+            'plain-retry observation overlay differs')
+    for row in record['results']:
+        enabled = row['client_dnssec_ok']
+        require([entry['phase'] for entry in row['rows']] == ['first', 'next'], 'plain-retry phase missing')
+        for index, entry in enumerate(row['rows']):
+            client(entry['client'], index, enabled)
+            expected_peer = [dict(edns=True, do=True), dict(edns=False, do=False)] if index == 0 or enabled else []
+            require(entry['peer'] == expected_peer and entry['within_client_budget'] is True and
+                    entry['late_peer_request'] is False, 'plain-retry native peer work or deadline differs')
+        snapshots = row['snapshots']
+        if variant == 'stock':
+            require(snapshots == [], 'stock emitted plain-retry observations')
+            continue
+        validate_snapshots(snapshots)
+        require(len(snapshots) == 2 and [s['event'] for s in snapshots] ==
+                ['publish', 'publish' if enabled else 'warm'], 'plain-retry cache event differs')
+        for snapshot in snapshots:
+            require(snapshot['pid'] == row['process'] and snapshot['name'] == 'fallback.lab.example.com.'
+                    and snapshot['entry_count'] == 1 and snapshot['scope_count'] == 0 and
+                    snapshot['failure_count'] == snapshot['flight_count'] == 0,
+                    'plain-retry cache process, entries or flight accounting differs')
+            entry, = snapshot['entries']
+            require(entry['name'] == snapshot['name'] and entry['need_signatures'] is False and
+                    entry['signatures_requested'] is False and entry['validating'] is False and
+                    entry['network'] is entry['ecs'] is None and entry['ttl'] == 60 and
+                    entry['fresh'] is entry['eligible'] is True,
+                    'plain-retry cached proof capability differs')
+            if snapshot['event'] == 'warm':
+                require(snapshot['cached'] is entry['selected'] is True, 'plain-retry warm selection differs')
+    return ids
+
+
+def verify(folder=FOLDER):
+    ids = validate_original(json.loads((folder / 'original.json').read_bytes()))
+    outcomes = None
+    for variant in ('stock', 'observer'):
+        record = json.loads((folder / (variant + '.json')).read_bytes())
+        observed = validate_native(record, variant)
+        require(ids.isdisjoint(observed), 'plain-retry process reused across binaries')
+        ids.update(observed)
+        rows = [row['rows'] for row in record['results']]
+        require(outcomes is None or rows == outcomes, 'plain-retry observer changed client or peer work')
+        outcomes = copy.deepcopy(rows)
+    return len(ids)
+
+
+if __name__ == '__main__':
+    print(verify(), 'original/stock/observer plain-retry processes verified.')

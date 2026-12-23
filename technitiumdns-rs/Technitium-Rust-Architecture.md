@@ -259,7 +259,9 @@ cleared retry on replacement in both deadline orders.
 The [DO/signature and signed-negative follow-up](../evidence/s05/do-signature/README.md)
 records the missing original iterative DO field, matched DoT/DoH2 signatures
 and peer work, and two exact signed-negative replays with local authority.
-These scoped results leave independent deviation and S05/S06 acceptance open.
+The [sequential plain-retry comparison](../evidence/s05/plain-retry-cache/README.md)
+also records pinned DO=1 behavior and direct Rust cache capability. These
+scoped results leave independent deviation and S05/S06 acceptance open.
 
 <details>
 <summary>Earlier resolver fixes, comparisons and replay limits by revision</summary>
