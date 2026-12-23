@@ -1,14 +1,31 @@
 """File identity and trust-isolation controls for disposable reference processes."""
 
+import errno
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from reference_runner_files import copy_reference_file
 
 
 class ReferenceRunnerFileTests(unittest.TestCase):
+    def test_cross_filesystem_assembly_copy_preserves_contents(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, destination = root / 'Runner.dll', root / 'copied.dll'
+            source.write_bytes(b'assembly from another filesystem')
+            with patch('reference_runner_files.os.link', side_effect=OSError(errno.EXDEV, 'cross-device link')):
+                copy_reference_file(source, destination)
+            self.assertEqual(source.read_bytes(), destination.read_bytes())
+            self.assertFalse(source.samefile(destination))
+
+    def test_link_permission_failure_is_not_hidden_by_copying(self):
+        with patch('reference_runner_files.os.link', side_effect=PermissionError(errno.EACCES, 'permission denied')):
+            with self.assertRaises(PermissionError):
+                copy_reference_file('Runner.dll', 'copied.dll')
+
     def test_assemblies_and_symbols_share_identical_storage(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
