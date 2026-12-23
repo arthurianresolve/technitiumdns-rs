@@ -14,6 +14,7 @@ from runtime_source import validate_runtime_source
 from observe_s05_cache import validate_snapshots
 from replay_udp_port_reuse import validate as validate_udp_reuse
 from reproduce_s05_malformed_udp import CORRECTION, TEST_NAME, TEST_PATH
+from reproduce_s05_incomplete_tc import CORRECTION as TC_CORRECTION, TEST_PATH as TC_TEST_PATH, TESTS as TC_TESTS
 
 
 FOLDER = ROOT / 'evidence/s05/cache-state'
@@ -114,7 +115,42 @@ def validate_regression(record):
             'UDP regression substituted one binary for both revisions')
 
 
+def validate_tc_regression(record):
+    commit = record['source_commit']
+    source = subprocess.check_output(['git', 'show', commit +
+        ':tools/reference/reproduce_s05_incomplete_tc.py'], cwd=ROOT)
+    fixture = subprocess.check_output(['git', 'show', TC_CORRECTION + ':' + TC_TEST_PATH], cwd=ROOT)
+    accept_line = next(index + 3 for index, line in enumerate(fixture.decode().splitlines())
+                      if 'let (mut stream, _) = timeout(Duration::from_secs(1), tcp.accept())' in line)
+    require(record['schema'] == 1 and record['case'] == 'S05-FORWARD-002' and
+            record['deviation'] == 'S05-TC-INCOMPLETE' and record['rustc'].startswith('rustc 1.99.1 ')
+            and record['collector_sha256'] == hashlib.sha256(source).hexdigest(),
+            'TC regression identity or collector differs')
+    require(record['failure_site'] == dict(path=TC_TEST_PATH, line=accept_line,
+                                          operation='one-second TCP accept'), 'TC failure site differs')
+    require(len(record['runs']) == 2, 'TC regression source comparison missing')
+    for row, role, pin in zip(record['runs'], ('before', 'after'),
+                              (TC_CORRECTION + '^', TC_CORRECTION), strict=True):
+        expected_commit = subprocess.check_output(['git', 'rev-parse', pin], cwd=ROOT, text=True).strip()
+        tree = subprocess.check_output(['git', 'rev-parse', expected_commit + ':crates'],
+                                       cwd=ROOT, text=True).strip()
+        lock = subprocess.check_output(['git', 'show', expected_commit + ':Cargo.lock'], cwd=ROOT)
+        require(row['role'] == role and row['source_commit'] == expected_commit and row['crates_tree'] == tree
+                and row['test_origin'] == TC_CORRECTION and row['test_overlay'] is (role == 'before') and
+                row['test_sha256'] == hashlib.sha256(fixture).hexdigest() and
+                row['cargo_lock_sha256'] == hashlib.sha256(lock).hexdigest(), 'TC regression source differs')
+        require([(trial['test'], trial['repeat']) for trial in row['trials']] ==
+                [(test, repeat) for test in TC_TESTS for repeat in ('a', 'b')], 'TC regression trial missing')
+        for trial in row['trials']:
+            failing = role == 'before' and trial['test'] == TC_TESTS[0]
+            require(trial['exit_code'] == (101 if failing else 0) and trial['passed'] is (not failing)
+                    and re.fullmatch('[a-f0-9]{64}', trial['log_sha256']), 'TC regression outcome differs')
+    require(record['runs'][0]['binary_sha256'] != record['runs'][1]['binary_sha256'],
+            'TC regression substituted one binary for both revisions')
+
+
 def verify(folder=FOLDER):
+    validate_tc_regression(json.loads((folder / 'incomplete-tc-regression.json').read_bytes()))
     binaries = {}
     for suite in SUITES:
         record = json.loads((folder / (suite + '.json')).read_bytes())

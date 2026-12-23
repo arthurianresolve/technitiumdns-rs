@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from capture_s05_cache_evidence import validate_suite
-from verify_s05_gap_evidence import validate_integrated, validate_regression
+from verify_s05_gap_evidence import validate_integrated, validate_regression, validate_tc_regression
 from replay_udp_port_reuse import validate as validate_udp_reuse
 
 
@@ -74,6 +74,21 @@ class S05GapEvidenceTests(unittest.TestCase):
         record['runs'][0]['trials'][0]['exit_code'] = 0
         with self.assertRaisesRegex(ValueError, 'assertion result differs'):
             validate_regression(record)
+
+    def test_incomplete_tc_reconstructed_pair(self):
+        validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
+
+    def test_wrong_tc_failure_site_is_rejected(self):
+        record = json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes())
+        record['failure_site']['line'] += 1
+        with self.assertRaisesRegex(ValueError, 'failure site differs'):
+            validate_tc_regression(record)
+
+    def test_tc_wrong_id_failure_is_rejected(self):
+        record = json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes())
+        record['runs'][0]['trials'][-1]['exit_code'] = 101
+        with self.assertRaisesRegex(ValueError, 'outcome differs'):
+            validate_tc_regression(record)
 
 
 if __name__ == '__main__':

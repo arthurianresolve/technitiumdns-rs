@@ -22,7 +22,7 @@ failed on revision `c473f38` at the TCP-accept assertion after a one-second
 wait, then passed with the correction. The wrong-ID control observed no TCP
 connection in its 50 ms window and completed from a later valid UDP reply.
 The failing run used an unstaged new test and has no immutable run log, so
-the paired-run link remains a reproduction gap. This pending robustness
+the historical console log remains unavailable. The [reconstructed pair](cache-state/README.md#reconstructed-incomplete-tc-regression) now links two failures at the exact TCP-accept assertion on `c473f38` to two passes on `e3521b70`, with the exact corrected test overlaid only on the parent. Wrong-ID controls pass twice on each source. This pending robustness
 choice is `S05-TC-INCOMPLETE` in the
 [compatibility deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 The [pinned original-server capture](resolver-tc-incomplete-reference.json)

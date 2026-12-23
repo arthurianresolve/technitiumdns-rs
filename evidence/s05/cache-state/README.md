@@ -133,3 +133,15 @@ namespace. [Integrated replay](../../../tools/reference/replay_s05_integrated.py
 These reports close only the assertions stated above. Independent deviation
 decisions, the remaining functional matrix, structural coverage and operating
 limits remain open.
+
+## Reconstructed incomplete-TC regression
+
+The [new source-bound pair](incomplete-tc-regression.json) overlays the exact
+regression from `e3521b70` onto its parent `c473f38`, then runs both sources
+with Rust 1.99.1 and separate locked Cargo targets. The original source fails
+the one-second TCP-accept assertion twice; the corrected source passes twice.
+The wrong-ID incomplete-TC control passes twice on both sources. Binary,
+source-tree, test, lockfile and individual log digests are recorded. The
+original unstaged console log remains unavailable, but this reconstructed
+failing/corrected pair closes the exact regression's reproduction gap.
+Internal native parse categorization and broader TCP/ECS schedules remain open.

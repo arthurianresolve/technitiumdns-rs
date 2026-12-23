@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-002",
+  "deviation": "S05-TC-INCOMPLETE",
+  "source_commit": "96a3ba217cfc9d967899d7b3da69de2cce5aa7df",
+  "collector_sha256": "e4c9a676f6786f31921c4b3750ee53212591f5afd0a7ea23655d920119525931",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "failure_site": {
+    "path": "crates/tdns-resolver/tests/tcp_fallback.rs",
+    "line": 156,
+    "operation": "one-second TCP accept"
+  },
+  "runs": [
+    {
+      "role": "before",
+      "source_commit": "c473f381671af668058d466dfd3e6315113d118b",
+      "crates_tree": "18eccf686d181cd8dfe8b8892fcc3eb45323399b",
+      "test_origin": "e3521b704c775e6705546da27146087f6e2e24c9",
+      "test_sha256": "ce605e31a3824a1b69fc3eb1c9e52fcd484cc6a642eb6d4010526d53262a0afc",
+      "test_overlay": true,
+      "cargo_lock_sha256": "cdee3786dfe5806e75a3ec5c3143aae4eb03b335281d12a53c8e9e625522f9b8",
+      "binary_sha256": "4f8e103b0989feb7cc9c61d6b37ba7c9b8f60ffd2f33e9d9d3e735d25eb17490",
+      "trials": [
+        {
+          "test": "incomplete_correlated_tc_reply_still_retries_over_tcp",
+          "repeat": "a",
+          "exit_code": 101,
+          "log_sha256": "c12dd6197842f42864842b68a41039cfb261654576b76fd8da3673d4a2ca9fa8",
+          "passed": false
+        },
+        {
+          "test": "incomplete_correlated_tc_reply_still_retries_over_tcp",
+          "repeat": "b",
+          "exit_code": 101,
+          "log_sha256": "a772883e694e89acc9de4ebdb05ed995a5b6728d53960e08fe0a93a334574d8e",
+          "passed": false
+        },
+        {
+          "test": "incomplete_tc_with_wrong_id_cannot_start_tcp_retry",
+          "repeat": "a",
+          "exit_code": 0,
+          "log_sha256": "5c2873e6cb0614841516e9724424a290214a0c182e54305343932dd2bfd15844",
+          "passed": true
+        },
+        {
+          "test": "incomplete_tc_with_wrong_id_cannot_start_tcp_retry",
+          "repeat": "b",
+          "exit_code": 0,
+          "log_sha256": "5c2873e6cb0614841516e9724424a290214a0c182e54305343932dd2bfd15844",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "role": "after",
+      "source_commit": "e3521b704c775e6705546da27146087f6e2e24c9",
+      "crates_tree": "61f71740d4e7ca931fc6dd079d8297edac4fbaa0",
+      "test_origin": "e3521b704c775e6705546da27146087f6e2e24c9",
+      "test_sha256": "ce605e31a3824a1b69fc3eb1c9e52fcd484cc6a642eb6d4010526d53262a0afc",
+      "test_overlay": false,
+      "cargo_lock_sha256": "cdee3786dfe5806e75a3ec5c3143aae4eb03b335281d12a53c8e9e625522f9b8",
+      "binary_sha256": "11580ceddf7ffe669b568ea04622f17e189eb02f3d2b5cf9266da5423cbe7a54",
+      "trials": [
+        {
+          "test": "incomplete_correlated_tc_reply_still_retries_over_tcp",
+          "repeat": "a",
+          "exit_code": 0,
+          "log_sha256": "a60ad96850ed4f2bf523707e12da5136030906569e65ecf2870c9696616e8751",
+          "passed": true
+        },
+        {
+          "test": "incomplete_correlated_tc_reply_still_retries_over_tcp",
+          "repeat": "b",
+          "exit_code": 0,
+          "log_sha256": "a60ad96850ed4f2bf523707e12da5136030906569e65ecf2870c9696616e8751",
+          "passed": true
+        },
+        {
+          "test": "incomplete_tc_with_wrong_id_cannot_start_tcp_retry",
+          "repeat": "a",
+          "exit_code": 0,
+          "log_sha256": "5c2873e6cb0614841516e9724424a290214a0c182e54305343932dd2bfd15844",
+          "passed": true
+        },
+        {
+          "test": "incomplete_tc_with_wrong_id_cannot_start_tcp_retry",
+          "repeat": "b",
+          "exit_code": 0,
+          "log_sha256": "5c2873e6cb0614841516e9724424a290214a0c182e54305343932dd2bfd15844",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}
