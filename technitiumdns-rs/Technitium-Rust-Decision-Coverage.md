@@ -114,6 +114,8 @@ The [release inventory](../evidence/s03/current/RELEASE-INVENTORY.md) extends th
 
 The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 449 file records, 355 compiled branches and 94 folded records. Keep its [daemon ledger](../evidence/s03/daemon-branch-ledger.json) and [six-scope results](../evidence/s03/critical-coverage-status.json) separate from the current totals.
 
+The [evidence synergy assessment](../evidence/s03/current/EVIDENCE-SYNERGIES.md) combines source, invocation and shared-helper observations while retaining each compiled identity. The [linker controls](../evidence/s03/current/LINK-DIAGNOSTICS.md) distinguish missing records from measured zero and demonstrate live counters without a standalone code symbol. All 100 release functions without linked records remain open; no exclusion or pair follows from these controls or from the unsuccessful executable rebuild.
+
 The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduced 13 unique-cause-compatible pairs across four test suites. The [release feed trials](../evidence/s04/feed-status/decisions.json) separately isolated cache presence, digest equality, validator equality and nonempty rules in nine schedules run twice. The cache byte-limit guard lacks a true outcome.
 
 | Area | Conditions to vary while holding other inputs fixed |

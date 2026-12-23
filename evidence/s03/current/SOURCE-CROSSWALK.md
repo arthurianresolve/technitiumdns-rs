@@ -7,6 +7,9 @@ retained [release inventory](RELEASE-INVENTORY.md), the three earlier maps and
 the [pre-cfg source syntax](SOURCE-SYNTAX.md). The runtime source and executable
 are unchanged. This is a structural reconciliation; condition-pair and
 critical-denominator review remain open.
+The [synergy assessment](EVIDENCE-SYNERGIES.md) describes how this mapping can
+combine with invocation and linked-counter observations without transferring
+coverage across compiled occurrences.
 
 | Relation | LLVM source spans | Meaning |
 | --- | ---: | --- |

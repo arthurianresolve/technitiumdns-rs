@@ -14,6 +14,7 @@ import s03_doq_stimuli as doq
 import verify_s03_matrix as matrix
 from s03_scope_audit import validate_audit
 from s03_linked_counters import validate_linked
+from s03_link_diagnostics import validate as validate_link_diagnostics
 from s03_transport_review import review as review_extensions
 from s03_shared_review import validate as validate_shared_inventory
 from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_measurements
@@ -544,6 +545,7 @@ def derive(root):
     validate_shared_measurements(root, base, shared, transport, shared_reports, measurements)
     release = read('release-inventory')
     validate_release_inventory(root, base, audit, [base, transport, shared], linked, release)
+    validate_link_diagnostics(root, base, read('link-diagnostics'))
     source = read('source-syntax')
     validate_source_syntax(root, base, release, source)
     crosswalk = read('source-crosswalk')
@@ -560,9 +562,9 @@ def verify_current_transport(root):
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
-                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns'}
+                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, 'b7368e4051d845b117dad8a8fe754174d8a87b3a15e32921fd6ca2419af01d06', 'S03 refreshed release')
+    verify_group(root, paths, '0dde40428936f32eff395e7993a3f0fcc1638c6fa6d70de3855bf06758ed3945', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 
