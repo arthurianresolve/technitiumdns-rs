@@ -39,6 +39,17 @@ active = {}
 processes = []
 
 
+def cases():
+    for route in ROUTES:
+        for validating in (False, True):
+            for recipe in RECIPES:
+                # The pinned UDP signing peer accepts public IPv4 ECS. Its encrypted
+                # counterpart also supports public IPv6. All private IPv6 cases run.
+                if route.startswith('udp-') and recipe[0] == 'public-v6-control':
+                    continue
+                yield route, validating, recipe
+
+
 @contextlib.contextmanager
 def dual_stack_daemon(peer, *, views, environment=None, zone=None, **limits):
     with tempfile.TemporaryDirectory() as folder:
@@ -135,53 +146,51 @@ def capture(args):
     dnssec.daemon = configured_daemon
     sys.argv = [sys.argv[0], str(args.daemon), str(args.peer), '--validation']
     results = []
-    for route in ROUTES:
+    for route, validating, (recipe, left, right, explicit) in cases():
         active['route'] = route
         mode = 'tls' if route.startswith('dot') else 'https' if route.startswith('doh') else 'validation'
-        for validating in (False, True):
-            for recipe, left, right, explicit in RECIPES:
-                ipv6 = ':' in left
-                public = recipe.startswith('public-')
-                with dnssec.authority(mode, 'signed', validating, native=route.endswith('-native'),
-                                      clients='::/0' if ipv6 else '0.0.0.0/0') as (control, root, _peer):
-                    listener = ('::1', control.getpeername()[1]) if ipv6 else control.getpeername()
-                    replies = []
-                    cold = None
-                    for index, source in enumerate((left, right)):
-                        with socket.socket(socket.AF_INET6 if ipv6 else socket.AF_INET, socket.SOCK_DGRAM) as client:
-                            client.bind((source, 0))
-                            client.connect(listener)
-                            client.settimeout(4)
-                            ident = 32000 + index
-                            client.send(query(ident, explicit))
-                            wire = client.recv(4096)
-                            try:
-                                replies.append(reply(wire, ident, validating, explicit, public))
-                            except ValueError as error:
-                                raise ValueError(f'{route}/{validating}/{recipe}/{index}: '
-                                                 f'{error}, ID/flags={wire[:4].hex()}, '
-                                                 f'peer={dnssec.observations(root)}') from error
-                        trace = dnssec.observations(root)
-                        if index == 0:
-                            require(all('ecs_request' in row or 'ecs' in row for row in trace),
-                                    'peer ECS observer missing')
-                            disclosed = any(row.get('ecs_request') is not None or row.get('ecs') is True
-                                            for row in trace)
-                            require(len(trace) == (8 if validating else 1) and disclosed is public,
-                                    f'{route}/{validating}/{recipe}: private source or validation work differs {trace}')
-                            cold = trace
-                        else:
-                            require(trace == cold, 'private-source warm read repeated peer work')
-                    results.append(dict(route=route, validating=validating, recipe=recipe,
-                                        pid=processes[-1], replies=replies, cold_peer_queries=len(cold),
-                                        warm_peer_queries=0, peer_ecs=disclosed,
-                                        peer=[{key: value for key, value in row.items() if key != 'connection'}
-                                              for row in cold]))
+        ipv6 = ':' in left
+        public = recipe.startswith('public-')
+        with dnssec.authority(mode, 'signed', validating, native=route.endswith('-native'),
+                              clients='::/0' if ipv6 else '0.0.0.0/0') as (control, root, _peer):
+            listener = ('::1', control.getpeername()[1]) if ipv6 else control.getpeername()
+            replies = []
+            cold = None
+            for index, source in enumerate((left, right)):
+                with socket.socket(socket.AF_INET6 if ipv6 else socket.AF_INET, socket.SOCK_DGRAM) as client:
+                    client.bind((source, 0))
+                    client.connect(listener)
+                    client.settimeout(4)
+                    ident = 32000 + index
+                    client.send(query(ident, explicit))
+                    wire = client.recv(4096)
+                    try:
+                        replies.append(reply(wire, ident, validating, explicit, public))
+                    except ValueError as error:
+                        raise ValueError(f'{route}/{validating}/{recipe}/{index}: '
+                                         f'{error}, ID/flags={wire[:4].hex()}, '
+                                         f'peer={dnssec.observations(root)}') from error
+                trace = dnssec.observations(root)
+                if index == 0:
+                    require(all('ecs_request' in row or 'ecs' in row for row in trace),
+                            'peer ECS observer missing')
+                    disclosed = any(row.get('ecs_request') is not None or row.get('ecs') is True
+                                    for row in trace)
+                    require(len(trace) == (8 if validating else 1) and disclosed is public,
+                            f'{route}/{validating}/{recipe}: private source or validation work differs {trace}')
+                    cold = trace
+                else:
+                    require(trace == cold, 'private-source warm read repeated peer work')
+            results.append(dict(route=route, validating=validating, recipe=recipe,
+                                pid=processes[-1], replies=replies, cold_peer_queries=len(cold),
+                                warm_peer_queries=0, peer_ecs=disclosed,
+                                peer=[{key: value for key, value in row.items() if key != 'connection'}
+                                      for row in cold]))
     record = dict(schema=1, case='S05-ECS-001', source_commit=commit,
                   runtime_source=capture_runtime_source(ROOT, commit),
                   collector_sha256=sha(Path(__file__)), daemon_sha256=sha(args.daemon),
                   peer_sha256=sha(args.peer), results=results)
-    require(len(results) == len({row['pid'] for row in results}) == len(ROUTES) * 2 * len(RECIPES),
+    require(len(results) == len({row['pid'] for row in results}) == len(list(cases())),
             'private ECS route matrix process or case missing')
     observations = os.environ.get('TDNS_SYNTHETIC_CACHE_OBSERVATIONS')
     record['snapshots'] = ([json.loads(line) for line in Path(observations).read_text().splitlines()]
