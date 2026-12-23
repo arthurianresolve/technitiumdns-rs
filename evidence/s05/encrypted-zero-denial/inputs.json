@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "case": "S05-STALE-ZERO-DENIAL",
+  "schedule": "encrypted-scoped-zero-refresh-v1",
+  "parent_workload": "evidence/s05/signed-zero-denial/inputs.json",
+  "parent_sha256": "0208d66012d0e3cc51ebb5884a78385ceff0414d37da24667e8a82648f670af8",
+  "transports": ["dot", "doh"],
+  "positions": ["default", "conditional", "native"],
+  "fallback": {"name": "probe.fallback.test.", "rule_name": "probe.rule-control.test.", "address": "192.0.2.88", "ttl": 0},
+  "tls_name": "peer.lab.example.com"
+}
