@@ -71,13 +71,32 @@ def admission(binary):
                     result = subprocess.run(command, capture_output=True, timeout=5)
                     message = ('native ' + ('DNSCrypt' if mode == 'dnscrypt' else mode) +
                                ' ECS is not supported')
+                    if mode == 'iterative' and position != 'default':
+                        message = 'a conditional rule requires a forwarder'
                     require(result.returncode != 0 and message.encode() in result.stderr and
-                            b'DNS listening' not in result.stdout, 'unsupported ECS route was admitted')
+                            b'DNS listening' not in result.stdout,
+                            f'unexpected {mode}/{validating}/{position} admission: {result.stderr!r}')
                     require(not select.select([peer], [], [], 0.02)[0],
                             'unsupported ECS route contacted its peer')
+                    route['ecs'] = False
+                    path.write_text(json.dumps(dict(views=[view])))
+                    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as control:
+                        try:
+                            stdout, stderr = control.communicate(timeout=0.3)
+                        except subprocess.TimeoutExpired:
+                            control.terminate()
+                            stdout, stderr = control.communicate(timeout=3)
+                        if mode == 'iterative' and position != 'default':
+                            require(control.returncode == 1 and message.encode() in stderr,
+                                    'iterative forwarding shape control changed')
+                            disabled = 'same-shape-rejection'
+                        else:
+                            require(control.returncode == 0 and b'DNS listening' in stdout,
+                                    f'unscoped {mode}/{position} readiness control failed: {stderr!r}')
+                            disabled = 'ready'
                     results.append(dict(mode=mode, validating=validating, position=position,
                                         exit_code=result.returncode, error=message,
-                                        dns_ready=False, peer_queries=0))
+                                        dns_ready=False, peer_queries=0, ecs_disabled=disabled))
     return results
 
 
