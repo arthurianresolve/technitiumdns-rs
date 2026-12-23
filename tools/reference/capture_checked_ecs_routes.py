@@ -38,13 +38,20 @@ from zero_coexist_original import materialize_runner
 PRIMARY, FALLBACK, PORT = encrypted.PRIMARY, encrypted.FALLBACK, encrypted.PORT
 
 
-class Peer(encrypted.Peer):
+class Peer(encrypted.Peer, asyncio.DatagramProtocol):
     def __init__(self, spec, args, common, pair, *, fallback=False):
         super().__init__(spec, args, common, pair, None, fallback=fallback)
         self.tasks = set()
 
     def connection_made(self, transport):
         self.transport = transport
+
+    def error_received(self, error):
+        self.errors.append(repr(error))
+
+    def connection_lost(self, error):
+        if error is not None:
+            self.errors.append(repr(error))
 
     def datagram_received(self, wire, source):
         async def send(packet):
@@ -109,10 +116,10 @@ class Peer(encrypted.Peer):
                                                      scope=options[0].scopelen),
                    query_sha256=hashlib.sha256(wire).hexdigest(), reply_sha256=hashlib.sha256(packet).hexdigest())
         self.queries.append(row)
+        connection = None if transport == 'udp' else encrypted.CONNECTION.get()
         base.record_raw(self.args.output, 'fallback-exchange' if self.fallback else 'peer-exchange',
-                        query_hex=wire.hex(), response_hex=packet.hex())
+                        connection=connection, query_hex=wire.hex(), response_hex=packet.hex())
         if transport != 'udp':
-            connection = encrypted.CONNECTION.get()
             self.connections[connection]['requests'] += 1
             self.exchanges.append(dict(connection=connection, transport='tcp' if self.args.transport == 'tcp' else transport,
                                        query_sha256=row['query_sha256'], reply_sha256=row['reply_sha256']))
