@@ -1,13 +1,13 @@
 {
   "review_status": "pending independent review",
   "totals": {
-    "singleton candidate": 41,
-    "missing true": 24,
-    "missing false": 9,
-    "both outcomes without a pair": 9,
+    "singleton candidate": 56,
+    "missing true": 15,
+    "missing false": 7,
+    "both outcomes without a pair": 7,
     "no linked counter": 6,
-    "not evaluated": 5,
-    "no function entry": 13
+    "no function entry": 13,
+    "not evaluated": 3
   },
   "slots": {
     "0.0": {
@@ -883,19 +883,37 @@
     "24.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream ALPN",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
-          1,
-          0,
-          1
+          17,
+          19,
+          36
         ],
         [
-          1,
-          0,
-          1
+          17,
+          19,
+          36
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H1-VALID",
+          "S03-UPHTTP-H2-VALID"
+        ],
+        "operands": [
+          "24.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One connection. Only the negotiated HTTP ALPN changes."
+      }
     },
     "24.1": {
       "owner": "S03-EGRESS",
@@ -910,13 +928,13 @@
       "trials": [
         [
           0,
-          58,
-          58
+          93,
+          93
         ],
         [
           0,
-          58,
-          58
+          93,
+          93
         ]
       ]
     },
@@ -927,13 +945,13 @@
       "trials": [
         [
           0,
-          58,
-          58
+          93,
+          93
         ],
         [
           0,
-          58,
-          58
+          93,
+          93
         ]
       ]
     },
@@ -944,13 +962,13 @@
       "trials": [
         [
           0,
-          58,
-          58
+          93,
+          93
         ],
         [
           0,
-          58,
-          58
+          93,
+          93
         ]
       ]
     },
@@ -961,13 +979,13 @@
       "trials": [
         [
           0,
-          58,
-          58
+          93,
+          93
         ],
         [
           0,
-          58,
-          58
+          93,
+          93
         ]
       ]
     },
@@ -977,14 +995,14 @@
       "status": "missing false",
       "trials": [
         [
-          58,
+          93,
           0,
-          58
+          93
         ],
         [
-          58,
+          93,
           0,
-          58
+          93
         ]
       ]
     },
@@ -994,14 +1012,14 @@
       "status": "missing false",
       "trials": [
         [
-          58,
+          93,
           0,
-          58
+          93
         ],
         [
-          58,
+          93,
           0,
-          58
+          93
         ]
       ]
     },
@@ -1012,13 +1030,13 @@
       "trials": [
         [
           0,
-          58,
-          58
+          93,
+          93
         ],
         [
           0,
-          58,
-          58
+          93,
+          93
         ]
       ]
     },
@@ -1029,13 +1047,13 @@
       "trials": [
         [
           0,
-          58,
-          58
+          93,
+          93
         ],
         [
           0,
-          58,
-          58
+          93,
+          93
         ]
       ]
     },
@@ -1088,19 +1106,37 @@
     "35.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream body and trailers",
-      "status": "both outcomes without a pair",
+      "status": "singleton candidate",
       "trials": [
         [
-          56,
-          56,
-          56
+          61,
+          62,
+          72
         ],
         [
-          56,
-          56,
-          56
+          61,
+          62,
+          72
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-EMPTY",
+          "S03-UPHTTP-H2-VALID"
+        ],
+        "operands": [
+          "35.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First body poll in a single function entry. None ends the loop. The control has one data frame then one terminal None."
+      }
     },
     "35.1": {
       "owner": "S03-EGRESS",
@@ -1111,19 +1147,37 @@
     "36.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream body and trailers",
-      "status": "both outcomes without a pair",
+      "status": "singleton candidate",
       "trials": [
         [
-          1,
-          1,
-          1
+          37,
+          9,
+          20
         ],
         [
-          1,
-          1,
-          1
+          37,
+          9,
+          20
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H1-EMPTY",
+          "S03-UPHTTP-H1-VALID"
+        ],
+        "operands": [
+          "36.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First body poll in a single function entry. None ends the loop. The control has one data frame then one terminal None."
+      }
     },
     "36.1": {
       "owner": "S03-EGRESS",
@@ -1134,19 +1188,37 @@
     "37.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream body and trailers",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
+          36,
           1,
-          0,
-          1
+          20
         ],
         [
+          36,
           1,
-          0,
-          1
+          20
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H1-TRAILERS",
+          "S03-UPHTTP-H1-VALID"
+        ],
+        "operands": [
+          "37.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One HTTP/1.1 frame in each case. Trailers versus DNS data."
+      }
     },
     "37.1": {
       "owner": "S03-EGRESS",
@@ -1157,189 +1229,397 @@
     "38.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream status, type, encoding and length",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          2,
+          89,
+          91
         ],
         [
-          0,
-          57,
-          57
+          2,
+          89,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-VALID",
+          "S03-UPHTTP-H2-STATUS"
+        ],
+        "operands": [
+          "38.0",
+          "39.0",
+          "40.0"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only status changes to 500. The DNS media type and absent content encoding are fixed immutable headers."
+      }
     },
     "39.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream status, type, encoding and length",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          4,
+          85,
+          91
         ],
         [
-          0,
-          57,
-          57
+          4,
+          85,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-VALID",
+          "S03-UPHTTP-H2-TYPE"
+        ],
+        "operands": [
+          "38.0",
+          "39.0",
+          "40.0"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Status stays 200. Only the media type changes. Content encoding is absent in both cases."
+      }
     },
     "40.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream status, type, encoding and length",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          2,
+          83,
+          91
         ],
         [
-          0,
-          57,
-          57
+          2,
+          83,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-VALID",
+          "S03-UPHTTP-H2-GZIP"
+        ],
+        "operands": [
+          "38.0",
+          "39.0",
+          "40.0"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Status and media type stay valid. Only gzip content encoding is added."
+      }
     },
     "41.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream status, type, encoding and length",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          3,
+          80,
+          91
         ],
         [
-          0,
-          57,
-          57
+          3,
+          80,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-VALID",
+          "S03-UPHTTP-H2-ZERO-LENGTH"
+        ],
+        "operands": [
+          "41.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One response header map, valid Content-Length versus zero."
+      }
     },
     "42.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream status, type, encoding and length",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          2,
+          75,
+          77
         ],
         [
-          0,
-          57,
-          57
+          2,
+          75,
+          77
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-VALID",
+          "S03-UPHTTP-H2-ZERO-LENGTH"
+        ],
+        "operands": [
+          "42.0",
+          "43.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both parsed lengths are at most 65535. Only zero fails the first comparison."
+      }
     },
     "43.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream status, type, encoding and length",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          1,
+          74,
+          77
         ],
         [
-          0,
-          57,
-          57
+          1,
+          74,
+          77
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H1-VALID",
+          "S03-UPHTTP-H1-HUGE-LENGTH"
+        ],
+        "operands": [
+          "42.0",
+          "43.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both parsed lengths are nonzero. Only 65536 exceeds the DNS limit."
+      }
     },
     "44.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream Age syntax and multiplicity",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          57
+          2,
+          10,
+          91
         ],
         [
-          0,
-          0,
-          57
+          2,
+          10,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-AGE0",
+          "S03-UPHTTP-H2-AGE-EMPTY"
+        ],
+        "operands": [
+          "44.0",
+          "45.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The nondigit predicate is false for both zero and empty text. The fresh iterator over empty immutable bytes satisfies all vacuously."
+      }
     },
     "45.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream Age syntax and multiplicity",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          57
+          2,
+          8,
+          91
         ],
         [
-          0,
-          0,
-          57
+          2,
+          8,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-AGE0",
+          "S03-UPHTTP-H2-AGE-BAD"
+        ],
+        "operands": [
+          "44.0",
+          "45.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both Age strings are nonempty. Only 1x contains a nondigit."
+      }
     },
     "46.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream Age syntax and multiplicity",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          2,
+          72,
+          91
         ],
         [
-          0,
-          57,
-          57
+          2,
+          72,
+          91
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-AGE0",
+          "S03-UPHTTP-H2-AGE-DUPLICATE"
+        ],
+        "operands": [
+          "46.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first Age is zero in both cases. Only one case has a second value."
+      }
     },
     "47.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream body limits",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          1,
+          96,
+          97
         ],
         [
-          0,
-          57,
-          57
+          1,
+          96,
+          97
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H1-MAXIMUM-BODY",
+          "S03-UPHTTP-H1-OVERSIZED-BODY"
+        ],
+        "operands": [
+          "47.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Select the final append in each case. Every call evaluates this singleton once. The control has no overflow. The sole true evaluation returns Err and prevents any later append. Frame counts and append entries are reconciled per trial."
+      }
     },
     "48.0": {
       "owner": "S03-EGRESS",
       "responsibility": "HTTP upstream body limits",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          57,
-          57
+          3,
+          68,
+          71
         ],
         [
-          0,
-          57,
-          57
+          3,
+          68,
+          71
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-UPHTTP-H2-VALID",
+          "S03-UPHTTP-H2-EMPTY"
+        ],
+        "operands": [
+          "48.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A complete 51-byte DNS answer versus an empty accumulated body."
+      }
     },
     "49.0": {
       "owner": "S03-EGRESS",
@@ -1604,12 +1884,12 @@
         [
           0,
           0,
-          197
+          232
         ],
         [
           0,
           0,
-          197
+          232
         ]
       ]
     },
@@ -1621,12 +1901,12 @@
         [
           0,
           0,
-          197
+          232
         ],
         [
           0,
           0,
-          197
+          232
         ]
       ]
     },
@@ -1638,12 +1918,12 @@
         [
           0,
           0,
-          197
+          232
         ],
         [
           0,
           0,
-          197
+          232
         ]
       ]
     },
@@ -1654,13 +1934,13 @@
       "trials": [
         [
           0,
-          639,
-          639
+          709,
+          709
         ],
         [
           0,
-          639,
-          639
+          709,
+          709
         ]
       ]
     },
@@ -1671,13 +1951,13 @@
       "trials": [
         [
           0,
-          639,
-          639
+          709,
+          709
         ],
         [
           0,
-          639,
-          639
+          709,
+          709
         ]
       ]
     },
@@ -1688,13 +1968,13 @@
       "trials": [
         [
           0,
-          639,
-          639
+          709,
+          709
         ],
         [
           0,
-          639,
-          639
+          709,
+          709
         ]
       ]
     },
