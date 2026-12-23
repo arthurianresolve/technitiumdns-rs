@@ -33,6 +33,7 @@ from observe_s05_cache import POOL, PROBE, overlay, sha
 from replay_daemon_dnssec import certificates
 from replay_resolver_service import require
 from reference_runner_files import copy_reference_file
+from capture_process import collect_profiles, run_trial
 from runtime_source import capture_runtime_source
 from short_source_ecs_case import ROOT, load_spec, parent_for, profiles, runner_source, source_paths, workload
 from zero_coexist_original import materialize_runner
@@ -389,7 +390,8 @@ def capture(args, case):
             expected = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
             require((args.observer_source / POOL).read_bytes() == expected, 'short-source cache observer overlay differs')
             record['overlay_sha256'] = hashlib.sha256(expected).hexdigest()
-    for transport, family, validating, kind, repeat in case.profiles(spec, args.position):
+    def capture_profile(profile):
+        transport, family, validating, kind, repeat = profile
         folder = args.output / f'{transport}-v{family}-{int(validating)}-{kind}-{repeat}'
         folder.mkdir()
         command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', str(case.worker),
@@ -398,10 +400,13 @@ def capture(args, case):
                    '--output', str(folder), '--parent-netns', os.readlink('/proc/self/ns/net')]
         command += (['--dotnet', str(args.dotnet), '--runner', str(args.output / 'bin')] if args.role == 'original'
                     else ['--daemon', str(args.daemon)])
-        with (folder / 'worker.log').open('wb') as log:
-            subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=25)
-        record['results'].append(json.loads((folder / 'report.json').read_bytes()))
+        run_trial(command, cwd=ROOT, log=folder / 'worker.log')
         print(args.position, folder.name, 'captured', flush=True)
+        return json.loads((folder / 'report.json').read_bytes())
+    workers = spec.get('capture_workers', 1)
+    record['results'] = collect_profiles(case.profiles(spec, args.position), capture_profile, workers)
+    if workers != 1:
+        record['capture_execution'] = dict(configured_workers=workers, result_order='declared profiles')
     require(all(sha(ROOT / path) == checksum for path, checksum in record['source_sha256'].items()) and
             subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip() == commit and
             not subprocess.check_output(['git', 'status', '--porcelain', '--', *paths], cwd=ROOT),

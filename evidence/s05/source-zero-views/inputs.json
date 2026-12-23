@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "source-zero-private-view-lifecycle-v1",
+  "parents": {
+    "views": {
+      "path": "evidence/s05/overlap-views/inputs.json",
+      "sha256": "bdbf7200a793bc0660cd9def60871883e2078bde4bfb9061db52b7b82ee7f706"
+    },
+    "views_reference": {
+      "path": "evidence/s05/overlap-views/original-legacy.json",
+      "sha256": "30c88c5af308ddbb60b25e1d8ec6b7103931d1b3954779817f8f9851da575cad"
+    },
+    "core": {
+      "path": "evidence/s05/source-zero-routes/inputs.json",
+      "sha256": "e080958a2742a58ba7145dadd5d236e09f88dee80759b39cd79169977bf3a017"
+    },
+    "core_reference": {
+      "path": "evidence/s05/source-zero-routes/original-default.json",
+      "sha256": "41331cd29a8b38e26f2284ced6f1f4049ff06b2ba9a4df14573d4e03c4d0c879"
+    }
+  },
+  "transports": [
+    "udp",
+    "tcp",
+    "dot",
+    "doh"
+  ],
+  "positions": [
+    "default",
+    "conditional",
+    "native"
+  ],
+  "families": [
+    4,
+    6
+  ],
+  "validation": [
+    false,
+    true
+  ],
+  "kinds": [
+    "u4-zero-v0",
+    "u4-zero-v1",
+    "u4-cover-v0",
+    "u4-cover-v1",
+    "u6-zero-v0",
+    "u6-zero-v1",
+    "u6-cover-v0",
+    "u6-cover-v1"
+  ],
+  "repeats": [
+    "a",
+    "b"
+  ],
+  "first_id": 36000,
+  "short_ttl": 2,
+  "long_ttl": 120,
+  "expiry_margin_ms": 400,
+  "maximum_expiry_ms": 10000,
+  "observation_ms": 50,
+  "capture_workers": 4
+}

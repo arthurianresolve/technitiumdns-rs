@@ -38,10 +38,10 @@ def profiles(spec, position):
 def source_paths(commit):
     parents = [f"evidence/s05/{parent['stem']}-{suffix}.json" for parent in load_spec()['parents']
                for suffix in ('inputs', 'reference')]
-    # Older captures predate the optional shared-file adapter. Bind it only in
+    # Older captures predate optional capture utilities. Bind each only in
     # revisions whose source tree contains it, keeping archived manifests exact.
     shared = subprocess.check_output(['git', 'ls-tree', '--name-only', commit, '--',
-        'tools/reference/reference_runner_files.py'], cwd=ROOT, text=True).splitlines()
+        'tools/reference/reference_runner_files.py', 'tools/reference/capture_process.py'], cwd=ROOT, text=True).splitlines()
     return list(dict.fromkeys((*checked_sources(commit), *SOURCES, *parents, *shared)))
 
 
