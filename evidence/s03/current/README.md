@@ -1,5 +1,12 @@
 # S03 current default-feature Linux daemon
 
+The [release inventory](RELEASE-INVENTORY.md) now reconciles all 3,003 LLVM
+file records in 65 emitted project files, extending the earlier 24-file
+selection. It preserves those maps and adds 1,382 compiled slots in other
+files. Added source responsibilities, per-case measurements, source-only
+decisions and vendor patch ownership remain open; this supplies no full
+critical denominator or new pair credit.
+
 The [map](map.json) binds the optimized instrumented daemon to commit
 `b83dc4c1d5e3988b8b2f29c58f5455eb5e065b52`. The [ledger](ledger.json)
 reconstructs pairs from this build alone. The older [release review](../RELEASE-SOURCE-CLASSIFICATION.md)
