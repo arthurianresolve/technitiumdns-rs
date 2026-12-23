@@ -188,7 +188,7 @@ connection. Invalid or untrusted UDP packets remain silent for the
 diagnostic and absence of readiness output.
 
 The shared [trial verifier](../../../tools/reference/s03_transport_trials.py)
-checks profile uniqueness across the original, HTTP ingress, PROXY and upstream HTTP suites,
+checks profile uniqueness across the original, HTTP ingress, PROXY, upstream HTTP and bind suites,
 matching function entries between maps, available counters, repeated
 counts and independent application expectations for both builds.
 
@@ -256,10 +256,8 @@ UDP rendering; the 65,536-byte response fails upstream body admission.
 | `44.0`, `45.0`, `46.0` | Empty, nondigit and duplicate Age fields |
 | `47.0`, `48.0` | Accumulated body overflow and empty completed body |
 
-These 15 candidates bring the supplementary total to 56, leaving 38 of
-the 94 proposed S03 slots open. The primary ledger remains at 265
-candidates and 125 open slots. No pair transfers to another compiled copy.
-Independent review and the complete release inventory remain open.
+These 15 candidates bring the supplementary total to 56 before the bind
+suite below. No pair transfers to another compiled copy.
 
 HTTP/2 rejects the empty response declaring length 65,536 inside the
 protocol library before the project header guard runs. It supplies no
@@ -281,6 +279,42 @@ the final append; the valid control's final append is false. These are
 singleton decisions. The first-poll pairs likewise select a specific
 invocation: an empty body terminates immediately, while the control has
 one DATA poll followed by one terminal poll.
+
+### Ephemeral listener bind retries
+
+The [bind suite](bind.json) adds four cases, each run twice on both daemon
+builds, with eight isolated instrumented profiles. Linux strace 6.13 injects
+failures only at the disposable daemon's UDP bind. Each trace verifies the
+socket type, requested TCP port, selected TCP port and matching UDP bind.
+The [independent expectations](../../../tools/reference/s03_bind_cases.py)
+require exact process diagnostics on failure. After one injected collision,
+the recovered daemon serves the exact DNS REFUSED reply over UDP and TCP
+on the replacement port.
+
+| Additional supplementary slot | Isolated change |
+| --- | --- |
+| `64.0` | Fixed port versus port zero, with the same EADDRINUSE and initial budget |
+| `65.0` | EACCES versus EADDRINUSE at the first UDP bind, with port zero and budget 15 |
+| `66.0` | The sixteenth collision with budget zero versus the first with budget 15 |
+
+The exhaustion trace has exactly 16 failed UDP binds and no seventeenth
+attempt. Its first 15 budget evaluations continue; the sole false evaluation
+identifies the final failure. Both non-targets stay true for every attempt.
+The other two pairs use the first failure only. Skipped error-kind and budget
+comparisons are pure comparisons of the explicitly injected error and the
+unchanged initial budget. These cases are simulated syscall failures.
+
+The supplementary total is now 59 candidate pairs and 35 open S03 slots.
+The primary ledger remains at 265 candidates and 125 open slots. The 13
+feed slots retain S04 ownership. Independent review, the complete source
+inventory and the release denominator remain open.
+
+Both added suites reproduced all 78 raw profiles byte for byte. The full
+evidence verifier and 65 focused tests passed after reconciling `dev`
+through `4ef82392cb814bad5945129b8273d4ebcb597030`. The crate tree still
+matches the measured `b83dc4c1` build. Observer mutations reject a different
+UDP port, the wrong socket type, a missing injection marker, wrong bind
+descriptors, altered errors and retry counts, and reused profiles.
 
 Other unpaired paths retain their observations. For example, the DoT idle
 check at `49.0` skips the age check on expiry. An observation at the
@@ -506,6 +540,8 @@ unshare -Urn python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -527,7 +563,7 @@ def read(name):
     return json.loads((folder / f'{name}.json').read_bytes())
 result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
                            {name: read(name) for name in GROUPS}, read('linked'), read('http'), read('proxy'),
-                           read('http-upstream'))
+                           read('http-upstream'), read('bind'))
 if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
     raise SystemExit('supplementary transport review differs')
 PYTHON

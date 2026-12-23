@@ -9,6 +9,7 @@ from s03_linked_counters import selected
 from s03_http_review import validate as validate_http, pairs as http_pairs
 from s03_proxy_review import validate as validate_proxy, pairs as proxy_pairs
 from s03_http_upstream_review import validate as validate_upstream_http, pairs as upstream_http_pairs
+from s03_bind_review import validate as validate_bind, pairs as bind_pairs
 from verify_s03_matrix import sha, slots
 
 
@@ -143,7 +144,7 @@ def singletons(profiles, reports):
     return pairs
 
 
-def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None):
+def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None, bind=None):
     check_inventory(root, base, audit, data)
     missing = check_profiles(base, data, reports, linked)
     profiles = data['profiles']
@@ -169,6 +170,13 @@ def review(root, base, audit, data, reports, linked, http=None, proxy=None, http
         pairs.update(extra)
         profiles = {**profiles, **new}
         reports = {**reports, 'http-upstream': http_upstream}
+    if bind is not None:
+        new = validate_bind(root, base, data, bind, reports, linked)
+        extra = bind_pairs(data, bind)
+        require(not pairs.keys() & extra.keys(), 'duplicate supplementary bind pair')
+        pairs.update(extra)
+        profiles = {**profiles, **new}
+        reports = {**reports, 'bind': bind}
     rows = {}
     totals = Counter()
     for key, (site, _) in slots(data).items():
