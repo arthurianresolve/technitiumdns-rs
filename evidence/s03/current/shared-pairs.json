@@ -5,7 +5,7 @@
   "release_coverage_percent": null,
   "inputs": {
     "tools/reference/s03_shared_pairs.py": "a0bc0efd9bf8f109a93476bb9566635f9544bc98edc44c3556f843d26eb4f79a",
-    "tools/reference/s03_cli_pairs.py": "2ef5b85b83498f197ad8a2989bcbf3d2096f9a70389f6abde28c4e3e04debfe2",
+    "tools/reference/s03_cli_pairs.py": "2c40709ca3a9b634f0a46497296bb49a8a5704753bbf071d72b4a9090b87dde4",
     "tools/reference/s03_stimuli.py": "d1d47e35ebcdee5de0ab32e992bca97c4322a79d25f1176a37c42e0de3d97a99",
     "tools/reference/s03_extra_stimuli.py": "a7e608400adf00ecb56d2b720714d6586ed5a95caf8fde4043130ec516946c16",
     "evidence/s03/current/shared-measurements.json": "e4e6e0c4d7d7007a7a5a6cca5472926a735b4eafd53fbb94f0449b5fc84e5fb7"

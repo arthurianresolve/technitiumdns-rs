@@ -96,4 +96,3 @@ def loops(known, measurements, reports):
                            + proof + ' Exact per-case totals and one function entry are required in both trials. '
                            'Pattern observer qualification and independent pair review remain pending.')
     return result
-
