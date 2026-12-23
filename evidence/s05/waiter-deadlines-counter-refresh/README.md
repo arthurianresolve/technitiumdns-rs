@@ -59,6 +59,13 @@ binding (`runtime sources differ from the integrated forwarder evidence`).
 That broader source-freshness obligation remains open; this report supplies
 the scoped deadline replay.
 
+S03 evidence through `1e46e13a` was reconciled in candidate `2e088920` without
+changing runtime inputs. The 16 deadline, three ledger and five incoming
+multi-interface evidence tests passed, alongside the full raw deadline audit,
+pinned-server API-plan check and 898 local links. The main verifier also
+accepted the incoming multi-interface record before rejecting the older
+integrated-forwarder binding. No broader replay result is inferred.
+
 ```sh
 python3 -B tools/reference/verify_waiter_deadlines.py
 python3 -B -m unittest discover -s tools/reference -p test_waiter_deadlines.py
