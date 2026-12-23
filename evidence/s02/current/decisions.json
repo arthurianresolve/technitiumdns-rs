@@ -1,0 +1,424 @@
+{
+  "scope": "Production-source functions, single isolated execution per build and case. Branch counts only.",
+  "instrumented_compiler": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+  "ordinary_compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "binary_sha256": {
+    "ordinary": "f628f8bcd196306e81e8cfc6db1cbd16986ebb91bed8107b012fac20f95ceb1d",
+    "instrumented": "5390a4d013a474c0417c6ad9310dea6f1680d684ce9f623bab2a9656ef2da86e"
+  },
+  "source_sha256": {
+    "tools/decision-coverage/s02.rs": "ee3483ef65918e129bdc4c47340717aa161907f5c445f098e7672e12a18ff8bb",
+    "crates/tdns-wire/src/ttl.rs": "24a46e41f150326f992b81daab03db7b884569a6183d32bcbfcd3e276addab7f",
+    "crates/tdns-legacy/src/envelope.rs": "732b7ae3e0a893dc15179a1c3a73bc87e619254c8188f3f22364834e9117d715",
+    "technitiumdns-rs/Technitium-Rust-TTL-Inputs.jsonl": "9bb3bcd56de31ec203bbcbc5804c328196ed2aefc713014fc8f505ad96e0ff1c",
+    "evidence/s00/review-2026-12-15/ttl-expected.jsonl": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1"
+  },
+  "cases": {
+    "S02-TTL-015": {
+      "operation": "format",
+      "input": "0",
+      "ordinary": "0s",
+      "instrumented": "0s",
+      "branches": {
+        "zero": {
+          "true": 1,
+          "false": 0,
+          "line": 85,
+          "function_calls": 1
+        },
+        "unit": {
+          "true": 0,
+          "false": 0,
+          "line": 91,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "deec78bd8892f86d4d397aef9401a3fe8201cbd40967793655d279649de3876a"
+    },
+    "S02-TTL-018": {
+      "operation": "format",
+      "input": "3600",
+      "ordinary": "1h",
+      "instrumented": "1h",
+      "branches": {
+        "zero": {
+          "true": 0,
+          "false": 1,
+          "line": 85,
+          "function_calls": 1
+        },
+        "unit": {
+          "true": 1,
+          "false": 4,
+          "line": 91,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "fe19a34192857c12fd2bb58f965a1b18c636168e1e4cda00990347706c699ecc"
+    },
+    "S02-TTL-019": {
+      "operation": "format",
+      "input": "3630",
+      "ordinary": "1h30s",
+      "instrumented": "1h30s",
+      "branches": {
+        "zero": {
+          "true": 0,
+          "false": 1,
+          "line": 85,
+          "function_calls": 1
+        },
+        "unit": {
+          "true": 2,
+          "false": 3,
+          "line": 91,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "d86b526369fe8ea19c380549930f8d7c25b883b92f7b53bc2e92d58b2e1d3327"
+    },
+    "S02-DZ-PROBE-01": {
+      "operation": "zone",
+      "input": "445a0201000000",
+      "ordinary": "v2",
+      "instrumented": "v2",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 1,
+          "false": 0,
+          "line": 103,
+          "function_calls": 1
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 1,
+          "line": 106,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "b34bedcbdd971d7c2b601829fa832f01821cbe03a4b4817542e68cac1dcd13fe"
+    },
+    "S02-DZ-PROBE-02": {
+      "operation": "zone",
+      "input": "445a0202000000",
+      "ordinary": "budget-2",
+      "instrumented": "budget-2",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 1,
+          "false": 0,
+          "line": 103,
+          "function_calls": 1
+        },
+        "record_budget": {
+          "true": 1,
+          "false": 0,
+          "line": 106,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "3dabc47ea4ba9f047190b2ab356f7a865ca78129acd807486eb1033db539d490"
+    },
+    "S02-DZ-PROBE-03": {
+      "operation": "zone",
+      "input": "445a0200000000",
+      "ordinary": "count-0",
+      "instrumented": "count-0",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 1,
+          "line": 103,
+          "function_calls": 1
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "37fd031f9b5cb444444df051c3f83ef5298b3a8c5c8aaf236b3faba066c44d81"
+    },
+    "S02-DZ-PROBE-04": {
+      "operation": "zone",
+      "input": "445a02",
+      "ordinary": "truncated",
+      "instrumented": "truncated",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 0,
+          "line": 103,
+          "function_calls": 1
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "837bbeddf2dd48a769ae39f76d7d177a79b839a9030ede48236fb04499d8e17f"
+    },
+    "S02-DZ-PROBE-05": {
+      "operation": "zone",
+      "input": "5a5a0201000000",
+      "ordinary": "magic",
+      "instrumented": "magic",
+      "branches": {
+        "magic": {
+          "true": 1,
+          "false": 0,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 0,
+          "line": 103,
+          "function_calls": 0
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 0
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "2fdaa6488879ad6f4084e11ba25e10be7fe944146c55c9cf1fb6c9341870e7f8"
+    },
+    "S02-DZ-PROBE-06": {
+      "operation": "zone",
+      "input": "445a030101000000",
+      "ordinary": "v3",
+      "instrumented": "v3",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 1,
+          "false": 0,
+          "line": 103,
+          "function_calls": 1
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 1,
+          "line": 106,
+          "function_calls": 1
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "979e648df51a05ae1d42c8b5973b673a33352a6254771cad4c6f2ea408f313d2"
+    },
+    "S02-DZ-PROBE-07": {
+      "operation": "zone",
+      "input": "445a040e",
+      "ordinary": "v4",
+      "instrumented": "v4",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 1,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 0,
+          "line": 103,
+          "function_calls": 0
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 0
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "af0a69b2963918c4d1dba443b199ced9a7549aa35ae46b5fdb3a8ab5ae7214a1"
+    },
+    "S02-DZ-PROBE-08": {
+      "operation": "zone",
+      "input": "445a040f",
+      "ordinary": "info-15",
+      "instrumented": "info-15",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 1,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 0,
+          "line": 103,
+          "function_calls": 0
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 0
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "6521b9ec51fc7dbf5208d5914e755f5f1223129cd451898b02849c483e786250"
+    },
+    "S02-DZ-PROBE-09": {
+      "operation": "zone",
+      "input": "445a0400",
+      "ordinary": "info-0",
+      "instrumented": "info-0",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 1,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 0,
+          "line": 103,
+          "function_calls": 0
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 0
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "6521b9ec51fc7dbf5208d5914e755f5f1223129cd451898b02849c483e786250"
+    },
+    "S02-DZ-PROBE-10": {
+      "operation": "zone",
+      "input": "445a05",
+      "ordinary": "envelope-5",
+      "instrumented": "envelope-5",
+      "branches": {
+        "magic": {
+          "true": 0,
+          "false": 1,
+          "line": 61,
+          "function_calls": 1
+        },
+        "info_version": {
+          "true": 0,
+          "false": 0,
+          "line": 83,
+          "function_calls": 1
+        },
+        "count_valid": {
+          "true": 0,
+          "false": 0,
+          "line": 103,
+          "function_calls": 0
+        },
+        "record_budget": {
+          "true": 0,
+          "false": 0,
+          "line": 106,
+          "function_calls": 0
+        }
+      },
+      "native_mcdc_count": 0,
+      "profile_sha256": "a4154aeb9dfa2ecac98d096557e2e80c61cadf978d7bd47af33f9a63da51bfda"
+    }
+  }
+}

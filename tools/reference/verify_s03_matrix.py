@@ -56,6 +56,11 @@ def validate_trials(root, report, base, cases, check, sources):
     require(report['inputs'] == sources(root) and len(report['trials']) == 2
             and re.fullmatch('[0-9a-f]{64}', report['certificate_sha256']),
             'S03 matrix inputs differ')
+    validate_profile_counts(report, base, cases, check)
+
+
+def validate_profile_counts(report, base, cases, check):
+    require(len(report['trials']) == 2, 'S03 requires two trials')
     profiles = set()
     known = slots(base)
     for trial in report['trials']:
@@ -65,7 +70,7 @@ def validate_trials(root, report, base, cases, check, sources):
             require(re.fullmatch('[0-9a-f]{64}', digest) and digest not in profiles,
                     'S03 duplicate or invalid profile')
             profiles.add(digest)
-            require(row['outcome'] == check(case), f'S03 {case} application outcome differs')
+            require(json.dumps(row['outcome'], sort_keys=True) == json.dumps(check(case), sort_keys=True), f'S03 {case} application outcome differs')
             require(row['counts'] and row['counts'].keys() <= known.keys()
                     and all(len(counts) == 3 and any(counts)
                             and all(type(n) is int and n >= 0 for n in counts)

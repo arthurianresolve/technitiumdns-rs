@@ -1,0 +1,9 @@
+{"id":"S02-CONFIG-001","consumed":2,"exception":"InvalidDataException","message":"DNS Server config file format is invalid."}
+{"id":"S02-CONFIG-002","consumed":3,"exception":"InvalidDataException","message":"DNS Server config version not supported."}
+{"id":"S02-CONFIG-003","consumed":3,"exception":"EndOfStreamException","message":"Attempted to read past the end of the stream."}
+{"id":"S02-CONFIG-004","consumed":3,"exception":"EndOfStreamException","message":"Attempted to read past the end of the stream."}
+{"id":"S02-CONFIG-005","consumed":3,"exception":"InvalidDataException","message":"DNS Server config version not supported."}
+{"id":"S02-CONFIG-006","consumed":1,"exception":"EndOfStreamException","message":"Unable to read beyond the end of the stream."}
+{"id":"S02-CONFIG-007","consumed":2,"exception":"EndOfStreamException","message":"Unable to read beyond the end of the stream."}
+{"id":"S02-CONFIG-008","consumed":7,"exception":"EndOfStreamException","message":"Unable to read beyond the end of the stream."}
+{"id":"S02-CONFIG-009","consumed":7,"exception":"EndOfStreamException","message":"Unable to read beyond the end of the stream."}

@@ -1,0 +1,138 @@
+# S00–S04 revalidation, 23 December 2026
+
+The measured Rust source is `b83dc4c1d5e3988b8b2f29c58f5455eb5e065b52`,
+crate tree `613e189257e2c0967dc5286740babf1ca485882e`, on Linux x86_64.
+The forwarding collector correction at `39ff2244` leaves those runtime inputs
+unchanged. All observations here are implementation-side checks on one host.
+Independent review, cross-host reproduction and release-wide MC/DC remain
+open. Historical slice acceptances apply within their original boundaries.
+
+## S00 reference
+
+The [rebuild record](s00/current/rebuild.json) binds the two pinned source
+trees, 576 audited source blobs, six upstream assembly digests, SBOM, licences,
+runner and two TTL processes. Both processes emitted the 24 exact frozen
+results. All four comparator controls failed as intended. A wrong Net
+assembly digest failed before capture and emitted zero bytes.
+
+The runner embeds the checkout revision in its .NET informational version.
+A fresh build of the unchanged runner produced SHA-256
+`a2e5bb2b27b33ecf556c9ed21714b0f7a5040638c095358b352b1e1458d3f769`.
+Rebuilding with the original submission's `SourceRevisionId=44b187984074775fe7cc6bf07c13d25b5f769d6a`
+reproduced the exact [frozen runner](s00/review-2026-12-15/reproduction.json).
+The revision control is diagnostic only. The current runner generated the new
+captures. Keep the original Net and server dependency graph isolated. The
+[NU1903 disposition](s00/review-2026-12-15/ACCEPTANCE.md) still applies.
+The upstream API check matched 287 pairs and one fallback. Optional client
+source comparison and a separately patched reference graph remain unmeasured.
+
+## S01 build and packaging
+
+The [probe](s01/current/decision-probe.json) reproduced all 18 outcomes and
+15 mapped paths. The three pattern paths remain unsupported. The native
+MC/DC record count was zero. This probe tests the measurement tools.
+
+Two clean target directories produced [identical release binaries and
+archives](s01/current/linux-package.json). The two-archive smoke test passed
+install, upgrade, failed activation, rollback and removal. This is a
+same-version rehearsal. A previous deployed version, a separate machine,
+ARM and systemd service management require separate measurements.
+
+## S02 codecs and migration
+
+* Both fresh reference processes reproduced all 26 held-out TTL boundaries.
+  Two captures each of six private records and two early zones matched the
+  original raw digests. The [13 production-source probe cases](s02/current/decisions.json)
+  reproduced the expected verdicts, vectors and invocation counts. DZ probes
+  08 and 09 produce identical merged profile bytes for two different rejected
+  versions. Their distinct typed outcomes remain required.
+* [DC preflight](s02/config-header/inputs.tsv) is separate from the DZ zone
+  envelope. Two calls in separate processes to the pinned server's private
+  `ReadConfigFrom(Stream, true)` produced the same [nine results](s02/config-header/reference.jsonl).
+  Each uses a fresh uninitialized instance and a read-only synthetic stream
+  ending before the endpoint count. The method rejected bad magic and
+  versions 0 and 8. Versions 1 and 7 reached the body reader and ran out of
+  input. The read-only Rust tool stops at the version and leaves the body
+  untouched. It also checks all 256 version bytes. [Isolated paths](s02/config-header/decisions.json)
+  show the lower-bound comparison short-circuits the upper one for version
+  zero. These observations confer no daemon coverage or full config import
+  credit. Full DC bodies and DZ4 bodies remain outside this preflight.
+* The [Q036 replay](s06/LIMITS.md#q036-bounded-decoding) twice matched eight
+  decoder layouts and 22 work traces and rejected three incomplete traces.
+  The [four AddressSanitizer campaigns](../fuzz/README.md#early-zones-and-private-records)
+  completed 100,000 inputs per target without a crash or sanitizer report.
+
+## S03 transport
+
+See the [current source map, paired cases and remaining obligations](s03/current/README.md).
+The two independent Rust handler-counter runs each matched all five
+destination counts. Two socket passes covered 12 DNS replies including
+scoped IPv6, collision and rebind controls. These are isolated handler
+measurements. The original link-local endpoint difference in [Q045](s03/WILDCARD-UDP.md)
+still requires an independent decision. The four registered S03 differences
+retain their existing review states.
+
+## S04 policy
+
+The current test builds reproduced 13 unique-cause-compatible pairs across
+[IPv6 listener selection](s04/current/advanced-select-ipv6-decisions.json),
+[CNAME rewriting](s04/current/cname-guard-decisions.json),
+[forwarding](s04/current/forwarding-decisions.json) and
+[report mode](s04/current/report-mode-decisions.json). The original
+forwarding collector failed at ROUTE-005 because the indexed selector now
+compares names in `forwarding/index.rs::choose_rule`. After rebinding the
+three operands to that implementation and retaining suppression in
+`forwarding.rs`, all eight cases reproduced the original resolver handoffs
+and decisions. Suppression operands 1 and 2 have no isolated pair in these
+cases. Policy list decisions and the full release denominator remain open.
+
+The [daemon feed report](s04/feed-status/daemon.json) records two paired
+runs, four processes and twelve loopback HTTP exchanges. Times are offsets
+in nanoseconds from a common whole-second origin within each run. Each
+attempt completed after its request reached the peer. Feed A published
+twice and retained its last publication on 304. Feed B retained its first
+publication through 503 and a comment-only response. Both feeds restored
+the last publication and digest across restart with no recorded fetch
+attempt. The restart interval was extended to one hour and the observer
+waited 250 ms after both startup diagnostics. The original [external
+windows](s04/CHECK-TIME.md) do not expose internal per-feed clocks.
+`S04-FEED-STATUS` remains a candidate improvement pending independent review.
+The S09 concurrent feed-edit case and Q033 remain separate obligations.
+
+## Reproduction
+
+Use a clean checkout with full history. The reference commands require the
+pinned source checkouts and SDK described in the S00 review. Keep all raw
+artifacts and generated TLS material under ignored directories.
+
+```sh
+bash tools/reference/bootstrap.sh
+python3 tools/check_api_plan.py --server .reference/DnsServer
+bash tools/reference/capture_private_records.sh
+bash tools/reference/capture_config_header.sh
+python3 -B tools/reference/check_config_header.py
+bash tools/reference/replay_decode.sh
+bash tools/decision-coverage/probe.sh nightly-2026-11-09 .reference
+python3 -B tools/decision-coverage/s02.py
+python3 -B tools/decision-coverage/s02_config.py
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_NET_OFFLINE=true
+for suite in listener cname forwarding report
+do
+    python3 -B "tools/decision-coverage/s04_$suite.py"
+done
+for pass in a b
+do
+    CARGO_TARGET_DIR="$PWD/.reference/package-$pass" python3 packaging/linux/package.py
+done
+cmp .reference/package-a/linux-package/*.tar.gz .reference/package-b/linux-package/*.tar.gz
+python3 packaging/linux/smoke.py --baseline .reference/package-a/linux-package/*.tar.gz \
+    .reference/package-b/linux-package/*.tar.gz
+unshare -Urn python3 -B tools/reference/observe_feed_status.py \
+    .reference/package-a/x86_64-unknown-linux-gnu/release/tdnsd
+python3 -B tools/reference/verify_evidence.py
+```
+
+The [locked CI workflow](../.github/workflows/verify.yml) runs the MSRV
+workspace, DC preflight, live feed restart, decoder and UDP counter checks.
+The verifier checks frozen evidence and source identity offline. Regenerate
+and review affected reports when the runtime, collectors or stimuli change.

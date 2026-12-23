@@ -1,0 +1,113 @@
+{
+  "commit": "b83dc4c1d5e3988b8b2f29c58f5455eb5e065b52",
+  "source": {
+    "TechnitiumLibrary": {
+      "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+      "tree": "6a8a612d77cba2dc5230f01f054525b0b7269c8b"
+    },
+    "DnsServer": {
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "tree": "d79e3a8ea5e5f3a8d5956876e1cd45c6c4ce92bc"
+    },
+    "ledger_blobs_verified": 576
+  },
+  "sdk": "10.0.405",
+  "assembly_sha256": {
+    "TechnitiumLibrary": "940f5c5273c6a9ef69a4bb6c08ddd741e5679a2353a655f76acd1850b2e38bc1",
+    "TechnitiumLibrary.IO": "4d2e35729078cdd0640bf166e4a24b1164f1fa035863576ab2cee411524803c1",
+    "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "TechnitiumLibrary.ByteTree": "7c73213b425773fb47f141ba99d1e2943ad36b195708090ea52d1f2cdc7da1a8",
+    "TechnitiumLibrary.Security.OTP": "c94cfeb484c88d6481a74cd132a0f090d401049594fc0ba0973755afddbd8e7e",
+    "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+  },
+  "runner_sha256": "a2e5bb2b27b33ecf556c9ed21714b0f7a5040638c095358b352b1e1458d3f769",
+  "revision_control": {
+    "SourceRevisionId": "44b187984074775fe7cc6bf07c13d25b5f769d6a",
+    "runner_sha256": "694bdc830cc14af8702363eee311e3e952149a1c65de4730cd6227b1417840a8"
+  },
+  "rebuilt": 6,
+  "ttl": [
+    {
+      "pid": 755191,
+      "runtime": ".NET 10.0.16",
+      "culture": "en-US",
+      "runner_checked": true,
+      "assembly_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "output_sha256": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1"
+    },
+    {
+      "pid": 755200,
+      "runtime": ".NET 10.0.16",
+      "culture": "en-US",
+      "runner_checked": true,
+      "assembly_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "output_sha256": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1"
+    }
+  ],
+  "comparison": {
+    "matches": 24,
+    "reference_sha256": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1",
+    "observed_sha256": "15947a45075f814465dc214849a0a0d871c56d3e911ea8091edb5c59882109e1",
+    "controls": [
+      {
+        "control": "one-second",
+        "rejected": true,
+        "reason": "S02-TTL-001: seconds differs"
+      },
+      {
+        "control": "missing-id",
+        "rejected": true,
+        "reason": "S02-TTL-024: missing ID"
+      },
+      {
+        "control": "duplicate-id",
+        "rejected": true,
+        "reason": "S02-TTL-001: duplicate ID"
+      },
+      {
+        "control": "error-to-value",
+        "rejected": true,
+        "reason": "S02-TTL-008: error differs"
+      }
+    ],
+    "review": "pending; equality alone does not freeze expectations"
+  },
+  "assembly_control": {
+    "rejected": true,
+    "exit": -6,
+    "stdout_bytes": 0,
+    "before_capture": true
+  },
+  "inventories": {
+    "sbom.cdx.json": "b0b6c124ffe8c12100cf24dcdf11ff5fa51e9b1b3dd0b80b472b3a5b8f0d9e96",
+    "licenses.json": "c13d6d4d099e08d6fad2d6250b8a1300d6fda1c26873d7af6a843dc13ea50839"
+  },
+  "held_out_ttl": [
+    {
+      "pid": 779655,
+      "runtime": ".NET 10.0.16",
+      "culture": "en-US",
+      "runner_checked": true,
+      "assembly_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "output_sha256": "bec6ed91c98773e01d533a4ef667e8cbd28a0d3fd64a1be4a709f417b254c5b6"
+    },
+    {
+      "pid": 779698,
+      "runtime": ".NET 10.0.16",
+      "culture": "en-US",
+      "runner_checked": true,
+      "assembly_sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "output_sha256": "bec6ed91c98773e01d533a4ef667e8cbd28a0d3fd64a1be4a709f417b254c5b6"
+    }
+  ],
+  "private_captures": {
+    "run": [
+      "ef5718820dbc434115fcb87e0370c127e6d73ecc5ef798964e75ee2664f371b8",
+      "ef5718820dbc434115fcb87e0370c127e6d73ecc5ef798964e75ee2664f371b8"
+    ],
+    "zone": [
+      "7f2cbbb26f7153e10f2a81353e764edb1f2bbee52ce65d267c9ba1ff98bf65fc",
+      "7f2cbbb26f7153e10f2a81353e764edb1f2bbee52ce65d267c9ba1ff98bf65fc"
+    ]
+  }
+}

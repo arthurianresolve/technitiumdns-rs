@@ -1,0 +1,23 @@
+{
+  "source": "b83dc4c1d5e3988b8b2f29c58f5455eb5e065b52",
+  "target": "x86_64-unknown-linux-gnu",
+  "rust": "1.99.1",
+  "builds": [
+    {
+      "daemon": "d2f8b374ca9ee4cdb0aab80c4311d83fa6a2b81d54417914a5d956fd7e17988a",
+      "archive": "a452fb35b62d69da276b35227589f3973d11715b1d146151f60e66deb8cb9efa"
+    },
+    {
+      "daemon": "d2f8b374ca9ee4cdb0aab80c4311d83fa6a2b81d54417914a5d956fd7e17988a",
+      "archive": "a452fb35b62d69da276b35227589f3973d11715b1d146151f60e66deb8cb9efa"
+    }
+  ],
+  "smoke": [
+    "install",
+    "upgrade",
+    "failed activation",
+    "rollback",
+    "removal"
+  ],
+  "scope": "Two clean target directories on one host. Same source revision."
+}
