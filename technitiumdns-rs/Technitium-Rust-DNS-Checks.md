@@ -143,6 +143,9 @@ For `S05-ECS-001`, compare the answer, client ECS fields, upstream traffic and s
 
 ### Scope selection and expiry
 
+The [exact/overlap query-form campaign](../evidence/s05/exact-overlap-routes/README.md) qualifies 1,170 processes across all 12 native positions, both client/ECS families and validation settings, with DO-set/DO-clear forms and a warm AD-request control. Eighteen original controls match six frozen overlap client packets and 80 typed exact-source replies. Direct state distinguishes exact keys from a covering fallback and proves actual longest selection in the narrow-first schedule. This closes the stated exact-source query-form gap; DO-clear reverse insertion and actual cross-view transitions remain open.
+
+
 The [broad-expiry route comparison](../evidence/s05/broad-expiry-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings with stale serving disabled. Rust selects the live narrow answer without another peer query and removes the expired broad entry, index and exact charge; original counterparts retain the live narrow entry but fetch a new global answer. Exact original packet controls and raw auditing close this broad-expiry route gap. Other stale policies, cross-view reconfiguration and broader Q043 obligations remain open.
 
 The [shorter-source socket comparison at `6d819796`](../evidence/s05/short-source-routes/README.md) verifies 584 original/stock/observer processes across all 12 supported native positions, both client/ECS families and validation settings, including eight matching original parent controls. Its 1460 workload replies, 500 original direct observations and 672 native snapshots preserve the original broad/refetch versus native narrow-selection difference. The live direct-state gap is closed; the expiry and view extensions below cover inside/outside socket clients and static alternating views. IPv6 upstream sockets, other Q043 schedules and independent approval remain open.
@@ -167,6 +170,9 @@ The [alternating-view comparison at `fa89b590`](../evidence/s05/short-source-vie
 The [absent-peer-ECS comparison at `728d4513`](../evidence/s05/absent-peer-ecs-views/README.md) closes that reply-provenance/view gap across all 12 native positions, both client/ECS families and validation settings. Its 576 processes record 2880 workload replies, 1056 original observations and 1248 native snapshots. All 192 original profiles were compared with the frozen parent before Rust replay. Original warm replies expose private /32 or /128 markers; Rust reports public zero, retains absent provenance and selects each view's correct live/stale/fresh data. Distinct native stored source keys remain visible even when both index networks are /0. A correlated raw explicit-scope-zero substitution is rejected. Other Q043 schedules, load and independent decisions remain open.
 
 ### Signed denials and validation schedules
+
+The [DO/AD request comparison](../evidence/s05/exact-overlap-routes/README.md), also linked to Q044, records original AD set on cold DO=0/AD=0 replies and clear on warm reads, even when a warm client sets AD. Rust follows the request DO-or-AD preference consistently for validated data. Both withhold signatures with DO clear. Keep `S05-ECS-AD-REQUEST` pending independent review; this valid-A schedule supplies no invalid-proof, cold AD-request, CD, other-RRset or MC/DC credit.
+
 
 The [signed TTL-zero denial matrix](../evidence/s05/signed-zero-denial/README.md) adds 48 original/stock/observer processes, 288 resolver replies and direct observations of broad-scope removal and live-sibling retention. It covers UDP in both ECS families and validation settings. TTL, ECS echo, nonvalidating proof visibility and DNSSEC peer-work differences remain pending independent decisions.
 

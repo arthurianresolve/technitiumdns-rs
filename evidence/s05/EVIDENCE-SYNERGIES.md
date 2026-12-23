@@ -32,11 +32,28 @@ The [4,036-process combined campaign](special-source-cap-routes/README.md)
 supplies the evidence cells for `S05-NATIVE-ECS-INFER-SPECIAL` and
 `S05-ECS-V6-CAP-REPLY`; decisions remain pending. It also supplies the
 special-source part of `S05-NATIVE-DOH-ECS`; its IPv6-upstream denial/view
-requirement stays separate. The queue now has 37 decision-only rows and 42
+requirement stays separate. After that campaign, the queue had 37 decision-only rows and 42
 rows with evidence gaps.
 
 Exact-source eligibility, overlapping scopes and cross-view source-zero
 schedules can reuse this machinery. Each needs its own qualified execution.
+
+## Exact-source and overlap extension
+
+The [1,170-process query-form campaign](exact-overlap-routes/README.md) reuses
+that lifecycle and auditor without changing either shared contract. It
+combines exact-source eligibility and narrow-first overlap with DO-set,
+DO-clear and warm AD-request forms. Six frozen original overlap client
+packets and 80 typed original exact replies match their independent parents.
+Actual selection, distinct source keys and unchanged warm charges close the
+stated `S05-ECS-EXACT` query-form gap; DO-clear reverse insertion and cross-view
+overlap remain open.
+
+The shared campaign also exposes `S05-ECS-AD-REQUEST`: original cold/warm AD
+behavior differs from Rust's caller-preference contract. The register keeps
+that new decision separate. The queue now has 39 decision-only rows and 41
+rows with evidence gaps, out of 80 S05 rows. Validation-work totals remain
+separate from performance; no approval or structural-coverage credit is added.
 
 ## Boundaries for combining evidence
 

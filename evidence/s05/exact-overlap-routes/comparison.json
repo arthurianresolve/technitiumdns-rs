@@ -1,0 +1,1 @@
+{"schema":1,"case":"S05-ECS-001","schedule":"exact-and-overlap-query-forms-v1","compared_profiles":384,"compared_replies":2112,"differences":{"ad":384,"address":768,"do":432,"ecs":960,"peer_queries":1056},"original_peer_queries":2112,"rust_peer_queries":4320,"approval":"pending independent review"}
