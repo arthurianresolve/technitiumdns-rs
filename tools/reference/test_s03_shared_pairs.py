@@ -28,7 +28,7 @@ class SharedPairTests(unittest.TestCase):
     def test_pairs_and_all_open_slots_reconstruct_without_reading_the_old_ledger(self):
         data = self.derive()
         self.assertTrue(same_record(data, read('shared-pairs')))
-        self.assertEqual(data['totals']['candidate pair'], 45)
+        self.assertEqual(data['totals']['candidate pair'], 48)
         self.assertEqual(data['totals']['no linked counter'], 92)
         self.assertEqual(len(data['slots']), 772)
         self.assertIsNone(data['release_denominator'])
@@ -62,6 +62,13 @@ class SharedPairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one entry and one evaluation'):
             self.derive(data)
 
+    def test_cname_completion_requires_the_independently_prescribed_packet_in_both_trials(self):
+        for trial in range(2):
+            reports = copy.deepcopy(self.reports)
+            reports['extra']['trials'][trial]['allow']['outcome'][0] = '0000'
+            with self.subTest(trial=trial), self.assertRaisesRegex(ValueError, 'fixed packet completion'):
+                pairs.derive(ROOT, self.shared, self.measurements, reports)
+
     def test_reassigned_source_decision_cannot_inherit_a_pair(self):
         data = copy.deepcopy(self.shared)
         key = pairs.SINGLETONS[0][0]
@@ -79,7 +86,7 @@ class SharedPairTests(unittest.TestCase):
 
     def test_compounds_reconstruct_short_circuiting_without_changing_non_targets(self):
         data = self.derive()
-        self.assertEqual(len(pairs.COMPOUNDS), 15)
+        self.assertEqual(len(pairs.COMPOUNDS), 18)
         for definition in pairs.COMPOUNDS:
             key = definition[0]
             row = data['slots'][key]

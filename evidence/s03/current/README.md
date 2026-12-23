@@ -509,18 +509,34 @@ Shared functions must also agree with the original case's primary and transport
 counts. The 92 slots without linked records retain absent observations; they
 are never assigned measured zeroes or counts from a similar symbol.
 
-The [shared pair ledger](shared-pairs.json) reconstructs 45 candidates: 30
-singleton guards and 15 compound condition occurrences. They cover packet
+The [shared pair ledger](shared-pairs.json) reconstructs 48 candidates: 30
+singleton guards and 18 compound condition occurrences. They cover packet
 admission, decoder bounds, response correlation, cache and ECS rendering,
 retry budgets, native setup, endpoint and listener activation, and client
 admission. Each endpoint uses a distinct passing application case, separately
-checked in both trials. Of these pairs, 42 require one actual function entry
+checked in both trials. Of these pairs, 45 require one actual function entry
 per endpoint. Their singleton guards have exactly one condition evaluation.
 Compound traces retain evaluated operands
 and actual skips separately; pure fixed-input completions keep every non-target
 value unchanged and reproduce the source expression's short-circuit result.
 Their helpers and the expressions producing their input flags retain separate
 obligations. All pairs and completion proofs await independent review.
+
+The three added candidates retain their S04 ownership: advanced-policy presence
+in each dispatcher copy (`11.0`, `11.1`) and CNAME-policy eligibility (`15.0`).
+Classic blocking presence is observed false on both sides of each presence
+pair. For CNAME eligibility, the ordinary and policy cases prescribe identical
+query and response bytes; the verifier checks both recorded responses against
+those independent expectations in both trials before accepting the skipped
+correlation/unsigned completion. These use existing observations and add no
+primary S03 transport pair.
+
+The [source crosswalk checks](SOURCE-CROSSWALK.md) now verify that every shared
+compound's ordered operands belong to one actual source expression and that
+its source operator reproduces the reported traces and outcomes. Singleton
+claims cannot hide other source conditions. Thirteen singleton patterns retain
+their unsupported-observer review status; a source match does not qualify
+their runtime observer or approve any pair.
 
 The other three singleton pairs identify source-ordered constructor invocations.
 The native TLS fixture constructs only the normal client. With validation and
@@ -532,8 +548,8 @@ the specific constructor and receive no credit from another compiled symbol.
 
 | Shared compiled occurrence status | Count |
 | --- | ---: |
-| Candidate pair | 45 |
-| Both outcomes without an independence/invocation pair | 28 |
+| Candidate pair | 48 |
+| Both outcomes without an independence/invocation pair | 25 |
 | Missing true | 231 |
 | Missing false | 92 |
 | Not evaluated | 284 |
@@ -542,7 +558,7 @@ the specific constructor and receive no credit from another compiled symbol.
 
 The ledger retains every other shared slot with its measured gap or absent
 record. Neither observing both outcomes nor classifying a source span grants
-an independence pair. These 45 candidates are separate from the 265 primary
+an independence pair. These 48 candidates are separate from the 265 primary
 and 66 supplementary candidates because their compiled occurrences are disjoint.
 The complete release denominator and source-only decision inventory remain open.
 
@@ -554,6 +570,12 @@ pairs, a second entry/evaluation also fails; constructor pairs require all
 three source-order controls. Compound controls also reject a changing
 non-target, operands from different compiled copies, an evaluated operand
 presented as skipped and a missing event presented as a skip.
+
+The source-candidate increment on `06c26e86a97bd4fa188aaa10bc6b2931dbc1819a`
+plus these changes passed all 646 offline evidence tests and 31 focused
+shared-pair/crosswalk tests. Exact crosswalk replay also passed. The three
+additional candidates use the retained raw observations; all 48 candidates
+and their observer qualifications remain pending independent review.
 
 Validation on `14f017a740239a8044a047649ff239f99d1dd6fb` with these shared
 coverage changes passed all 20 focused tests and the full 587-test evidence

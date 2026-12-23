@@ -4,16 +4,18 @@
   "release_denominator": null,
   "release_coverage_percent": null,
   "inputs": {
-    "tools/reference/s03_shared_pairs.py": "a433a621440d0406a300c647040393df358ce1b24243a396327800dd8b138feb",
+    "tools/reference/s03_shared_pairs.py": "e64575a6bfee5bfea1becd5f462d85cc48993f8b05d07e76e2e15ef813973edf",
+    "tools/reference/s03_stimuli.py": "d1d47e35ebcdee5de0ab32e992bca97c4322a79d25f1176a37c42e0de3d97a99",
+    "tools/reference/s03_extra_stimuli.py": "a7e608400adf00ecb56d2b720714d6586ed5a95caf8fde4043130ec516946c16",
     "evidence/s03/current/shared-measurements.json": "a185190fbdd02f979f218343108949c04823239293cb9543c9bb48e5bfd4a1d5"
   },
   "totals": {
     "missing true": 231,
-    "candidate pair": 45,
+    "candidate pair": 48,
     "missing false": 92,
     "not evaluated": 284,
-    "both outcomes without a pair": 28,
-    "no linked counter": 92
+    "no linked counter": 92,
+    "both outcomes without a pair": 25
   },
   "slots": {
     "0.0": {
@@ -664,7 +666,7 @@
       "column": 58,
       "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
       "branch_index": 13,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           2,
@@ -676,7 +678,62 @@
           497,
           542
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "ENGINE-BLOCKING-PRESENCE",
+        "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+        "branch_index": 13,
+        "operands": [
+          "10.0",
+          "11.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-MATRIX-PEER-V4",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "81a0dc4150ff0c276c126e21c51f67d69a28553b06dc8f22dedb0f8bfc6cb4b3",
+                "invocation": "sole function entry",
+                "states": "FF",
+                "logical_completion": "FF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "3971e3b1e5ced7a12470dd14d59b29cf19595573b9207d202f0ceb85d95816ed",
+                "invocation": "sole function entry",
+                "states": "FF",
+                "logical_completion": "FF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-EXTRA-ALLOW",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "9747471e5ae45cfa275ff24ca1820d85f29b84fb01b77a2232cd52973f17fdc4",
+                "invocation": "sole function entry",
+                "states": "FT",
+                "logical_completion": "FT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "46c2afc4cb5d8abe18b934b4ce0bb5e70340318313e4359b5fe224968b6b60d8",
+                "invocation": "sole function entry",
+                "states": "FT",
+                "logical_completion": "FT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both ordinary-dispatcher cases evaluate classic blocking presence as false. Only the advanced-policy presence changes; both operands are evaluated once in each trial."
+      }
     },
     "11.1": {
       "decision_id": "ENGINE-BLOCKING-PRESENCE",
@@ -688,7 +745,7 @@
       "column": 58,
       "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd9authority9AuthorityINtNtCsjv3H08wFURA_4core6option6OptionNtNtCsi5JzJSHcWYn_13tdns_resolver6native7ServiceENCNvNtBT_3dns12start_native0E5route0BT_",
       "branch_index": 13,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           2,
@@ -700,7 +757,62 @@
           2,
           67
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "ENGINE-BLOCKING-PRESENCE",
+        "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd9authority9AuthorityINtNtCsjv3H08wFURA_4core6option6OptionNtNtCsi5JzJSHcWYn_13tdns_resolver6native7ServiceENCNvNtBT_3dns12start_native0E5route0BT_",
+        "branch_index": 13,
+        "operands": [
+          "10.1",
+          "11.1"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-ADMISSION-NATIVE-UDP-ONE",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "7647553ecb4878e319e59a5c2b834e36daec8835ccbe7997c02c78bd2b572192",
+                "invocation": "sole function entry",
+                "states": "FF",
+                "logical_completion": "FF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "499d88301874e9217a2c7fa2e3832649764e07444cd062cfdcc991ccaf97558b",
+                "invocation": "sole function entry",
+                "states": "FF",
+                "logical_completion": "FF",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-MATRIX-NATIVE-OFF",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "349389ea10eed38cd1bd6463f8dfb25043fd9ccb6c57685889520cc05b17290d",
+                "invocation": "sole function entry",
+                "states": "FT",
+                "logical_completion": "FT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "40649e90c6e889de1caa72525bfa86bd29b480bc453dcba418a253956909f414",
+                "invocation": "sole function entry",
+                "states": "FT",
+                "logical_completion": "FT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both native-dispatcher cases evaluate classic blocking presence as false. The authority-only fixture installs the empty advanced-policy group; the admission fixture has no blocking policy. Both operands are evaluated once in each trial."
+      }
     },
     "12.0": {
       "decision_id": "ENGINE-CHILD-WORK",
@@ -856,7 +968,7 @@
       "column": 12,
       "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
       "branch_index": 18,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           1,
@@ -868,7 +980,63 @@
           193,
           542
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "ENGINE-CNAME-ELIGIBILITY",
+        "compiled_occurrence": "_RNCNvMs_Cs1ePnxfDimpz_11tdns_engineINtB6_10DispatcherNtNtCsbBE5fThT8AL_5tdnsd3dns12UnconfiguredNtBR_18ConfiguredResolverNCNvBR_5starts1_0E5route0BT_",
+        "branch_index": 18,
+        "operands": [
+          "15.0",
+          "16.0",
+          "17.0"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-MATRIX-PEER-V4",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "81a0dc4150ff0c276c126e21c51f67d69a28553b06dc8f22dedb0f8bfc6cb4b3",
+                "invocation": "sole function entry",
+                "states": "F--",
+                "logical_completion": "FTT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "3971e3b1e5ced7a12470dd14d59b29cf19595573b9207d202f0ceb85d95816ed",
+                "invocation": "sole function entry",
+                "states": "F--",
+                "logical_completion": "FTT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-EXTRA-ALLOW",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "9747471e5ae45cfa275ff24ca1820d85f29b84fb01b77a2232cd52973f17fdc4",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "46c2afc4cb5d8abe18b934b4ce0bb5e70340318313e4359b5fe224968b6b60d8",
+                "invocation": "sole function entry",
+                "states": "TTT",
+                "logical_completion": "TTT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both fixtures send the identical ordinary A query and independently prescribe the same complete, correlated, unsigned A response with no SIG or TSIG. Only the computed CNAME-policy eligibility changes. The skipped correlation and unsigned predicates are pure reads of these fixed query/response bytes and remain true."
+      }
     },
     "15.1": {
       "decision_id": "ENGINE-CNAME-ELIGIBILITY",

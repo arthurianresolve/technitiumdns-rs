@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 
-from s03_source_crosswalk import MAPS, file_relations, validate
+from s03_source_crosswalk import MAPS, file_relations, flat_conditions, validate, validate_shared_candidate_sources
 from verify_current_transport import ROOT
 
 
@@ -46,6 +46,8 @@ class SourceRelationControls(unittest.TestCase):
         self.assertEqual(sites[0]['relation'], 'exact Boolean syntax node')
         self.assertEqual(len(leaves), 2)
         self.assertTrue(all(not leaf['exact_node_relations'] for leaf in leaves))
+        with self.assertRaisesRegex(ValueError, 'non-atomic source term'):
+            flat_conditions(expr, 'and')
 
     def test_pattern_identity_remains_explicitly_unsupported(self):
         span = [2, 8, 2, 15]
@@ -157,3 +159,57 @@ class SourceCrosswalkEvidenceControls(unittest.TestCase):
         maps['map']['sites'].append(copy.deepcopy(maps['map']['sites'][0]))
         with self.assertRaisesRegex(ValueError, 'compiled slot duplicated'):
             validate(ROOT, self.source, maps['release-inventory'], maps, self.data)
+
+
+class CandidateSourceControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = ROOT / 'evidence/s03/current'
+        read = lambda name: json.loads((folder / f'{name}.json').read_bytes())
+        cls.source, cls.shared, cls.crosswalk, cls.pairs = (
+            read(name) for name in ('source-syntax', 'shared-inventory', 'source-crosswalk', 'shared-pairs'))
+
+    def check(self, pairs):
+        return validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs)
+
+    def test_all_candidates_match_source_without_qualifying_patterns(self):
+        self.assertEqual(self.check(self.pairs), {'compound source trees': 18,
+                         'Boolean singleton source nodes': 17,
+                         'unsupported singleton patterns; observer review pending': 13})
+
+    def test_reordered_or_repeated_operands_cannot_share_a_decision_label(self):
+        for mutation in ('reverse', 'repeat'):
+            data = copy.deepcopy(self.pairs)
+            pair = data['slots']['11.0']['pair']
+            if mutation == 'reverse':
+                pair['operands'].reverse()
+            else:
+                pair['operands'][1] = pair['operands'][0]
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'ordered source tree'):
+                self.check(data)
+
+    def test_operands_from_different_source_decisions_cannot_be_combined(self):
+        data = copy.deepcopy(self.pairs)
+        data['slots']['11.0']['pair']['operands'][1] = '15.0'
+        with self.assertRaisesRegex(ValueError, 'one source decision'):
+            self.check(data)
+
+    def test_a_compound_cannot_be_relabelled_a_singleton(self):
+        data = copy.deepcopy(self.pairs)
+        del data['slots']['11.0']['pair']['operands']
+        with self.assertRaisesRegex(ValueError, 'hides other source conditions'):
+            self.check(data)
+
+    def test_the_source_operator_controls_trace_and_outcome(self):
+        for key in ('states', 'decision'):
+            data = copy.deepcopy(self.pairs)
+            observation = data['slots']['11.0']['pair']['endpoints'][0]['observations'][0]
+            observation[key] = 'FT' if key == 'states' else True
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'source operator'):
+                self.check(data)
+
+    def test_the_compiled_copy_cannot_be_replaced_by_a_source_match(self):
+        data = copy.deepcopy(self.pairs)
+        data['slots']['11.0']['pair']['compiled_occurrence'] = 'another-copy'
+        with self.assertRaisesRegex(ValueError, 'compiled identity'):
+            self.check(data)

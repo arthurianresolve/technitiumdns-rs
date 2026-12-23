@@ -20,7 +20,9 @@ from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_mea
 from s03_shared_pairs import derive as derive_shared_pairs
 from s03_release_inventory import validate as validate_release_inventory
 from s03_source_syntax import validate as validate_source_syntax
-from s03_source_crosswalk import MAPS as SOURCE_MAPS, validate as validate_source_crosswalk
+from s03_source_crosswalk import (
+    MAPS as SOURCE_MAPS, validate as validate_source_crosswalk, validate_shared_candidate_sources,
+)
 from verify_s03_boundaries import (
     DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, pktinfo_pairs, public_pairs, socket_pairs,
     validate_counters, validate_ordinary,
@@ -544,7 +546,9 @@ def derive(root):
     validate_release_inventory(root, base, audit, [base, transport, shared], linked, release)
     source = read('source-syntax')
     validate_source_syntax(root, base, release, source)
-    validate_source_crosswalk(root, source, release, {name: read(name) for name in SOURCE_MAPS}, read('source-crosswalk'))
+    crosswalk = read('source-crosswalk')
+    validate_source_crosswalk(root, source, release, {name: read(name) for name in SOURCE_MAPS}, crosswalk)
+    validate_shared_candidate_sources(source, shared, crosswalk, read('shared-pairs'))
     return result
 
 
@@ -556,7 +560,7 @@ def verify_current_transport(root):
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
                 'source-syntax', 'source-crosswalk'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '3da794a5cc61a4a45424cef364082bd14ab8f0a8cdd111d9f6001e51c76ba40a', 'S03 refreshed release')
+    verify_group(root, paths, 'a201263f6e5228cef9a3cf30038c0c70b04bf6372183de6b5fe3ce7891b6eb1a', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 
