@@ -80,7 +80,10 @@ Its only false result comes from the multicast rejection. The verifier
 checks the matching invalid-data exit in `serve_datagrams` and compares
 that invocation with the sole unicast retry. D04, D07 and D10 were open
 in that build. The [current daemon trials](current/README.md#additional-boundary-cases)
-isolate D04 and D10 with synthetic syscall results. D07 remains open.
+isolate D04 and D10 with synthetic syscall results. The [D07 cases](current/pktinfo.json)
+on this same build vary only the packet destination field. Both loopback and
+the simulated unspecified address are outside the IPv4 multicast range.
+This leaves the separate canonical peer slot `106.0` open in the scope.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.

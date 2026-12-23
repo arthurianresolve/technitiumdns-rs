@@ -13,15 +13,16 @@ import s03_extra_stimuli as supplement
 import s03_doq_stimuli as doq
 import verify_s03_matrix as matrix
 from s03_scope_audit import validate_audit
+from s03_linked_counters import validate_linked
 from verify_s03_boundaries import (
-    DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, public_pairs, socket_pairs,
+    DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, pktinfo_pairs, public_pairs, socket_pairs,
     validate_counters, validate_ordinary,
 )
 
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUPS = ('matrix', 'streams', 'admission', 'upstreams', 'listeners', 'sections', 'pressure', 'cold',
-          'credit', 'leases', 'faults', 'edges', 'deadlines', 'public', 'doq', 'extra')
+          'credit', 'leases', 'faults', 'edges', 'deadlines', 'public', 'pktinfo', 'doq', 'extra')
 SHA = matrix.sha
 MASKING = {76, 77, 78, 80, 81, 82, 83, 84, 85}
 
@@ -87,7 +88,7 @@ def validate_reports(root, base, reports):
             for row in trial.values():
                 require(row['profile_sha256'] not in profiles, 'S03 profile reused across groups')
                 profiles.add(row['profile_sha256'])
-    require(len(profiles) == 742, 'S03 incomplete profile inventory')
+    require(len(profiles) == 746, 'S03 incomplete profile inventory')
     for report, cases, expected, inputs in zip(reports[:5],
             (matrix.CASES, matrix.STREAMS, matrix.ADMISSION, matrix.UPSTREAMS, matrix.LISTENERS),
             (matrix.expected, matrix.stream_expected, matrix.admission_expected, matrix.upstream_expected, matrix.listener_expected),
@@ -342,7 +343,7 @@ REVIEW = {
         146, 147, 151, 152, 155, 185, 188, 189, 190,
     },
     'dependent operand': {23, 27, 60, 61, 92, 96, 104, 106, 195},
-    'protocol or socket behavior': {31, 34, 48, 49, 93, 94, 122, 142},
+    'protocol or socket behavior': {31, 34, 48, 49, 93, 94, 122},
     'task or pool lifetime': {30, 44, 46, 66, 127, 128, 129},
 }
 
@@ -423,7 +424,7 @@ def ledger(root, base, reports, destination, census):
     validate_reports(root, base, reports)
     missing = validate_counters(root, base, reports, census)
     (main, streams, admission, upstreams, listeners, sections, pressure, cold,
-     credit, leases, faults, edges, deadlines, public, quic, extra) = reports
+     credit, leases, faults, edges, deadlines, public, pktinfo, quic, extra) = reports
     pairs = {}
     controls = (
         ('listener-versions', (133, 134), (
@@ -440,7 +441,8 @@ def ledger(root, base, reports, destination, census):
                   section_pairs(root, base, sections), pressure_pairs(root, base, pressure, cold),
                   credit_pairs(root, base, credit), lease_pairs(root, base, leases), socket_pairs(root, base, faults),
                   edge_pairs(root, base, edges), deadline_pairs(root, base, deadlines),
-                  public_pairs(root, base, public), destination_pair(root, base, main, destination)):
+                  public_pairs(root, base, public), pktinfo_pairs(root, base, pktinfo),
+                  destination_pair(root, base, main, destination)):
         require(not pairs.keys() & group.keys(), 'duplicate S03 slot credit')
         pairs.update(group)
     known = matrix.slots(base)
@@ -468,7 +470,7 @@ def ledger(root, base, reports, destination, census):
                             if f'{index}.{j}' not in missing]
             row.update(matrix_gap=gap, per_trial=None, review_needed='instrumentation',
                        other_measured_slots_at_span=alternatives,
-                       open_obligation='LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition.')
+                       open_obligation='The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition.')
             gaps[gap] += 1
             unpaired[scope] += 1
         else:
@@ -512,15 +514,17 @@ def derive(root):
     check_views(root, base, read('doq-views'))
     reports = {name: read(name) for name in GROUPS}
     validate_ordinary(root, reports, read('ordinary'))
-    return ledger(root, base, list(reports.values()), read('destination'), read('counters'))
+    census = read('counters')
+    validate_linked(base, census, read('linked'))
+    return ledger(root, base, list(reports.values()), read('destination'), census)
 
 
 def verify_current_transport(root):
     folder = root / 'evidence/s03/current'
     paths = sorted(folder.glob('*.json'))
-    require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes'},
+    require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked'},
             'unexpected current S03 files')
-    verify_group(root, paths, '98ebb378be647ce541b2e393018ecf816f775c23ddbc5e028b78186c1eb629f6', 'S03 refreshed release')
+    verify_group(root, paths, 'bf1606a7d5f2279b9b7f0c211ce4de6c251dab001308fa2508f2b823bd9b98ef', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

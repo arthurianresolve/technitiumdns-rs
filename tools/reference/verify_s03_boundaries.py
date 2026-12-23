@@ -13,10 +13,11 @@ import s03_lease_cases as leases
 import s03_edge_cases as edges
 import s03_socket_cases as sockets
 import s03_public_cases as public
+import s03_pktinfo_cases as pktinfo
 import verify_s03_matrix as matrix
 
 
-DUAL_BUILD_GROUPS = {'faults', 'deadlines', 'public'}
+DUAL_BUILD_GROUPS = {'faults', 'deadlines', 'public', 'pktinfo'}
 
 
 def validate_counters(root, base, reports, census):
@@ -78,6 +79,23 @@ def validate_dual_build(root, base, report, suite):
     for trial in report['trials']:
         for row in trial.values():
             require(same_record(row['ordinary'], row['outcome']), 'ordinary socket outcome differs')
+
+
+def pktinfo_pairs(root, base, report):
+    validate_dual_build(root, base, report, pktinfo)
+    require(re.fullmatch('[a-f0-9]{64}', report['shim_sha256']), 'invalid D07 fixture identity')
+    for trial in report['trials']:
+        for name, row in trial.items():
+            counts = row['counts']
+            invalid = int(name == 'unspecified')
+            # Only one of the two recvmsg calls returned a datagram. The
+            # other returned WouldBlock before any packet info was inspected.
+            require(counts['140.0'] == [0, 1, 2] and counts['142.0'] == [invalid, 1-invalid, 2]
+                    and counts['143.0'] == [0, 1-invalid, 2] and counts['99.1'] == [invalid, 0, 1]
+                    and counts.get('138.0') == (None if invalid else [1, 0, 1]),
+                    'D07 packet information attribution differs')
+    return {'142.0': pair('S03-PKTINFO-', pktinfo.CASES, ['142.0', '143.0'], ['FF', 'T-'], [False, True],
+                          'One datagram. Both 127.0.0.1 and the simulated 0.0.0.0 are outside IPv4 multicast 224/4.')}
 
 
 def public_pairs(root, base, report):
