@@ -190,7 +190,18 @@ The [DO/AD request comparison](../evidence/s05/exact-overlap-routes/README.md), 
 
 The [signed TTL-zero denial matrix](../evidence/s05/signed-zero-denial/README.md) adds 48 original/stock/observer processes, 288 resolver replies and direct observations of broad-scope removal and live-sibling retention. It covers UDP in both ECS families and validation settings. TTL, ECS echo, nonvalidating proof visibility and DNSSEC peer-work differences remain pending independent decisions.
 
-The [encrypted signed-denial extension](../evidence/s05/encrypted-zero-denial/README.md) covers default, conditional and named DoT/DoH2 routes in 288 original/stock/observer processes, with both ECS families and validation settings. Its 192 positive route controls distinguish the default, competing rule and selected named backend. The observed TTL, ECS, proof and request-count differences remain pending independent decisions; other source/view and IPv6-upstream denial combinations remain open.
+The [encrypted signed-denial extension](../evidence/s05/encrypted-zero-denial/README.md) covers default, conditional and named DoT/DoH2 routes in 288 original/stock/observer processes, with both ECS families and validation settings. Its 192 positive route controls distinguish the default, competing rule and selected named backend. The observed TTL, ECS, proof and request-count differences remain pending independent decisions; other source/view combinations remain open; the IPv6 extension below supplies the corresponding denial route checks.
+
+The [IPv6 encrypted denial extension](../evidence/s05/ipv6-encrypted-zero-denial/README.md)
+adds 384 source-bound processes: 96 fresh original IPv4 controls, 96 original
+IPv6 and 192 native stock/observer trials. All 1152 original common/extension
+reply comparisons preserve client inputs, typed state and peer work with zero
+client TTL difference. Main trials repeat both ECS families, validation modes
+and NXDOMAIN/NODATA at the default, conditional and named DoT/DoH2 positions.
+Actual AF_INET6 listeners, `::1` source binding, independent served proofs,
+route controls and cache state passed raw auditing. This supplies the stated
+IPv6 signed-denial route evidence; negative cross-view transitions and other
+Q043 schedules remain open. Session counts here use the default native policy.
 
 The [CD/checked route comparison](../evidence/s05/checked-ecs-routes/README.md) repeats the frozen valid/altered-signature schedule across all 12 supported UDP/TCP/DoT/DoH2 positions and both ECS families. Its 292 processes include matching original parent controls; 1752 workload replies, 600 original direct observations and 672 native snapshots pass. AD, cold echo, diagnostic and deferred-work differences remain separate pending decisions. Cross-view transitions, other RRsets, IPv6 upstream sockets and load remain open.
 

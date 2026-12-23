@@ -100,6 +100,30 @@ inputs. A later signed-denial extension can reuse the same socket witnesses.
 Session/caller and resource-cost campaigns need their own lifecycle or load
 observations; neither is discharged by these sequential functional counts.
 
+## IPv6 signed-denial extension
+
+The [384-process encrypted denial campaign](ipv6-encrypted-zero-denial/README.md)
+reuses the independent signed-denial corpus and stock/observer builds with
+explicit IPv6 listeners and source binding. Ninety-six fresh original IPv4
+controls match 576 frozen replies; 96 new original IPv6 trials match those
+controls on another 576 replies, with zero measured client TTL differences.
+All 288 IPv6 main trials pass raw proof/socket/configuration auditing.
+Default, conditional and named DoT/DoH2 routes cover both ECS families,
+validation settings and denial forms, with live route controls and direct
+cache observations.
+
+This completes the stated `S05-NATIVE-DOH-ECS` evidence cell alongside the
+positive two-view matrix. The queue now has **40 decision-only rows and 40
+rows with evidence gaps**. No compatibility decision or slice is approved.
+Negative transitions between views and other Q043 combinations remain visible
+in the guide rather than receiving credit from separate one-view schedules.
+
+The retained original connection/exchange counts are reusable baselines for
+same-input native opt-in DoT/DoH reuse trials. Such trials still need their
+own candidate executions, disconnect/cancellation schedules and load evidence.
+The public fixture and physical socket auditor can also support future
+signed lifetime or alias/denial campaigns, with separate expected results.
+
 ## Boundaries for combining evidence
 
 - Retain immutable original and candidate identities, source manifests,
