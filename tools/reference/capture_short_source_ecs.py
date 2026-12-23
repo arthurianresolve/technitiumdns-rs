@@ -260,7 +260,8 @@ async def trial(args, case):
                 await servers.enter_async_context(server)
         if args.role == 'original':
             adapted = spec | dict(names={args.kind: spec['name']})
-            baseline, command, original_env = base.original_settings(args, adapted, common, copy_function=copy_reference_file)
+            settings = getattr(case, 'original_settings', base.original_settings)
+            baseline, command, original_env = settings(args, adapted, common, copy_function=copy_reference_file)
             inputs = json.loads((args.output / 'inputs.json').read_bytes())
             inputs.update(transport=dict(udp='udp', tcp='tcp', dot='tls', doh='https')[args.transport],
                           peer=(f'https://{spec["tls_name"]}:{PORT}/dns-query ({PRIMARY}:{PORT})' if args.transport == 'doh'

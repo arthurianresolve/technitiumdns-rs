@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "short-source-view-transitions-v1",
+  "parent_inputs": "evidence/s05/expired-inside-source/inputs.json",
+  "app_reference": "evidence/s05/resolver-views-reference.json",
+  "kinds": [
+    "live",
+    "expired"
+  ],
+  "settle_ms": 500,
+  "parent_sha256": "03c9573f1606c8286e030b22bb3ea3aa4f0b2f15961017f6c1c22fc088a940de",
+  "app_reference_sha256": "0eb6fdbe6f3afbf9afc2e6ac215ad88e6a201d5331620f0948062f81df92dba1"
+}
