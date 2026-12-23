@@ -101,7 +101,7 @@ def cache_trial(binary, folder, cycles):
                 replies += phase['replies']
                 upstream += phase['upstream']
             name = f'n{hot}.forward.example.com'
-            wire = send(client, name, hot + 31)
+            wire = send(client, name, (hot + 31) & 0xffff)
             ready, _, _ = select.select([peer, client], [], [], 2)
             require(bool(ready), 'hot read timed out')
             refetch = peer in ready
@@ -123,7 +123,9 @@ def main():
     parser.add_argument('scenario', choices=['doq', 'cache'])
     parser.add_argument('baseline', type=Path)
     parser.add_argument('candidate', type=Path)
+    parser.add_argument('--cycles', type=int, default=64)
     args = parser.parse_args()
+    require(1 <= args.cycles <= 65536, 'cache cycle count must be between 1 and 65536')
     require_isolated_namespace()
     baseline, candidate = args.baseline.resolve(), args.candidate.resolve()
     with tempfile.TemporaryDirectory() as work:
@@ -135,7 +137,7 @@ def main():
             if args.scenario == 'doq':
                 result = doq_trial(candidate, folder, enabled, 712 + index // 2)
             else:
-                result = cache_trial(candidate if enabled else baseline, folder, 64)
+                result = cache_trial(candidate if enabled else baseline, folder, args.cycles)
                 expected = 0 if enabled else 1
                 require(all(row['hot_peer_calls'] == expected for row in result['cycles']),
                         'hot read produced unexpected upstream traffic')

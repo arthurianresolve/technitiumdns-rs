@@ -63,13 +63,15 @@ def verify(wire, request, kind, max_ttl=60):
 
 
 def batch(peer, clients, first, kinds, expected, hold=False, peer_ttl=60):
+    require(len(kinds) <= 65536, 'batch exceeds the DNS transaction-ID space')
     pending, allowed, seen, replied = {}, set(), set(), {}
     start = time.monotonic_ns()
     for i, kind in enumerate(kinds, first):
         name = NAMES.get(kind, f"n{i}.forward.example.com")
-        wire = query(i, name, 1, 0x100)
+        ident = i & 0xffff
+        wire = query(ident, name, 1, 0x100)
         client = clients[(i - first) % len(clients)]
-        pending[i] = client, kind, wire, time.monotonic_ns()
+        pending[ident] = client, kind, wire, time.monotonic_ns()
         if kind == "cold":
             allowed.add(name)
         client.send(wire)
