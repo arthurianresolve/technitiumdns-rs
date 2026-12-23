@@ -43,6 +43,10 @@ claiming acceptance.
 
 The [transport counters](TRANSPORT-COUNTERS.md) implement the first P0 item;
 its runtime regressions and evidence freshness obligations are recorded there.
-The other five improvements remain planned and unverified at this baseline.
+The [two-interface UDP campaign](multi-interface-udp/README.md) validates existing
+handling for the second P0 item, including identical IPv6 link-local addresses,
+both reply completion orders and listener-policy isolation. Q045 independent
+review and release coverage remain open. The other four improvements remain
+planned and unverified at this baseline.
 Implementation records will name the tested source, configuration, commands,
 actual observations and remaining gaps. S03 remains open.
