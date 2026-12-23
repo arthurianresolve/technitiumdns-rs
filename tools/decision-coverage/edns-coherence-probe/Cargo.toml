@@ -1,0 +1,24 @@
+[package]
+name = "tdns-edns-coherence-probe"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[workspace]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99.1"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+tdns-wire = { path = "../../../crates/tdns-wire" }
+hickory-proto = { path = "../../../vendor/hickory-proto", default-features = false, features = ["std"] }
+
+[patch.crates-io]
+hickory-proto = { path = "../../../vendor/hickory-proto" }
+
+[lints.rust]
+unsafe_code = "forbid"

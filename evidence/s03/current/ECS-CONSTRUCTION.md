@@ -143,8 +143,8 @@ rejected because its primary fixture path was assumed repository-relative.
 Cargo reports that span relative to the explicit probe manifest. Retained
 capture `ecs-construction-source-pinned-b` reproduces the genuine diagnostic;
 the corrected collector accepts only the exact manifest-relative fixture
-path, code and line. Capture `ecs-construction-source-pinned-c` and its raw
-replay pass. A separate earlier strict-Clippy failure on `chunks_exact`
+path, code and line. The initial `ecs-construction-source-pinned-c` capture and raw replay
+passed under their recorded source-review inputs. A separate earlier strict-Clippy failure on `chunks_exact`
 was corrected to the MSRV-supported `as_chunks` API before this capture.
 
 ## Reproduction and recheck boundaries
@@ -153,7 +153,7 @@ was corrected to the MSRV-supported `as_chunks` API before this capture.
 python3 -B tools/decision-coverage/s03_ecs_construction.py \
   .reference/ecs-construction-new
 python3 -B tools/decision-coverage/s03_ecs_construction.py \
-  .reference/ecs-construction-source-pinned-c --replay
+  .reference/ecs-construction-source-review-corrected --replay
 PYTHONPATH=tools/reference python3 -B -m unittest test_s03_ecs_construction
 python3 -B tools/reference/verify_evidence.py
 ```
@@ -182,3 +182,14 @@ in the six affected documents passed. Root Cargo manifests, lockfile,
 toolchain pin, production crates and vendored sources are unchanged. The
 primary, supplementary S03 and shared candidate/open totals remain
 265/125, 66/28 and 101/671 respectively; shared counts include other owners.
+
+The later [key-coherence review](EDNS-COHERENCE.md) corrected one source role:
+`with_zone_records` directly replaces record vectors and preserves existing
+EDNS; it does not delegate to `reply` or reset options. The table and current
+normalized report now use `non-edns` and the matching rationale. All body
+and signature hashes are unchanged. Recapture and exact raw replay at
+`ecs-construction-source-review-corrected` preserve all eight earlier API
+observations, both privacy controls, toolchain, binary and dependency evidence.
+The new record-replacement regression checks an A answer and retained EDE.
+These engineering corrections do not approve the pending semantic or
+infeasibility proposals.

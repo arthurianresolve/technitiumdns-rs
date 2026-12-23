@@ -20,6 +20,7 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Resolved ELF method calls + exact helper instructions + hardware events + raw counts + untraced controls | The [daemon length candidate](ECS-PATTERN-HARDWARE.md) maps two actual pattern checks and identifies complete helper invocations. The skipped constructor value is read from a real first element in the duplicate case. | Constructor false, typed feasibility and independent observer review remain open. The overlapping aggregate slot receives no closure or extra denominator credit. |
 | Complete owner/child source bodies + dependency dispatch/clone anchors + public-API counterexamples + compiler privacy controls | The [construction dossier](ECS-CONSTRUCTION.md) bounds a proposed Subnet key/variant invariant to the safe wrapper API and explains potential infeasibility at `334.0` and `336.0`. It corrects missing policy construction/transfer paths in the initial inspection. | Body accounting and finite API witnesses do not prove arbitrary Rust semantics. Independent semantic/infeasibility review remains pending; both gaps stay visible and no daemon coverage is added. |
 | Inlined code and linked counter partition + ordered hardware callback entries + independently encoded EDE responses + retained-state and untraced controls | The [EDE length campaign](EDE-OPTIONS.md) supplies a candidate for `375.0` with separate pairs in the prefix and compaction copies. | Entry values require the exact pure instruction path and raw counter corroboration. The aggregate macro and non-EDE guard remain open; other compiled copies and the denominator receive no inferred credit. |
+| Complete constructor/mutation roles + canonical enum converters + component counterexamples + public-API normalization | The [key-coherence dossier](EDNS-COHERENCE.md) provides source-supported feasibility proposals for the non-EDE operand and two guarded EDE pattern paths. Numeric aliases and Unknown-8 insertion prevent overbroad type conclusions. | Independent semantic/infeasibility disposition remains pending. These finite MSRV witnesses add no daemon pair, exclusion or denominator credit. |
 | Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
 
 The initial invocation and formula proofs reused 1,132 application profiles.
@@ -65,8 +66,8 @@ themselves establish these pairs:
 | Shared slot | Why existing observations are insufficient | Next proof or measurement |
 | --- | --- | --- |
 | `334.0`, ECS option shape | Aggregate results do not separate the implicit checks. The [hardware observer](ECS-PATTERN-HARDWARE.md) now bounds both compiled comparisons and supplies a length-condition candidate. | Measure constructor false if feasible, or complete the typed construction proof and independent disposition. Mapping and observer review remain pending. |
-| `373.0`, non-EDE code guard | The EDE campaign now maps the full predicate and attributes its callbacks. Its non-EDE control skips the macro, whose independently observed value also changes relative to short EDE. | Review the remaining typed key/value coupling and the missing fixed non-target before claiming independence. |
-| `374.0`, negated full macro | Short EDE adds the previously missing false outcome. The macro contains constructor, code and payload checks; the length candidate at `375.0` does not qualify every implicit check. | Retain constructor/code false-path feasibility and per-condition obligations for independent review. |
+| `373.0`, non-EDE code guard | The EDE campaign now maps the full predicate and attributes its callbacks. Its non-EDE control skips the macro, whose independently observed value also changes relative to short EDE. | The [key-coherence proposal](EDNS-COHERENCE.md) makes the unique-cause pair infeasible within its stated domain; obtain independent semantic and disposition review. |
+| `374.0`, negated full macro | Short EDE adds the previously missing false outcome. The macro contains constructor, code and payload checks; the length candidate at `375.0` does not qualify every implicit check. | The [key-coherence proposal](EDNS-COHERENCE.md) explains both false paths after key admission; retain them for independent semantic and disposition review. |
 
 The other nine shared slots with both outcomes belong to S05 alone. They
 remain in the shared ledger with their existing owners. The ten primary
@@ -101,3 +102,14 @@ The non-EDE control also changes the previously unobserved outcome at
 `435.0`, the S05 cache-option guard. It now has both outcomes without a
 pair; its pattern and callback obligations remain with S05. Twelve shared
 slots now have both outcomes without a pair, three of them affecting S03.
+
+The key-coherence dossier reuses all 81 source bodies and adds 22 separate
+MSRV witness processes, including two full 16-bit code enumerations. It
+turns the remaining EDE coupling questions into three explicit feasibility
+proposals. Those proposals remain open and add no coverage; key coherence
+also does not establish the separate Subnet-variant constraint.
+
+The same review corrected `with_zone_records` from an incorrectly described
+fresh-reply delegate to a method that preserves EDNS while replacing record
+sections. A public-API witness now checks that an existing EDE survives the
+operation. No runtime source, prior witness result or coverage total changed.

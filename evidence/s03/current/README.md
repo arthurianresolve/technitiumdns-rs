@@ -22,6 +22,11 @@ and production child-module bodies, with separate API witnesses and compiler
 privacy controls. Its proposed infeasibility at `334.0` and `336.0` remains
 pending independent review and grants no exclusion or coverage credit.
 
+The [EDNS key-coherence dossier](EDNS-COHERENCE.md) reuses the complete body
+accounting and adds explicit component counterexamples, numeric aliases and
+public-API normalization checks. Its three EDE feasibility proposals remain
+pending independent review; the ledgers and denominator are unchanged.
+
 The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
 all 157 project Rust files, including source-only Booleans and unresolved
 patterns, closures, macros and exits. Its 21,357 records are review inputs;
