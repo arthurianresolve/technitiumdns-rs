@@ -32,8 +32,8 @@ def generate(spec, now):
 
 
 class Peer(shared.Peer):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, spec, args, common, variants, *, fallback=False):
+        super().__init__(spec, args, common, variants | {'narrow': variants['left']}, fallback=fallback)
         self.pending, self.release, self.completed = asyncio.Queue(), asyncio.Event(), asyncio.Event()
         self.arrivals = 0
 
