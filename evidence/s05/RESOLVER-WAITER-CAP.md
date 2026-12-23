@@ -1,7 +1,7 @@
 # S05-WAITER-CAP: bounded original same-key observation
 
 Status: **paired original and exact-packet Rust daemon captures passed;
-saturation and approval remain open**. The [frozen synthetic input](resolver-waiter-cap-inputs.json),
+original saturation and approval remain open**. The [frozen synthetic input](resolver-waiter-cap-inputs.json),
 [development-only runner](../../tools/reference/ResolverWaiterCap/Program.cs),
 [capture wrapper](../../tools/reference/capture_resolver_waiter_cap.sh),
 [comparator](../../tools/reference/compare_resolver_waiter_cap.py) and
@@ -79,6 +79,15 @@ only its generated Cargo target was cleaned after verification. Rust direct
 task-map, waiter attachment and cache-record state were not observed, so the
 matched bounded outcome does not establish an independent original or Rust
 waiter saturation threshold.
+
+The later [native library lifecycle campaign](native-waiter-lifecycle/README.md)
+supplies direct receiver attachment, task/cache state, configured waiter
+thresholds 1/2/4/512, cancellation and separate caller deadlines in 26 fresh
+isolated test processes. Its stock/observer controls repeat queue joining,
+worker timeout and authority publication. Those observations narrow the
+native library gaps left by this historical daemon capture. Original caller
+attachment and waiter saturation, paired timeout-edge comparison, daemon
+socket cancellation, mixed TCP/UDP load and independent approval remain open.
 
 Reproduce in the isolated development environment:
 
