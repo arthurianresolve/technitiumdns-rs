@@ -178,6 +178,15 @@ passed. The complete 1,150-profile raw rebuild matched the shared report
 byte for byte. All 1,140 original profile observations, linked/raw record
 layouts and 101 earlier pair definitions are unchanged. Final S03 checks
 also passed after preserving the ledger's original JSON formatting.
-Root formatting, plan consistency and 488 local file links in the five
-updated documents passed their checks. These are engineering checks;
-independent observer, mapping, pair and compatibility review remain pending.
+After integrating `dev` through `c9be1001`, the combined verifier passed
+all 944 tests. Root formatting, plan consistency and 490 local file
+links in the five updated documents passed their checks. These are
+engineering checks; independent observer, mapping, pair and compatibility
+review remain pending.
+
+The excluded v2 capture records a checker-source change during collection.
+Its prior verifier bytes were recovered with an exact match to the retained
+input digest and saved as `verifier-during-capture.py` beside that run.
+Only that checker file differs from its capture manifest. No normalized
+accepted report was produced; the fixed-input v3 capture and replay supply
+the published observations.
