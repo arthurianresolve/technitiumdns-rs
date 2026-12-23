@@ -154,7 +154,13 @@ def capture(args):
                             client.settimeout(4)
                             ident = 32000 + index
                             client.send(query(ident, explicit))
-                            replies.append(reply(client.recv(4096), ident, validating, explicit, public))
+                            wire = client.recv(4096)
+                            try:
+                                replies.append(reply(wire, ident, validating, explicit, public))
+                            except ValueError as error:
+                                raise ValueError(f'{route}/{validating}/{recipe}/{index}: '
+                                                 f'{error}, ID/flags={wire[:4].hex()}, '
+                                                 f'peer={dnssec.observations(root)}') from error
                         trace = dnssec.observations(root)
                         if index == 0:
                             require(all('ecs_request' in row or 'ecs' in row for row in trace),
