@@ -130,6 +130,8 @@ The [sequential plain-retry runs](../evidence/s05/plain-retry-cache/README.md) f
 
 ## Q043 · ECS cache scope selection
 
+The [source-zero route chronology](../evidence/s05/source-zero-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings. Original counterparts omit upstream /0 and select the unscoped entry warm; Rust sends address-free /0 and selects the separately retained covering entry with a /0 echo. Both add zero warm peer work. Direct cache selection, exact original client controls and full raw auditing close these peer-disclosure and warm-echo route gaps; source-zero cross-view, remaining expiry and broader Q043 obligations stay open.
+
 The [encrypted signed-denial extension](../evidence/s05/encrypted-zero-denial/README.md) covers default, conditional and named DoT/DoH2 routes in 288 original/stock/observer processes, with both ECS families and validation settings. Its 192 positive route controls distinguish the default, competing rule and selected named backend. The observed TTL, ECS, proof and request-count differences remain pending independent decisions; other source/view and IPv6-upstream denial combinations remain open.
 
 The [CD/checked route comparison](../evidence/s05/checked-ecs-routes/README.md) repeats the frozen valid/altered-signature schedule across all 12 supported UDP/TCP/DoT/DoH2 positions and both ECS families. Its 292 processes include matching original parent controls; 1752 workload replies, 600 original direct observations and 672 native snapshots pass. AD, cold echo, diagnostic and deferred-work differences remain separate pending decisions. Cross-view transitions, other RRsets, IPv6 upstream sockets and load remain open.
