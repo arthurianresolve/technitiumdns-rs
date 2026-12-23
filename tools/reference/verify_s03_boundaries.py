@@ -12,10 +12,11 @@ import s03_deadline_cases as deadlines
 import s03_lease_cases as leases
 import s03_edge_cases as edges
 import s03_socket_cases as sockets
+import s03_public_cases as public
 import verify_s03_matrix as matrix
 
 
-DUAL_BUILD_GROUPS = {'faults', 'deadlines'}
+DUAL_BUILD_GROUPS = {'faults', 'deadlines', 'public'}
 
 
 def validate_counters(root, base, reports, census):
@@ -71,11 +72,28 @@ def pair(prefix, cases, operands, traces, decisions, proof):
 def validate_dual_build(root, base, report, suite):
     validate(root, base, report, suite)
     package = json.loads((root / 'evidence/s01/current/linux-package.json').read_bytes())
-    require(report['ordinary_sha256'] == package['builds'][0]['daemon']
-            and report['strace'] == 'strace -- version 6.13', 'socket fault build differs')
+    require(report['ordinary_sha256'] == package['builds'][0]['daemon'], 'packaged daemon differs')
+    if suite in (sockets, deadlines):
+        require(report['strace'] == 'strace -- version 6.13', 'socket fault tool differs')
     for trial in report['trials']:
         for row in trial.values():
             require(same_record(row['ordinary'], row['outcome']), 'ordinary socket outcome differs')
+
+
+def public_pairs(root, base, report):
+    validate_dual_build(root, base, report, public)
+    for trial in report['trials']:
+        for case in public.CASES:
+            counts = trial[case]['counts']
+            accepted = int(case == 'public')
+            # Each datagram has exactly one answer and no other records.
+            # encode_public_udp performs the initial check. Only the public
+            # control reaches the second check inside encode_public.
+            require(counts['12.0'] == [0, 1, 1] and counts['158.0'] == [1-accepted, 2*accepted, 1+accepted]
+                    and counts['104.1'] == [accepted, 1-accepted, 1] and counts['105.1'] == [accepted, 0, 1],
+                    'private RR rejection attribution differs')
+    return {'158.0': pair('S03-PUBLIC-', ['public', 'aname'], ['158.0'], ['F', 'T'], [False, True],
+                          'First public check on the sole answer. Only its type changes from A to ANAME.')}
 
 
 def deadline_pairs(root, base, report):

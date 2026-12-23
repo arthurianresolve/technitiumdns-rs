@@ -1,6 +1,6 @@
 # Technitium DNS Server source audit for the Rust port
 
-The **original audit** covers the snapshots pinned on 15 December 2026. The comparative source index dates from 19 December. Supplements cover [Pi-hole releases](#pi-hole-stable-release-supplement--20-december-2026) on 20 December and [OxiDNS](#oxidns-source-supplement--22-december-2026) and [EtchDNS](#etchdns-source-supplement--22-december-2026) on 22 December. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
+The **original audit** covers the snapshots pinned on 15 December 2026. The comparative source index dates from 19 December. Supplements cover [Pi-hole releases](#pi-hole-stable-release-supplement--20-december-2026) on 20 December and [OxiDNS](#oxidns-source-supplement--22-december-2026) and [EtchDNS](#etchdns-source-supplement--22-december-2026) on 22 December. The [Xray-core supplement](#xray-core-source-supplement--23-december-2026) follows on 23 December. The [architecture plan](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks implementation and acceptance. The [comparative matrix](Technitium-Comparative-Matrix.md) contains feature comparisons and improvement recommendations.
 
 ## 1. Scope and provenance
 
@@ -57,6 +57,12 @@ The Rust implementation at `17e82a9` added [Linux UDP destination handling](../c
 [EtchDNS at `eba1f57`](https://github.com/DNSCrypt/EtchDNS/tree/eba1f57f4be875387703a071334fd3e0c36c2e97) informed the review of [cache eviction](https://github.com/DNSCrypt/EtchDNS/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/cache.rs), [failure history](https://github.com/DNSCrypt/EtchDNS/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/failure_cache.rs), [question keys](https://github.com/DNSCrypt/EtchDNS/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/dns_key.rs) and [downstream DoH caching](https://github.com/DNSCrypt/EtchDNS/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/doh.rs). This selected-file review leaves the original byte-verified inventory unchanged.
 
 The [Rust implementation](Technitium-Comparative-Matrix.md#etchdns-forwarding-comparison) added two options, SIEVE eviction and per-question backoff. Eligible mixed-case unsigned A queries to multiple targets share work automatically. Downstream DoH retains `Cache-Control: no-store`. The [trials](../evidence/s05/ETCHDNS-FORWARDING.md) measured Rust configurations and pinned Technitium. EtchDNS supplied design ideas only.
+
+### Xray-core source supplement — 23 December 2026
+
+At [`cb0b20e`](https://github.com/XTLS/Xray-core/tree/cb0b20ee851d7fd68a903756b0c6ae3cd6486349), the [QUIC nameserver](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/nameserver_quic.go#L241-L309) reuses an active connection and opens a stream for each exchange. The [cache controller](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/cache_controller.go#L53-L112) schedules periodic cleanup and accounts for the stale window when collecting expired entries. This selected-file review leaves the original audit totals unchanged.
+
+Rust uses [view-specific DoQ connections](../crates/tdns-transport/src/doq_client.rs) on the explicit forwarding path and [bounded reclamation on admission](../crates/tdns-resolver/src/pool.rs) on the native path. The [compatibility trials](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md) used pinned Technitium. The [performance comparisons](../evidence/s15/doq-cache-qualification/README.md) measured Rust configurations. Xray-core supplied design ideas only.
 
 ### Pi-hole stable-release supplement — 20 December 2026
 
@@ -121,9 +127,9 @@ the response-order before/after regression and two passing 42-workload daemon
 runs at `cd5aa23`, with unchanged earlier outcomes. The same source has two
 55-scenario advertised-PQ policy runs across five routes, including hybrid
 DoT and ECS. Source-bound operational replays include the full vendored runtime.
-The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) now covers MTL-LDNS signing, NSD serving and independent Rust and Unbound validation. At `72ac421`, the [native reply renderer](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) preserves complete cached proofs and deduplicates identical authenticated ladders on output. The integrated daemon at `f81a7e3` repeated [ZSK rollover](../evidence/s05/pq-dnssec-mtl-rollover-f81a7e3.json) and [KSK and parent-DS changes](../evidence/s05/pq-dnssec-mtl-ksk-f81a7e3.json). Rust authoritative signing and key lifecycle remain S10 work.
+The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) now covers MTL-LDNS signing, NSD serving and independent Rust and Unbound validation. At `72ac421`, the [native reply renderer](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) preserves complete cached proofs and deduplicates identical authenticated ladders on output. The integrated daemon at `68700e9` repeated [ZSK rollover](../evidence/s05/pq-dnssec-mtl-rollover-68700e9.json) and [KSK and parent-DS changes](../evidence/s05/pq-dnssec-mtl-ksk-68700e9.json). Rust authoritative signing and key lifecycle remain S10 work.
 
-The [MTL fork replay](../evidence/s05/pq-dnssec-mtl-forks-f81a7e3.json) verified 60 direct and 24 downstream replies. The [algorithm and policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status) used the locked peer at `726bd27`. The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks remaining comparisons, MC/DC and independent review.
+The [MTL fork replay at `68700e9`](../evidence/s05/pq-dnssec-mtl-forks-68700e9.json) verified 60 direct and 24 downstream replies. The [42-workload algorithm and 55-scenario policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status) each passed twice at that revision. The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks remaining comparisons, MC/DC and independent review.
 
 ## 2. Source-to-port findings
 

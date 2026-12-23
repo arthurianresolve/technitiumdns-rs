@@ -5,19 +5,19 @@
   "release_coverage_percent": null,
   "release_denominator": null,
   "by_rule": {
-    "unique-cause-compatible": 254,
+    "unique-cause-compatible": 255,
     "masking": 9
   },
   "paired": {
     "S03-RECURSE": 20,
-    "S03-UDP": 24,
+    "S03-UDP": 25,
     "S03-TLS-POLICY": 20,
     "S03-EGRESS": 64,
     "S03-EARLY": 125,
     "S03-UDP-DEST": 10
   },
   "unpaired": {
-    "S03-UDP": 13,
+    "S03-UDP": 12,
     "S03-RECURSE": 4,
     "S03-EGRESS": 67,
     "S03-EARLY": 37,
@@ -27,13 +27,13 @@
   "gaps": {
     "no profile counter": 54,
     "not evaluated": 5,
-    "missing T": 34,
+    "missing T": 33,
     "missing F": 24,
     "independence or invocation unproven": 10
   },
   "review_needed": {
     "instrumentation": 54,
-    "dispatcher or input invariant": 38,
+    "dispatcher or input invariant": 37,
     "dependent operand": 12,
     "task or pool lifetime": 10,
     "protocol or socket behavior": 13
@@ -215,6 +215,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "3.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -257,7 +260,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 488
+        "function_entries": 492
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -302,7 +305,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 488
+        "function_entries": 492
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -347,7 +350,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 488
+        "function_entries": 492
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -392,7 +395,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 488
+        "function_entries": 492
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -655,8 +658,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 231,
-        "function_entries": 231
+        "false": 235,
+        "function_entries": 235
       },
       "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
     },
@@ -713,6 +716,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "14.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -741,6 +747,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "15.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -781,6 +790,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "16.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -821,6 +833,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "17.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -849,6 +864,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "18.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -888,6 +906,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "19.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -928,6 +949,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "20.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1726,6 +1750,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "38.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1765,6 +1792,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "39.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1804,6 +1834,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "40.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1844,6 +1877,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "41.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1911,6 +1947,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "42.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1950,6 +1989,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "43.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -1978,6 +2020,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "44.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2017,6 +2062,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "45.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2635,6 +2683,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "59.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2663,6 +2714,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "60.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2691,6 +2745,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "61.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2732,6 +2789,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "62.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2771,6 +2831,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "63.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2810,6 +2873,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "64.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2849,6 +2915,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "65.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2877,6 +2946,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "66.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -2916,6 +2988,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "67.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3025,6 +3100,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "71.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3053,6 +3131,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "72.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3524,6 +3605,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "89.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3563,6 +3647,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "89.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3575,6 +3662,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "90.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3614,6 +3704,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "90.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3653,6 +3746,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "91.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3681,6 +3777,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "92.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3709,6 +3808,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "93.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3737,6 +3839,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "94.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3776,6 +3881,11 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "95.0",
+        "95.2",
+        "95.4"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3815,6 +3925,11 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "95.0",
+        "95.2",
+        "95.4"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3854,6 +3969,11 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "95.0",
+        "95.2",
+        "95.4"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -3867,8 +3987,8 @@
       "review_needed": "dependent operand",
       "per_trial": {
         "true": 7,
-        "false": 192,
-        "function_entries": 199
+        "false": 196,
+        "function_entries": 203
       },
       "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
@@ -4250,9 +4370,9 @@
       "matrix_gap": "independence or invocation unproven",
       "review_needed": "dependent operand",
       "per_trial": {
-        "true": 211,
-        "false": 1,
-        "function_entries": 469
+        "true": 212,
+        "false": 4,
+        "function_entries": 473
       },
       "open_obligation": "A QR=1 packet suppresses the reply and skips the length test. No reply has no length. The encoder emits at least a DNS header."
     },
@@ -4282,9 +4402,9 @@
       "matrix_gap": "missing F",
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 211,
+        "true": 212,
         "false": 0,
-        "function_entries": 469
+        "function_entries": 473
       },
       "open_obligation": "A QR=1 packet suppresses the reply and skips the length test. No reply has no length. The encoder emits at least a DNS header."
     },
@@ -4299,8 +4419,8 @@
       "review_needed": "dependent operand",
       "per_trial": {
         "true": 6,
-        "false": 1295,
-        "function_entries": 1301
+        "false": 1303,
+        "function_entries": 1309
       },
       "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
@@ -5440,7 +5560,7 @@
       "per_trial": {
         "true": 16,
         "false": 0,
-        "function_entries": 147
+        "function_entries": 151
       },
       "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
@@ -6804,9 +6924,9 @@
       "matrix_gap": "missing F",
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 410,
+        "true": 414,
         "false": 0,
-        "function_entries": 410
+        "function_entries": 414
       },
       "open_obligation": "Tasks::start registers the peer before spawning. A missing entry requires inconsistent task accounting."
     },
@@ -6848,8 +6968,8 @@
       "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
-        "false": 410,
-        "function_entries": 410
+        "false": 414,
+        "function_entries": 414
       },
       "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
@@ -6866,7 +6986,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 410
+        "function_entries": 414
       },
       "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
@@ -7418,8 +7538,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 1263,
-        "function_entries": 1263
+        "false": 1280,
+        "function_entries": 1280
       },
       "open_obligation": "A signed message must reach encode_exact without earlier rejection or signature removal."
     },
@@ -7434,8 +7554,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 1263,
-        "function_entries": 1263
+        "false": 1280,
+        "function_entries": 1280
       },
       "open_obligation": "The negotiated minimum is 512 bytes. Review whether a validated single DNS question can exceed the remaining question budget."
     },
@@ -7540,8 +7660,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 235,
-        "function_entries": 235
+        "false": 239,
+        "function_entries": 239
       },
       "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
@@ -7556,8 +7676,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 235,
-        "function_entries": 235
+        "false": 239,
+        "function_entries": 239
       },
       "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
@@ -7627,7 +7747,7 @@
       "per_trial": {
         "true": 2,
         "false": 0,
-        "function_entries": 235
+        "function_entries": 239
       },
       "open_obligation": "The EDE check succeeded. The cloned answer retains that same EDNS value. Review false-path reachability."
     },
@@ -7694,14 +7814,25 @@
       "line": 1202,
       "column": 20,
       "branch_index": 0,
-      "matrix_gap": "missing T",
-      "review_needed": "dispatcher or input invariant",
-      "per_trial": {
-        "true": 0,
-        "false": 850,
-        "function_entries": 508
-      },
-      "open_obligation": "A private type must survive earlier response processing and reach the public record check."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-PUBLIC-PUBLIC",
+          "S03-PUBLIC-ANAME"
+        ],
+        "operands": [
+          "158.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First public check on the sole answer. Only its type changes from A to ANAME."
+      }
     },
     {
       "slot": "159.0",
@@ -8439,6 +8570,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "185.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8467,6 +8601,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "186.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8506,6 +8643,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "187.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8647,6 +8787,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "192.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8686,6 +8829,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "193.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8725,6 +8871,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "194.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8753,6 +8902,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "195.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8793,6 +8945,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "196.0"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8805,6 +8960,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "197.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8844,6 +9002,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "197.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8856,6 +9017,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "198.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8897,6 +9061,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "198.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8909,6 +9076,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "199.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8950,6 +9120,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "199.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -8962,6 +9135,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "200.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {
@@ -9003,6 +9179,9 @@
       "matrix_gap": "no profile counter",
       "per_trial": null,
       "review_needed": "instrumentation",
+      "other_measured_slots_at_span": [
+        "200.1"
+      ],
       "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
     },
     {

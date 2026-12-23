@@ -14,14 +14,14 @@ import s03_doq_stimuli as doq
 import verify_s03_matrix as matrix
 from s03_scope_audit import validate_audit
 from verify_s03_boundaries import (
-    DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, socket_pairs,
+    DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, public_pairs, socket_pairs,
     validate_counters, validate_ordinary,
 )
 
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUPS = ('matrix', 'streams', 'admission', 'upstreams', 'listeners', 'sections', 'pressure', 'cold',
-          'credit', 'leases', 'faults', 'edges', 'deadlines', 'doq', 'extra')
+          'credit', 'leases', 'faults', 'edges', 'deadlines', 'public', 'doq', 'extra')
 SHA = matrix.sha
 MASKING = {76, 77, 78, 80, 81, 82, 83, 84, 85}
 
@@ -87,7 +87,7 @@ def validate_reports(root, base, reports):
             for row in trial.values():
                 require(row['profile_sha256'] not in profiles, 'S03 profile reused across groups')
                 profiles.add(row['profile_sha256'])
-    require(len(profiles) == 734, 'S03 incomplete profile inventory')
+    require(len(profiles) == 742, 'S03 incomplete profile inventory')
     for report, cases, expected, inputs in zip(reports[:5],
             (matrix.CASES, matrix.STREAMS, matrix.ADMISSION, matrix.UPSTREAMS, matrix.LISTENERS),
             (matrix.expected, matrix.stream_expected, matrix.admission_expected, matrix.upstream_expected, matrix.listener_expected),
@@ -339,7 +339,7 @@ def pressure_pairs(root, base, pressure, cold):
 REVIEW = {
     'dispatcher or input invariant': {
         4, 5, 6, 7, 12, 14, 17, 54, 56, 71, 72, 86, 105, 113, 120, 125,
-        146, 147, 151, 152, 155, 158, 185, 188, 189, 190,
+        146, 147, 151, 152, 155, 185, 188, 189, 190,
     },
     'dependent operand': {23, 27, 60, 61, 92, 96, 104, 106, 195},
     'protocol or socket behavior': {31, 34, 48, 49, 93, 94, 122, 142},
@@ -377,12 +377,53 @@ def obligation(index):
     return matrix.BY_SITE[index]
 
 
+def validate_pair_observations(pairs, reports):
+    # Collector group names are plural in a few cases. Keep published case
+    # IDs stable and reject aliases after normalizing paths and case.
+    prefixes = {'streams': 'stream', 'upstreams': 'upstream', 'listeners': 'listener',
+                'faults': 'fault', 'leases': 'lease', 'edges': 'edge', 'deadlines': 'deadline'}
+    cases = {}
+    for group, report in zip(GROUPS, reports, strict=True):
+        first, second = report['trials']
+        for case in first:
+            label = f"S03-{prefixes.get(group, group)}-{case}".upper().replace('/', '-')
+            require(label not in cases, 'S03 ambiguous case ID')
+            cases[label] = first[case]['counts'], second[case]['counts']
+
+    for target, pair in pairs.items():
+        left, right = pair['cases']
+        a, b = pair['traces']
+        operands = pair['operands']
+        require(left != right and left in cases and right in cases, 'S03 unresolved pair cases')
+        require(target in operands and len(operands) == len(set(operands)) == len(a) == len(b)
+                and set(a + b) <= set('TF-') and pair['non_target_proof'].strip(),
+                'S03 incomplete pair vector')
+        position = operands.index(target)
+        require({a[position], b[position]} == {'F', 'T'}
+                and all(type(value) is bool for value in pair['decisions'])
+                and len(pair['decisions']) == 2 and len(set(pair['decisions'])) == 2,
+                'S03 target and decision must both change')
+        if int(target.split('.')[0]) not in MASKING:
+            require(all(i == position or x == y or '-' in (x, y)
+                        for i, (x, y) in enumerate(zip(a, b, strict=True))),
+                    'S03 evaluated non-target changed')
+        # Suite-specific proofs identify the invocation. This cross-check
+        # only tests whether each trace is possible under both raw totals.
+        for label, trace in ((left, a), (right, b)):
+            for counts in cases[label]:
+                for key, state in zip(operands, trace, strict=True):
+                    require(key in counts, 'S03 pair operand missing from profile')
+                    yes, no, calls = counts[key]
+                    observed = {'T': yes, 'F': no, '-': calls - yes - no}
+                    require(calls > 0 and observed[state] > 0, 'S03 trace contradicts profile')
+
+
 def ledger(root, base, reports, destination, census):
     validate_map(root, base)
     validate_reports(root, base, reports)
     missing = validate_counters(root, base, reports, census)
     (main, streams, admission, upstreams, listeners, sections, pressure, cold,
-     credit, leases, faults, edges, deadlines, quic, extra) = reports
+     credit, leases, faults, edges, deadlines, public, quic, extra) = reports
     pairs = {}
     controls = (
         ('listener-versions', (133, 134), (
@@ -399,12 +440,13 @@ def ledger(root, base, reports, destination, census):
                   section_pairs(root, base, sections), pressure_pairs(root, base, pressure, cold),
                   credit_pairs(root, base, credit), lease_pairs(root, base, leases), socket_pairs(root, base, faults),
                   edge_pairs(root, base, edges), deadline_pairs(root, base, deadlines),
-                  destination_pair(root, base, main, destination)):
+                  public_pairs(root, base, public), destination_pair(root, base, main, destination)):
         require(not pairs.keys() & group.keys(), 'duplicate S03 slot credit')
         pairs.update(group)
     known = matrix.slots(base)
     require(not missing.intersection(pairs), "S03 counterless slot credited")
     require(pairs.keys() <= known.keys(), 'S03 orphaned pair')
+    validate_pair_observations(pairs, reports)
     paired, unpaired, rules, gaps = Counter(), Counter(), Counter(), Counter()
     rows = []
     reviews = Counter()
@@ -420,7 +462,12 @@ def ledger(root, base, reports, destination, census):
             paired[scope] += 1
         elif key in missing:
             gap = 'no profile counter'
+            # Give reviewers the other instantiations at this span, without
+            # assigning a profile or carrying a pair across symbols.
+            alternatives = [f'{index}.{j}' for j in range(len(site['occurrences']))
+                            if f'{index}.{j}' not in missing]
             row.update(matrix_gap=gap, per_trial=None, review_needed='instrumentation',
+                       other_measured_slots_at_span=alternatives,
                        open_obligation='LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition.')
             gaps[gap] += 1
             unpaired[scope] += 1
@@ -473,7 +520,7 @@ def verify_current_transport(root):
     paths = sorted(folder.glob('*.json'))
     require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes'},
             'unexpected current S03 files')
-    verify_group(root, paths, '282d979f9e43e71628183c9a7140078c72af9377aa3e1f438d720ed71b73426d', 'S03 refreshed release')
+    verify_group(root, paths, '98ebb378be647ce541b2e393018ecf816f775c23ddbc5e028b78186c1eb629f6', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

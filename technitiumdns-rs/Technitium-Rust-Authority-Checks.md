@@ -143,14 +143,23 @@ The [loopback diagnostic suite](../tools/perf/README.md) exercises the default
 16-per-IP and 128-total ingress boundaries with held cold requests. It records
 verified replies, unanswered IDs, peer work, CPU ticks, RSS, latency and elapsed
 batch time across local authority, policy, warm, cold and mixed queries.
-Q042 remains open for target-host budgets, allocation and stage-level accounting,
-matched comparisons, independent review and physical network measurements.
+
+The [`S15-IO-001` release trials at `68700e9`](../evidence/s15/doq-cache-qualification/README.md) used isolated loopback namespaces on one shared Linux x86-64 host.
+
+| Workload | Observed result | Remaining qualification |
+|---|---|---|
+| [DoQ delay and loss](../evidence/s15/doq-cache-qualification/README.md#doq-link-delay-and-loss) | With 5 ms delay and 0.5% configured loss per direction, each of four runs verified 512 cold answers and eight more after removing the impairment. Reuse sent fewer packets for both seeds. | Repeat across peers and loss patterns. One-shot p99 ranged from 101.2 to 1,025.8 ms across just two seeds. |
+| [Allocation estimates](../evidence/s15/doq-cache-qualification/README.md#allocation-and-saturation-controls) | Cold DoQ requests averaged about 413–414 allocator calls per reply by default and 96 with reuse. The estimates subtract a primed process baseline and include asynchronous and shutdown work. | Measure live memory and per-stage costs separately. Check saturation, recovery and peer connection limits as the number of views grows. |
+| [Ingress limits and recovery](../evidence/s15/doq-cache-qualification/socket-recovery.json) | Both runs left one request unanswered when offered 17 requests from one IP and again at 129 overall. A subsequent cold lookup succeeded in each process. | Repeat under sustained load on target hardware and check recovery time. |
+| [Native cache pressure](../evidence/s15/doq-cache-qualification/README.md#mixed-ttl-native-cache-pressure) | All 139,264 replies passed across four runs with a 16-entry cache. The previous FIFO refetched the hot answer 128 times across two runs. The current policy avoided every refetch. | Each candidate run lasted about 72 seconds. Repeat with representative TTL distributions, byte limits, cache sizes and longer runs. |
+
+Q042 remains open for agreed service limits, target hardware, physical network measurements, matched comparisons and independent review.
 
 The [UDP ingress path](../crates/tdns-transport/src/ingress.rs) reuses the receive buffer, copies each accepted payload and schedules a task for it. On Linux the [wildcard adapter](../crates/tdns-transport/src/udp_destination.rs) carries the local destination through reply transmission. Check [Q045](Technitium-Rust-DNS-Checks.md#q045--wildcard-udp-destination-identity) when comparing concrete and wildcard listeners. The [S05 pressure exercise](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_resolver_service.py#L498-L550) checks sequential cold lookups, overload and recovery on loopback. Its p99 includes the synthetic peer. It cannot establish physical network throughput or the benefit of a different backend.
 
 - `S15-IO-001`. Establish a release-build socket baseline. Use the [default admission limits](../crates/tdns-transport/src/ingress.rs) in an isolated run. Offer 15, 16 and 17 concurrent requests from one IP while holding work open. Then vary aggregate concurrency around 128 across enough addresses to stay below each peer limit. Record actual admissions before interpreting throughput.
 
-  For each timed warm-cache row, prime a deterministic local peer and verify the positive answer or NXDOMAIN with SOA first. Require a measured zero peer-query delta throughout timing for each name. Reject the row if the observer is missing or sees a query. The [development-only daemon check](../tools/perf/check_warm_cache.py) exercises this gate for both answer types. Its [current diagnostic](../evidence/s15/WARM-CACHE-PEER.md) is a bounded local run.
+  For each timed warm-cache row, prime a deterministic local peer and verify the positive answer or NXDOMAIN with SOA first. Require a measured zero peer-query delta throughout timing for each name. Reject the row if the observer is missing or sees a query. The [development-only daemon check](../tools/perf/check_warm_cache.py) exercises this gate for both answer types. The [two isolated runs at `bee5a1e`](../evidence/s15/WARM-CACHE-PEER.md) verified 100 warm reads per answer type per run. Injecting one peer query failed the control.
 
   Test local authority, policy answers, warm hits and cold misses separately, then mixed. Hold views, limits, CPU allocation, hardware and inputs constant. Compare reusable payload buffers and bounded workers separately, then evaluate [`recvmmsg` and `sendmmsg` batching](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/server/udp-handler.c#L324-L387) using a safe Rust interface compatible with the MSRV and the workspace ban on unsafe code. Include short batches, partial sends, low-rate tail latency and cancellation. Keep the portable implementation available on every supported platform.
 
