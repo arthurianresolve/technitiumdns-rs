@@ -1,0 +1,13 @@
+{
+  "case_id": "S05-FORWARD-004",
+  "name": "doh-forward.lab.example.com",
+  "server": "127.0.0.10:53053",
+  "client": "127.0.0.31:0",
+  "peer": "127.0.0.1:53054",
+  "quiet_ms": 100,
+  "observe_padding_cache": true,
+  "trials": [
+    {"scenario": "http2-valid", "protocol": "http2", "host": "localhost", "query_id": 32220, "pad_peer_response": false},
+    {"scenario": "http2-valid", "protocol": "http2", "host": "localhost", "query_id": 32222, "pad_peer_response": true}
+  ]
+}

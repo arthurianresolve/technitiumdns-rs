@@ -62,7 +62,7 @@ internal static class ResolverDohForwarding
             var response = new DnsDatagram(request.Identifier, true, DnsOpcode.StandardQuery,
                 false, false, request.RecursionDesired, true, false, false,
                 DnsResponseCode.NoError, request.Question, [answer]);
-            byte[] responseWire = Wire(response);
+            byte[] responseWire = ResolverPadding.Reply(Wire(response), ResolverPadding.Enabled(trial));
             bool redirect = scenario == "redirect" && context.Request.Path == "/dns-query";
             seen.Enqueue(new { http_version = context.Request.Protocol, method = context.Request.Method,
                 path = context.Request.Path.ToString(), query = context.Request.QueryString.ToString(),
@@ -122,6 +122,7 @@ internal static class ResolverDohForwarding
 
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         var replies = new List<object>();
+        var paddingCache = new List<object>();
         foreach (var (phase, queryId) in new[] { ("cold", id), ("warm", (ushort)(id + 1)) })
         {
             var request = new DnsDatagram(queryId, false, DnsOpcode.StandardQuery,
@@ -142,6 +143,8 @@ internal static class ResolverDohForwarding
                 ede = response.EDNS?.Options.Select(option => option.Data).OfType<EDnsExtendedDnsErrorOptionData>()
                     .Select(data => new { code = (int)data.InfoCode, text = data.ExtraText }).ToArray(),
                 wire_hex = Convert.ToHexStringLower(packet.Buffer) });
+            if (ResolverPadding.ObserveCache(spec))
+                paddingCache.Add(ResolverPadding.Snapshot(server, name, phase));
         }
         await Task.Delay(quietMs, timeout.Token);
         await server.StopAsync();
@@ -153,6 +156,8 @@ internal static class ResolverDohForwarding
         }));
         Console.WriteLine(JsonSerializer.Serialize(new { routes = routeObserver.Traces.ToArray(),
             peer_requests = seen.ToArray(), peer_request_count = seen.Count, replies }));
+        if (ResolverPadding.ObserveCache(spec))
+            Console.WriteLine(JsonSerializer.Serialize(new { padding_cache = paddingCache }));
     }
 
     static byte[] Wire(DnsDatagram packet)

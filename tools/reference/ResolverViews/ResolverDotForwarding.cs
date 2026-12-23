@@ -76,7 +76,7 @@ internal static class ResolverDotForwarding
                         var response = new DnsDatagram(request.Identifier, true, DnsOpcode.StandardQuery,
                             false, false, request.RecursionDesired, true, false, false,
                             DnsResponseCode.NoError, request.Question, [answer]);
-                        var reply = Wire(response);
+                        var reply = ResolverPadding.Reply(Wire(response), ResolverPadding.Enabled(trial));
                         seen.Enqueue(new { query_hex = Convert.ToHexStringLower(wire),
                             response_hex = Convert.ToHexStringLower(reply),
                             tls_protocol = tls.SslProtocol.ToString() });
@@ -128,6 +128,7 @@ internal static class ResolverDotForwarding
 
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
         var replies = new List<object>();
+        var paddingCache = new List<object>();
         foreach (var (phase, queryId) in new[] { ("cold", firstId), ("warm", (ushort)(firstId + 1)) })
         {
             var request = new DnsDatagram(queryId, false, DnsOpcode.StandardQuery,
@@ -148,6 +149,8 @@ internal static class ResolverDotForwarding
                 ede = response.EDNS?.Options.Select(option => option.Data).OfType<EDnsExtendedDnsErrorOptionData>()
                     .Select(data => new { code = (int)data.InfoCode, text = data.ExtraText }).ToArray(),
                 wire_hex = Convert.ToHexStringLower(packet.Buffer) });
+            if (ResolverPadding.ObserveCache(spec))
+                paddingCache.Add(ResolverPadding.Snapshot(server, name, phase));
         }
         await Task.Delay(quietMs, timeout.Token);
         await server.StopAsync();
@@ -164,6 +167,8 @@ internal static class ResolverDotForwarding
         Console.WriteLine(JsonSerializer.Serialize(new { routes = routeObserver.Traces.ToArray(),
             peer_requests = seen.ToArray(), peer_request_count = seen.Count,
             handshakes = handshakes.ToArray(), client_hellos = clientHellos.ToArray(), replies }));
+        if (ResolverPadding.ObserveCache(spec))
+            Console.WriteLine(JsonSerializer.Serialize(new { padding_cache = paddingCache }));
     }
 
     static byte[] Wire(DnsDatagram packet)
