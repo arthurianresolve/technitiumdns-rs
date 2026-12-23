@@ -156,6 +156,14 @@ service limits, representative load and independent review remain separate.
 
 ## Next shared campaigns
 
+The [native caller lifecycle campaign](native-waiter-lifecycle/README.md) now
+supplies direct attachment, cancellation, configured saturation, caller-deadline
+and task/cache-state observations together: 26 isolated processes and 2,128
+snapshots, with stock/observer controls for queue joining, late peer data and
+authority publication. This narrows `S05-WAITER-CAP`; the queue remains 41
+decision-only / 39 evidence rows. Original saturation and paired timeout edges,
+daemon socket disconnects and mixed-transport load retain their own gaps.
+
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy
 waiters, waiter saturation and DoT/DoH disconnect schedules. A peer query or

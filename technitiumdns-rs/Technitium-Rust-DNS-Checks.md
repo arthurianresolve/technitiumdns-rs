@@ -93,6 +93,17 @@ If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://g
 
 **Control.** Keep client replies unchanged and leave one occupied slot after cleanup. Require detection before the recovery run. A test double cannot establish reference overload behaviour.
 
+The [native library lifecycle capture](../evidence/s05/native-waiter-lifecycle/README.md)
+adds 26 isolated test processes and 2,128 direct snapshots. Each attached caller
+has an actual receiver and waiter permit at limits 1/2/4/512. Cancellation and
+the short caller's deadline preserve the shared worker; after all callers
+cancel, the held lookup still publishes a warm answer with exact retained
+accounting. Paired stock/observer controls repeat queue joining, late worker
+replies and authority publication at capacity. These support native library
+admission and Q026 lifetime checks. Original waiter attachment and saturation,
+paired timeout edges, daemon socket cancellation and mixed UDP/TCP load remain
+separate requirements; prior question statuses and acceptance do not change.
+
 ## Q026 · Client deadlines on a shared lookup
 
 **S05.** Compare [per-client waits](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5026-L5092) and [worker cleanup](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5280-L5283). Adapt [TelltaleDNS's late waiter scenarios](https://github.com/paimonsoror/telltaledns/blob/590beb273a19640bc174c5bf62c67bba3ee881f9/crates/telltale/src/pipeline_flight_tests.rs#L324-L405) without prescribing retry counts.

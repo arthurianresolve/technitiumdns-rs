@@ -242,6 +242,14 @@ and reconstructs the malformed-packet regression. Two signed runs each exercise 
 working local zone in 47 daemon processes. Remaining matrix, qualification and
 independent review requirements stay open.
 
+The [native caller lifecycle campaign](../evidence/s05/native-waiter-lifecycle/README.md)
+adds 26 isolated library-test processes and 2,128 direct snapshots. Actual
+receiver counts distinguish attached callers from unanswered sockets; waiter
+limits 1/2/4/512, cancellation, independent caller deadlines and shared-worker
+survival are observed. Stock/observer controls repeat queue, worker-timeout
+and authority-publication tests. Original saturation, daemon socket lifecycle,
+load, structural coverage and independent approval remain separate.
+
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
 snapshots show no retained answer or invalid-response entries or bytes and

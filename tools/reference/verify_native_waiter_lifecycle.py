@@ -10,7 +10,7 @@ from compare_policy_lists import require
 from runtime_source import validate_runtime_source
 
 FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle'
-GROUP_SHA = None  # Set only after reviewing the qualified capture.
+GROUP_SHA = '86f17fade39c7072107f98c55cc1f6d4510ab7ae9e8095c3ec1e479feff9fc1f'
 
 
 def validate_rows(row):
@@ -88,7 +88,8 @@ def validate(record):
         require(type(pid) is int and pid > 0 and pid not in ids, 'native waiter process reused')
         ids.add(pid)
         require(process == dict(pid=pid, isolated_loopback=True, mode=row['mode']) and
-                row['exit_code'] == 0 and row['tests_passed'] == 1 and
+                type(row['exit_code']) is int and row['exit_code'] == 0 and
+                type(row['tests_passed']) is int and row['tests_passed'] == 1 and
                 re.fullmatch('[a-f0-9]{64}', row['log_sha256']) is not None, 'native waiter execution identity differs')
         validate_rows(row)
     require(record['scope'] == 'default Linux library test configuration; synthetic loopback peers; no daemon socket or release coverage credit',

@@ -1,0 +1,92 @@
+"""Reject inferred attachment, lost caller deadlines and substituted executions."""
+
+import copy
+import json
+import unittest
+
+import verify_native_waiter_lifecycle as evidence
+
+
+class NativeWaiterLifecycleControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads((evidence.FOLDER / 'report.json').read_bytes())
+
+    def row(self, mode='capacity-2'):
+        return copy.deepcopy(next(row for row in self.record['results'] if row['mode'] == mode))
+
+    def test_complete_source_bound_matrix(self):
+        self.assertEqual(evidence.verify(), 26)
+        self.assertEqual(sum(len(row['observations']) for row in self.record['results']), 2128)
+
+    def test_each_attachment_needs_its_actual_receiver(self):
+        row = self.row(); row['observations'][1]['receivers'] -= 1
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_no_lifecycle_phase_can_be_omitted(self):
+        row = self.row(); row['observations'].pop(2)
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_cancelled_caller_cannot_keep_its_permit(self):
+        row = self.row()
+        next(o for o in row['observations'] if o['phase'] == 'cancel')['waiters'] += 1
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_cancelling_all_callers_must_preserve_worker_and_sole_flight_receiver(self):
+        for field, value in (('workers', 0), ('flights', 0), ('receivers', 0), ('task_finished', True)):
+            row = self.row()
+            [o for o in row['observations'] if o['phase'] == 'cancel-all'][-1][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evidence.validate_rows(row)
+
+    def test_held_work_cannot_publish_early(self):
+        row = self.row(); row['observations'][0].update(entries=1, charges=[100], bytes=100)
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_caller_deadline_cannot_expire_the_surviving_waiter(self):
+        row = self.row('deadlines')
+        next(o for o in row['observations'] if o['phase'] == 'short-expired').update(waiters=0, receivers=1)
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_warm_cache_cannot_churn_its_reservation(self):
+        row = self.row('deadlines'); row['observations'][-1]['bytes'] += 1
+        row['observations'][-1]['charges'][0] += 1
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_measured_zero_cannot_be_missing_or_boolean(self):
+        for value in (None, False):
+            row = self.row(); row['observations'][0]['entries'] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                evidence.validate_rows(row)
+
+    def test_source_and_overlay_bindings_are_not_optional(self):
+        for change in (lambda r: r['build']['source_sha256'].pop(evidence.case.PROBE),
+                       lambda r: r['build']['variants']['observer'].update(pool_source_sha256='0' * 64)):
+            record = copy.deepcopy(self.record); change(record)
+            with self.assertRaises(ValueError):
+                evidence.validate(record)
+
+    def test_processes_and_profiles_cannot_be_reused_or_dropped(self):
+        for change in (lambda r: r['results'].pop(),
+                       lambda r: r['results'][1]['process'].update(pid=r['results'][0]['process']['pid'])):
+            record = copy.deepcopy(self.record); change(record)
+            with self.assertRaises(ValueError):
+                evidence.validate(record)
+
+    def test_zero_tests_or_stock_substitution_cannot_pass(self):
+        for change in (lambda r: r['results'][0].update(tests_passed=0),
+                       lambda r: r['build']['variants']['observer'].update(
+                           binary_sha256=r['build']['variants']['stock']['binary_sha256'])):
+            record = copy.deepcopy(self.record); change(record)
+            with self.assertRaises(ValueError):
+                evidence.validate(record)
+
+
+if __name__ == '__main__':
+    unittest.main()
