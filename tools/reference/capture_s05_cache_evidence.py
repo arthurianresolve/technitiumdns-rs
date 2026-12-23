@@ -56,10 +56,18 @@ def same_outcomes(a, b, path=''):
 
 
 def run(suite, binary, log, snapshots, temp):
+    snapshots.unlink(missing_ok=True)
     environment = dict(os.environ, TMPDIR=str(temp),
-                       TDNS_SYNTHETIC_CACHE_OBSERVATIONS=str(snapshots))
+                       TDNS_SYNTHETIC_CACHE_OBSERVATIONS=str(snapshots),
+                       TDNS_STALE_CNAME_PHASE='post_fix')
     environment.update(dict.fromkeys(PARENTS, os.readlink('/proc/self/ns/net')))
+    preparation = []
+    if suite in ('ecs_benchmark_source', 'ecs_benchmark_distinct'):
+        preparation = ['ip link set lo up'] + [
+            'ip address add ' + address + '/32 dev lo'
+            for address in ('198.18.0.31', '198.18.0.32', '198.19.0.33')]
     command = ['unshare', '--user', '--map-root-user', '--net', '--',
+               'sh', '-ec', '\n'.join(preparation + ['exec "$@"']), 's05-cache',
                sys.executable, '-B', 'tools/reference/replay_native_' + suite + '.py',
                str(binary)]
     with log.open('w') as error:
