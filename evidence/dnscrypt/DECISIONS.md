@@ -1,6 +1,10 @@
 # DNSCrypt decision reconciliation
 
-The [source refresh after wildcard UDP support](SOURCE-REFRESH-OXIDNS.md) replays the release-profile record for the changed lockfile and shared ingress. The observed decision sites and event paths match the previous record; independent review remains open.
+The [refresh history](REVIEW.md#decision-record-after-forwarding-and-cache-changes)
+traces the [wildcard UDP capture](SOURCE-REFRESH-OXIDNS.md) through the
+forwarding and cache changes. The checked-in report comes from `0486d568`.
+Run `python3 -B tools/decision-coverage/dnscrypt.py --freshness` from the
+repository root to check the decision inputs against the checkout.
 
 The [decision record](decisions.json) covers Linux x86_64 on Rust 1.99.1 with the DNSCrypt feature enabled and private roots disabled. The [refresh at `999407e`](SOURCE-REFRESH-999407E.md) reproduced 75 instrumented source sites and their prior event paths. Each section binds the Hickory protocol, network and resolver sources and manifests in its `inputs` digest. The `workspace` digest records the wider crate and fixture inputs. The workflow compiles and replays both sections. Use the symbol, path, line, ordered operands, invocations and paths from the record with the [review](REVIEW.md#decision-evidence). DC-TRACE-2 site IDs use the section and site name. An unnumbered invocation means the first. Shared decision obligations apply to each build.
 

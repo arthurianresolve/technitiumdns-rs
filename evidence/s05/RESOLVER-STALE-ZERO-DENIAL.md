@@ -23,6 +23,10 @@ DoT/DoH2 routes. Live default and competing-rule controls accompany the
 signed scope refreshes. The original TTL, ECS and retained-state differences
 remain pending independent review.
 
+The [IPv6 upstream extension](ipv6-encrypted-zero-denial/README.md) repeats
+the signed DoT and DoH/2 schedules with physical IPv6 socket observations.
+The clients still use IPv4. Both ECS address families are covered.
+
 ## Integrated replay at `bee5a1e`
 
 For Q027 and Q043, two stock daemons and two disposable instrumented daemons

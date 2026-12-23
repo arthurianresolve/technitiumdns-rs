@@ -70,9 +70,9 @@ Boolean leaf inventory to form a denominator.
 Against the prior report at `34c961342f192526acd65eb023bb17cf06145fb3`, removing
 only the new `shape` field reproduces every old file record and all 21,357
 facts exactly, including their identifiers, ranges, snippet digests, Boolean
-trees and function/repetition boundaries. The release executable and all
-application profiles are unchanged. The primary ledger retains 265 candidates
-/ 125 open, the S03 supplement 66 / 28, and the shared ledger 100 / 672.
+trees and function/repetition boundaries. This structural update left the release
+executable and application profiles unchanged. The [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+also includes later [ECS option measurements](ECS-OPTIONS.md).
 
 The simple-Option helper and listener proofs also require the newly retained
 single-`Some` shape. A nested pattern cannot borrow that observer. This adds a

@@ -21,8 +21,10 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Complete owner/child source bodies + dependency dispatch/clone anchors + public-API counterexamples + compiler privacy controls | The [construction dossier](ECS-CONSTRUCTION.md) bounds a proposed Subnet key/variant invariant to the safe wrapper API and explains potential infeasibility at `334.0` and `336.0`. It corrects missing policy construction/transfer paths in the initial inspection. | Body accounting and finite API witnesses do not prove arbitrary Rust semantics. Independent semantic/infeasibility review remains pending; both gaps stay visible and no daemon coverage is added. |
 | Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
 
-The first combinations have already reduced invocation and source-formula gaps
-using the existing 1,132 application profiles. The linker experiment adds a
+The initial invocation and formula proofs reused 1,132 application profiles.
+The [ECS option trials](ECS-OPTIONS.md) brought the shared replay to 1,140.
+The [hardware observer](ECS-PATTERN-HARDWARE.md) uses 16 separate profiles.
+The linker experiment adds a
 missing observer control: an uncalled cross-crate function can retain a nonzero
 coverage map after its code and counters are discarded. Conversely, an inlined
 function can have counters without a standalone code symbol. It therefore

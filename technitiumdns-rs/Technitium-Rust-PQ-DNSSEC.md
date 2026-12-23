@@ -237,5 +237,11 @@ budgeting before broad migration.
 Q044 covers algorithm validation (`S05-PQ-DNSSEC-001`), advertised-PQ policy
 (`S05-PQ-DNSSEC-002`) and [minimized NS negative replies](Technitium-Rust-DNS-Checks.md#s05-minimized-ns-negative-results)
 (`S05-NEG-MINIMIZED-001`). With the updated peer, the corrected resolver
-passed all 360 reads across algorithms 15, 18 and 19. The [question register](Technitium-Rust-Behaviour-Questions.tsv)
-retains the original comparisons and outstanding S05/S06 review requirements.
+passed all 360 reads across algorithms 15, 18 and 19.
+
+Q043 and Q044 share `S05-ECS-001`. The [DO and AD request checks](../evidence/s05/exact-overlap-routes/README.md)
+use valid Ed25519 A records. The [IPv6 encrypted denial trials](../evidence/s05/ipv6-encrypted-zero-denial/README.md)
+check classical proof visibility and cache state. Keep those results separate
+from algorithm-18 and algorithm-19 denial, rollover and policy comparisons.
+The [question register](Technitium-Rust-Behaviour-Questions.tsv) tracks the
+remaining comparisons and independent S05/S06 review.

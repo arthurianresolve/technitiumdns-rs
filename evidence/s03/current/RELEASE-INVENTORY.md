@@ -63,9 +63,9 @@ internals, generated/external source or local dependency changes out of scope.
 ## Verification and remaining work
 
 This is a structural inventory. It records no new application execution,
-condition pair, approved classification or release percentage. The prior
-265 primary, 66 supplementary and 100 shared candidates retain their own
-evidence and pending independent review. The added branch slots need their
+condition pair, approved classification or release percentage. The primary and
+supplementary ledgers and the [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+retain separate evidence and await independent review. The added branch slots need their
 own per-case observations and invocation proofs. Source-only constructs,
 including returned Booleans, callbacks, patterns and propagated exits, must
 be reconciled before the release critical denominator can close.

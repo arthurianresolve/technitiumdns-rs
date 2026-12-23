@@ -58,9 +58,11 @@ Eleven focused controls exercise those premises, input and application-result
 changes, profile reuse, missing trials, Boolean numeric substitutions, opaque
 execution contexts and mutation or removal of the credited caller bound.
 
-The shared ledger has 100 candidates and 672 open slots, including other
-slice owners. Eight have both outcomes without a demonstrated pair; only
-`334.0` among them affects S03. The primary ledger retains 265 / 125 and the
+At `862d23a3` the shared ledger had 100 candidates and 672 open slots.
+Of the eight open slots with both outcomes, only `334.0` affected S03.
+The later [ECS option trials](ECS-OPTIONS.md) exposed a second such S03
+slot, `373.0`. See the [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+for the combined results. The primary ledger retains 265 / 125 and the
 S03 transport supplement 66 / 28. Missing counters, unsupported patterns,
 source-only decisions and the release critical denominator retain their open
 obligations. No exclusion or independent acceptance is added.

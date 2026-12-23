@@ -15,8 +15,9 @@ dependencies; their protocol behavior has separate encrypted-route evidence.
 The state-only fixture contains a synthetic committed generation-one manifest.
 Its separate empty-state control verifies the required startup rejection.
 
-The [shared measurement replay](shared-measurements.json) now checks all
-1,132 profiles, including the previous 1,024. It verifies raw counter layout,
+The CLI trials expanded the previous 1,024 profiles to 1,132. The
+[shared measurement replay](shared-measurements.json) also includes the
+eight later [ECS option profiles](ECS-OPTIONS.md). It verifies raw counter layout,
 control-flow hashes, record multiplicity and function entries against the
 same linked executable. The CLI raw replay reproduces its report byte for byte.
 Separate primary and transport exports also match the collector's combined
