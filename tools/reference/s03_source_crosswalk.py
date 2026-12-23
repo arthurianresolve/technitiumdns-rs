@@ -6,11 +6,13 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from s03_release_inventory import known_records
 from s03_source_syntax import DECISIONS
+from s03_boolean import compile_formula, evaluate, flat_operator
 from verify_s03_matrix import sha, slots
 
 
 MAPS = ('map', 'transport-extensions', 'shared-inventory', 'release-inventory')
 INPUTS = ('tools/reference/s03_source_crosswalk.py', 'tools/decision-coverage/s03_source_crosswalk.py',
+          'tools/reference/s03_boolean.py',
           *(f'evidence/s03/current/{name}.json' for name in (*MAPS, 'source-syntax')))
 
 
@@ -139,18 +141,6 @@ def validate(root, source, release, maps, data):
     require(same_record(derive(root, source, release, maps), data), 'S03 source crosswalk differs')
 
 
-def flat_conditions(tree, operator):
-    if tree['node']['op'] == operator:
-        return [node for child in tree['node']['children'] for node in flat_conditions(child, operator)]
-    if tree['node']['op'] == 'group':
-        return flat_conditions(tree['node']['children'][0], operator)
-    terminal = tree
-    while terminal['node']['op'] in ('not', 'group'):
-        terminal = terminal['node']['children'][0]
-    require(terminal['node']['op'] == 'atom', 'S03 candidate compound has a non-atomic source term')
-    return [tree]
-
-
 def validate_shared_candidate_sources(source, shared, crosswalk, pairs):
     """Check candidate source shape; unsupported observers still need review."""
     facts = {row['id']: row for file in source['files'].values() for row in file['records']}
@@ -171,28 +161,18 @@ def validate_shared_candidate_sources(source, shared, crosswalk, pairs):
                 and pair['branch_index'] == occurrence['branch_index'],
                 'S03 candidate source compiled identity differs')
         if 'operands' in pair:
-            mapped = [branch(operand) for operand in pair['operands']]
-            require(all(len(item['boolean_nodes']) == 1 for item in mapped)
-                    and len({item['boolean_nodes'][0]['fact'] for item in mapped}) == 1,
-                    'S03 candidate operands do not share one source decision')
-            root = facts[mapped[0]['boolean_nodes'][0]['fact']]['detail']
-            while root['node']['op'] == 'group':
-                root = root['node']['children'][0]
-            operator = root['node']['op']
-            require(operator in ('and', 'or') and [node['location']['span'] for node in flat_conditions(root, operator)]
-                    == [item['span'] for item in mapped],
-                    'S03 candidate operands differ from the ordered source tree')
+            identity, formula = compile_formula(source, crosswalk, known, pair['operands'])
+            if 'source_formula' in pair:
+                require(pair['source_fact'] == identity and same_record(pair['source_formula'], formula),
+                        'S03 candidate formula differs from complete source tree')
+            else:
+                require(flat_operator(formula) is not None, 'S03 nested candidate requires a source formula')
             for endpoint in pair['endpoints']:
                 for observation in endpoint['observations']:
-                    completion = observation['logical_completion']
-                    active, trace = True, ''
-                    for value in completion:
-                        trace += value if active else '-'
-                        active = active and value == ('T' if operator == 'and' else 'F')
-                    outcome = all(value == 'T' for value in completion) if operator == 'and' else 'T' in completion
+                    trace, outcome = evaluate(formula, observation['logical_completion'])
                     require(observation['states'] == trace and observation['decision'] is outcome,
-                            'S03 candidate trace differs from source operator')
-            totals['compound source trees'] += 1
+                            'S03 candidate trace differs from source formula')
+            totals['nested compound source trees' if 'source_formula' in pair else 'compound source trees'] += 1
             continue
 
         mapped = branch(key)

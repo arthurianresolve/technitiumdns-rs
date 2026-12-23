@@ -24,7 +24,8 @@ def validate(root, base, extensions, linked, report):
     extra = dict(trials=[{name: dict(row, counts=row['extensions']) for name, row in trial.items()}
                          for trial in report['trials']])
     validate_profile_counts(extra, extensions, cases.CASES, cases.expected,
-                            empty_cases=[name for name, definition in cases.CASES.items() if definition['error']])
+                            empty_cases=[name for name, definition in cases.CASES.items()
+                                         if definition['error'] or name == 'no-listener'])
     for trial in report['trials']:
         for row in trial.values():
             require(same_record(row['ordinary'], row['outcome']), 'S03 ordinary CLI outcome differs')

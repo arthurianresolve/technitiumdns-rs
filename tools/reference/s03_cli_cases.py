@@ -75,6 +75,22 @@ for name, flag in (('active', '--resolver-active'), ('waiters', '--resolver-wait
     CASES['limits/' + name + '-missing'] = case((flag, '2'), 'resolver limits require a resolver peer')
     CASES['limits/' + name + '-udp'] = case((flag, '2', *UDP))
 
+CASES['no-listener'] = case(listener=None)
+CASES['limits/active-forwarding'] = case(('--resolver-active', '2', *FWD))
+for name, options in (
+    ('forwarding', FWD),
+    ('stale', ('--serve-stale-seconds', '10')),
+    ('outbound-v4', ('--outbound-v4', '127.0.0.1')),
+    ('outbound-v6', ('--outbound-v6', '::1')),
+    ('ecs-v4', ('--ecs-max-v4', '24')),
+    ('ecs-v6', ('--ecs-max-v6', '56')),
+    ('active', ('--resolver-active', '2')),
+    ('waiters', ('--resolver-waiters', '2')),
+    ('cache', ('--forwarder-cache-entries', '2')),
+):
+    CASES['native/legacy-' + name] = case(('--resolver-config', '@resolver', *options),
+                                        'native resolver/authority configuration cannot use legacy resolver flags')
+
 
 def expected(name):
     definition = CASES[name]

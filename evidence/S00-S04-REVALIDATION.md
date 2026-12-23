@@ -136,18 +136,21 @@ condition patterns (311) or opaque macros (37). It retains all 1,380 pre-cfg
 syntax leaves without an exact Boolean-node relation for build and source
 review. These structural relations grant no new condition pair or exclusion.
 The separate [shared measurements and pair ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
-replay all 1,110 retained profiles against these shared occurrences. The 74
-candidates comprise 35 singleton and 39 compound condition pairs. Of these,
-69 require one actual function entry and one target evaluation per endpoint
+replay all 1,132 retained profiles against these shared occurrences. The 93
+candidates comprise 35 singleton and 58 compound condition pairs. Of these,
+88 require one actual function entry and one target evaluation per endpoint
 in both trials; three identify source-ordered synchronous constructors and
 two identify source-ordered while-let evaluations with separate controls.
 Compound pairs preserve short-circuit traces and fixed non-target values.
 The verifier now binds every shared candidate to its actual source shape;
 compound operands must match one ordered source tree. The three added policy
 candidates retain S04 ownership and use existing, separately checked outcomes.
-The [CLI increment](s03/current/CLI.md) adds 43 configurations, each passing
-twice on each pinned build. Sixteen of its 26 additional candidates affect
-S03 scopes; ten retain S05 ownership. All 86 new raw profiles replay exactly.
+The [CLI increment](s03/current/CLI.md) adds 54 configurations, each passing
+twice on each pinned build. Thirty of its 45 candidates affect
+S03 scopes; fifteen retain S05 ownership. All 108 CLI raw profiles replay exactly.
+The [nested-expression verifier](s03/current/NESTED-DECISIONS.md) derives nineteen
+additional candidates, including fourteen in S03 scopes. Complete source formulas retain grouping, negation, ordered primitive
+occurrences and explicit skips; all 39 prior flat compound proofs also match.
 All await independent review. The other slots
 retain their measured shortfalls or absent records. No shared count transfers
 between compiled symbols, and the complete release denominator remains open.

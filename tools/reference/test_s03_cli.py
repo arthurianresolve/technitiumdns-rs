@@ -22,8 +22,8 @@ class CliEvidenceControls(unittest.TestCase):
         return validate(ROOT, self.base, self.extensions, self.linked, data)
 
     def test_all_cases_have_two_trials_on_both_builds_and_no_protocol_claim(self):
-        self.assertEqual(self.check(self.data), 86)
-        self.assertEqual(len(CASES), 43)
+        self.assertEqual(self.check(self.data), 108)
+        self.assertEqual(len(CASES), 54)
         self.assertEqual(self.data['review_status'], 'pending independent review')
         self.assertIn('no DNS exchange or protocol claim', self.data['scope_status'])
 
@@ -93,6 +93,16 @@ class CliEvidenceControls(unittest.TestCase):
             else:
                 counts['9999.0'] = [1, 0, 1]
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                self.check(data)
+
+    def test_only_the_admin_only_success_may_omit_transport_observations(self):
+        for trial in range(2):
+            self.assertEqual(self.data['trials'][trial]['no-listener']['extensions'], {})
+            self.assertEqual(self.data['trials'][trial]['no-listener']['outcome'],
+                             {'exit': 0, 'stderr': '', 'readiness': ['admin']})
+            data = copy.deepcopy(self.data)
+            data['trials'][trial]['base']['extensions'] = {}
+            with self.subTest(trial=trial), self.assertRaisesRegex(ValueError, 'invalid branch slot'):
                 self.check(data)
 
     def test_approval_and_scope_promotion_are_rejected(self):
