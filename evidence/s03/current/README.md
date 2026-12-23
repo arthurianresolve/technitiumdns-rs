@@ -90,11 +90,44 @@ outside the selected ranges. Each `outside_ranges` entry contains start
 line, start column, end line, end column and file record count. The 93
 transport spans have proposed owners for review.
 
-| Proposed owner | Additional transport spans | Locations |
-| --- | ---: | --- |
-| S03-EARLY | 53 | HTTP/2 request and write handling, HTTP/3 adapter, bind and limit checks, PROXY and QUIC admission |
-| S03-EGRESS | 27 | HTTP client and DoT lease liveness |
-| S04-LISTS | 13 | Feed transport |
+| Proposed owner | Additional spans | Compiled slots | Folded records | Locations |
+| --- | ---: | ---: | ---: | --- |
+| S03-EARLY | 53 | 61 | 18 | HTTP/2 request and write handling, HTTP/3 adapter, bind and limit checks, PROXY and QUIC admission |
+| S03-EGRESS | 27 | 33 | 2 | HTTP client and DoT lease liveness |
+| S04-LISTS | 13 | 13 | 5 | Feed transport |
+
+The [supplementary map and profiles](transport-extensions.json) reconcile
+all 132 file records at these 93 spans. Each of the 107 compiled slots has
+a symbol and branch index distinct from the original ledger. The other
+25 records have named unused symbols with a folded annotation. The
+[review](transport-review.json) assigns each slot a responsibility and
+retains separate true, false and function-entry totals for both trials.
+Slot numbers in these two files start at zero in their own map.
+
+The supplementary review reuses the 746 isolated profiles by digest.
+It keeps the 13 feed slots separate from the 94 proposed S03 slots.
+The following seven singleton candidates have one entry and one evaluation
+at each endpoint in both trials. They are outside the 265 candidates in
+the original ledger. The same 20 profiles were also extracted separately
+to check these pairs.
+
+| Supplementary slot | Cases and observation |
+| --- | --- |
+| `5.1` | HTTP/3 POST with the same DNS message, with and without a declared length |
+| `6.0`, `13.0` | Empty versus complete HTTP/3 POST body, with status 400 versus 200 at response construction |
+| `78.0`, `78.1` | Native and configured PROXY listeners with a trusted versus untrusted immediate peer |
+| `79.0`, `79.1` | A trusted connection closes before its header versus a complete PROXY TCP4 header |
+
+The 87 remaining proposed S03 slots include six without linked counters,
+one with no function entry, 13 unevaluated in called functions, 45 missing
+a true outcome, 14 missing a false outcome and eight with both outcomes
+but no pair. Six of those eight involve repeated frame or loop evaluations.
+The DoT idle check at `49.0` skips the age check on expiry. An observation
+at the scheduled ten-second wakeup supplies no measured age for that skip.
+At `84.0` the plain DNS packet changes both the PROXY signature and the
+bytes used as the binary command. The rejected signature skips the command
+check. Neither case establishes a fixed non-target. No feed function in
+the supplement recorded an entry in the transport trials.
 
 The other 670 spans belong to shared engine, resolver, wire and daemon
 files. Neither file membership nor proximity to a mapped condition proves
@@ -307,6 +340,8 @@ python3 -B "$tools/s03_counter_inventory.py" "$binary" "$work"
 python3 -B "$tools/s03_counter_inventory.py" "$binary" "$work" --replay
 python3 -B tools/reference/s03_linked_counters.py "$binary" "$work"
 python3 -B tools/reference/s03_linked_counters.py "$binary" "$work" --replay
+python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work"
+python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -315,7 +350,25 @@ python3 -B "$tools/s03_ordinary.py" "$peer" "$work" assemble
 python3 -B tools/reference/verify_current_transport.py
 ```
 
-The last command checks the committed reports. For raw replay of the five
+The last command checks the committed reports. To regenerate the
+supplementary review from the committed profile counts alone, run the
+following from the repository root.
+
+```sh
+PYTHONPATH=tools/reference python3 -B - <<'PYTHON'
+import json
+from verify_current_transport import ROOT, GROUPS, review_extensions
+folder = ROOT / 'evidence/s03/current'
+def read(name):
+    return json.loads((folder / f'{name}.json').read_bytes())
+result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
+                           {name: read(name) for name in GROUPS}, read('linked'))
+if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
+    raise SystemExit('supplementary transport review differs')
+PYTHON
+```
+
+For raw replay of the five
 main groups, save their JSON files, rerun `s03_remap.py` with `all` and
 compare each output byte for byte with its saved copy. New builds and
 fresh certificates can change identities. Review those changes separately
