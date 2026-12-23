@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "case": "S05-STALE-ZERO-DENIAL",
+  "schedule": "signed-scoped-zero-refresh-v1",
+  "transport": "udp",
+  "families": [4, 6],
+  "validation": [false, true],
+  "denials": ["nxdomain", "nodata"],
+  "repeats": ["a", "b"],
+  "zone": "lab.example.com.",
+  "names": {"nxdomain": "zero-nx.lab.example.com.", "nodata": "zero-no.lab.example.com."},
+  "clients": {
+    "4": {"covered": "198.51.100.0", "disjoint": "203.0.113.0", "source": 25, "maximum": 24, "broad_scope": 16},
+    "6": {"covered": "2001:db8:1:100::", "disjoint": "2001:db8:2:100::", "source": 64, "maximum": 56, "broad_scope": 48}
+  },
+  "answers": {"broad": "192.0.2.16", "disjoint": "192.0.2.113", "refreshed": "192.0.2.99", "unexpected-disjoint-refetch": "192.0.2.114"},
+  "short_ttl": 1,
+  "long_ttl": 60,
+  "denial_ttl": 0,
+  "expiry_margin_ms": 300,
+  "observation_ms": 100,
+  "stale_window": 20,
+  "authority": {"name": "probe.control.test.", "address": "192.0.2.77"}
+}
