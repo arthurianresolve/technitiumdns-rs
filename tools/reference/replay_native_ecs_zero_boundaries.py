@@ -177,8 +177,8 @@ def validate_wire(wire, explicit, *, expected_do=True):
                  option=b'', label='native zero-boundary peer reply')
 
 
-def validate_candidate(result, explicit, *, expected_do=True):
-    row, wire, cap0 = result['explicit_0net'], result['wire'], result['cap0']
+def validate_explicit(result, explicit, *, expected_do=True):
+    row, wire = result['explicit_0net'], result['wire']
     source = explicit['client_source']
     network = str(ipaddress.ip_network(
         (ipaddress.ip_address(explicit['client_address']), source), strict=False).network_address)
@@ -207,6 +207,11 @@ def validate_candidate(result, explicit, *, expected_do=True):
             and row['cache_record_observed'] is False,
             'native zero-boundary answer, TTL or cache observer changed')
     validate_wire(wire, explicit, expected_do=expected_do)
+
+
+def validate_candidate(result, explicit, *, expected_do=True):
+    validate_explicit(result, explicit, expected_do=expected_do)
+    cap0 = result['cap0']
     require(cap0 == {'exit_code': 1,
                      'admin_readiness_observed': False,
                      'dns_readiness_observed': False,

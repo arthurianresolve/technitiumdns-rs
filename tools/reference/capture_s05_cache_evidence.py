@@ -18,7 +18,7 @@ from runtime_source import capture_runtime_source, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITES = (
-    'ecs_private', 'ecs_benchmark_source', 'ecs_benchmark_distinct',
+    'explicit_0net', 'ecs_private', 'ecs_benchmark_source', 'ecs_benchmark_distinct',
     'ecs_v6_cap', 'view_atomic', 'cname_negative', 'udp_late', 'tc_incomplete',
     'stale_zero_ttl', 'ecs_stale_zero_ttl', 'stale_cname_scope', 'stale_broad_fallback',
 )
@@ -45,6 +45,7 @@ def validate_wire(suite, report, *, current=True):
 def validate_suite(suite, rows, report):
     validate_snapshots(rows)
     expected = {
+        'explicit_0net': (1, 1),
         'ecs_private': (3, 3), 'ecs_benchmark_source': (1, 2),
         'ecs_benchmark_distinct': (1, 2), 'ecs_v6_cap': (1, 1),
         'view_atomic': (6, 6), 'cname_negative': (2, 2),
@@ -65,7 +66,7 @@ def validate_suite(suite, rows, report):
             require(selected['route'] == row['route'] and
                     selected['generation'] == row['generation'], 'selected view differs')
     published = [row for row in rows if row['event'] == 'publish']
-    if suite in ('ecs_private', 'ecs_benchmark_source', 'ecs_benchmark_distinct'):
+    if suite in ('explicit_0net', 'ecs_private', 'ecs_benchmark_source', 'ecs_benchmark_distinct'):
         require(all(entry['ecs'] is None and entry['network'] is None
                     for row in rows for entry in row['entries']),
                 'special-use client produced a scoped cache entry')
