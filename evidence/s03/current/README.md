@@ -17,28 +17,33 @@ annotation. Folded records receive no credit.
 | Primary scope | Paired | Open |
 | --- | ---: | ---: |
 | Recursion | 20 | 4 |
-| UDP | 24 | 13 |
+| UDP | 25 | 12 |
 | UDP destination | 10 | 2 |
 | Egress | 64 | 67 |
 | Early data and admission | 125 | 37 |
 | TLS policy | 20 | 4 |
-| Total | 263 | 127 |
+| Total | 264 | 126 |
 
-Of 263 candidate pairs, 254 use the unique-cause-compatible rule and nine
+Of 264 candidate pairs, 255 use the unique-cause-compatible rule and nine
 use masking. Independent review is pending. [Source-only obligations](../SOURCE-ONLY-OBLIGATIONS.md)
 and unselected conditions remain outside these counts. The release
 denominator and percentage remain unset.
 
 The [counter inventory](counters.json) checks the selected symbols in all
-734 raw profiles with `llvm-profdata show --all-functions`. It compares
+742 raw profiles with `llvm-profdata show --all-functions`. It compares
 the symbol, control-flow hash, counter count and record multiplicity across
 profiles, then checks the sum of function entries against each recorded
 slot. Of 140 symbols, 100 have one record, 13 have two and two have three.
 The other 25 have no matching raw record in any trial. Their 54 slots
 (51 egress, two TLS policy and one UDP) have `per_trial: null`. A mapped
 branch alone cannot establish a measured zero or a folded record.
+Each missing slot lists the other measured slots at that span. For 41,
+at least one such slot has a candidate pair. For 13, none does. No
+measurement crosses symbols. For instance, the three measured
+`connect_before` instances at site 95 each have their own deadline pair.
+The other three instances still lack counters.
 
-Of the 73 other open slots, 34 lack true, 24 lack false, ten lack an
+Of the 72 other open slots, 33 lack true, 24 lack false, ten lack an
 independence or invocation proof and five were never evaluated inside
 functions that ran. For example, an empty DoQ slot has no connection
 whose close reason could be held fixed. The ledger records the separately
@@ -52,7 +57,7 @@ These observations do not exclude any slot.
 
 Each open row also identifies what needs review. The 54 missing counter
 slots require instrumentation analysis. The remaining review work concerns
-38 dispatcher or input invariants, 12 dependent operands, ten task or pool
+37 dispatcher or input invariants, 12 dependent operands, ten task or pool
 lifetimes and 13 protocol or socket behaviors. These assignments grant no
 exemptions. In particular, a zero-byte TCP write does not prove that the
 TLS or QUIC wrapper can return zero for a nonempty buffer.
@@ -95,10 +100,11 @@ remain visible even though no LLVM branch starts in that range.
 
 ## Evidence and controls
 
-Each of 367 cases ran twice with one fresh process and one isolated
+Each of 371 cases ran twice with one fresh process and one isolated
 profile per trial. Each also ran twice on the packaged Rust 1.99.1
 daemon. The verifier compares application results in [ordinary.json](ordinary.json),
-[faults.json](faults.json) and [deadlines.json](deadlines.json) against the instrumented runs
+[faults.json](faults.json), [deadlines.json](deadlines.json) and
+[public.json](public.json) against the instrumented runs
 and each suite's independent expectations. These checks do not establish
 parity with the original server. An initial packaged DoQ control used the
 wrong certificate profile and returned SERVFAIL before any handshake.
@@ -175,6 +181,12 @@ and duplicate credits. The archived release checks run separately.
   A QR=1 UDP packet skips reply length, a stale DoT entry skips the
   socket read, and absent and negotiated DoT ALPN both pass. These
   controls add no independence credit.
+* Four [public reply cases](public.json) change only the type of the sole
+  upstream answer. The A control reaches both public checks and returns
+  the expected packet. ANAME, forwarder and application records each
+  stop at the first public check. No client packet or duplicate upstream
+  request arrived in one second, twice the configured client deadline.
+  Only the A and ANAME cases form the pair for slot `158.0`.
 * The [12 deadline cases](deadlines.json) isolate six egress pairs.
   A 4.3-second delay on return from a successful syscall crosses the
   resolver worker's four-second deadline while leaving the 8.5-second
@@ -231,6 +243,8 @@ unshare -Urn python3 -B "$tools/s03_socket_faults.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_socket_faults.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_deadlines.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_deadlines.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_public.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_public.py" "$binary" "$peer" "$work" --replay
 for suite in credit edges
 do
     unshare -Urn python3 -B "$tools/s03_$suite.py" "$binary" "$work"

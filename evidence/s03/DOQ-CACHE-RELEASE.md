@@ -24,7 +24,7 @@ Each build exported 44 branch records at the selected coordinates. Twenty-eight 
 - All daemon queries passed the already-normalized request-length and DNS-ID guards and arrived before their entry deadline. All explicit DoQ routes carried the corresponding trust variant, every removal found a queued key and the synthetic native A answers were stale-eligible. Each of these branches had only one observed direction.
 - Sixteen emitted records belong to compiled copies that none of these cases entered. The release-wide S03 and S05 inventories, skipped-operand proofs, independent review and any risk decisions remain governed by the [decision coverage protocol](../../technitiumdns-rs/Technitium-Rust-Decision-Coverage.md).
 
-The [default-build S03 ledger](current/README.md) records 263 paired and 127 open compiled
+The [default-build S03 ledger](current/README.md) records 264 paired and 126 open compiled
 branch instances across its six scopes. Its [DoQ cases](current/doq.json) cover session
 lookup, liveness and framing on that executable. The [pressure trials](current/pressure.json)
 and [single-caller control](current/cold.json) remeasured stream credit, slot expiry

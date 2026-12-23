@@ -12,7 +12,7 @@ from verify_current_transport import (
 )
 from s03_scope_audit import PATHS, reconcile, selected_spans, validate_audit
 from verify_s03_boundaries import (
-    credit_pairs, deadline_pairs, edge_pairs, lease_pairs, socket_pairs, validate_counters, validate_ordinary,
+    credit_pairs, deadline_pairs, edge_pairs, lease_pairs, public_pairs, socket_pairs, validate_counters, validate_ordinary,
 )
 from verify_feed_decisions import validate as validate_feed_decisions
 from verify_foundation import verify_probe, verify_decisions, verify_config, verify_rebuild
@@ -102,10 +102,17 @@ class TransportTests(unittest.TestCase):
         missing = {r['slot']: r for r in ledger['slots'] if r.get('matrix_gap') == 'no profile counter'}
         self.assertEqual(len(missing), 54)
         self.assertIn('3.0', missing)
-        for row in missing.values():
+        self.assertEqual(missing['3.0']['other_measured_slots_at_span'], ['3.1'])
+        self.assertEqual(missing['95.1']['other_measured_slots_at_span'], ['95.0', '95.2', '95.4'])
+        for key, row in missing.items():
+            alternatives = row['other_measured_slots_at_span']
+            self.assertTrue(alternatives)
+            self.assertFalse(missing.keys() & set(alternatives))
+            self.assertTrue(all(k.split('.')[0] == key.split('.')[0] for k in alternatives))
+            self.assertNotIn('pair', row)
             self.assertIsNone(row['per_trial'])
             self.assertNotIn('function_entered', row)
-        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 254, 'masking': 9})
+        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 255, 'masking': 9})
         self.assertIsNone(ledger['release_denominator'])
         self.assertIsNone(ledger['release_coverage_percent'])
 
@@ -119,7 +126,7 @@ class TransportTests(unittest.TestCase):
             paired, opened = ledger['paired'][scope], ledger['unpaired'][scope]
             self.assertIn(f'{paired} candidate pairs pending review and {opened} open slots', line)
         self.assertEqual(ledger['review_needed'], {
-            'instrumentation': 54, 'dispatcher or input invariant': 38, 'dependent operand': 12,
+            'instrumentation': 54, 'dispatcher or input invariant': 37, 'dependent operand': 12,
             'task or pool lifetime': 10, 'protocol or socket behavior': 13,
         })
         for row in ledger['slots']:
@@ -163,6 +170,24 @@ class TransportTests(unittest.TestCase):
                     report['outside_ranges'][path][0][-1] = True
                 with self.assertRaises(ValueError):
                     validate_audit(ROOT, self.base, report)
+
+    def test_private_replies_must_stop_at_the_first_public_check(self):
+        for mutation in ('leak', 'extra-call', 'length', 'type'):
+            with self.subTest(mutation=mutation):
+                report = read('s03/current/public')
+                row = report['trials'][1]['aname']
+                if mutation == 'extra-call':
+                    row['counts']['158.0'] = [1, 1, 2]
+                elif mutation == 'length':
+                    row['counts']['105.1'] = [0, 1, 1]
+                else:
+                    for field in ('ordinary', 'outcome'):
+                        if mutation == 'leak':
+                            row[field]['client_replies'] = [row[field]['peer_reply']]
+                        else:
+                            row[field]['peer_reply'] = report['trials'][1]['public'][field]['peer_reply']
+                with self.assertRaises(ValueError):
+                    public_pairs(ROOT, self.base, report)
 
     def test_expired_retry_must_stop_before_a_second_question(self):
         for case in ('udp', 'tls', 'https', 'doq', 'tcp', 'handshake'):
