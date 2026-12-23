@@ -6,11 +6,13 @@ builds agreed on all 1,408 signed replies and their peer work. Every daemon
 also answered a local authoritative control. All 704 observer snapshots
 reconciled cache entries, scope indexing, bytes and released flights.
 
-These are candidate state and lifecycle observations. The pinned original's
-cold echo and source-zero refetch differences remain established by the
-[earlier paired capture](../RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md).
-The original has **not** run this new two-answer expiry schedule. Independent
-compatibility review and S05/S06 acceptance remain open.
+The matching pinned-original capture adds 64 fresh processes, 704 resolver
+replies and 64 local-authority controls on the same frozen profiles. It
+confirms both entries coexist and expire independently, while exposing
+different answers for explicit source zero. The earlier
+[single-answer paired capture](../RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md)
+remains separate evidence. Independent compatibility review and S05/S06
+acceptance remain open.
 
 ## Frozen workload and coverage
 
@@ -75,6 +77,64 @@ it does not repeat the parent DS and DNSKEY work. This is measured existing
 cache behavior, not a performance improvement claim or an implementation
 change in this pass.
 
+## Matching pinned original
+
+[Original record](original.json) · [Field-level comparison](comparison.json)
+
+The project-owned runner uses the pinned original assemblies with a default
+encrypted forwarder, source cap `/0`, the requested validation setting,
+minimum TTL zero, no stale service and the same local authority control.
+Only a disposable copy of the runner receives those settings; the shared
+runner and original server binaries remain unchanged. Both publication
+orders and expiry orders run twice for both families and transports.
+
+| Field | Pinned original | Rust |
+| --- | --- | --- |
+| Client without ECS | Unscoped `.10`, then `.11` when that entry is refreshed | Same |
+| Full-source client | Covering `.20`, then `.21` when that entry is refreshed | Same |
+| Explicit source-zero client with both entries live | Unscoped `.10`, or `.11` after its refresh; no response ECS | Covering `.20`, or `.21` after its refresh; ECS source/scope zero |
+| Cold or refreshed covering reply | ECS source/scope zero | Current caller's source and scope zero |
+| Warm full-source reply | Current caller's source and scope zero | Same |
+| Validation disabled, client DO set | Response DO clear; no RRSIG | Response DO set; supplied RRSIG retained |
+| Validation enabled | AD and DO set, independently checked RRSIG | Same |
+
+The 704 paired replies have matching IDs, phases, types and AD. There are
+128 answer differences, 224 ECS differences, and 352 each for DO and RRSIG
+visibility. The TTLs of matching answers agree exactly in this capture.
+Source-zero clients select different records: their TTLs differ by 58
+seconds before expiry and 2 seconds after refresh. Those are reported
+alongside the different answers, without applying a same-answer age mask.
+
+All ordinary warm reads add zero peer work. Total original peer requests
+per process are 4 without validation and 11 with it, compared with Rust's
+4 and 19. With validation enabled, the original validates the enclosing
+chain during warm-up, then needs only an A query on refresh. Rust repeats
+the leaf DNSKEY lookup. Across 64 profiles, this is 480 original and 736
+Rust requests; the 256 additional Rust requests occur in validated profiles.
+The existing Rust chain reuse and its additional request work remain
+separate from any latency, throughput or approval claim.
+
+Original direct snapshots retain both A records until refresh, including
+the expired one. That expired record reports TTL 30 **and `expired=true`**;
+this is not a measured live TTL or a stale client reply. The fresh lookup
+refetches it and preserves the live sibling. The Rust observer separately
+shows early reclamation of an expired covering entry and ineligibility of
+an expired unscoped entry.
+
+The configured upstream source is `2001:db8::22`. Rust uses it. The original
+uses `::1` for the loopback peer, consistent with the pinned
+[TCP source-selection branch](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ClientConnection/TcpClientConnection.cs#L174)
+and [HTTP branch](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ClientConnection/HttpsClientConnection.cs#L144),
+which deliberately bypass configured binding for loopback. Peer answers do
+not depend on source address. This is a measured source-policy difference,
+not evidence of IPv6 source parity on a deployment network.
+
+The first observer expected the configured source and rejected the peer.
+Its failing worker log is retained locally, but its exact rejected peer
+tuple was not preserved. The replacement captures retain the actual source
+and raw exchanges and pass all 64 profiles. That failed observer attempt
+receives no compatibility credit.
+
 ## Build and evidence identity
 
 [Stock record](stock.json) · [Observer record](observer.json)
@@ -127,8 +187,34 @@ namespaces, missing authority controls, wrong binaries, altered answers,
 ECS disclosure, AD, signatures, peer work, wrong cache partitions, expired
 selection and accounting. The full evidence verifier includes these checks.
 
+The matching [original collector](../../../tools/reference/capture_original_zero_coexistence.py)
+uses .NET SDK 10.0.405 and verifies all four actually loaded reference
+assemblies. It binds the disposable runner overlay, binary, source,
+synthetic anchor and raw-capture digests. Source and runner identity are
+checked again after all profiles. The [original verifier](../../../tools/reference/verify_original_zero_coexistence.py)
+checks 16 rejection controls and the separate Rust differences:
+
+```sh
+python3 -B tools/reference/verify_original_zero_coexistence.py
+python3 -B -m unittest discover -s tools/reference -p test_original_zero_coexistence.py
+```
+
+The optional `--raw-root "$capture_directory"` additionally checks every
+retained original client exchange, peer correlation, cache snapshot and
+loaded-assembly observation and exact compiled source copy against the
+normalized report. That audit
+passed for all 64 processes. Raw packets, generated keys, certificates,
+logs and configuration remain outside Git. Only normalized observations
+and their digest pins are published.
+
+Future captures materialize the runner from its committed files, excluding
+untracked source files. The retained source copy for this capture also
+passed the byte-for-byte manifest and overlay audit.
+
 This matrix covers one default native view and one upstream address family.
 It does not cover additional route positions, cross-view reuse, signed scoped
-denials, heap usage, load, MC/DC or a matching original two-answer lifecycle.
+denials, heap usage, load or MC/DC. The original nonvalidating default
+forwarder clears response DO; the [conditional encrypted fixtures](../do-signature/README.md)
+preserve it. Keep those observations separate.
 The explicit-peer source-zero/exact-entry rule under `S05-ECS-ZERO-COLLISION`
 is a different cache path and receives no credit from this native replay.

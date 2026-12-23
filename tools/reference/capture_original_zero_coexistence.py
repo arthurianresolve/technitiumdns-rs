@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import socket
 import ssl
 import subprocess
 import sys
@@ -31,7 +30,7 @@ from replay_daemon_dnssec import certificates
 from replay_resolver_service import require
 import replay_zero_coexistence as native
 from zero_coexist_case import INPUT, ROOT, load_spec, profiles
-from zero_coexist_original import runner_overlay, source_paths
+from zero_coexist_original import materialize_runner, runner_overlay, source_paths
 
 
 REFERENCE = ROOT / 'evidence/s05/resolver-validation-ecs-reference.json'
@@ -133,13 +132,11 @@ async def schedule(peer, spec, args, process):
     source = spec['clients'][str(args.family)]
     explicit = (source, ipaddress.ip_address(source).max_prefixlen)
     zero = (spec['source_zero'][str(args.family)], 0)
-    current = dict(global_='global', covering='covering')
-    def variant(kind):
-        return current['global_' if kind == 'global' else kind]
+    current = {kind: kind for kind in ('global', 'covering')}
     async def respond(held):
         ecs, query, send_wire = held
         kind = 'global' if ecs is None else 'covering'
-        await peer.respond(query, send_wire, peer.records[variant(kind)][LEAF, A],
+        await peer.respond(query, send_wire, peer.records[current[kind]][LEAF, A],
                            None if ecs is None else dns.edns.ECSOption(ecs.address, 0, 0))
 
     with ExitStack() as stack:
@@ -187,7 +184,7 @@ async def schedule(peer, spec, args, process):
         await asyncio.sleep(max(0, deadline - time.monotonic()))
         survivor = 'covering' if args.expires == 'global' else 'global'
         await exchange('after-expiry-survivor', None if survivor == 'global' else explicit)
-        current['global_' if args.expires == 'global' else args.expires] = 'refreshed-' + args.expires
+        current[args.expires] = 'refreshed-' + args.expires
         await exchange('refresh-expired', None if args.expires == 'global' else explicit)
         for phase, subnet in [('warm-refreshed-global', None), ('warm-refreshed-covering', explicit),
                               ('warm-refreshed-zero', zero)]:
@@ -281,8 +278,7 @@ def capture(args):
     require(not subprocess.check_output(['git', 'status', '--porcelain', '--', *paths], cwd=ROOT),
             'commit original zero-cap capture sources before measuring')
     source = args.output / 'source'
-    shutil.copytree(ROOT / 'tools/reference/ResolverValidation', source,
-                    ignore=shutil.ignore_patterns('obj', 'bin'))
+    materialize_runner(commit, source)
     program = source / 'Program.cs'
     program.write_text(runner_overlay(program.read_text()))
     env = dict(os.environ, DOTNET_ROOT=str(args.dotnet.parent), DOTNET_CLI_HOME=str(args.output / 'cli'),

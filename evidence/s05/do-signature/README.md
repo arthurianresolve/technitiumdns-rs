@@ -9,16 +9,16 @@ the Rust differences separately. No deviation has independent approval.
 ## Original and Rust observations
 
 The [original pair](original.json) records 36 fresh pinned Technitium
-processes and 108 replies across iterative resolution, DoT and DoH/2. Every
-client query sets DO. Each run binds the actually loaded assemblies, runner,
+processes and 108 replies across iterative resolution and conditional DoT
+and DoH/2 forwarding. Every client query sets DO. Each run binds the actually loaded assemblies, runner,
 signing peer, inputs, anchor and raw capture digests. Both repetitions agree.
 
 | Route and validation | Original response DO | Rust response DO | Nonvalidating signed answer | Cold peer requests, original / Rust |
 | --- | --- | --- | --- | --- |
 | Iterative, off | 0 | 1 | Original A; Rust A and RRSIG | 5 / 4 |
 | Iterative, on | 1 | 1 | Validation applies | 9 / 11; insecure delegation 8 / 11 |
-| DoT and DoH/2, off | 1 | 1 | Original A; Rust A and RRSIG | 1 / 1 |
-| DoT and DoH/2, on | 1 | 1 | Validation applies | 8 / 8; insecure delegation 7 / 8 |
+| Conditional DoT and DoH/2, off | 1 | 1 | Original A; Rust A and RRSIG | 1 / 1 |
+| Conditional DoT and DoH/2, on | 1 | 1 | Validation applies | 8 / 8; insecure delegation 7 / 8 |
 
 The nonvalidating encrypted case uses the altered-signature fixture. The
 iterative suite additionally covers valid signatures and a wrong delegation
@@ -38,6 +38,12 @@ Each encrypted process used one authenticated connection for its observed
 work. This is a fixed-schedule connection count, not disconnect, cancellation
 or load qualification. The encrypted peer does not record question names or
 RD, so those fields are not claimed. DNSCrypt and DoQ are outside this capture.
+
+The [later default-forwarder comparison](../native-zero-coexistence/README.md#matching-pinned-original)
+measures original response DO=0 when global validation is disabled, with
+no returned RRSIG. These conditional captures instead retain response DO=1.
+Rust preserves client DO in both configurations. Keep the route and global
+validation setting explicit when reviewing these observations.
 
 ## Exact signed-negative schedules with local authority
 

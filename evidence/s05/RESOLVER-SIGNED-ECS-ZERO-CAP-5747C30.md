@@ -74,5 +74,7 @@ keeps unscoped and covering `/0` answers together in one native view, then
 expires and refetches either entry without losing the live sibling. It
 checks both ECS families, both validation modes and publication orders
 over DoT and DoH/2. All 1,408 signed replies and 704 direct snapshots pass.
-The original two-answer lifecycle is not yet captured; the paired historical
-cold-echo and source-zero observations above remain their own evidence.
+A matching 64-process original capture now supplies the same lifecycle
+and direct state. It selects the unscoped answer for explicit source zero,
+while Rust selects the covering entry. The paired historical cold-echo
+and source-zero observations above remain their own evidence.

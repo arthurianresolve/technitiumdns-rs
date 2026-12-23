@@ -266,8 +266,10 @@ scoped results leave independent deviation and S05/S06 acceptance open.
 The [native zero-cap lifecycle matrix](../evidence/s05/native-zero-coexistence/README.md)
 adds 128 stock/observer daemons with local authority. It verifies coexistence,
 selection and independent expiry for unscoped and covering `/0` entries over
-DoT/DoH2, both ECS families and validation modes. A matching original
-two-answer lifecycle comparison and broader Q043 gates remain open.
+DoT/DoH2, both ECS families and validation modes. The matching 64-process
+original comparison now records distinct source-zero answers, cold ECS
+echo and nonvalidating DO/RRSIG fields. Broader Q043 gates, field-level
+compatibility decisions and integrated acceptance remain open.
 
 <details>
 <summary>Earlier resolver fixes, comparisons and replay limits by revision</summary>

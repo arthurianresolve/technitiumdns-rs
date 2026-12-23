@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "native-zero-cap-coexistence",
+  "profiles": 64,
+  "compared_resolver_replies": 704,
+  "matched_authority_controls": 64,
+  "matched_fields": [
+    "id",
+    "phase",
+    "kind",
+    "ad"
+  ],
+  "differences": {
+    "address": 128,
+    "do": 352,
+    "ecs": 224,
+    "peer_queries": 336,
+    "signatures": 352
+  },
+  "maximum_same_answer_ttl_delta": 0,
+  "different_answer_ttl_deltas": {
+    "2": 64,
+    "58": 64
+  },
+  "original_peer_queries": 480,
+  "rust_peer_queries": 736,
+  "nonvalidating_peer_do": {
+    "original": false,
+    "rust": true
+  },
+  "peer_source": {
+    "original": "::1",
+    "rust": "2001:db8::22"
+  },
+  "approval": "pending independent review"
+}

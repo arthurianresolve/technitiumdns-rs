@@ -12,12 +12,25 @@ SOURCES = (*NATIVE_SOURCES,
            'evidence/s05/resolver-validation-ecs-reference.json',
            'evidence/s00/review-2026-12-15/reproduction.json',
            'evidence/s04/core-wire-reference.json')
+RUNNER = 'tools/reference/ResolverValidation'
 
 
 def source_paths(commit):
     runner = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--',
-                                     'tools/reference/ResolverValidation'], cwd=ROOT, text=True).splitlines()
+                                     RUNNER], cwd=ROOT, text=True).splitlines()
     return [*SOURCES, *runner]
+
+
+def materialize_runner(commit, destination, root=ROOT):
+    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--', RUNNER],
+                                    cwd=root, text=True).splitlines()
+    prefix = RUNNER + '/'
+    require(paths and all(path.startswith(prefix) for path in paths), 'original runner source tree is missing')
+    destination.mkdir()
+    for path in paths:
+        target = destination / path.removeprefix(prefix)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(['git', 'show', commit + ':' + path], cwd=root))
 
 
 def runner_overlay(source):
