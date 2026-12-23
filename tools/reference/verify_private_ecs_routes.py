@@ -34,7 +34,11 @@ def validate(record, variant):
     require(record['peer_sha256'] == baseline['peer_binary_sha256'], 'private ECS peer build differs')
     require((record['daemon_sha256'] == baseline['daemon_binary_sha256']) is (variant == 'stock'),
             'private ECS stock and observer identities differ')
-    expected_cases = [(route, validating, recipe[0]) for route, validating, recipe in cases()]
+    coverage = record.get('coverage', 'standard')
+    expected_cases = [(route, validating, recipe[0]) for route, validating, recipe in cases(coverage)]
+    if coverage == 'tcp':
+        require(record['tcp_peer_sha256'] == hashlib.sha256(historical(
+            'tools/reference/s05_tcp_peer.py')).hexdigest(), 'TCP signing relay source differs')
     rows = record['results']
     require([(row['route'], row['validating'], row['recipe']) for row in rows] == expected_cases,
             'private ECS route or source case missing')
@@ -55,6 +59,9 @@ def validate(record, variant):
         trace = row['peer']
         require(row['cold_peer_queries'] == len(trace) == (8 if row['validating'] else 1) and
                 row['warm_peer_queries'] == 0, 'private ECS peer work differs')
+        if coverage == 'tcp':
+            require(row['tcp_relay'] == dict(queries=len(trace), source='127.0.0.22', errors=[]),
+                    'TCP framing or source binding differs')
         require(all('ecs_request' in request or 'ecs' in request for request in trace),
                 'private ECS peer observer missing')
         observed_ecs = any(request.get('ecs_request') is not None or request.get('ecs') is True

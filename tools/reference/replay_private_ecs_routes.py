@@ -17,7 +17,7 @@ import replay_daemon_dnssec as dnssec
 from observe_s05_cache import POOL, PROBE, overlay, sha
 from policy_report_wire import record_sections, sections
 from replay_native_ecs_private import parse_ecs_option
-from replay_resolver_service import channel, question, require
+from replay_resolver_service import channel, forwarding_zone, question, require
 from compare_resolver_ecs_wire import ecs_option
 from runtime_source import capture_runtime_source
 
@@ -34,18 +34,20 @@ RECIPES = (
     ('public-v6-control', '::1', '::1', ('2001:db8:1:100::', 64)),
 )
 ROUTES = ('udp-default', 'udp-conditional', 'dot-conditional', 'doh-conditional', 'dot-native', 'doh-native')
+TCP_ROUTES = ('tcp-default', 'tcp-conditional', 'tcp-native')
 base_daemon = dnssec.daemon
 active = {}
 processes = []
 
 
-def cases():
-    for route in ROUTES:
+def cases(coverage='standard'):
+    require(coverage in ('standard', 'tcp'), 'unknown private ECS coverage set')
+    for route in ROUTES if coverage == 'standard' else TCP_ROUTES:
         for validating in (False, True):
             for recipe in RECIPES:
                 # The pinned UDP signing peer accepts public IPv4 ECS. Its encrypted
                 # counterpart also supports public IPv6. All private IPv6 cases run.
-                if route.startswith('udp-') and recipe[0] == 'public-v6-control':
+                if route.startswith(('udp-', 'tcp-')) and recipe[0] == 'public-v6-control':
                     continue
                 yield route, validating, recipe
 
@@ -88,8 +90,15 @@ def configured_daemon(peer, **options):
         for target in targets:
             if target.get('source') == '127.0.0.22':
                 target['ecs'] = True
-        if active['route'] == 'udp-default':
+                if active['route'].startswith('tcp-'):
+                    target.update(mode='tcp', address='127.0.0.12:8855')
+        if active['route'].endswith('-default'):
             view['default'] = view.pop('rules')[0]['target']
+        if active['route'] == 'tcp-native':
+            target = view['rules'][0]['target']
+            view['forwarders'] = [dict(name='blue', target=target)]
+            view['rules'] = [dict(domains=['lab.example.com'], target=view['default'])]
+            options['zone'] = forwarding_zone('lab.example.com')
     if views[0]['clients'] == '::/0':
         control = copy.deepcopy(views[0])
         control['clients'] = '127.0.0.0/8'
@@ -148,12 +157,17 @@ def capture(args):
     dnssec.daemon = configured_daemon
     sys.argv = [sys.argv[0], str(args.daemon), str(args.peer), '--validation']
     results = []
-    for route, validating, (recipe, left, right, explicit) in cases():
+    for route, validating, (recipe, left, right, explicit) in cases(args.coverage):
         active['route'] = route
         mode = 'tls' if route.startswith('dot') else 'https' if route.startswith('doh') else 'validation'
         ipv6 = ':' in left
         public = recipe.startswith('public-')
-        with dnssec.authority(mode, 'signed', validating, native=route.endswith('-native'),
+        relay = contextlib.nullcontext(None)
+        if route.startswith('tcp-'):
+            from s05_tcp_peer import signing_peer_relay
+            relay = signing_peer_relay()
+        with relay as relayed, dnssec.authority(mode, 'signed', validating,
+                              native=route.endswith('-native') and not route.startswith('tcp-'),
                               clients='::/0' if ipv6 else '0.0.0.0/0') as (control, root, _peer):
             listener = ('::1', control.getpeername()[1]) if ipv6 else control.getpeername()
             replies = []
@@ -188,11 +202,18 @@ def capture(args):
                                 warm_peer_queries=0, peer_ecs=disclosed,
                                 peer=[{key: value for key, value in row.items() if key != 'connection'}
                                       for row in cold]))
+            if relayed is not None:
+                require(relayed['queries'] == len(cold) and not relayed['errors'],
+                        'TCP framing relay query count or source differs')
+                results[-1]['tcp_relay'] = dict(relayed)
     record = dict(schema=1, case='S05-ECS-001', source_commit=commit,
                   runtime_source=capture_runtime_source(ROOT, commit),
                   collector_sha256=sha(Path(__file__)), daemon_sha256=sha(args.daemon),
                   peer_sha256=sha(args.peer), results=results)
-    require(len(results) == len({row['pid'] for row in results}) == len(list(cases())),
+    record['coverage'] = args.coverage
+    if args.coverage == 'tcp':
+        record['tcp_peer_sha256'] = sha(ROOT / 'tools/reference/s05_tcp_peer.py')
+    require(len(results) == len({row['pid'] for row in results}) == len(list(cases(args.coverage))),
             'private ECS route matrix process or case missing')
     observations = os.environ.get('TDNS_SYNTHETIC_CACHE_OBSERVATIONS')
     record['snapshots'] = ([json.loads(line) for line in Path(observations).read_text().splitlines()]
@@ -213,4 +234,5 @@ if __name__ == '__main__':
     parser.add_argument('peer', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--observer-source', type=Path)
+    parser.add_argument('--coverage', choices=('standard', 'tcp'), default='standard')
     capture(parser.parse_args())
