@@ -39,13 +39,13 @@ def workload(spec, family, kind, legacy=False):
     parent = json.loads((ROOT / spec['parent_input']).read_bytes())
     zero = '0.0.0.0' if family == 4 else '::'
     ordinary = '198.51.100.0' if family == 4 else '2001:db8:1234::'
-    source, maximum = (24, 32) if family == 4 else (56, 128)
+    source, maximum = (24, 32) if family == 4 else (56, 64)
     bind = '127.0.0.31' if family == 4 else 'fd00::31'
     steps = []
     for index, phase in enumerate(('zero-prime', 'ordinary-prime', 'zero-warm', 'ordinary-warm')):
         is_zero = index % 2 == 0
         steps.append(dict(id=phase, address=zero if is_zero else ordinary, source=0 if is_zero else source,
-                          peer_scope=maximum if index == 0 else 0,
+                          peer_scope=(32 if family == 4 else 128) if index == 0 else 0,
                           peer_answer=('192.0.2.10' if index == 0 else '192.0.2.20' if index == 1 else '192.0.2.99'),
                           client_bind=bind))
     return spec | dict(name=parent['name'] + '.' if legacy else spec['name'], zone='' if legacy else spec['name'],
