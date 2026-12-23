@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "case": "S05-PQ-DNSSEC-001",
+  "schedule": "pinned-positive-algorithm-interop-v1",
+  "name": "lab.example.com.",
+  "scenarios": [
+    "signed",
+    "dnssec_algorithm_14",
+    "dnssec_algorithm_18",
+    "dnssec_algorithm_19",
+    "dnssec_dual_valid",
+    "dnssec_dual_pq_only_valid"
+  ],
+  "repeats": [
+    "a",
+    "b"
+  ],
+  "queries": [
+    {
+      "phase": "cold",
+      "cd": false
+    },
+    {
+      "phase": "warm",
+      "cd": false
+    },
+    {
+      "phase": "checking_disabled",
+      "cd": true
+    }
+  ],
+  "first_id": 13700,
+  "udp_limit": 1232,
+  "observation_ms": 50,
+  "control_name": "probe.control.test.",
+  "control_address": "192.0.2.77",
+  "parent_input": "evidence/s05/resolver-validation-inputs.json",
+  "parent_reference": "evidence/s05/resolver-validation-reference.json",
+  "parent_input_sha256": "5a4e8a28dde268262f2a832455959c10458e973bac0bee2e85f9611856512afe",
+  "parent_reference_sha256": "6856996970caf149f3f6e1305d9924d9d046c79256b0f7abca715a59039afed9",
+  "ldns_library_sha256": "66e83b32a617596f7d253427ad23a313556dad27a22cc725fbc5e803826c2e34"
+}
