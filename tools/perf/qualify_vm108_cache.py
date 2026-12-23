@@ -6,9 +6,12 @@ import os
 from pathlib import Path
 import platform
 import subprocess
+import sys
 import tempfile
 import threading
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'reference'))
 
 from compare_policy_lists import require
 from profile_forwarding_tls import sha256
