@@ -106,8 +106,9 @@ Across all 24 audited files, the three maps account for 1,444 file records,
 all 670 spans in the engine, three daemon files, wire datagram operations
 and both resolver files as proposals: 667 critical and three noncritical.
 No exported shared-file span remains unclassified; independent classification
-approval and the source-only inventory remain open. Each table row pins its Rust source hash and supplies a
-stable decision ID, primary owner, related scopes and rationale.
+approval and the source-only inventory remain open. Each table row pins its
+Rust source hash and supplies a stable decision ID, primary owner, related
+scopes and rationale.
 Noncritical proposals grant no exclusions.
 The wire review separately retains source-only Boolean returns, assignments
 and callbacks and the pending source-comment correction. Classified branch
@@ -115,6 +116,15 @@ spans do not cover those constructs automatically.
 The inventory preserves 92 shared slots without linked records and 28
 additional engine lexical review leads. It grants no coverage or exclusion
 credit and does not complete the release denominator.
+The separate [shared measurements and pair ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
+replay all 1,024 retained profiles against these shared occurrences. The 45
+candidates comprise 30 singleton and 15 compound condition pairs. Of these,
+42 require one actual function entry per endpoint in both trials; three
+identify source-ordered synchronous constructors with separate controls.
+Compound pairs preserve short-circuit traces and fixed non-target values.
+All await independent review. The other slots
+retain their measured shortfalls or absent records. No shared count transfers
+between compiled symbols, and the complete release denominator remains open.
 The two independent Rust handler-counter runs each matched all five
 destination counts. Two socket passes covered 12 DNS replies including
 scoped IPv6, collision and rebind controls. These are isolated handler

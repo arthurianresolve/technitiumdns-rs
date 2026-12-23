@@ -27,10 +27,10 @@ critical, observations of the actual evaluated predicate.
 | --- | --- | --- |
 | `SRC-BACKEND-ECS-QUERY-TYPE` | backend.rs:92 | DNSKEY/DS request filter and its guarded single-question pattern before attaching ECS |
 | `SRC-BACKEND-TRACE-RCODE` | backend.rs:123 | Successful versus NXDOMAIN result pattern before recording ECS scope |
-| `SRC-BACKEND-HAS-ECS` | backend.rs:168 | Returned EDNS and subnet-presence callback |
+| `SRC-BACKEND-HAS-ECS` | backend.rs:167 | Returned EDNS and subnet-presence callback |
 | `SRC-BACKEND-ECS-OPTION-SHAPE` | backend.rs:187 | Absent, unique typed, unsolicited and invalid subnet option match arms |
 | `SRC-BACKEND-OWNED-UDP-PROTOCOL` | backend.rs:362 | UDP protocol pattern on the second operand of owned-adapter selection |
-| `SRC-BACKEND-HAS-PLAIN-FALLBACK` | backend.rs:475 | Returned fallback-client presence |
+| `SRC-BACKEND-HAS-PLAIN-FALLBACK` | backend.rs:474 | Returned fallback-client presence |
 | `SRC-BACKEND-ITERATIVE-ECS-MODE` | backend.rs:481 | Iterative-mode pattern used to reject unsupported ECS |
 | `SRC-BACKEND-TLS-CONFIG-MODE` | backend.rs:488 | TLS/HTTPS pattern passed to conditional TLS configuration construction |
 | `SRC-BACKEND-SOURCE-USABLE` | backend.rs:506 | Per-source usability callback; the caller branch alone does not establish its invocation |
@@ -41,7 +41,7 @@ critical, observations of the actual evaluated predicate.
 | `SRC-BACKEND-PREFIX-ORDER-FILTER` | backend.rs:715 | Per-entry network inequality while refreshing prefix-client eviction order |
 | `SRC-BACKEND-FORWARD-REBIND-MODE` | backend.rs:852 | Forwarded-client pattern selecting terminal-question reconstruction |
 | `SRC-BACKEND-ALIAS-RDATA` | backend.rs:977 | Optional typed CNAME extraction inside each selected alias |
-| `SRC-BACKEND-BOGUS-PROOF` | backend.rs:998 | Per-record bogus proof comparison and returned `any` result |
+| `SRC-BACKEND-BOGUS-PROOF` | backend.rs:997 | Per-record bogus proof comparison and returned `any` result |
 | `SRC-BACKEND-REFERRAL-NONEMPTY` | backend.rs:1036 | Inner nonempty server-list predicate, distinct from the optional-list caller |
 | `SRC-BACKEND-CNAME-SIGNATURE` | backend.rs:1085 | Per-signature covered-type comparison |
 | `SRC-BACKEND-TRANSLATE-REFERRAL` | backend.rs:1118 | Inner nonempty delegation-list predicate during error translation |
@@ -50,11 +50,11 @@ critical, observations of the actual evaluated predicate.
 | `SRC-FORWARD-INVALID-EXPIRY-IDENTITY` | lib.rs:240 | Expiration equality callback selecting the current suppression entry |
 | `SRC-FORWARD-MULTI-STALE-AGREEMENT` | lib.rs:337 | Per-peer stale-policy inequality inside `any` |
 | `SRC-FORWARD-MULTI-CACHED-STATUS` | lib.rs:373 | Successful/negative cached-result status pattern |
-| `SRC-FORWARD-MULTI-INVALID-RESULT` | lib.rs:468 | Invalid-response result pattern before retaining multi-peer suppression |
+| `SRC-FORWARD-MULTI-INVALID-RESULT` | lib.rs:470 | Invalid-response result pattern before retaining multi-peer suppression |
 | `SRC-FORWARD-MULTI-FLIGHT-IDENTITY` | lib.rs:497 | Actual `Arc` identity callback before removing a multi-peer flight |
-| `SRC-FORWARD-MULTI-SUCCESS-STATUS` | lib.rs:608 | Result status pattern selecting the winner before task shutdown |
-| `SRC-FORWARD-ENCRYPTED-CONSTRUCTOR` | lib.rs:702 | TLS/HTTPS/QUIC protocol pattern rejected by the plain constructor |
-| `SRC-FORWARD-ENCRYPTED-PEER` | lib.rs:833 | TLS/HTTPS/QUIC protocol pattern rejected by plain peer selection |
+| `SRC-FORWARD-MULTI-SUCCESS-STATUS` | lib.rs:607 | Result status pattern selecting the winner before task shutdown |
+| `SRC-FORWARD-ENCRYPTED-CONSTRUCTOR` | lib.rs:703 | TLS/HTTPS/QUIC protocol pattern rejected by the plain constructor |
+| `SRC-FORWARD-ENCRYPTED-PEER` | lib.rs:830 | TLS/HTTPS/QUIC protocol pattern rejected by plain peer selection |
 | `SRC-FORWARD-DOH-REUSE` | lib.rs:755 | Conditional creation of the reusable HTTP pool |
 | `SRC-FORWARD-DOQ-REUSE` | lib.rs:761 | Conditional creation of the reusable QUIC pool |
 | `SRC-FORWARD-STALE-RETRY-STATE` | lib.rs:1105 | Returned retry-remaining comparison on a single-peer stale hit |
@@ -64,6 +64,7 @@ critical, observations of the actual evaluated predicate.
 | `SRC-FORWARD-PADDING-PROTOCOL` | lib.rs:1558 | TLS/HTTPS pattern in the second operand of padding eligibility |
 | `SRC-FORWARD-TIMEOUT-RESULT` | lib.rs:1581 | Timeout result pattern on the third observation-admission operand |
 | `SRC-FORWARD-WINNER-STATUS` | lib.rs:1656 | Successful/negative response pattern in the selection-state filter |
+| `SRC-FORWARD-UDP-RESULT-PATTERN` | lib.rs:1800 | Some versus None UDP-result selection; the truncation-guard pair establishes only two decoded Some replies |
 | `SRC-FORWARD-ECS-NETWORK-MEMBERSHIP` | lib.rs:2045 | Inner `network.contains` callback after successful network construction |
 | `SRC-FORWARD-REFRESH-FAILED` | lib.rs:2068 | Returned definitive-refresh negation and error/result match arms |
 

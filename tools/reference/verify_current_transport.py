@@ -16,6 +16,8 @@ from s03_scope_audit import validate_audit
 from s03_linked_counters import validate_linked
 from s03_transport_review import review as review_extensions
 from s03_shared_review import validate as validate_shared_inventory
+from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_measurements
+from s03_shared_pairs import derive as derive_shared_pairs
 from verify_s03_boundaries import (
     DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, pktinfo_pairs, public_pairs, socket_pairs,
     validate_counters, validate_ordinary,
@@ -520,7 +522,8 @@ def derive(root):
     census = read('counters')
     linked = read('linked')
     validate_linked(base, census, linked)
-    validate_shared_inventory(root, base, audit, read('transport-extensions'), linked, read('shared-inventory'))
+    shared = read('shared-inventory')
+    validate_shared_inventory(root, base, audit, read('transport-extensions'), linked, shared)
     result = ledger(root, base, list(reports.values()), read('destination'), census)
     extension = review_extensions(
         root, base, audit, read('transport-extensions'), reports, linked,
@@ -528,6 +531,11 @@ def derive(root):
         bind=read('bind'), dot_live=read('dot-live'), proxy_fields=read('proxy-fields'),
     )
     require(same_record(extension, read('transport-review')), 'S03 supplementary transport review differs')
+    shared_reports = {**reports, **{name: read(name) for name in SUPPLEMENTS}}
+    measurements = read('shared-measurements')
+    validate_shared_measurements(root, base, shared, read('transport-extensions'), shared_reports, measurements)
+    require(same_record(derive_shared_pairs(root, shared, measurements, shared_reports), read('shared-pairs')),
+            'S03 shared condition-pair review differs')
     return result
 
 
@@ -536,9 +544,9 @@ def verify_current_transport(root):
     paths = sorted(folder.glob('*.json'))
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
-                'proxy-fields', 'shared-inventory'}
+                'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '430e3f6946855d525fa30b08d3faa161176adfc9d067c88105f48c4847934530', 'S03 refreshed release')
+    verify_group(root, paths, '9a28f4a85bd1e46b964b743e60ab1bcd226f0d5401ab9a972744152f33ca8f35', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

@@ -480,6 +480,69 @@ coordinates, file-record counts or totals. The separate table keeps source
 review data outside the verifier's implementation; its digest is bound
 transitively by the shared inventory and aggregate evidence pin.
 
+### Shared-slot measurements and isolated pairs
+
+The [shared measurement report](shared-measurements.json) replays the retained
+isolated profiles from the 17 primary suites and five transport supplements
+against all 772 shared compiled occurrences. For each profile it independently
+reads the raw function records, checking the control-flow hash, counter count,
+record multiplicity and function-entry total against the linked executable.
+Shared functions must also agree with the original case's primary and transport
+counts. The 92 slots without linked records retain absent observations; they
+are never assigned measured zeroes or counts from a similar symbol.
+
+The [shared pair ledger](shared-pairs.json) reconstructs 45 candidates: 30
+singleton guards and 15 compound condition occurrences. They cover packet
+admission, decoder bounds, response correlation, cache and ECS rendering,
+retry budgets, native setup, endpoint and listener activation, and client
+admission. Each endpoint uses a distinct passing application case, separately
+checked in both trials. Of these pairs, 42 require one actual function entry
+per endpoint. Their singleton guards have exactly one condition evaluation.
+Compound traces retain evaluated operands
+and actual skips separately; pure fixed-input completions keep every non-target
+value unchanged and reproduce the source expression's short-circuit result.
+Their helpers and the expressions producing their input flags retain separate
+obligations. All pairs and completion proofs await independent review.
+
+The other three singleton pairs identify source-ordered constructor invocations.
+The native TLS fixture constructs only the normal client. With validation and
+ECS disabled, native UDP constructs normal then plain-fallback clients. The
+budget, ECS-selection and TLS-config guards must all reproduce their exact
+one-versus-two entry patterns. This establishes the normal and fallback
+invocations before asynchronous request work starts. These pair records name
+the specific constructor and receive no credit from another compiled symbol.
+
+| Shared compiled occurrence status | Count |
+| --- | ---: |
+| Candidate pair | 45 |
+| Both outcomes without an independence/invocation pair | 28 |
+| Missing true | 231 |
+| Missing false | 92 |
+| Not evaluated | 284 |
+| No linked counter | 92 |
+| Total | 772 |
+
+The ledger retains every other shared slot with its measured gap or absent
+record. Neither observing both outcomes nor classifying a source span grants
+an independence pair. These 45 candidates are separate from the 265 primary
+and 66 supplementary candidates because their compiled occurrences are disjoint.
+The complete release denominator and source-only decision inventory remain open.
+
+The verifier rejects incomplete profile sets, reused profiles, changes to
+binary/source/tool inputs, fabricated records for counterless symbols,
+inconsistent function entries, malformed triples and stale derived ledgers.
+Removing an endpoint or changing either trial reopens that pair. For sole-entry
+pairs, a second entry/evaluation also fails; constructor pairs require all
+three source-order controls. Compound controls also reject a changing
+non-target, operands from different compiled copies, an evaluated operand
+presented as skipped and a missing event presented as a skip.
+
+Validation on `14f017a740239a8044a047649ff239f99d1dd6fb` with these shared
+coverage changes passed all 20 focused tests and the full 587-test evidence
+verifier. The 1,024-profile raw replay reproduced the measurement report byte
+for byte. The Rust source tree and lockfile remain unchanged from the pinned
+runtime; these reports add no measurements from a different executable.
+
 The `source_review` lists use one-based line and byte column. A lexical
 scan of the selected ranges records 141 propagation operators, 39 match
 expressions or macros, 25 conditional method calls, ten selection macros
@@ -714,7 +777,18 @@ python3 -B "$tools/s03_ordinary.py" "$peer" "$work" assemble
 python3 -B tools/reference/verify_current_transport.py
 ```
 
-The last command checks the committed reports. To regenerate the
+After all primary and supplementary reports are present, collect and replay
+the shared observations against the same executable. This pinned replay needs
+byte-identical copies of the committed map, scopes, counters, shared inventory,
+transport map and case reports alongside their raw profiles. The collector
+rejects differing source reports:
+
+```sh
+python3 -B tools/decision-coverage/s03_shared_measurements.py "$binary" "$work"
+python3 -B tools/decision-coverage/s03_shared_measurements.py "$binary" "$work" --replay
+```
+
+The `verify_current_transport.py` command checks the committed reports. To regenerate the
 supplementary review from the committed profile counts alone, run the
 following from the repository root.
 
