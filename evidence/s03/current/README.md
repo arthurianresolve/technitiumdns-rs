@@ -220,6 +220,13 @@ payload bound. The mapped-prefix controls keep the same IPv6 address
 while changing its prefix from 128 to 80 bits. Its mapped-address result
 is pure and fixed even when the subtraction guard skips it.
 
+The [pinned ipnet 2.12.3 package](../../../Cargo.lock#L1020) preserves those
+host bits during parsing. Its `src/parser.rs::read_ipv6_net` passes the
+parsed address directly to `Ipv6Net::new`. In `src/ipnet.rs`, that
+constructor stores the address unchanged and `addr` returns it.
+The project calls `trunc` after the three-operand decision. Parsing the
+/80 input therefore keeps the same mapped address at this decision.
+
 The zero-rule CLI case fails before `from_rules` runs. It receives no
 credit for the lower bound inside that function. The IPv6 variant at
 `71.0` also remains unpaired because the IPv4 path has no IPv6 binding.
