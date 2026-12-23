@@ -14,7 +14,7 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 The [DNSCrypt release record](../evidence/dnscrypt/decisions.json) at `0486d568` reflects the integrated DoQ and cache changes. Compared with the [preceding capture](../evidence/dnscrypt/DECISIONS.md), only the administration side changed its decision inputs. Both event digests and all 57 protocol and 18 administration site maps stayed the same. Reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit. [Freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration)
 
-Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Its rows point to audited C# methods. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
+Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Of its 47 rows, 43 point to audited C# methods. The other four link to project evidence for EDNS padding, hybrid TLS policy, MTL ladder handling and advertised-PQ validation. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
 
 | Scope | Action |
 |---|---|

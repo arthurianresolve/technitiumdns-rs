@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.16 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.17 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
@@ -40,7 +40,7 @@ sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 
 The [follow-up](../evidence/s03/FOLLOWUP-2026-12-22.md) repeated the 12 replies per implementation and checked destination counts with a C# controller and a separate Rust ingress probe. These development-only counters measure handler calls. The daemon comparison uses listener policy to verify the Rust request context. Neither daemon exposes production destination statistics. See the [UDP decision inventory](../evidence/s03/UDP-DEST-SITE-INVENTORY.md) for the limits of the compiled observations.
 
-The [Rust revalidation](../evidence/S00-S04-REVALIDATION.md#s03-transport) repeated all five handler counts in two runs. Socket checks covered scoped IPv6 replies, port collisions and rebinding. The [D04 and D10 controls](../evidence/s03/current/README.md#additional-boundary-cases) used simulated syscall results. Review the observed link-local difference independently of these decision pairs.
+The [Rust revalidation](../evidence/S00-S04-REVALIDATION.md#s03-transport) repeated all five handler counts in two runs. Socket checks covered scoped IPv6 replies, port collisions and rebinding. The [D04 and D10 controls](../evidence/s03/current/README.md#additional-boundary-cases) simulated syscall results. The [D07 control](../evidence/s03/current/pktinfo.json) replaced the received IPv4 destination `127.0.0.1` with `0.0.0.0` in packet metadata. Both builds returned `REFUSED` for loopback and sent no reply for the simulated unspecified address. [Slot `106.0`](../evidence/s03/current/ledger.json) still lacks proof that the skipped IPv6 operand stays fixed on the IPv4 path. Q045 requires separate review of the observed link-local difference.
 
 ## Q022 · Partial list refresh
 
@@ -186,15 +186,21 @@ lost client ECS on the warm reply, while a TEST-NET socket originated `/24`
 upstream ECS. The native opt-in UDP/TCP path now suppresses private sources,
 keeps scope-zero ECS on both explicit-private client replies and suppresses
 inferred TEST-NET ECS. The last two are intentional differences requiring
-individual adjudication. The [matched Rust UDP daemon report](../evidence/s05/resolver-ecs-private-daemon-candidate.json)
-at committed source `1b0fdb1` repeated the three exact input schedules in
-two isolated runs and six distinct processes: every case made peer requests
-`[1, 0]`, while the explicit-private warm ECS and inferred TEST-NET upstream
-ECS differed as described above. Direct Rust cache metadata was not observed;
-the initial namespace-guard failure occurred before any DNS observation and
-remains in ignored fixture logs. Repeat with IPv6, source zero, zero configured caps,
-private view changes, validation and encrypted/iterative routes before closing
-Q043. The [paired CNAME replay](../evidence/s05/resolver-cname-negative-native-corrected-pair.json)
+individual adjudication. The [Rust UDP replay at `1b0fdb1`](../evidence/s05/resolver-ecs-private-daemon-candidate.json)
+recorded one peer request per cold read and zero per warm read in all three
+scenarios. Those runs lacked a cache observer. An earlier namespace check
+failed before any DNS traffic.
+
+The [cache replay at `67341aa`](../evidence/s05/RESOLVER-ECS-PRIVATE-CACHE-OBSERVATION.md#source-bound-replay-at-67341aa)
+repeated the three scenarios twice on each of the stock and instrumented
+daemons. All six observed publications had one exact entry, an empty scope
+index and no client-source or upstream ECS prefix. Both differences persisted.
+These observations cover one UDP route and generation with validation disabled.
+Keep Q043 open for the remaining combinations of client family, source and
+configured prefix limits, view changes, validation and encrypted or iterative
+routes.
+
+The [paired CNAME replay](../evidence/s05/resolver-cname-negative-native-corrected-pair.json)
 covers terminal NXDOMAIN and NODATA at `6f5f34f`. Review the SOA TTL difference
 (60 seconds in the original, 45 in Rust) and extra alias query under
 `S05-CNAME-NEGATIVE-SOA-TTL`. Signed paths and direct daemon cache metadata

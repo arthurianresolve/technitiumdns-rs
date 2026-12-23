@@ -1,6 +1,6 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.26** · 23 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
+**Revision 0.27** · 23 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
 
 **S03, S05 and S06 remain open.** The [S03 acceptance](../evidence/s03/EXIT.md) covers the original transport scope. Q045 awaits independent review of the [link-local UDP reply source](../evidence/s03/FOLLOWUP-2026-12-22.md). The [S05 handoff](#s05-verification-and-s06-handoff) separates completed resolver replays from the remaining stale-answer, indexed-forwarding, ECS and validation checks. Repeat the [S06 integration checks](../evidence/s06/EXIT.md#reproduction-and-handoff) before advancing to S07. Q040 tracks independent signed-denial review in S10.
 
@@ -369,13 +369,18 @@ The [loopback control panel](Technitium-Rust-DNSCrypt.md#local-management) is a 
 
 ### Resolver checks at `d389ec6`
 
-Historical checkpoint. The [later candidate results](#s05-verification-and-s06-handoff) supersede this failure summary. Retain the failed exchanges as regression inputs.
+The [S05 handoff](#s05-verification-and-s06-handoff) tracks the later candidate. Keep the failed exchanges as regression inputs.
+
+<details>
+<summary>Failed exchanges, peer DO observations and replay requirements</summary>
 
 [Verify](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50437885670/job/155626856258) stopped in the loopback service replay. The observer expected an empty OPT record with DO clear. [Resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50437885665/job/155626856263) reported differences in the authority or OPT section, RRSIG visibility and encrypted peer flags. The [DNSCrypt evidence check](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50437885632) passed independently.
 
 1. Reproduce the failing exchanges on isolated peers. Record client DO and CD, validation mode, route, upstream DO, response flags and RRsets. Distinguish direct child authority traffic from recursive forwarding.
 2. For `S05-UPSTREAM-DO`, the [paired original capture](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50446630139/job/155655053557) measured DO clear on 73 of 73 peer queries. The [recorded Rust candidate](../evidence/s05/resolver-native-route-do-candidate.json) set DO on all 73. Both had the same counts per peer. Compare the [native DO controls](../crates/tdns-resolver/src/native/do_tests.rs) and client replies separately. Correct the implementation or observer according to the observed contract. Keep intentional differences pending independent review.
 3. Link the failing and corrected jobs. Repeat the daemon, signed, ECS and authority checks twice on one clean candidate. Record source, lockfile and binary digests, peer counts and remaining differences before reassessing S05/S06.
+
+</details>
 
 The file ledger maps source paths to proposed slices. S00 establishes the reference and the first testable contract before production coding. Each later slice adds cases for its own scope before implementing the corresponding behaviour. Close a slice only when its exit criteria and the [shared acceptance rules](#acceptance-and-upstream-changes) hold.
 
@@ -389,9 +394,12 @@ The [DoT comparison](../evidence/s05/DOT-CONNECTION-PROFILE.md#bounded-sequentia
 
 #### Integrated replay at `98bbd67`
 
+<details>
+<summary>Historical S05/S06 results, DNSCrypt failure and build identities</summary>
+
 On 19 December 2026 the [signed resolver trial](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50448174195/job/155659989019) passed both runs of 33 route scenarios. The observer retained 64 reads with an additional RRSIG across the two runs. Keep these differences under `S05-DO-UNVALIDATED-RRSIG`. The [Verify job](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50448174234/job/155659989265) passed the service, IPv6 ECS, held stale refresh, authority, publication, forwarding, admission, referral and source-binding replays twice. It then failed the separate DNSCrypt egress check on the nonvalidating peer DO expectation.
 
-Each S06 pass matched 21 authority cases, 23 publication snapshots, 126 delegation replies and the fallback plus 80 cold/warm route pairs. Each view retained six stricter refusals. The unbound view retained two direct referrals. The bound view completed the child lookup and repeat. These are scoped observations. The direct cache metadata and full ECS route matrix required by Q027 and Q043 remain outstanding.
+Each S06 pass matched 21 authority cases, 23 publication snapshots, 126 delegation replies and the fallback plus 80 cold/warm route pairs. Each view retained six stricter refusals. The unbound view retained two direct referrals. The bound view completed the child lookup and repeat. These are scoped observations. That replay left direct cache metadata and the full ECS route matrix outstanding. See the [S05 handoff](#s05-verification-and-s06-handoff) for later Q027 and Q043 evidence.
 
 | Replay identity | Git object or SHA-256 |
 |---|---|
@@ -401,6 +409,8 @@ Each S06 pass matched 21 authority cases, 23 publication snapshots, 126 delegati
 | Default daemon | `5935e8d03701fa6f5fe5df8efc95a041e8bb3bbcceaf128a1ac4923f1b6fa25d` |
 | Fixture-root daemon | `285c8afaf26e86dd519523a554ac00abecec714220f3de8b867bde595eb92295` |
 | Signed peer | `11e85ce46cbc4aa433c5f919de37c10d1a390a51617cfb782c9929982c5039eb` |
+
+</details>
 
 The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and Q022 retention checks; the original server’s internal per-feed check times remain unobserved. For every deliberate improved-behavior difference, implement the intended Rust result and a regression that exercises it. Record the exact field, independent original observation or explicit evidence gap, intended result, reason, case ID, implementation, regression and review status in the [compatibility deviation register](Technitium-Rust-Compatibility-Deviations.tsv). Keep the entry pending until the integrated candidate comparison and independent review are complete. The offline evidence verifier checks linked files, not behavioral coverage or approval. [Q038](Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is the next S07 authority gate after S05/S06 integration review.
 
@@ -415,7 +425,7 @@ The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduce
 | S00 | [accepted](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results. Resolve Q001–Q007 and any further pilot requirements. |
 | S01 | [accepted](../evidence/s01/REVIEW.md) | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Offline self-tests reject invalid evidence and distinguish no events from missing observation (Q008). Run the [offline API check](Technitium-Rust-API-Checks.md#offline-drift-check) in plan CI. Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
 | S02 | [accepted](../evidence/s02/ACCEPTANCE.md) | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Prepare the Q021 compressed SOA and response size fixtures. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. Compare the [TTL exercise](Technitium-Rust-Decision-Coverage.md#first-exercise-with-the-ttl-formatter) with actual Rust guards. Inventory legacy format decisions separately. |
-| S03 | open | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | Retain the [prior acceptance](../evidence/s03/EXIT.md) for its tested scope. Resolve Q045 after independent review of the [pinned-original and Rust wildcard UDP comparison](../evidence/s03/WILDCARD-UDP.md). Exercise framing, truncation, retries, proxy trust, limits, cancellation and hook order over real sockets. Resolve Q021 on real UDP and TCP sockets. Resolve Q031 for outbound source changes and connection reuse. Check TLS, HTTP and QUIC behaviour. Review the optional [TLS hybrid key-exchange policy](Technitium-Rust-TLS-PQ.md) separately. Trace the [recursion gate](Technitium-Rust-Decision-Coverage.md#first-dns-exercise) through dispatch with a working call observer (Q009). |
+| S03 | open | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | The [original S03 review](../evidence/s03/EXIT.md) resolved Q009 ([recursion and call counts](Technitium-Rust-Decision-Coverage.md#first-dns-exercise)), Q021 (unsigned UDP and TCP replies) and Q031 (outbound source changes and reuse). Repeat Q009 in S05/S06, Q021 with signed replies and transfers in S07, and Q031 in S05/S09. Q045 awaits independent review of the [wildcard UDP comparison](../evidence/s03/WILDCARD-UDP.md). Check framing, truncation, retries, proxy trust, limits, cancellation, hook order and TLS, HTTP and QUIC behaviour over real sockets. Review the optional [TLS hybrid key-exchange policy](Technitium-Rust-TLS-PQ.md) separately. |
 | S04 | [accepted](../evidence/s04/REVIEW-02.md) | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. Vary listener port and address separately. Prepare the Q033 domain precedence fixtures. Resolve Q022, Q023 and Q024. Check per-feed recovery, rule attribution and before/after policy decisions. Review any difference from the proposed retention of the last valid rules. |
 | S05 | open | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Recheck the selected Hickory adapter in the integrated candidate. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Prove which peer handled each view even with identical answers (Q010). Recheck Q025 and Q026. Resolve Q027, Q033, Q043 and Q044, including [indexed forwarding](Technitium-Rust-Operational-Resilience.md#q033--forwarding-precedence-and-validation). Repeat Q009 and Q031 through the resolver. Verify memory and work limits, distinct deadlines and recovery after a stale answer. |
 | S06 | open | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority (Q011). Repeat Q024, Q025 and Q033 with real local data and native forwarding zones. Reassess the merged resolver and authority path before accepting the integrated candidate. See the [prior scoped review](../evidence/s06/EXIT.md) and [historical integrated rerun](../evidence/s05/INTEGRATION-2026-12-18-6CF6A41.md). |
