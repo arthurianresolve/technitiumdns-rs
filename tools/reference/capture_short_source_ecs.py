@@ -4,7 +4,6 @@ import argparse
 import asyncio
 from contextlib import AsyncExitStack, ExitStack
 import hashlib
-import ipaddress
 import json
 import os
 from pathlib import Path
@@ -205,6 +204,17 @@ def native_settings(args, spec, anchor):
     return command
 
 
+def share_runner_files(args):
+    # Each trial keeps its own generated trust anchor. The compiled runner and
+    # reference assemblies are immutable and identical to the just-copied files.
+    for source in args.runner.iterdir():
+        if source.is_file() and source.name != 'root-anchors.xml':
+            target = args.output / 'bin' / source.name
+            require(target.is_file() and sha(source) == sha(target), 'short-source copied runner file differs')
+            target.unlink()
+            os.link(source, target)
+
+
 async def trial(args):
     require(os.readlink('/proc/self/ns/net') != args.parent_netns and
             [row.split(':', 1)[0].strip() for row in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
@@ -246,6 +256,7 @@ async def trial(args):
         if args.role == 'original':
             adapted = spec | dict(names={args.kind: spec['name']})
             baseline, command, original_env = base.original_settings(args, adapted, common)
+            share_runner_files(args)
             inputs = json.loads((args.output / 'inputs.json').read_bytes())
             inputs.update(transport=dict(udp='udp', tcp='tcp', dot='tls', doh='https')[args.transport],
                           peer=(f'https://{spec["tls_name"]}:{PORT}/dns-query ({PRIMARY}:{PORT})' if args.transport == 'doh'
