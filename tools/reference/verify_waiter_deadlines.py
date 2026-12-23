@@ -11,8 +11,10 @@ from compare_policy_lists import read_capture, require
 from runtime_source import validate_runtime_source
 import waiter_deadline_case as case
 
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
-GROUP_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
+ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
+ARCHIVE_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-counter-refresh'
+GROUP_SHA = 'ba434ef4a9c31862d7d3daf939227398efd69a0557ed93c23eb7a993afbd2c5b'
 MARKER = 'synthetic-deadline-state '
 
 
@@ -228,7 +230,7 @@ def comparison(rows):
                 approval='pending independent review')
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     import capture_waiter_deadlines as capture
     build = report['build']; commit = build['source_commit']
     require((report['schema'], report['case'], report['schedule']) == (1, case.spec()['case'], case.spec()['schedule']), 'deadline campaign identity differs')
@@ -244,8 +246,9 @@ def validate(report):
                                          'tdns-resolver/fixture-roots', '--message-format=json'] and
             build['observer']['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='4'),
             'deadline compiler, feature, observer or build configuration differs')
-    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
-    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'])
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
+    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'],
+                            require_current=require_current)
     for path, key, modifier in ((case.POOL, 'pool_sha256', case.pool_source), (case.NATIVE, 'native_sha256', case.native_source)):
         original = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=case.ROOT, text=True)
         require(hashlib.sha256(modifier(original).encode()).hexdigest() == build['observer'][key], 'deadline native overlay differs')
@@ -283,12 +286,22 @@ def validate(report):
     return len(ids)
 
 
+def verify_archive():
+    from reviewed_evidence import verify_group
+    verify_group(case.ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'],
+                 ARCHIVE_SHA, 'historical paired caller deadlines')
+    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+
+
 def verify(folder=FOLDER):
     from reviewed_evidence import verify_group
+    require(verify_archive() == 32, 'deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'deadline campaign not qualified')
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'paired caller deadlines')
+    require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
+            'deadline refresh changed the frozen input schedule')
     return validate(json.loads((folder / 'report.json').read_bytes()))
 
 
 if __name__ == '__main__':
-    print(verify(), 'paired caller deadline processes, actual transports and surviving shared work verified.')
+    print(verify(), 'current-source paired caller deadline processes and the frozen prior matrix verified.')

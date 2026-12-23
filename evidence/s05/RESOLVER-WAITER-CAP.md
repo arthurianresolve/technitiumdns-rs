@@ -93,6 +93,11 @@ worker budget and matches 32 original/stock reply bytes. Original capacity
 beyond 513, default-budget EDNS-retry deadline edges, daemon socket cancellation,
 representative mixed load and independent approval remain open.
 
+The [transport-counter refresh](waiter-deadlines-counter-refresh/README.md)
+repeats the deadline matrix at `bd76b9df`: 32 fresh processes and 104 client
+reply records matching the frozen campaign exactly. Current-runtime waiter-limit
+and library-cancellation replay remain separate from this daemon deadline result.
+
 Reproduce in the isolated development environment:
 
 ```sh

@@ -266,6 +266,11 @@ state preserves shared work after the first timeout, and the survivor and
 warm cache read succeed. Default-budget EDNS retry, socket cancellation,
 representative load and independent acceptance remain separate.
 
+The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh/README.md)
+repeats the 32-process deadline matrix on runtime `bd76b9df`, matching all 104
+client reply records. It preserves the frozen report and enforces current-source
+identity for both new Rust binaries. Other affected campaigns still need replay.
+
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
 snapshots show no retained answer or invalid-response entries or bytes and

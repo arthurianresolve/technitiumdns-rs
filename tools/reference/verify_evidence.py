@@ -4503,7 +4503,7 @@ print(verify_ipv6_encrypted_zero_denial(), 'native IPv6 encrypted denials, fresh
 print(verify_source_zero_views(), 'source-zero view coexistence, independent expiry, exact cleanup and original controls verified.')
 print(verify_native_waiter_lifecycle(), 'native library caller receivers, limits, deadlines and task/cache cleanup verified.')
 print(verify_original_waiter_lifecycle(), 'original caller continuations, bounded admission and unchanged common-input controls verified.')
-print(verify_waiter_deadlines(), 'paired daemon caller deadlines, physical UDP/TCP clients and surviving shared work verified.')
+print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

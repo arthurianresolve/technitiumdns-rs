@@ -81,8 +81,11 @@ and its profiles remain unchanged at their recorded source. Running the current
 evidence verifier against the changed working tree rejects the old release input
 digest at `crates/tdns-transport/src/egress.rs`; that is expected fail-closed
 freshness behavior. The subsequently merged S05 waiter-deadline positive-record
-test also rejects its older complete-runtime snapshot on this changed runtime;
-13 negative controls pass. Its new current-source obligation is retained.
+test also rejected its older complete-runtime snapshot on this changed runtime;
+13 negative controls passed. The [paired-deadline refresh](../s05/waiter-deadlines-counter-refresh/README.md)
+later repeats 32 processes on runtime `bd76b9df`, preserving the historical
+record and enforcing current-runtime identity for the new report. Other
+source-bound replay obligations remain open.
 New measurements and independent review remain required.
 No historical candidate pair, infeasibility proposal or Q045 disposition gains
 credit from these operational counters.

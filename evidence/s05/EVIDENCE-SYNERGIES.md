@@ -182,6 +182,14 @@ an unanswered socket. The longer native worker budget keeps EDNS retry out
 of this schedule; its default-budget transition, real socket cancellation
 and representative mixed load remain separate. The queue stays 41/39.
 
+The [transport-counter refresh](waiter-deadlines-counter-refresh/README.md)
+reuses the frozen schedule and observers on runtime `bd76b9df`. All 32 fresh
+processes passed, all 104 client reply records match the historical campaign,
+and the complete raw audit passed. Separate archive/current checks preserve
+the old report while enforcing current-runtime identity for the refresh.
+This supplies the deadline replay after the counter change; other affected
+campaigns and new schedules retain their own freshness and evidence gaps.
+
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy
 waiters, waiter saturation and DoT/DoH disconnect schedules. A peer query or

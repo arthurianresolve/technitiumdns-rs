@@ -1,5 +1,11 @@
 # Paired daemon caller deadlines over UDP and TCP
 
+This report remains frozen at `30c21bae`. The [transport-counter refresh](../waiter-deadlines-counter-refresh/README.md)
+repeats the schedule against the changed runtime. The verifier checks this
+historical record at its recorded source and requires current-source identity
+for the refresh. Audit this report's private raw captures from its frozen recipe
+checkout; the raw auditor retains its default current-runtime check.
+
 `S05-WAITER-CAP`, admission/shared-work cases under Q025/Q026. Recipe source
 **`30c21bae`**. All **32 qualified processes** passed on the designated VM108
 host, each in a fresh loopback-only namespace. The matrix has eight common
