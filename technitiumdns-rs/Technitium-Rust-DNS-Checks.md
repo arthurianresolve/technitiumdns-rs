@@ -150,14 +150,15 @@ Direct selection keeps four native entries separate with stable charges.
 Original groups retain two private host answers and omit public ECS; six
 first replies expose the private host scope with validation disabled.
 Physical listener/source witnesses qualify IPv6 upstreams independently of
-client families. Held broad-first overlap across views, IPv6 denials,
-source-zero cross-view expiry and other Q043 combinations remain open.
+client families. The later denial and source-zero lifecycle extensions below
+supply their stated IPv6 and view checks. Held broad-first overlap across
+views and remaining Q043 combinations stay open.
 
 
 The [held broad-first campaign](../evidence/s05/broad-first-routes/README.md) adds 580 processes at all 12 native positions with both client/ECS families, validation modes and DO-set/DO-clear forms. Four original controls reproduce 12 frozen client and eight ordered peer exchanges. Both cold requests arrive before either reply is released; broad state is observed before narrow release. Direct snapshots and packet-free ordering witnesses qualify the remaining DO-clear reverse-insertion route evidence. The two-view extension above supplies narrow-first overlap; held broad-first across views and remaining Q043 source combinations stay open.
 
 
-The [exact/overlap query-form campaign](../evidence/s05/exact-overlap-routes/README.md) qualifies 1,170 processes across all 12 native positions, both client/ECS families and validation settings, with DO-set/DO-clear forms and a warm AD-request control. Eighteen original controls match six frozen overlap client packets and 80 typed exact-source replies. Direct state distinguishes exact keys from a covering fallback and proves actual longest selection in the narrow-first schedule. This closes the stated exact-source query-form gap; The later broad-first and two-view extensions supply their stated route portions; held broad-first across views and other Q043 transitions remain open.
+The [exact/overlap query-form campaign](../evidence/s05/exact-overlap-routes/README.md) qualifies 1,170 processes across all 12 native positions, both client/ECS families and validation settings, with DO-set/DO-clear forms and a warm AD-request control. Eighteen original controls match six frozen overlap client packets and 80 typed exact-source replies. Direct state distinguishes exact keys from a covering fallback and proves actual longest selection in the narrow-first schedule. This closes the stated exact-source query-form gap. The later broad-first and two-view extensions supply their stated route portions; held broad-first across views and other Q043 transitions remain open.
 
 
 The [broad-expiry route comparison](../evidence/s05/broad-expiry-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings with stale serving disabled. Rust selects the live narrow answer without another peer query and removes the expired broad entry, index and exact charge; original counterparts retain the live narrow entry but fetch a new global answer. Exact original packet controls and raw auditing close this broad-expiry route gap. Other stale policies, cross-view reconfiguration and broader Q043 obligations remain open.
@@ -170,10 +171,24 @@ The [covered-client expiry comparison at `5489b344`](../evidence/s05/expired-ins
 
 ### Source zero and configured prefix caps
 
-The [combined source/cap campaign](../evidence/s05/special-source-cap-routes/README.md) qualifies 4,036 processes over 26 inferred source classes and both family cap profiles at all 12 native positions, with validation off/on. Exact original controls, raw auditing and direct source/key/network/report/cache observations close the listed special-source and IPv6 cap route gaps. Per-step work remains distinct even though aggregate peer totals match. Source/privacy decisions, trusted-proxy claims, view reconfiguration, IPv6-upstream denial/view profiles and other Q043 obligations remain open. The [synergy assessment](../evidence/s05/EVIDENCE-SYNERGIES.md) maps shared campaigns to the remaining work.
+The [combined source/cap campaign](../evidence/s05/special-source-cap-routes/README.md) qualifies 4,036 processes over 26 inferred source classes and both family cap profiles at all 12 native positions, with validation off/on. Exact original controls, raw auditing and direct source/key/network/report/cache observations close the listed special-source and IPv6 cap route gaps. Per-step work remains distinct even though aggregate peer totals match. Source/privacy decisions, trusted-proxy claims, view reconfiguration, negative cross-view transitions, remaining IPv6 source/cap combinations and other Q043 obligations remain open. The [synergy assessment](../evidence/s05/EVIDENCE-SYNERGIES.md) maps shared campaigns to the remaining work.
 
 
-The [source-zero route chronology](../evidence/s05/source-zero-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings. Original counterparts omit upstream /0 and select the unscoped entry warm; Rust sends address-free /0 and selects the separately retained covering entry with a /0 echo. Both add zero warm peer work. Direct cache selection, exact original client controls and full raw auditing close these peer-disclosure and warm-echo route gaps; source-zero cross-view, remaining expiry and broader Q043 obligations stay open.
+The [source-zero route chronology](../evidence/s05/source-zero-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings. Original counterparts omit upstream /0 and select the unscoped entry warm; Rust sends address-free /0 and selects the separately retained covering entry with a /0 echo. Both add zero warm peer work. Direct cache selection, exact original client controls and full raw auditing close these peer-disclosure and warm-echo route gaps; the lifecycle extension below supplies static source-zero view/expiry checks; broader Q043 obligations stay open.
+
+The [source-zero view lifecycle](../evidence/s05/source-zero-views/README.md)
+qualifies 2,344 processes, including 40 original common controls. Across all
+12 declared positions, both client/ECS and physical upstream families and
+validation settings, Rust retains four distinct exact-zero/covering objects
+in two views. A short special entry is removed without refetching its live
+covering sibling; a short covering entry permits zero's exact fallback and
+is refetched by the ordinary source. All 768 observer profiles release the
+exact expired charge and index member; 8,832 warm selections are direct.
+Original app groups instead retain one private answer each. Their controls
+remain separate from the core's unscoped/covering primitive. Actual elapsed
+expiry and disabled-stale policy are observed. Source-zero static view/expiry
+route evidence is complete; other publication orders, mixed-source/validation
+transitions, management changes, load and structural coverage remain open.
 
 The [zero-cap comparison](../evidence/s05/native-zero-coexistence/README.md) held an unscoped answer and a covering `/0` answer in one view. Across 128 Rust and 64 pinned-original processes, both entries expired independently on DoT and DoH/2. With both entries live, an explicit source-zero client selected the covering answer in Rust and the unscoped answer in Technitium. Compare the selected answer, cold ECS echo and signature visibility separately from peer work. Ordinary warm reads added no queries.
 

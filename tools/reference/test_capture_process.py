@@ -64,7 +64,7 @@ class CaptureProcessTests(unittest.TestCase):
                     try:
                         if status.read_text().split(') ', 1)[1][0] in ('Z', 'X'):
                             break
-                    except FileNotFoundError:
+                    except (FileNotFoundError, ProcessLookupError):
                         break
                     time.sleep(.01)
                 else:

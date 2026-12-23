@@ -124,6 +124,36 @@ own candidate executions, disconnect/cancellation schedules and load evidence.
 The public fixture and physical socket auditor can also support future
 signed lifetime or alias/denial campaigns, with separate expected results.
 
+## Source-zero view and expiry extension
+
+The [2,344-process lifecycle matrix](source-zero-views/README.md) combines
+source-zero disclosure, exact/covering coexistence, view partitioning,
+independent expiry and cleanup at all 12 native positions. Both client/ECS
+and upstream socket families, validation settings, targeted expiry classes
+and first views run twice. Forty fresh original controls match 168 frozen
+client inputs and typed results before qualified main capture. Main original
+raw audits precede candidate replay.
+
+All 768 observer profiles release exactly one expired key, index member and
+byte charge while preserving the sibling. Actual selections, distinct source
+keys on identical /0 networks and later covering refetches remain visible.
+The original app's one private object per group stays distinct from the
+core-forwarder's two-class control. This closes the stated cross-view/expiry
+cell for `S05-ECS-ZERO-COLLISION`. The queue now has **41 decision-only rows
+and 39 rows with evidence gaps**; no decision or slice is approved.
+
+The shared collector now bounds parallel jobs and preserves declared result
+order. Its process helper cleans up owned descendants after success, failure
+and timeout while holding the leader PID until cleanup. Tests cover each
+exit and actual parallel overlap. Existing collectors keep serial defaults;
+fresh common-input controls requalify their protocol boundary. This improves
+capture reliability without claiming daemon throughput or performance credit.
+
+The physical/expiry witnesses and independent zero-scope corpus can support
+later reconfiguration and mixed-source lifetime cases. Each new schedule
+still needs its own execution. Source-region instrumentation, session races,
+service limits, representative load and independent review remain separate.
+
 ## Boundaries for combining evidence
 
 - Retain immutable original and candidate identities, source manifests,
