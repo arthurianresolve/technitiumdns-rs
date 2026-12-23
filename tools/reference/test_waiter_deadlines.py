@@ -1,0 +1,103 @@
+"""Reject restarted deadlines, lost shared work and declared-only transport claims."""
+
+import copy
+import json
+import unittest
+
+import verify_waiter_deadlines as evidence
+
+
+class WaiterDeadlineControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads((evidence.FOLDER / 'report.json').read_bytes())
+
+    def observation(self, role='observer'):
+        return copy.deepcopy(next(r['observation'] for r in self.report['results']
+                                  if r['role'] == role and r['mode'] == 'deadline' and r['transports'] == ['tcp', 'tcp']))
+
+    def test_complete_source_bound_matrix(self):
+        self.assertEqual(evidence.verify(), 32)
+        self.assertEqual(self.report['comparison']['paired_replies'], 32)
+        self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
+
+    def test_peer_must_remain_held_until_first_timeout_is_observed(self):
+        value = self.observation(); value['held']['clocks']['release_ms'] = value['held']['clocks']['first_reply_ms'] - 1
+        with self.assertRaises(ValueError):
+            evidence.validate_clock(value['held']['clocks'])
+
+    def test_first_caller_cannot_timeout_early(self):
+        value = self.observation(); value['held']['clocks']['first_reply_ms'] = 999
+        with self.assertRaises(ValueError):
+            evidence.validate_clock(value['held']['clocks'])
+
+    def test_survivor_deadline_cannot_restart_when_first_caller_expires(self):
+        value = self.observation(); clock = value['held']['clocks']; clock['second_reply_ms'] = clock['second_sent_ms'] + 2001
+        with self.assertRaises(ValueError):
+            evidence.validate_clock(clock)
+
+    def test_declared_tcp_requires_an_actual_stream_socket(self):
+        value = self.observation(); value['held']['clients'][1].update(socket_type='Dgram', protocol='Udp')
+        with self.assertRaises(ValueError):
+            evidence.validate_clients(value['held']['clients'], ['tcp', 'tcp'])
+
+    def test_timeout_diagnostic_and_client_input_are_exact(self):
+        for field, altered in (('errors', [dict(code=23, text='wrong')]), ('query_sha256', '0' * 64), ('id', 32501)):
+            value = self.observation(); value['replies'][0][field] = altered
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evidence.validate_wire(value, 'deadline')
+
+    def test_original_surviving_promise_must_still_reference_the_same_root(self):
+        for change in (lambda v: v['held']['after_first_timeout'].update(active_when_any=0),
+                       lambda v: v['held'].update(root_identity_stable=False)):
+            value = self.observation('original'); change(value)
+            with self.assertRaises(ValueError):
+                evidence.validate_original_state(value, ['tcp', 'tcp'])
+
+    def test_native_first_timeout_releases_only_that_callers_receiver_and_permit(self):
+        for field, altered in (('waiters', 2), ('receivers', 1), ('flights', 0), ('workers', 0), ('task_finished', True)):
+            value = self.observation(); value['native_states'][2][field] = altered
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evidence.validate_native_state(value, 'deadline', 'observer')
+
+    def test_native_warm_selection_and_accounting_are_actual(self):
+        for field, altered in (('selected_entries', 0), ('bytes', 0), ('cached', False)):
+            value = self.observation(); value['native_states'][-1][field] = altered
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evidence.validate_native_state(value, 'deadline', 'observer')
+
+    def test_missing_phase_and_boolean_zero_are_not_measurements(self):
+        for change in (lambda v: v['native_states'].pop(1),
+                       lambda v: v['native_states'][0].update(entries=False)):
+            value = self.observation(); change(value)
+            with self.assertRaises(ValueError):
+                evidence.validate_native_state(value, 'deadline', 'observer')
+
+    def test_incomplete_or_nonfinite_clock_is_rejected(self):
+        for changed in (None, float('nan'), False):
+            value = self.observation(); value['held']['clocks']['release_ms'] = changed
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                evidence.validate_clock(value['held']['clocks'])
+
+    def test_source_and_overlay_bindings_are_required(self):
+        for change in (lambda r: r['build']['source_sha256'].pop(evidence.case.RUST_PROBE),
+                       lambda r: r['build']['observer'].update(pool_sha256='0' * 64)):
+            report = copy.deepcopy(self.report); change(report)
+            with self.assertRaises(ValueError):
+                evidence.validate(report)
+
+    def test_processes_and_profiles_cannot_be_substituted(self):
+        for change in (lambda r: r['results'].pop(),
+                       lambda r: r['results'][1]['observation'].update(pid=r['results'][0]['observation']['pid'])):
+            report = copy.deepcopy(self.report); change(report)
+            with self.assertRaises(ValueError):
+                evidence.validate(report)
+
+    def test_measured_comparison_is_not_inferred_from_empty_data(self):
+        report = copy.deepcopy(self.report); report['comparison']['paired_replies'] = 0
+        with self.assertRaises(ValueError):
+            evidence.validate(report)
+
+
+if __name__ == '__main__':
+    unittest.main()

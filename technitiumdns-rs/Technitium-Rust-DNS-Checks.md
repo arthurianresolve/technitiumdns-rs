@@ -109,8 +109,9 @@ adds fourteen fresh processes and a calibrated, read-only runtime observer.
 It observes 1/2/3/4/512/513 pending callers on one original task, with one peer
 request and no warm work. Fresh three-caller controls match the frozen parent.
 This establishes actual attachment and a bounded admission result; original
-saturation beyond 513, paired timeout edges and daemon socket lifecycle remain
-open. Synthetic observer-delay calibration does not establish a DNS deadline.
+capacity beyond 513 and daemon socket lifecycle remain open. The paired matrix
+below supplies its declared deadline scope; synthetic observer-delay calibration
+alone does not establish a DNS deadline.
 
 ## Q026 · Client deadlines on a shared lookup
 
@@ -120,6 +121,16 @@ open. Synthetic observer-delay calibration does not establish a DNS deadline.
 - `S05-SHARING-002`. In separate variants disconnect A, cancel B, then let all clients expire. Distinguish client disconnect from observed server cancellation. Check that one caller leaving does not discard work still required by another. After completion inspect the map and issue a new uncached request with its full budget.
 
 **Control.** Exchange client IDs or restart B's timeout at A's expiry. Both must fail even if the answer data matches.
+
+The [paired daemon deadline capture](../evidence/s05/waiter-deadlines/README.md)
+executes all four UDP/TCP caller pairings twice in original, stock and observer
+processes, with fresh common-input controls. The peer is released only after
+the first caller's actual timeout reply. Thirty-two paired client replies
+match byte-for-byte; both callers' separate deadlines and the surviving shared
+work are directly observed. Native waiter/receiver release and warm object
+selection are explicit. This schedule uses a 6,000 ms native worker budget
+to keep its first EDNS attempt live; default-budget plain-retry transitions,
+socket cancellation and representative mixed load remain open.
 
 ## S05 minimized NS negative results
 

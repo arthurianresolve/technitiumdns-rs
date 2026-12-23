@@ -169,9 +169,18 @@ measures actual original attachment through 513 callers on unchanged server
 assemblies. Fourteen fresh processes include legacy/observer common controls,
 and each observer calibrates zero/positive counts and rejects unknown runtime
 states. This supplies a bounded original counterpart to the native receiver
-observations. The next paired-deadline schedule can reuse those counters and
-controlled peer release; capacity beyond the declared bound and real socket
+observations. The paired matrix below reuses those counters and controlled
+peer release; capacity beyond the declared bound and real socket
 cancellation still need their own observations. The queue stays 41/39.
+
+The [paired deadline matrix](waiter-deadlines/README.md) now connects actual
+original continuations and native daemon receiver/permit state to physical
+UDP/TCP clients. Thirty-two processes yield 32 identical paired reply bytes
+and exact surviving-work/cache observations. The controlled release waits
+for the first timeout reply, so a new caller budget cannot be inferred from
+an unanswered socket. The longer native worker budget keeps EDNS retry out
+of this schedule; its default-budget transition, real socket cancellation
+and representative mixed load remain separate. The queue stays 41/39.
 
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy

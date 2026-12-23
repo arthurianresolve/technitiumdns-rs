@@ -114,3 +114,8 @@ Raw logs, copied sources, local paths and generated test data remain outside
 Git. Only the reviewed packet-free synthetic inputs and observations are
 committed. No compatibility decision, question status or slice acceptance
 changes.
+
+The later [paired daemon deadline matrix](../waiter-deadlines/README.md) supplies
+its 2,000 ms client / 6,000 ms native worker schedule across all four UDP/TCP
+pairings. Default-budget retry edges, socket cancellation and representative
+load remain separate; this archived campaign's observations are unchanged.

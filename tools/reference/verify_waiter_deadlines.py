@@ -12,7 +12,7 @@ from runtime_source import validate_runtime_source
 import waiter_deadline_case as case
 
 FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
-GROUP_SHA = None
+GROUP_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
 MARKER = 'synthetic-deadline-state '
 
 
@@ -218,6 +218,8 @@ def comparison(rows):
             require(a['query_sha256'] == b['query_sha256'] == c['query_sha256'], 'deadline comparison substituted client input')
             require({k: v for k, v in b.items() if k not in ('reply_sha256', 'ttl')} ==
                     {k: v for k, v in c.items() if k not in ('reply_sha256', 'ttl')}, 'deadline observer changed native outcome')
+            require(b['reply_sha256'] == c['reply_sha256'] or b['ttl'] != c['ttl'],
+                    'deadline observer changed bytes outside the declared TTL variation')
             for field in differences: differences[field] += a[field] != b[field]
             if a['ttl'] is not None: maximum_ttl_delta = max(maximum_ttl_delta, abs(a['ttl'] - b['ttl']), abs(b['ttl'] - c['ttl']))
             wire_matches += a['reply_sha256'] == b['reply_sha256']
@@ -231,6 +233,8 @@ def validate(report):
     build = report['build']; commit = build['source_commit']
     require((report['schema'], report['case'], report['schedule']) == (1, case.spec()['case'], case.spec()['schedule']), 'deadline campaign identity differs')
     require(build['source_sha256'] == capture.source(commit, current=False), 'deadline capture source identity differs')
+    reference = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())
+    require(build['legacy']['binary_sha256'] == reference['provenance']['runner_dll_sha256'], 'deadline legacy original binary substituted')
     for role in ('legacy', 'original', 'stock', 'observer'):
         require(digest(build[role]['binary_sha256']), 'deadline executable identity missing')
     require(build['original']['sdk'] == '10.0.405' and build['observer']['rustc'].startswith('rustc 1.99.1 ') and
@@ -264,6 +268,7 @@ def validate(report):
             if row['role'] == 'original':
                 from verify_original_waiter_lifecycle import CALIBRATION
                 require(header['runner_sha256'] == build['original']['binary_sha256'] and header['waiter_calibration'] == CALIBRATION and
+                        digest(header['corelib']['sha256']) and header['corelib']['identity'].startswith('System.Private.CoreLib, Version=10.0.0.0,') and
                         header['client_timeout_ms'] == (case.spec()['caller_ms'] if row['mode'] == 'deadline' else 3000) and
                         header['forwarder_timeout_ms'] == (case.spec()['original_peer_ms'] if row['mode'] == 'deadline' else 1000),
                         'deadline original observation calibration/settings/runner differ')
