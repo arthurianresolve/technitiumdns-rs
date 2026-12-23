@@ -12,14 +12,15 @@ independent review, required integration and slice acceptance remain separate.
 
 ## Current-source freshness
 
-Reconciled with remote `dev` at `fceaca8f`. The [connection lifecycle changes](../s03/POOL-LIFECYCLE.md)
+Reconciled with remote `dev` at `74753050`. The [connection lifecycle changes](../s03/POOL-LIFECYCLE.md)
 at `d66c0185`, `0929a981` and `fceaca8f` change transport ownership, resolver
 wiring, source binding, configuration and the lockfile. Native DoT/DoH
 lifecycle controls are now opt-in; their implementation does not refresh
 the older S05 comparisons. Source-bound S05 comparisons and structural
 coverage must be repeated on the resulting runtime. The newer S03
 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) qualifies only
-its stated transport scope.
+its stated transport scope. The native pooled DoH HTTP-Age socket tests at
+`74753050` likewise supply their S03 scope without refreshing S05 comparisons.
 
 The latest completed waiter campaigns are:
 
