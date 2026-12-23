@@ -20,7 +20,7 @@ from policy_report_wire import record_sections, report_text
 import replay_daemon_dnssec as dnssec
 import replay_s05_integrated as integrated
 from replay_native_ecs_private import parse_ecs_option
-from replay_resolver_service import require
+from replay_resolver_service import channel, require
 from runtime_source import capture_runtime_source
 
 
@@ -42,8 +42,9 @@ def ecs_daemon(peer, **options):
     view, = options['views']
     route = dict(view['rules'][0]['target'], ecs=True)
     options['views'] = [dict(clients='127.0.0.0/8', default=route)]
-    with integrated.integrated_daemon(peer, **options) as pair:
-        yield pair
+    with integrated.integrated_daemon(peer, **options) as (_, listener), channel('127.0.0.31') as client:
+        client.connect(listener)
+        yield client, listener
 
 
 def capture(args):
