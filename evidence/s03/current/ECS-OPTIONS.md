@@ -101,6 +101,12 @@ have both outcomes; two affect S03. The primary ledger remains 265 / 125 and
 the S03 supplement remains 66 / 28. No release denominator or percentage is
 asserted.
 
+The later [hardware-observer campaign](ECS-PATTERN-HARDWARE.md) separately
+maps the archived daemon's two pattern checks and adds a length-condition
+candidate. Constructor false, typed constraints and observer review remain
+open, so the aggregate slot is still unclosed. The measurements in this
+four-case report retain their original scope and counts.
+
 Initial construction-path inspection narrows the next review. `Datagram`
 keeps its `Message` field private. Its fresh message constructors are bounded
 decode and `error_from_header`; other `Self(...)` sites wrap a clone or

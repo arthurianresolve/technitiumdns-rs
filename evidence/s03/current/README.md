@@ -516,6 +516,14 @@ transitively by the shared inventory and aggregate evidence pin.
 
 ### Shared-slot measurements and isolated pairs
 
+The separate [ECS instruction observer](ECS-PATTERN-HARDWARE.md) maps the two
+compiled guards behind shared slot `334.0` and supplies one length-condition
+candidate with a separately observed skipped tag value. Its 62 complete
+helper invocations come from 16 additional profiles with ordinary and
+untraced controls. Constructor false and independent observer review remain
+open. These child observations overlap the aggregate slot; the following
+shared totals and its existing 1,140-profile corpus remain unchanged.
+
 The [shared measurement report](shared-measurements.json) replays 1,140 retained
 isolated profiles from the 17 primary suites, five transport supplements and
 the [CLI suite](CLI.md) and [ECS option cases](ECS-OPTIONS.md)

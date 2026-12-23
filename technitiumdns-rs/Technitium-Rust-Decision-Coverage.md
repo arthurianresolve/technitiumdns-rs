@@ -112,6 +112,15 @@ The [shared replay](../evidence/s03/current/shared-measurements.json) checks 1,1
 
 The [release inventory](../evidence/s03/current/RELEASE-INVENTORY.md) extends the [24-file audit](../evidence/s03/current/README.md#shared-source-inventory) to all 65 project files emitted by this build. Across 2,108 source spans, 3,003 LLVM file records resolve to 2,651 compiled slots and 352 folds. The 41 additional files account for 1,382 of those slots. The [source crosswalk](../evidence/s03/current/SOURCE-CROSSWALK.md) maps 1,760 spans to Boolean syntax nodes, 311 to unsupported condition patterns and 37 to opaque macros. The [syntax census](../evidence/s03/current/SOURCE-SYNTAX.md) also retains source-only review obligations. Critical scope, vendor patch ownership and the release denominator remain open. No classification or mapping alone earns MC/DC credit.
 
+The [ECS hardware observer](../evidence/s03/current/ECS-PATTERN-HARDWARE.md)
+separately maps the two compiled comparisons behind shared slot `334.0` in
+that exact executable. Its new profiles identify 62 complete helper entries
+and supply one length-condition candidate. The skipped constructor value is
+read from a real first element in the duplicate case; empty options supply no
+such value. Constructor false, typed feasibility and independent mapping/tool
+review remain open. The child observations overlap the aggregate slot and do
+not increase the shared ledger's candidate count or establish a denominator.
+
 The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 449 file records, 355 compiled branches and 94 folded records. Keep its [daemon ledger](../evidence/s03/daemon-branch-ledger.json) and [six-scope results](../evidence/s03/critical-coverage-status.json) separate from the current totals.
 
 The [slice/enum observer control](../evidence/s03/current/SLICE-PATTERN-OBSERVER.md) records distinct implicit failures behind one mapped pattern, with two conditional branches but only entry/success counter updates in the control's IR. It does not map the daemon's implicit conditions. Keep compound-pattern structure, typed constraints and per-condition measurement open; do not extend the single-Option observer to slot `334.0`.
