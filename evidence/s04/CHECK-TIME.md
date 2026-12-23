@@ -29,8 +29,9 @@ action windows. The per-feed HTTP event times are external activity
 observations. The original source has only aggregate update clocks and
 per-feed file modification times; neither gives an internal per-feed check
 clock. Q022-CHECK-TIME remains **open and unverified** for internal clock
-parity. The Rust daemon also needs a live per-feed clock observation before
-that assertion can be reviewed. S05 resolver selection is unaffected.
+parity. The [Rust daemon observation](../S00-S04-REVALIDATION.md#s04-policy) now
+covers publication, failed fetches and restart. Original internal clock
+evidence remains unavailable. S05 resolver selection is unaffected.
 
 The raw wall-clock ticks and peer logs remain in the ignored run directories.
 The committed report retains relative 100 ns offsets and measured quiet

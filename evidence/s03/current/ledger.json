@@ -1,0 +1,7285 @@
+{
+  "schema": "technitiumdns-rs.s03-daemon-branch-ledger.v2",
+  "review_status": "pending independent review",
+  "occurrence_sha256": "1e174e14272f429da9649d6e457ec12b1eefe85cc54a78aa2e53e6c01131d1cf",
+  "release_coverage_percent": null,
+  "release_denominator": null,
+  "by_rule": {
+    "unique-cause-compatible": 181,
+    "masking": 9
+  },
+  "paired": {
+    "S03-RECURSE": 20,
+    "S03-UDP": 20,
+    "S03-TLS-POLICY": 20,
+    "S03-EGRESS": 50,
+    "S03-EARLY": 72,
+    "S03-UDP-DEST": 8
+  },
+  "unpaired": {
+    "S03-UDP": 17,
+    "S03-RECURSE": 4,
+    "S03-EGRESS": 81,
+    "S03-EARLY": 90,
+    "S03-TLS-POLICY": 4,
+    "S03-UDP-DEST": 4
+  },
+  "gaps": {
+    "not evaluated": 68,
+    "missing T": 72,
+    "missing F": 54,
+    "independence or invocation unproven": 6
+  },
+  "slots": [
+    {
+      "slot": "0.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 35,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-ALLOW",
+          "S03-EXTRA-DENY"
+        ],
+        "operands": [
+          "0.0",
+          "1.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "The same resolver is configured for both client lists."
+      }
+    },
+    {
+      "slot": "0.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 35,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-GOOD",
+          "S03-MATRIX-NATIVE-DENY"
+        ],
+        "operands": [
+          "0.1",
+          "1.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Resolver configured for both clients."
+      }
+    },
+    {
+      "slot": "1.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 46,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-ALLOW",
+          "S03-EXTRA-ALLOW-OFF"
+        ],
+        "operands": [
+          "0.0",
+          "1.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Explicit allow remains set."
+      }
+    },
+    {
+      "slot": "1.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 244,
+      "column": 46,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-A",
+          "S03-MATRIX-NATIVE-OFF"
+        ],
+        "operands": [
+          "0.1",
+          "1.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Explicit client admission stays true."
+      }
+    },
+    {
+      "slot": "2.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 323,
+      "column": 16,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-ANY"
+        ],
+        "operands": [
+          "2.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same UDP question except for QTYPE."
+      }
+    },
+    {
+      "slot": "2.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 323,
+      "column": 16,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-LOCAL-GOOD",
+          "S03-MATRIX-LOCAL-ANY"
+        ],
+        "operands": [
+          "2.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "UDP fixed, only QTYPE changes."
+      }
+    },
+    {
+      "slot": "3.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 325,
+      "column": 16,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
+    },
+    {
+      "slot": "3.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 325,
+      "column": 16,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-LOCAL-GOOD",
+          "S03-MATRIX-LOCAL-ANY"
+        ],
+        "operands": [
+          "3.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same authoritative owner, type A versus ANY."
+      }
+    },
+    {
+      "slot": "4.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 33,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
+    },
+    {
+      "slot": "4.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 33,
+      "branch_index": 4,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-RD0"
+        ],
+        "operands": [
+          "4.1",
+          "5.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same admitted client and active resolver."
+      }
+    },
+    {
+      "slot": "5.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 62,
+      "branch_index": 5,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
+    },
+    {
+      "slot": "5.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 355,
+      "column": 62,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-DENY"
+        ],
+        "operands": [
+          "4.1",
+          "5.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "RD set on both requests."
+      }
+    },
+    {
+      "slot": "6.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 20,
+      "branch_index": 6,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
+    },
+    {
+      "slot": "6.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 20,
+      "branch_index": 6,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-DENY"
+        ],
+        "operands": [
+          "6.1",
+          "7.1"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both UDP questions have type A."
+      }
+    },
+    {
+      "slot": "7.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 34,
+      "branch_index": 7,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
+    },
+    {
+      "slot": "7.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 356,
+      "column": 34,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-CUT-GOOD",
+          "S03-MATRIX-CUT-ANY"
+        ],
+        "operands": [
+          "6.1",
+          "7.1"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both clients can recurse and set RD."
+      }
+    },
+    {
+      "slot": "8.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 12,
+      "branch_index": 9,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-RD0"
+        ],
+        "operands": [
+          "8.0",
+          "9.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both loopback requests are admitted."
+      }
+    },
+    {
+      "slot": "8.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 12,
+      "branch_index": 9,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-GOOD",
+          "S03-MATRIX-NATIVE-RD0"
+        ],
+        "operands": [
+          "8.1",
+          "9.1"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The same client is admitted by both policies."
+      }
+    },
+    {
+      "slot": "9.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 42,
+      "branch_index": 10,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-ALLOW",
+          "S03-EXTRA-DENY"
+        ],
+        "operands": [
+          "8.0",
+          "9.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "RD stays set."
+      }
+    },
+    {
+      "slot": "9.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 372,
+      "column": 42,
+      "branch_index": 10,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-GOOD",
+          "S03-MATRIX-NATIVE-DENY"
+        ],
+        "operands": [
+          "8.1",
+          "9.1"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both ANY questions set RD."
+      }
+    },
+    {
+      "slot": "10.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 375,
+      "column": 12,
+      "branch_index": 11,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-ANY"
+        ],
+        "operands": [
+          "10.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same UDP question except for QTYPE."
+      }
+    },
+    {
+      "slot": "10.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 375,
+      "column": 12,
+      "branch_index": 11,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-A",
+          "S03-MATRIX-NATIVE-GOOD"
+        ],
+        "operands": [
+          "10.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Native miss with RD and permission, A versus ANY."
+      }
+    },
+    {
+      "slot": "11.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 392,
+      "column": 12,
+      "branch_index": 14,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-ALLOW",
+          "S03-EXTRA-ALLOW-OFF"
+        ],
+        "operands": [
+          "11.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Resolver disabled for the same allowed client."
+      }
+    },
+    {
+      "slot": "11.1",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 392,
+      "column": 12,
+      "branch_index": 14,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-A",
+          "S03-MATRIX-NATIVE-OFF"
+        ],
+        "operands": [
+          "11.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same explicit allow policy with and without a resolver."
+      }
+    },
+    {
+      "slot": "12.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 496,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
+    },
+    {
+      "slot": "12.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-engine/src/lib.rs",
+      "line": 496,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
+    },
+    {
+      "slot": "13.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-resolver/src/backend/tls.rs",
+      "line": 9,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-TLS-HYBRID",
+          "S03-MATRIX-NATIVE-TLS"
+        ],
+        "operands": [
+          "13.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Native TLS route with required versus default policy."
+      }
+    },
+    {
+      "slot": "14.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1843,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
+    },
+    {
+      "slot": "14.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1843,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
+    },
+    {
+      "slot": "15.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1859,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "15.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1859,
+      "column": 12,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-DEFAULT",
+          "S03-UPSTREAM-TLS-WRONG"
+        ],
+        "operands": [
+          "15.1",
+          "16.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only the echoed question changes. TC is clear in both replies."
+      }
+    },
+    {
+      "slot": "16.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1859,
+      "column": 44,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "16.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1859,
+      "column": 44,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-DEFAULT",
+          "S03-UPSTREAM-TLS-TRUNCATED"
+        ],
+        "operands": [
+          "15.1",
+          "16.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only TC changes. Both replies echo the question and ID."
+      }
+    },
+    {
+      "slot": "17.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1873,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
+    },
+    {
+      "slot": "17.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1873,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "DoT and DoH routes construct Stream trust. The opposite pattern needs a mismatched trust variant."
+    },
+    {
+      "slot": "18.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1879,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "18.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1879,
+      "column": 16,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-NO-POOL",
+          "S03-UPSTREAM-HTTPS-DEFAULT"
+        ],
+        "operands": [
+          "18.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same HTTP/2 endpoint, connection reuse disabled versus enabled."
+      }
+    },
+    {
+      "slot": "19.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1904,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "19.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1904,
+      "column": 29,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-WRONG"
+        ],
+        "operands": [
+          "19.1",
+          "20.1"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only the echoed question changes. TC is clear in both replies."
+      }
+    },
+    {
+      "slot": "20.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1904,
+      "column": 61,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "20.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1904,
+      "column": 61,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-TRUNCATED"
+        ],
+        "operands": [
+          "19.1",
+          "20.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only TC changes. Both replies echo the question and ID."
+      }
+    },
+    {
+      "slot": "21.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/crypto.rs",
+      "line": 18,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-HYBRID"
+        ],
+        "operands": [
+          "21.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DoT listener identity and TLS 1.2 peer."
+      }
+    },
+    {
+      "slot": "22.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/crypto.rs",
+      "line": 29,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-HYBRID"
+        ],
+        "operands": [
+          "22.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DoT trust input under both policies."
+      }
+    },
+    {
+      "slot": "23.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 46,
+      "column": 24,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "A failed handshake yields no TLS stream. The skipped ALPN test has no fixed negotiated value."
+    },
+    {
+      "slot": "23.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 46,
+      "column": 24,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "A failed handshake yields no TLS stream. The skipped ALPN test has no fixed negotiated value."
+    },
+    {
+      "slot": "24.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 47,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOH2-GOOD",
+          "S03-STREAM-NATIVE-DOH2-NO-ALPN"
+        ],
+        "operands": [
+          "23.0",
+          "24.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both TLS handshakes completed."
+      }
+    },
+    {
+      "slot": "24.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 47,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOH2-GOOD",
+          "S03-MATRIX-DOH2-NO-ALPN"
+        ],
+        "operands": [
+          "23.1",
+          "24.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both TLS handshakes completed."
+      }
+    },
+    {
+      "slot": "25.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 84,
+      "column": 21,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOH2-EMPTY",
+          "S03-LISTENER-NATIVE-DOH2-REPLY"
+        ],
+        "operands": [
+          "25.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First HTTP/2 accept sees connection end versus a request."
+      }
+    },
+    {
+      "slot": "25.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 84,
+      "column": 21,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOH2-EMPTY",
+          "S03-LISTENER-CONFIGURED-DOH2-REPLY"
+        ],
+        "operands": [
+          "25.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First HTTP/2 accept sees connection end versus a request."
+      }
+    },
+    {
+      "slot": "26.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 86,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
+    },
+    {
+      "slot": "26.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 86,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
+    },
+    {
+      "slot": "27.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 316,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "A failed response submission provides no stream for the timed write. The skipped result is unproven."
+    },
+    {
+      "slot": "27.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 316,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "A failed response submission provides no stream for the timed write. The skipped result is unproven."
+    },
+    {
+      "slot": "28.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 318,
+      "column": 20,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOH2-REPLY",
+          "S03-LISTENER-NATIVE-DOH2-BLOCKED"
+        ],
+        "operands": [
+          "27.0",
+          "28.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both response headers succeed. Only the zero stream window blocks the body until cancellation."
+      }
+    },
+    {
+      "slot": "28.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh.rs",
+      "line": 318,
+      "column": 20,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOH2-REPLY",
+          "S03-LISTENER-CONFIGURED-DOH2-BLOCKED"
+        ],
+        "operands": [
+          "27.1",
+          "28.1"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both response headers succeed. Only the zero stream window blocks the body until cancellation."
+      }
+    },
+    {
+      "slot": "29.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 32,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
+    },
+    {
+      "slot": "29.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 32,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
+    },
+    {
+      "slot": "30.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 46,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
+    },
+    {
+      "slot": "30.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 46,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
+    },
+    {
+      "slot": "31.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 63,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
+    },
+    {
+      "slot": "31.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 63,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
+    },
+    {
+      "slot": "32.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 93,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
+    },
+    {
+      "slot": "32.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 93,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe HTTP/3 setup or request resolution fail before dispatch in the named handler."
+    },
+    {
+      "slot": "33.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 106,
+      "column": 19,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-H3-EMPTY",
+          "S03-ADMISSION-NATIVE-H3-POST"
+        ],
+        "operands": [
+          "33.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First POST body read returns end of stream versus one chunk."
+      }
+    },
+    {
+      "slot": "33.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 106,
+      "column": 19,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-H3-EMPTY",
+          "S03-ADMISSION-CONFIGURED-H3-POST"
+        ],
+        "operands": [
+          "33.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First POST body read returns end of stream versus one chunk."
+      }
+    },
+    {
+      "slot": "34.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 111,
+      "column": 52,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The chunk predicate is short-circuited for POST. A URI request must deliver a nonempty data chunk."
+    },
+    {
+      "slot": "34.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 111,
+      "column": 52,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The chunk predicate is short-circuited for POST. A URI request must deliver a nonempty data chunk."
+    },
+    {
+      "slot": "35.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 114,
+      "column": 16,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-H3-SMALL",
+          "S03-STREAM-NATIVE-H3-LARGE"
+        ],
+        "operands": [
+          "35.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Last chunk of a POST without Content-Length. Overflow immediately returns 413."
+      }
+    },
+    {
+      "slot": "35.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 114,
+      "column": 16,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-H3-SMALL",
+          "S03-STREAM-CONFIGURED-H3-LARGE"
+        ],
+        "operands": [
+          "35.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Last chunk of a POST without Content-Length. Overflow immediately returns 413."
+      }
+    },
+    {
+      "slot": "36.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 126,
+      "column": 20,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-H3-POST",
+          "S03-STREAM-NATIVE-H3-MISMATCH"
+        ],
+        "operands": [
+          "36.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same POST body, declared length correct versus one byte larger."
+      }
+    },
+    {
+      "slot": "36.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 126,
+      "column": 20,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-H3-POST",
+          "S03-STREAM-CONFIGURED-H3-MISMATCH"
+        ],
+        "operands": [
+          "36.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same POST body, declared length correct versus one byte larger."
+      }
+    },
+    {
+      "slot": "37.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 170,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
+    },
+    {
+      "slot": "37.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doh3.rs",
+      "line": 170,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
+    },
+    {
+      "slot": "38.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 75,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "38.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 75,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "39.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 106,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "39.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 106,
+      "column": 20,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-H1"
+        ],
+        "operands": [
+          "39.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same pooled DoH endpoint, HTTP/2 versus HTTP/1.1 negotiation."
+      }
+    },
+    {
+      "slot": "40.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
+    },
+    {
+      "slot": "40.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing F",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
+    },
+    {
+      "slot": "41.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 34,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "41.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 117,
+      "column": 34,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-TRUNCATED"
+        ],
+        "operands": [
+          "40.1",
+          "41.1"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both are fresh HTTP/2 connections within the age limit."
+      }
+    },
+    {
+      "slot": "42.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 131,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
+    },
+    {
+      "slot": "42.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 131,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
+    },
+    {
+      "slot": "43.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 135,
+      "column": 12,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-HTTPS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-REUSE"
+        ],
+        "operands": [
+          "43.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First versus second accepted HTTP/2 lease with one pool."
+      }
+    },
+    {
+      "slot": "43.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 135,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "44.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 141,
+      "column": 23,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "44.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 141,
+      "column": 23,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "45.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 146,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "45.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doh_pool.rs",
+      "line": 146,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "46.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 43,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
+    },
+    {
+      "slot": "46.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 43,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
+    },
+    {
+      "slot": "47.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 49,
+      "column": 21,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-IDLE",
+          "S03-STREAM-NATIVE-DOQ-GOOD"
+        ],
+        "operands": [
+          "47.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First accept result before connection close, zero versus one request."
+      }
+    },
+    {
+      "slot": "47.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 49,
+      "column": 21,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-IDLE",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "47.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First accept result before connection close, zero versus one request."
+      }
+    },
+    {
+      "slot": "48.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 51,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
+    },
+    {
+      "slot": "48.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 51,
+      "column": 20,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A peer address change must reach the request guard on an established QUIC connection."
+    },
+    {
+      "slot": "49.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 55,
+      "column": 20,
+      "branch_index": 3,
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
+    },
+    {
+      "slot": "49.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 55,
+      "column": 20,
+      "branch_index": 3,
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold all stream tasks live and attribute the next admission independently of transport stream limits."
+    },
+    {
+      "slot": "50.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 99,
+      "column": 9,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-PREFIX",
+          "S03-STREAM-NATIVE-DOQ-GOOD"
+        ],
+        "operands": [
+          "50.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A single octet versus a complete length prefix."
+      }
+    },
+    {
+      "slot": "50.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 99,
+      "column": 9,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-PREFIX",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "50.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A single octet versus a complete length prefix."
+      }
+    },
+    {
+      "slot": "51.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 103,
+      "column": 8,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-NATIVE-DOQ-LENGTH"
+        ],
+        "operands": [
+          "51.0",
+          "52.0",
+          "53.0"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same 30-byte payload and zero ID, only prefix differs."
+      }
+    },
+    {
+      "slot": "51.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 103,
+      "column": 8,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-LENGTH"
+        ],
+        "operands": [
+          "51.1",
+          "52.1",
+          "53.1"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same 30-byte payload and zero ID, only prefix differs."
+      }
+    },
+    {
+      "slot": "52.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 104,
+      "column": 12,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-NATIVE-DOQ-SHORT"
+        ],
+        "operands": [
+          "51.0",
+          "52.0",
+          "53.0"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both lengths match their payloads. Both IDs are zero."
+      }
+    },
+    {
+      "slot": "52.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 104,
+      "column": 12,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-SHORT"
+        ],
+        "operands": [
+          "51.1",
+          "52.1",
+          "53.1"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both lengths match their payloads. Both IDs are zero."
+      }
+    },
+    {
+      "slot": "53.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 105,
+      "column": 12,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-NATIVE-DOQ-ID"
+        ],
+        "operands": [
+          "51.0",
+          "52.0",
+          "53.0"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same length and question, only the DNS ID changes."
+      }
+    },
+    {
+      "slot": "53.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 105,
+      "column": 12,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-ID"
+        ],
+        "operands": [
+          "51.1",
+          "52.1",
+          "53.1"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same length and question, only the DNS ID changes."
+      }
+    },
+    {
+      "slot": "54.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 111,
+      "column": 9,
+      "branch_index": 4,
+      "matrix_gap": "missing F",
+      "open_obligation": "The daemon bounds request timeout to 100\u201360000 ms. The error requires Instant::checked_add overflow."
+    },
+    {
+      "slot": "54.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 111,
+      "column": 9,
+      "branch_index": 4,
+      "matrix_gap": "missing F",
+      "open_obligation": "The daemon bounds request timeout to 100\u201360000 ms. The error requires Instant::checked_add overflow."
+    },
+    {
+      "slot": "55.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 128,
+      "column": 9,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-IGNORE",
+          "S03-STREAM-NATIVE-DOQ-GOOD"
+        ],
+        "operands": [
+          "55.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A response packet versus a query, both with zero ID."
+      }
+    },
+    {
+      "slot": "55.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 128,
+      "column": 9,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-IGNORE",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "55.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "A response packet versus a query, both with zero ID."
+      }
+    },
+    {
+      "slot": "56.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 132,
+      "column": 8,
+      "branch_index": 6,
+      "matrix_gap": "missing T",
+      "open_obligation": "DoQ admits only a zero DNS ID. A reply with a different ID would also fail dispatcher correlation."
+    },
+    {
+      "slot": "56.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 132,
+      "column": 8,
+      "branch_index": 6,
+      "matrix_gap": "missing T",
+      "open_obligation": "DoQ admits only a zero DNS ID. A reply with a different ID would also fail dispatcher correlation."
+    },
+    {
+      "slot": "57.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 133,
+      "column": 12,
+      "branch_index": 7,
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
+    },
+    {
+      "slot": "57.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/doq.rs",
+      "line": 133,
+      "column": 12,
+      "branch_index": 7,
+      "matrix_gap": "missing T",
+      "open_obligation": "Observe a timed or failed stream write after a valid DNS response. Peer cancellation may win first."
+    },
+    {
+      "slot": "58.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 44,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-QUIC",
+          "S03-MATRIX-FWD-QUIC-EMPTY"
+        ],
+        "operands": [
+          "58.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ CA file contains one certificate versus none."
+      }
+    },
+    {
+      "slot": "59.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 78,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "59.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 78,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "60.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 93,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "On a cache miss the entry does not exist. Its lifetime and socket quietness cannot be fixed across cases."
+    },
+    {
+      "slot": "60.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 93,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "On a cache miss the entry does not exist. Its lifetime and socket quietness cannot be fixed across cases."
+    },
+    {
+      "slot": "61.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 94,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "missing F",
+      "open_obligation": "A stale entry must survive until checkout. Quietness of a skipped live socket check is unproven."
+    },
+    {
+      "slot": "61.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 94,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A stale entry must survive until checkout. Quietness of a skipped live socket check is unproven."
+    },
+    {
+      "slot": "62.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 95,
+      "column": 16,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE",
+          "S03-UPSTREAM-TLS-CLOSED"
+        ],
+        "operands": [
+          "60.0",
+          "61.0",
+          "62.0"
+        ],
+        "traces": [
+          "TTT",
+          "TTF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Second checkout finds a live entry. Only the closed peer has EOF."
+      }
+    },
+    {
+      "slot": "62.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 95,
+      "column": 16,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "63.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 124,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
+    },
+    {
+      "slot": "63.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 124,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Hold a checked-out connection through the age boundary while preserving an accepted response."
+    },
+    {
+      "slot": "64.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 130,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
+    },
+    {
+      "slot": "64.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 130,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Populate sixteen distinct idle keys and attribute eviction on release of the next lease."
+    },
+    {
+      "slot": "65.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 134,
+      "column": 12,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE",
+          "S03-UPSTREAM-TLS-DEFAULT"
+        ],
+        "operands": [
+          "65.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second versus first accepted DoT lease with one pool."
+      }
+    },
+    {
+      "slot": "65.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 134,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "66.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 139,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "66.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 139,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "67.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 145,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "67.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/dot_pool.rs",
+      "line": 145,
+      "column": 24,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Observe reaper wakeup with retained and expired entries and after the last pool owner drops."
+    },
+    {
+      "slot": "68.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 66,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-EMPTY"
+        ],
+        "operands": [
+          "68.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoT CA file contains one certificate versus none."
+      }
+    },
+    {
+      "slot": "69.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 82,
+      "column": 29,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-HYBRID"
+        ],
+        "operands": [
+          "69.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same outbound DoT route and trust input."
+      }
+    },
+    {
+      "slot": "70.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 95,
+      "column": 36,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-HTTPS"
+        ],
+        "operands": [
+          "70.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One TLS route with dot versus h2 ALPN."
+      }
+    },
+    {
+      "slot": "71.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 118,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
+    },
+    {
+      "slot": "71.1",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 118,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
+    },
+    {
+      "slot": "72.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 139,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
+    },
+    {
+      "slot": "72.1",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 139,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The forwarding parser builds protocol-specific trust. These errors require the other protocol\u2019s trust."
+    },
+    {
+      "slot": "73.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 167,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE-BOUND",
+          "S03-UPSTREAM-TLS-REUSE"
+        ],
+        "operands": [
+          "73.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second checkout with explicit versus unspecified local source."
+      }
+    },
+    {
+      "slot": "74.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 170,
+      "column": 25,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-REUSE-V6",
+          "S03-UPSTREAM-TLS-REUSE-BOUND"
+        ],
+        "operands": [
+          "74.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Explicit IPv6 versus IPv4 source on the second checkout."
+      }
+    },
+    {
+      "slot": "75.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV4-VALID",
+          "S03-EXTRA-IPV4-UNSPECIFIED"
+        ],
+        "operands": [
+          "75.0",
+          "79.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only one family configured. The other option stays absent."
+      }
+    },
+    {
+      "slot": "76.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 34,
+      "branch_index": 0,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV4-VALID",
+          "S03-EXTRA-IPV4-UNSPECIFIED"
+        ],
+        "operands": [
+          "76.0",
+          "77.0",
+          "78.0"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv4 rejection predicate, later operands masked by OR."
+      }
+    },
+    {
+      "slot": "77.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 57,
+      "branch_index": 1,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV4-VALID",
+          "S03-EXTRA-IPV4-MULTICAST"
+        ],
+        "operands": [
+          "76.0",
+          "77.0",
+          "78.0"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv4 rejection predicate, later operands masked by OR."
+      }
+    },
+    {
+      "slot": "78.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 180,
+      "column": 78,
+      "branch_index": 2,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV4-VALID",
+          "S03-EXTRA-IPV4-BROADCAST"
+        ],
+        "operands": [
+          "76.0",
+          "77.0",
+          "78.0"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv4 rejection predicate, later operands masked by OR."
+      }
+    },
+    {
+      "slot": "79.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 181,
+      "column": 16,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-VALID",
+          "S03-EXTRA-IPV6-UNSPECIFIED"
+        ],
+        "operands": [
+          "75.0",
+          "79.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only one family configured. The other option stays absent."
+      }
+    },
+    {
+      "slot": "80.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 183,
+      "column": 17,
+      "branch_index": 0,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-VALID",
+          "S03-EXTRA-IPV6-UNSPECIFIED"
+        ],
+        "operands": [
+          "80.0",
+          "81.0",
+          "82.0",
+          "83.0",
+          "84.0",
+          "85.0"
+        ],
+        "traces": [
+          "FFFF-F",
+          "T-----"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 rejection term. Both endpoints have zero scope. Short-circuited operands remain masked."
+      }
+    },
+    {
+      "slot": "81.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 184,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-VALID",
+          "S03-EXTRA-IPV6-MULTICAST"
+        ],
+        "operands": [
+          "80.0",
+          "81.0",
+          "82.0",
+          "83.0",
+          "84.0",
+          "85.0"
+        ],
+        "traces": [
+          "FFFF-F",
+          "FT----"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 rejection term. Both endpoints have zero scope. Short-circuited operands remain masked."
+      }
+    },
+    {
+      "slot": "82.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 185,
+      "column": 24,
+      "branch_index": 2,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-VALID",
+          "S03-EXTRA-IPV6-MAPPED"
+        ],
+        "operands": [
+          "80.0",
+          "81.0",
+          "82.0",
+          "83.0",
+          "84.0",
+          "85.0"
+        ],
+        "traces": [
+          "FFFF-F",
+          "FFT---"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 rejection term. Both endpoints have zero scope. Short-circuited operands remain masked."
+      }
+    },
+    {
+      "slot": "83.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 186,
+      "column": 25,
+      "branch_index": 3,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-VALID",
+          "S03-EXTRA-IPV6-LINKLOCAL-ZERO"
+        ],
+        "operands": [
+          "80.0",
+          "81.0",
+          "82.0",
+          "83.0",
+          "84.0",
+          "85.0"
+        ],
+        "traces": [
+          "FFFF-F",
+          "FFFTT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 rejection term. Both endpoints have zero scope. Short-circuited operands remain masked."
+      }
+    },
+    {
+      "slot": "84.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 186,
+      "column": 55,
+      "branch_index": 4,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-LINKLOCAL-SCOPED",
+          "S03-EXTRA-IPV6-LINKLOCAL-ZERO"
+        ],
+        "operands": [
+          "80.0",
+          "81.0",
+          "82.0",
+          "83.0",
+          "84.0",
+          "85.0"
+        ],
+        "traces": [
+          "FFFTFF",
+          "FFFTT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only the link-local scope changes. Both ports are zero."
+      }
+    },
+    {
+      "slot": "85.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 187,
+      "column": 24,
+      "branch_index": 5,
+      "rule": "masking",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-IPV6-VALID",
+          "S03-EXTRA-IPV6-PORT"
+        ],
+        "operands": [
+          "80.0",
+          "81.0",
+          "82.0",
+          "83.0",
+          "84.0",
+          "85.0"
+        ],
+        "traces": [
+          "FFFF-F",
+          "FFFF-T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 rejection term. Both endpoints have zero scope. Short-circuited operands remain masked."
+      }
+    },
+    {
+      "slot": "86.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 188,
+      "column": 24,
+      "branch_index": 6,
+      "matrix_gap": "missing T",
+      "open_obligation": "Both CLI IPv6 forms construct zero flow information. No flowinfo override is exposed."
+    },
+    {
+      "slot": "87.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 200,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-SELF",
+          "S03-MATRIX-PEER-V4"
+        ],
+        "operands": [
+          "87.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Namespace-local unicast versus loopback upstream."
+      }
+    },
+    {
+      "slot": "88.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 212,
+      "column": 16,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-V6",
+          "S03-MATRIX-PEER-V4"
+        ],
+        "operands": [
+          "88.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Kernel-selected source for both loopback families."
+      }
+    },
+    {
+      "slot": "89.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 244,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "89.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 244,
+      "column": 29,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-V6",
+          "S03-UPSTREAM-TCP-BOUND"
+        ],
+        "operands": [
+          "89.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One connection to a namespace-local IPv6 versus IPv4 target."
+      }
+    },
+    {
+      "slot": "89.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 244,
+      "column": 29,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "90.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 249,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "90.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 249,
+      "column": 20,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-DEFAULT",
+          "S03-UPSTREAM-TCP-BOUND"
+        ],
+        "operands": [
+          "90.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One IPv4 connection, kernel versus explicit source."
+      }
+    },
+    {
+      "slot": "90.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 249,
+      "column": 20,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "91.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 281,
+      "column": 27,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TLS-DEFAULT",
+          "S03-UPSTREAM-HTTPS-DEFAULT"
+        ],
+        "operands": [
+          "91.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same authenticated endpoint, DoT versus HTTP/2."
+      }
+    },
+    {
+      "slot": "91.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 281,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The upstream matrix reaches a different compiled copy. Establish a caller for this exact symbol."
+    },
+    {
+      "slot": "92.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 13,
+      "branch_index": 1,
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
+    },
+    {
+      "slot": "92.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 13,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
+    },
+    {
+      "slot": "93.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 41,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
+    },
+    {
+      "slot": "93.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 284,
+      "column": 41,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
+    },
+    {
+      "slot": "94.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 286,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
+    },
+    {
+      "slot": "94.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 286,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "A missing DoT ALPN is accepted. An unoffered selection can fail TLS before the rejection guard."
+    },
+    {
+      "slot": "95.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "95.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "95.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "95.3",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "95.4",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "95.5",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 302,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The release caller must enter with an expired deadline. Harness counters cannot identify this symbol."
+    },
+    {
+      "slot": "96.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 313,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
+    },
+    {
+      "slot": "97.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 314,
+      "column": 16,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-V6",
+          "S03-MATRIX-PEER-MAPPED"
+        ],
+        "operands": [
+          "96.0",
+          "97.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both upstream endpoints are IPv6 socket addresses."
+      }
+    },
+    {
+      "slot": "98.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 167,
+      "column": 24,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-UDP-GOOD",
+          "S03-STREAM-NATIVE-PROXY-UDP-GOOD"
+        ],
+        "operands": [
+          "98.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DNS request with PROXY disabled versus enabled."
+      }
+    },
+    {
+      "slot": "98.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 167,
+      "column": 24,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-PROXY"
+        ],
+        "operands": [
+          "98.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Plain versus trusted PROXY UDP listener."
+      }
+    },
+    {
+      "slot": "99.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 179,
+      "column": 35,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Invalid data retries the receive. A different socket error must reach this guard and propagate."
+    },
+    {
+      "slot": "99.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 179,
+      "column": 35,
+      "branch_index": 1,
+      "matrix_gap": "missing F",
+      "open_obligation": "Invalid data retries the receive. A different socket error must reach this guard and propagate."
+    },
+    {
+      "slot": "100.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 183,
+      "column": 20,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-UDP-TWO",
+          "S03-ADMISSION-NATIVE-UDP-ONE"
+        ],
+        "operands": [
+          "100.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "100.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 183,
+      "column": 20,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-UDP-TWO",
+          "S03-ADMISSION-CONFIGURED-UDP-ONE"
+        ],
+        "operands": [
+          "100.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "101.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 187,
+      "column": 46,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-UDP-GOOD",
+          "S03-STREAM-NATIVE-PROXY-UDP-GOOD"
+        ],
+        "operands": [
+          "101.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DNS request with PROXY disabled versus enabled."
+      }
+    },
+    {
+      "slot": "101.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 187,
+      "column": 46,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-PROXY"
+        ],
+        "operands": [
+          "101.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same inner DNS packet, PROXY v2 LOCAL on the trusted listener."
+      }
+    },
+    {
+      "slot": "102.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 188,
+      "column": 25,
+      "branch_index": 4,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-UDP-DROP",
+          "S03-STREAM-NATIVE-PROXY-UDP-GOOD"
+        ],
+        "operands": [
+          "102.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same trusted client without versus with the required PROXY header."
+      }
+    },
+    {
+      "slot": "102.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 188,
+      "column": 25,
+      "branch_index": 4,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PROXY-DROP",
+          "S03-MATRIX-PROXY"
+        ],
+        "operands": [
+          "102.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same trusted peer with and without the PROXY v2 header."
+      }
+    },
+    {
+      "slot": "103.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 193,
+      "column": 20,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-UDP-GOOD",
+          "S03-STREAM-NATIVE-UDP-SHORT"
+        ],
+        "operands": [
+          "103.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One whole packet versus an eleven-byte packet."
+      }
+    },
+    {
+      "slot": "103.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 193,
+      "column": 20,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-SHORT"
+        ],
+        "operands": [
+          "103.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One request of valid size versus eleven bytes."
+      }
+    },
+    {
+      "slot": "104.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 208,
+      "column": 32,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "104.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 208,
+      "column": 32,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "105.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 209,
+      "column": 32,
+      "branch_index": 1,
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "105.1",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 209,
+      "column": 32,
+      "branch_index": 1,
+      "matrix_gap": "missing F",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "106.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 223,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
+    },
+    {
+      "slot": "107.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 224,
+      "column": 16,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-V6",
+          "S03-MATRIX-MAPPED"
+        ],
+        "operands": [
+          "106.0",
+          "107.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First call is the kernel peer. Both peer and listener are IPv6 socket addresses."
+      }
+    },
+    {
+      "slot": "108.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "108.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 293,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "109.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-TCP-TWO",
+          "S03-ADMISSION-NATIVE-TCP-ONE"
+        ],
+        "operands": [
+          "109.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-TCP-TWO",
+          "S03-ADMISSION-CONFIGURED-TCP-ONE"
+        ],
+        "operands": [
+          "109.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-DOH2-TWO",
+          "S03-ADMISSION-NATIVE-DOH2-ONE"
+        ],
+        "operands": [
+          "109.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-DOH2-TWO",
+          "S03-ADMISSION-CONFIGURED-DOH2-ONE"
+        ],
+        "operands": [
+          "109.3"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-DOT-TWO",
+          "S03-ADMISSION-NATIVE-DOT-ONE"
+        ],
+        "operands": [
+          "109.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-DOT-TWO",
+          "S03-ADMISSION-CONFIGURED-DOT-ONE"
+        ],
+        "operands": [
+          "109.5"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-PROXY-TCP-TWO",
+          "S03-ADMISSION-NATIVE-PROXY-TCP-ONE"
+        ],
+        "operands": [
+          "109.6"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "109.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 296,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-PROXY-TCP-TWO",
+          "S03-ADMISSION-CONFIGURED-PROXY-TCP-ONE"
+        ],
+        "operands": [
+          "109.7"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "110.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "110.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 299,
+      "column": 35,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "111.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 302,
+      "column": 28,
+      "branch_index": 3,
+      "matrix_gap": "missing F",
+      "open_obligation": "A pending task must complete during the yield between a failed admission and its retry."
+    },
+    {
+      "slot": "112.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "112.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 306,
+      "column": 24,
+      "branch_index": 4,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise a local-address or TCP_NODELAY failure on an already accepted socket."
+    },
+    {
+      "slot": "113.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
+    },
+    {
+      "slot": "113.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
+    },
+    {
+      "slot": "113.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
+    },
+    {
+      "slot": "113.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
+    },
+    {
+      "slot": "113.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
+    },
+    {
+      "slot": "113.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "matrix_gap": "missing F",
+      "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
+    },
+    {
+      "slot": "113.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-PROXY-TCP-OPEN",
+          "S03-LISTENER-NATIVE-PROXY-TCP-UNTRUSTED"
+        ],
+        "operands": [
+          "113.6"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same immediate peer with matching versus disjoint trust."
+      }
+    },
+    {
+      "slot": "113.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 309,
+      "column": 28,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-OPEN",
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-UNTRUSTED"
+        ],
+        "operands": [
+          "113.7"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same immediate peer with matching versus disjoint trust."
+      }
+    },
+    {
+      "slot": "114.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "114.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 313,
+      "column": 31,
+      "branch_index": 6,
+      "matrix_gap": "missing F",
+      "open_obligation": "Descriptor exhaustion is temporary. A non-retryable accept error must reach the same listener."
+    },
+    {
+      "slot": "115.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-TCP-FIRST",
+          "S03-LISTENER-NATIVE-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.0"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-TCP-FIRST",
+          "S03-LISTENER-CONFIGURED-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOH2-FIRST",
+          "S03-LISTENER-NATIVE-DOH2-FOURTH"
+        ],
+        "operands": [
+          "115.2"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOH2-FIRST",
+          "S03-LISTENER-CONFIGURED-DOH2-FOURTH"
+        ],
+        "operands": [
+          "115.3"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-DOT-FIRST",
+          "S03-LISTENER-NATIVE-DOT-FOURTH"
+        ],
+        "operands": [
+          "115.4"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-DOT-FIRST",
+          "S03-LISTENER-CONFIGURED-DOT-FOURTH"
+        ],
+        "operands": [
+          "115.5"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.6",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-NATIVE-PROXY-TCP-FIRST",
+          "S03-LISTENER-NATIVE-PROXY-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.6"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "115.7",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 315,
+      "column": 24,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-FIRST",
+          "S03-LISTENER-CONFIGURED-PROXY-TCP-FOURTH"
+        ],
+        "operands": [
+          "115.7"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First accept error versus the third of four consecutive errors. Logs mark retries 1, 2 and 4."
+      }
+    },
+    {
+      "slot": "116.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-EOF",
+          "S03-STREAM-NATIVE-DOT-GOOD"
+        ],
+        "operands": [
+          "116.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      }
+    },
+    {
+      "slot": "116.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOT-EOF",
+          "S03-STREAM-CONFIGURED-DOT-GOOD"
+        ],
+        "operands": [
+          "116.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      }
+    },
+    {
+      "slot": "116.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-EOF",
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "116.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      }
+    },
+    {
+      "slot": "116.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-TCP-EOF",
+          "S03-STREAM-NATIVE-TCP-GOOD"
+        ],
+        "operands": [
+          "116.3"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      }
+    },
+    {
+      "slot": "116.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-PROXY-TCP-EOF",
+          "S03-STREAM-CONFIGURED-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "116.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read sees EOF versus one complete frame."
+      }
+    },
+    {
+      "slot": "116.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 362,
+      "column": 15,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-EOF",
+          "S03-MATRIX-TCP-GOOD"
+        ],
+        "operands": [
+          "116.5"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First read returns EOF versus a frame followed by EOF."
+      }
+    },
+    {
+      "slot": "117.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-IGNORE",
+          "S03-STREAM-NATIVE-DOT-GOOD"
+        ],
+        "operands": [
+          "117.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      }
+    },
+    {
+      "slot": "117.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOT-IGNORE",
+          "S03-STREAM-CONFIGURED-DOT-GOOD"
+        ],
+        "operands": [
+          "117.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      }
+    },
+    {
+      "slot": "117.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-IGNORE",
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "117.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      }
+    },
+    {
+      "slot": "117.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-TCP-IGNORE",
+          "S03-STREAM-NATIVE-TCP-GOOD"
+        ],
+        "operands": [
+          "117.3"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      }
+    },
+    {
+      "slot": "117.4",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-PROXY-TCP-IGNORE",
+          "S03-STREAM-CONFIGURED-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "117.4"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Response versus query with the same question."
+      }
+    },
+    {
+      "slot": "117.5",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 376,
+      "column": 20,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-IGNORE",
+          "S03-MATRIX-TCP-GOOD"
+        ],
+        "operands": [
+          "117.5"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One framed DNS response versus one query."
+      }
+    },
+    {
+      "slot": "118.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-LENGTH",
+          "S03-STREAM-NATIVE-DOT-EOF"
+        ],
+        "operands": [
+          "118.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Prefix read returns two bytes versus zero."
+      }
+    },
+    {
+      "slot": "118.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-LENGTH",
+          "S03-STREAM-NATIVE-PROXY-TCP-EOF"
+        ],
+        "operands": [
+          "118.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Prefix read returns two bytes versus zero."
+      }
+    },
+    {
+      "slot": "118.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 392,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-LENGTH",
+          "S03-MATRIX-TCP-EOF"
+        ],
+        "operands": [
+          "118.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First prefix read returns two bytes versus EOF."
+      }
+    },
+    {
+      "slot": "119.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-GOOD",
+          "S03-STREAM-NATIVE-DOT-LENGTH"
+        ],
+        "operands": [
+          "119.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Valid frame versus an eleven-byte length."
+      }
+    },
+    {
+      "slot": "119.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD",
+          "S03-STREAM-NATIVE-PROXY-TCP-LENGTH"
+        ],
+        "operands": [
+          "119.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Valid frame versus an eleven-byte length."
+      }
+    },
+    {
+      "slot": "119.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 397,
+      "column": 8,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-TCP-GOOD",
+          "S03-MATRIX-TCP-LENGTH"
+        ],
+        "operands": [
+          "119.2"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One valid length versus an eleven-byte declaration."
+      }
+    },
+    {
+      "slot": "120.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "120.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "120.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "120.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 413,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "A missing reply has no length. The successful DNS encoder emits at least a complete header."
+    },
+    {
+      "slot": "121.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-GOOD",
+          "S03-STREAM-CONFIGURED-DOT-GOOD"
+        ],
+        "operands": [
+          "121.0"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      }
+    },
+    {
+      "slot": "121.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-PROXY-TCP-GOOD",
+          "S03-STREAM-CONFIGURED-PROXY-TCP-GOOD"
+        ],
+        "operands": [
+          "121.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      }
+    },
+    {
+      "slot": "121.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-GOOD",
+          "S03-STREAM-CONFIGURED-DOQ-GOOD"
+        ],
+        "operands": [
+          "121.2"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      }
+    },
+    {
+      "slot": "121.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 421,
+      "column": 11,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-TCP-GOOD",
+          "S03-MATRIX-TCP-GOOD"
+        ],
+        "operands": [
+          "121.3"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First check with prefix and DNS payload versus the terminal check after all slices advance."
+      }
+    },
+    {
+      "slot": "122.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
+    },
+    {
+      "slot": "122.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
+    },
+    {
+      "slot": "122.2",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
+    },
+    {
+      "slot": "122.3",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 423,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "The writer must return Ok(0) on nonempty slices. A socket write error takes the earlier error exit."
+    },
+    {
+      "slot": "123.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 449,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Saturate global capacity while proving the skipped per-peer occupancy independently."
+    },
+    {
+      "slot": "124.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 450,
+      "column": 16,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-UDP-TWO",
+          "S03-ADMISSION-NATIVE-UDP-ONE"
+        ],
+        "operands": [
+          "123.0",
+          "124.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Second datagram. The first awaits an upstream answer and global capacity is 128."
+      }
+    },
+    {
+      "slot": "125.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 468,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Tasks::start registers the peer before spawning. A missing entry requires inconsistent task accounting."
+    },
+    {
+      "slot": "126.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 473,
+      "column": 12,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-TCP-TWO",
+          "S03-ADMISSION-NATIVE-TCP-ONE"
+        ],
+        "operands": [
+          "126.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First task completion with two admitted clients versus one."
+      }
+    },
+    {
+      "slot": "127.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 478,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
+    },
+    {
+      "slot": "128.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/ingress.rs",
+      "line": 479,
+      "column": 27,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
+    },
+    {
+      "slot": "129.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 105,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe endpoint acceptance return None before the separate shutdown branch wins."
+    },
+    {
+      "slot": "129.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 105,
+      "column": 25,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "Observe endpoint acceptance return None before the separate shutdown branch wins."
+    },
+    {
+      "slot": "130.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 107,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-NATIVE-DOQ-TWO",
+          "S03-ADMISSION-NATIVE-DOQ-ONE"
+        ],
+        "operands": [
+          "130.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "130.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 107,
+      "column": 24,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-CONFIGURED-DOQ-TWO",
+          "S03-ADMISSION-CONFIGURED-DOQ-ONE"
+        ],
+        "operands": [
+          "130.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second admission with one request or connection still pending from the same IP."
+      }
+    },
+    {
+      "slot": "131.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 113,
+      "column": 32,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOQ-ALPN",
+          "S03-STREAM-NATIVE-DOQ-IDLE"
+        ],
+        "operands": [
+          "131.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ listener with incompatible versus matching ALPN."
+      }
+    },
+    {
+      "slot": "131.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/quic.rs",
+      "line": 113,
+      "column": 32,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-CONFIGURED-DOQ-ALPN",
+          "S03-STREAM-CONFIGURED-DOQ-IDLE"
+        ],
+        "operands": [
+          "131.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ listener with incompatible versus matching ALPN."
+      }
+    },
+    {
+      "slot": "132.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 42,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-EMPTY"
+        ],
+        "operands": [
+          "132.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same DoT listener with a certificate versus empty PEM."
+      }
+    },
+    {
+      "slot": "133.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 77,
+      "column": 33,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOQ-GOOD"
+        ],
+        "operands": [
+          "133.0",
+          "134.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both listeners use default key exchange."
+      }
+    },
+    {
+      "slot": "134.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 77,
+      "column": 41,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-HYBRID"
+        ],
+        "operands": [
+          "133.0",
+          "134.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoT fixed, only hybrid policy changes."
+      }
+    },
+    {
+      "slot": "135.0",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 117,
+      "column": 24,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-STREAM-NATIVE-DOT-HYBRID",
+          "S03-STREAM-NATIVE-DOT-GOOD"
+        ],
+        "operands": [
+          "135.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoT handshake succeeds versus rejection of a TLS 1.2 peer."
+      }
+    },
+    {
+      "slot": "135.1",
+      "owner": "S03-EARLY",
+      "path": "crates/tdns-transport/src/tls.rs",
+      "line": 117,
+      "column": 24,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-HYBRID"
+        ],
+        "operands": [
+          "135.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same TLS 1.2 peer under both policies."
+      }
+    },
+    {
+      "slot": "136.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 18,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-WILD"
+        ],
+        "operands": [
+          "136.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Each of the two ingress call sites ran once with the same bind mode."
+      }
+    },
+    {
+      "slot": "137.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 29,
+      "column": 12,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-WILD"
+        ],
+        "operands": [
+          "137.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First receive on the sole socket. Its bound address is immutable across polls."
+      }
+    },
+    {
+      "slot": "138.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 44,
+      "column": 23,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-WILD"
+        ],
+        "operands": [
+          "138.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same destination and reply, concrete versus wildcard binding."
+      }
+    },
+    {
+      "slot": "139.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 49,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "UDP sends are atomic on the measured Linux path. An error exits before the short-send comparison."
+    },
+    {
+      "slot": "140.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 98,
+      "column": 16,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-WILD",
+          "S03-MATRIX-TRUNC"
+        ],
+        "operands": [
+          "140.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One datagram at the wildcard socket, valid versus larger than the receive buffer."
+      }
+    },
+    {
+      "slot": "141.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 135,
+      "column": 40,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-V6",
+          "S03-MATRIX-LINK"
+        ],
+        "operands": [
+          "141.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Single IPv6 packet on the same wildcard listener, loopback versus link-local destination."
+      }
+    },
+    {
+      "slot": "142.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 148,
+      "column": 16,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "Wildcard binding still gives a concrete packet destination. Missing packet information exits earlier."
+    },
+    {
+      "slot": "143.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 148,
+      "column": 47,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-DESTINATION-UDP-UNICAST",
+          "S03-ADMISSION-DESTINATION-UDP-MULTICAST"
+        ],
+        "operands": [
+          "142.0",
+          "143.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both packets have a specified IPv4 destination at the wildcard listener."
+      }
+    },
+    {
+      "slot": "144.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 158,
+      "column": 27,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-DESTINATION-UDP-MULTICAST",
+          "S03-ADMISSION-DESTINATION-UDP-UNICAST"
+        ],
+        "operands": [
+          "144.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Terminal invalid multicast destination versus the sole WouldBlock retry after unicast."
+      }
+    },
+    {
+      "slot": "145.0",
+      "owner": "S03-UDP-DEST",
+      "path": "crates/tdns-transport/src/udp_destination.rs",
+      "line": 230,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The wildcard reply must reach a send retry and a non-retryable send error in separate cases."
+    },
+    {
+      "slot": "146.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1103,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "A signed message must reach encode_exact without earlier rejection or signature removal."
+    },
+    {
+      "slot": "147.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1120,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Require a capped encoding that loses only the question or only authority records respectively."
+    },
+    {
+      "slot": "148.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1121,
+      "column": 16,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-DEFAULT",
+          "S03-UPSTREAM-TCP-NO-GLUE"
+        ],
+        "operands": [
+          "147.0",
+          "148.0",
+          "149.0",
+          "150.0"
+        ],
+        "traces": [
+          "FFFF",
+          "FT--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The capped MX answer loses answers. Both responses have zero authority and additional records and no EDNS."
+      }
+    },
+    {
+      "slot": "149.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1122,
+      "column": 16,
+      "branch_index": 3,
+      "matrix_gap": "missing T",
+      "open_obligation": "Require a capped encoding that loses only the question or only authority records respectively."
+    },
+    {
+      "slot": "150.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1123,
+      "column": 16,
+      "branch_index": 4,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-DEFAULT",
+          "S03-UPSTREAM-TCP-GLUE"
+        ],
+        "operands": [
+          "147.0",
+          "148.0",
+          "149.0",
+          "150.0"
+        ],
+        "traces": [
+          "FFFF",
+          "FFFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The single MX answer fits. Only additional addresses are lost in the capped encoding."
+      }
+    },
+    {
+      "slot": "151.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1144,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
+    },
+    {
+      "slot": "152.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1147,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
+    },
+    {
+      "slot": "153.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1156,
+      "column": 25,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PEER-LARGE",
+          "S03-MATRIX-PEER-V4"
+        ],
+        "operands": [
+          "153.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same 512-byte UDP budget with 32 A records versus one."
+      }
+    },
+    {
+      "slot": "154.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1167,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "missing T",
+      "open_obligation": "An oversized reply must retain EDE. After a successful EDE lookup the same EDNS value is cloned."
+    },
+    {
+      "slot": "155.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1174,
+      "column": 20,
+      "branch_index": 4,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "An oversized reply must retain EDE. After a successful EDE lookup the same EDNS value is cloned."
+    },
+    {
+      "slot": "156.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1180,
+      "column": 12,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-GLUE",
+          "S03-UPSTREAM-TCP-NO-GLUE"
+        ],
+        "operands": [
+          "156.0",
+          "157.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both questions are MX and both answers exceed 512 bytes."
+      }
+    },
+    {
+      "slot": "157.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1181,
+      "column": 16,
+      "branch_index": 6,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-UPSTREAM-TCP-GLUE",
+          "S03-UPSTREAM-TCP-OTHER"
+        ],
+        "operands": [
+          "156.0",
+          "157.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both oversized answers carry the same 32 additional addresses."
+      }
+    },
+    {
+      "slot": "158.0",
+      "owner": "S03-UDP",
+      "path": "crates/tdns-wire/src/datagram.rs",
+      "line": 1202,
+      "column": 20,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "A private type must survive earlier response processing and reach the public record check."
+    },
+    {
+      "slot": "159.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 131,
+      "column": 16,
+      "branch_index": 4,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-PLAIN",
+          "S03-MATRIX-DOT-GOOD"
+        ],
+        "operands": [
+          "159.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "No identity versus the certificate and key for DoT."
+      }
+    },
+    {
+      "slot": "160.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 134,
+      "column": 40,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-DOT-GOOD",
+          "S03-MATRIX-DOT-HYBRID"
+        ],
+        "operands": [
+          "160.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only listener key exchange policy changes."
+      }
+    },
+    {
+      "slot": "161.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 658,
+      "column": 8,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-STALE-FORWARD",
+          "S03-MATRIX-EMPTY-FORWARD"
+        ],
+        "operands": [
+          "161.0",
+          "162.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both forwarding configurations have no peers."
+      }
+    },
+    {
+      "slot": "162.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 658,
+      "column": 34,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-STALE-FORWARD",
+          "S03-MATRIX-STALE-PEER"
+        ],
+        "operands": [
+          "161.0",
+          "162.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "The stale window is ten seconds."
+      }
+    },
+    {
+      "slot": "163.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 664,
+      "column": 8,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-FORWARD",
+          "S03-MATRIX-EMPTY-FORWARD"
+        ],
+        "operands": [
+          "163.0",
+          "164.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both forwarding configurations have no peers."
+      }
+    },
+    {
+      "slot": "164.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 664,
+      "column": 58,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-FORWARD",
+          "S03-MATRIX-OUT-PEER"
+        ],
+        "operands": [
+          "163.0",
+          "164.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "The outbound source is 127.0.0.1."
+      }
+    },
+    {
+      "slot": "165.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 684,
+      "column": 28,
+      "branch_index": 4,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-DEFAULT-OFF"
+        ],
+        "operands": [
+          "165.0",
+          "166.0"
+        ],
+        "traces": [
+          "TT",
+          "F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "No policy file in either run."
+      }
+    },
+    {
+      "slot": "166.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 684,
+      "column": 44,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-ALLOW"
+        ],
+        "operands": [
+          "165.0",
+          "166.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same upstream resolver."
+      }
+    },
+    {
+      "slot": "167.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 697,
+      "column": 13,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-ALLOW",
+          "S03-EXTRA-DENY"
+        ],
+        "operands": [
+          "167.0",
+          "168.0",
+          "169.0"
+        ],
+        "traces": [
+          "T--",
+          "FF-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Explicit policy disables the default for both loopback clients."
+      }
+    },
+    {
+      "slot": "168.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 700,
+      "column": 21,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-DEFAULT-OFF"
+        ],
+        "operands": [
+          "167.0",
+          "168.0",
+          "169.0"
+        ],
+        "traces": [
+          "FTT",
+          "FF-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same empty client list and loopback source."
+      }
+    },
+    {
+      "slot": "169.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 700,
+      "column": 41,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-NONLOOPBACK"
+        ],
+        "operands": [
+          "167.0",
+          "168.0",
+          "169.0"
+        ],
+        "traces": [
+          "FTT",
+          "FTF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same default, no policy, only source IP changes."
+      }
+    },
+    {
+      "slot": "170.0",
+      "owner": "S03-RECURSE",
+      "path": "crates/tdnsd/src/dns.rs",
+      "line": 705,
+      "column": 25,
+      "branch_index": 6,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT",
+          "S03-EXTRA-DEFAULT-OFF"
+        ],
+        "operands": [
+          "170.0"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Only upstream availability changes."
+      }
+    },
+    {
+      "slot": "171.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 93,
+      "column": 40,
+      "branch_index": 7,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-TLS-TWO",
+          "S03-ADMISSION-START-TLS-ONE"
+        ],
+        "operands": [
+          "171.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second endpoint reuses the trust loaded for the first endpoint of the same protocol."
+      }
+    },
+    {
+      "slot": "172.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 95,
+      "column": 57,
+      "branch_index": 8,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-TLS",
+          "S03-MATRIX-FWD-TLS-HYBRID"
+        ],
+        "operands": [
+          "172.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One DoT forward target under each policy."
+      }
+    },
+    {
+      "slot": "173.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 105,
+      "column": 40,
+      "branch_index": 9,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-HTTPS-TWO",
+          "S03-ADMISSION-START-HTTPS-ONE"
+        ],
+        "operands": [
+          "173.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second endpoint reuses the trust loaded for the first endpoint of the same protocol."
+      }
+    },
+    {
+      "slot": "174.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 107,
+      "column": 61,
+      "branch_index": 10,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-HTTPS",
+          "S03-MATRIX-FWD-HTTPS-HYBRID"
+        ],
+        "operands": [
+          "174.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One HTTPS forward target under each policy."
+      }
+    },
+    {
+      "slot": "175.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 117,
+      "column": 40,
+      "branch_index": 11,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-QUIC-TWO",
+          "S03-ADMISSION-START-QUIC-ONE"
+        ],
+        "operands": [
+          "175.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Second endpoint reuses the trust loaded for the first endpoint of the same protocol."
+      }
+    },
+    {
+      "slot": "176.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/forwarding.rs",
+      "line": 119,
+      "column": 62,
+      "branch_index": 12,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-FWD-QUIC",
+          "S03-MATRIX-FWD-QUIC-HYBRID"
+        ],
+        "operands": [
+          "176.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One QUIC forward target under each policy."
+      }
+    },
+    {
+      "slot": "177.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 167,
+      "column": 39,
+      "branch_index": 11,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-HYBRID-TWO",
+          "S03-ADMISSION-START-HYBRID-ONE"
+        ],
+        "operands": [
+          "177.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first flag sets the option. Its only repeat triggers the usage error."
+      }
+    },
+    {
+      "slot": "178.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 209,
+      "column": 32,
+      "branch_index": 28,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-V4-TWO",
+          "S03-ADMISSION-START-V4-ONE"
+        ],
+        "operands": [
+          "178.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first flag sets the option. Its only repeat triggers the usage error."
+      }
+    },
+    {
+      "slot": "179.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 217,
+      "column": 32,
+      "branch_index": 29,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-ADMISSION-START-V6-TWO",
+          "S03-ADMISSION-START-V6-ONE"
+        ],
+        "operands": [
+          "179.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "The first flag sets the option. Its only repeat triggers the usage error."
+      }
+    },
+    {
+      "slot": "180.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 330,
+      "column": 9,
+      "branch_index": 77,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-4",
+          "S03-MATRIX-PLAIN"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "T-TT",
+          "FF--"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "No IPv6 override, upstream or forwarding file."
+      }
+    },
+    {
+      "slot": "181.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 330,
+      "column": 34,
+      "branch_index": 78,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-6",
+          "S03-MATRIX-PLAIN"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "FTTT",
+          "FF--"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "No IPv4 override, upstream or forwarding file."
+      }
+    },
+    {
+      "slot": "182.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 331,
+      "column": 12,
+      "branch_index": 79,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-4",
+          "S03-MATRIX-OUT-PEER"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "T-TT",
+          "T-F-"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same IPv4 override, no IPv6 override or forwarding file."
+      }
+    },
+    {
+      "slot": "183.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 332,
+      "column": 12,
+      "branch_index": 80,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-OUT-4",
+          "S03-MATRIX-OUT-FORWARD"
+        ],
+        "operands": [
+          "180.0",
+          "181.0",
+          "182.0",
+          "183.0"
+        ],
+        "traces": [
+          "T-TT",
+          "T-TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Same IPv4 override, no IPv6 override or upstream."
+      }
+    },
+    {
+      "slot": "184.0",
+      "owner": "S03-TLS-POLICY",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 713,
+      "column": 29,
+      "branch_index": 5,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-MATRIX-NATIVE-TLS",
+          "S03-MATRIX-NATIVE-TLS-HYBRID"
+        ],
+        "operands": [
+          "184.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same native TLS setup under each policy."
+      }
+    },
+    {
+      "slot": "185.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1933,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "The QUIC route constructs QUIC trust. Establish whether a different variant can reach this caller."
+    },
+    {
+      "slot": "185.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1933,
+      "column": 13,
+      "branch_index": 0,
+      "matrix_gap": "missing F",
+      "open_obligation": "The QUIC route constructs QUIC trust. Establish whether a different variant can reach this caller."
+    },
+    {
+      "slot": "186.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1939,
+      "column": 31,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Use the same authenticated DoQ upstream with reuse on and off, including invalid data and transport errors."
+    },
+    {
+      "slot": "186.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1939,
+      "column": 31,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-FRESH-VALID",
+          "S03-DOQ-POOL-VALID"
+        ],
+        "operands": [
+          "186.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One query, same trust and route, reuse disabled versus enabled."
+      }
+    },
+    {
+      "slot": "187.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1967,
+      "column": 16,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Use the same authenticated DoQ upstream with reuse on and off, including invalid data and transport errors."
+    },
+    {
+      "slot": "187.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-resolver/src/lib.rs",
+      "line": 1967,
+      "column": 16,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-PREFIX",
+          "S03-DOQ-POOL-RESET"
+        ],
+        "operands": [
+          "187.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Incomplete frame versus stream reset on the same transport."
+      }
+    },
+    {
+      "slot": "188.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 123,
+      "column": 8,
+      "branch_index": 0,
+      "matrix_gap": "missing T",
+      "open_obligation": "The outbound encoder supplies a bounded question with ID zero. Review reachability before credit."
+    },
+    {
+      "slot": "189.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 123,
+      "column": 28,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "The outbound encoder supplies a bounded question with ID zero. Review reachability before credit."
+    },
+    {
+      "slot": "190.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 123,
+      "column": 61,
+      "branch_index": 2,
+      "matrix_gap": "missing T",
+      "open_obligation": "The outbound encoder supplies a bounded question with ID zero. Review reachability before credit."
+    },
+    {
+      "slot": "191.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 126,
+      "column": 8,
+      "branch_index": 3,
+      "matrix_gap": "missing T",
+      "open_obligation": "Attribute an expired deadline to the query check before connecting."
+    },
+    {
+      "slot": "192.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 164,
+      "column": 28,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-VALID",
+          "S03-DOQ-POOL-HIT"
+        ],
+        "operands": [
+          "192.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Cold slot versus second query on the same authenticated connection."
+      }
+    },
+    {
+      "slot": "192.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 164,
+      "column": 28,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Exercise cold, repeated and full DoQ pool checkout in this compiled caller and verify view isolation."
+    },
+    {
+      "slot": "193.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 167,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "missing T",
+      "open_obligation": "Exercise cold, repeated and full DoQ pool checkout in this compiled caller and verify view isolation."
+    },
+    {
+      "slot": "193.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 167,
+      "column": 16,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Exercise cold, repeated and full DoQ pool checkout in this compiled caller and verify view isolation."
+    },
+    {
+      "slot": "194.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 200,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Attribute live and closed connection checkout and retry after failed stream opening in this compiled caller."
+    },
+    {
+      "slot": "194.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 200,
+      "column": 27,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Attribute live and closed connection checkout and retry after failed stream opening in this compiled caller."
+    },
+    {
+      "slot": "195.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 216,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "independence or invocation unproven",
+      "open_obligation": "An empty slot has no connection whose close reason can be held fixed. Review the short-circuit constraint."
+    },
+    {
+      "slot": "195.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 216,
+      "column": 12,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "An empty slot has no connection whose close reason can be held fixed. Review the short-circuit constraint."
+    },
+    {
+      "slot": "196.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 217,
+      "column": 12,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-HIT",
+          "S03-DOQ-POOL-REOPEN"
+        ],
+        "operands": [
+          "195.0",
+          "196.0"
+        ],
+        "traces": [
+          "TT",
+          "TF"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Both second checkouts found a connection. Only one peer closed after its first reply."
+      }
+    },
+    {
+      "slot": "196.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 217,
+      "column": 12,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Attribute live and closed connection checkout and retry after failed stream opening in this compiled caller."
+    },
+    {
+      "slot": "197.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 243,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "197.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 243,
+      "column": 9,
+      "branch_index": 0,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-VALID",
+          "S03-DOQ-POOL-PREFIX"
+        ],
+        "operands": [
+          "197.1"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "Complete length prefix versus one byte."
+      }
+    },
+    {
+      "slot": "197.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 243,
+      "column": 9,
+      "branch_index": 0,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "198.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 246,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "198.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 246,
+      "column": 8,
+      "branch_index": 1,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-VALID",
+          "S03-DOQ-POOL-LENGTH"
+        ],
+        "operands": [
+          "198.1",
+          "199.1",
+          "200.1"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only the declared length differs. Payload and ID are identical."
+      }
+    },
+    {
+      "slot": "198.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 246,
+      "column": 8,
+      "branch_index": 1,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "199.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 247,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "199.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 247,
+      "column": 12,
+      "branch_index": 2,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-VALID",
+          "S03-DOQ-POOL-SHORT"
+        ],
+        "operands": [
+          "198.1",
+          "199.1",
+          "200.1"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both lengths match the actual payload and both IDs are zero."
+      }
+    },
+    {
+      "slot": "199.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 247,
+      "column": 12,
+      "branch_index": 2,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "200.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 248,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "200.1",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 248,
+      "column": 12,
+      "branch_index": 3,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-DOQ-POOL-VALID",
+          "S03-DOQ-POOL-ID"
+        ],
+        "operands": [
+          "198.1",
+          "199.1",
+          "200.1"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only the DNS ID changes."
+      }
+    },
+    {
+      "slot": "200.2",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdns-transport/src/doq_client.rs",
+      "line": 248,
+      "column": 12,
+      "branch_index": 3,
+      "matrix_gap": "not evaluated",
+      "open_obligation": "Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance."
+    },
+    {
+      "slot": "201.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 190,
+      "column": 40,
+      "branch_index": 21,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DOQ-ON",
+          "S03-EXTRA-DOQ-TWICE"
+        ],
+        "operands": [
+          "201.0"
+        ],
+        "traces": [
+          "T",
+          "F"
+        ],
+        "decisions": [
+          true,
+          false
+        ],
+        "non_target_proof": "First flag accepted, duplicate rejected by usage guard."
+      }
+    },
+    {
+      "slot": "202.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 292,
+      "column": 8,
+      "branch_index": 49,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DEFAULT-OFF",
+          "S03-EXTRA-DOQ-MISSING"
+        ],
+        "operands": [
+          "202.0",
+          "203.0"
+        ],
+        "traces": [
+          "F-",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "No forwarding file in either invocation."
+      }
+    },
+    {
+      "slot": "203.0",
+      "owner": "S03-EGRESS",
+      "path": "crates/tdnsd/src/main.rs",
+      "line": 292,
+      "column": 21,
+      "branch_index": 50,
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-EXTRA-DOQ-ON",
+          "S03-EXTRA-DOQ-MISSING"
+        ],
+        "operands": [
+          "202.0",
+          "203.0"
+        ],
+        "traces": [
+          "TF",
+          "TT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "DoQ reuse requested in both invocations."
+      }
+    }
+  ]
+}

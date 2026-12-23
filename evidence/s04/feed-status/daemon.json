@@ -1,0 +1,212 @@
+{
+  "case": "S04-LISTS-001",
+  "deviation": "S04-FEED-STATUS",
+  "runs": [
+    {
+      "pids": [
+        890068,
+        890185
+      ],
+      "requests": {
+        "a": [
+          [
+            200,
+            196438100
+          ],
+          [
+            200,
+            1196660153
+          ],
+          [
+            304,
+            2196327980
+          ]
+        ],
+        "b": [
+          [
+            200,
+            196800096
+          ],
+          [
+            503,
+            1196328726
+          ],
+          [
+            200,
+            2195959571
+          ]
+        ]
+      },
+      "states": {
+        "a": [
+          [
+            null,
+            null,
+            false,
+            "none"
+          ],
+          [
+            196690117,
+            0,
+            false,
+            "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+          ],
+          [
+            1196888487,
+            1000000000,
+            false,
+            "60bf8e5e683f9d112f915f1724dccf2336b07dc50eae6d145f42570bec17605b"
+          ],
+          [
+            2196532720,
+            1000000000,
+            false,
+            "60bf8e5e683f9d112f915f1724dccf2336b07dc50eae6d145f42570bec17605b"
+          ],
+          [
+            null,
+            1000000000,
+            false,
+            "60bf8e5e683f9d112f915f1724dccf2336b07dc50eae6d145f42570bec17605b"
+          ]
+        ],
+        "b": [
+          [
+            null,
+            null,
+            false,
+            "none"
+          ],
+          [
+            196930325,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ],
+          [
+            1196535058,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ],
+          [
+            2196237461,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ],
+          [
+            null,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ]
+        ]
+      }
+    },
+    {
+      "pids": [
+        890200,
+        890285
+      ],
+      "requests": {
+        "a": [
+          [
+            200,
+            710322234
+          ],
+          [
+            200,
+            1710102277
+          ],
+          [
+            304,
+            2710090339
+          ]
+        ],
+        "b": [
+          [
+            200,
+            710600890
+          ],
+          [
+            503,
+            1710472590
+          ],
+          [
+            200,
+            2709803246
+          ]
+        ]
+      },
+      "states": {
+        "a": [
+          [
+            null,
+            null,
+            false,
+            "none"
+          ],
+          [
+            710550841,
+            0,
+            false,
+            "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+          ],
+          [
+            1710358952,
+            1000000000,
+            false,
+            "60bf8e5e683f9d112f915f1724dccf2336b07dc50eae6d145f42570bec17605b"
+          ],
+          [
+            2710236174,
+            1000000000,
+            false,
+            "60bf8e5e683f9d112f915f1724dccf2336b07dc50eae6d145f42570bec17605b"
+          ],
+          [
+            null,
+            1000000000,
+            false,
+            "60bf8e5e683f9d112f915f1724dccf2336b07dc50eae6d145f42570bec17605b"
+          ]
+        ],
+        "b": [
+          [
+            null,
+            null,
+            false,
+            "none"
+          ],
+          [
+            710738452,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ],
+          [
+            1710637911,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ],
+          [
+            2710039711,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ],
+          [
+            null,
+            0,
+            false,
+            "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+          ]
+        ]
+      }
+    }
+  ],
+  "binary_sha256": "d2f8b374ca9ee4cdb0aab80c4311d83fa6a2b81d54417914a5d956fd7e17988a",
+  "collector_sha256": "d9c0019b6c8c285bc4eea0a7f5e3d13ad1911f303015c7dfb1bff8e9104edc0c"
+}

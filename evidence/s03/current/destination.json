@@ -1,0 +1,102 @@
+{
+  "observations": [
+    {
+      "case": "plain",
+      "trial": 0,
+      "profile_sha256": "4cd1faa699fe008c668991cc9b65604e38b5889aad4b2ffc67133a74bb40841c",
+      "calls": [
+        {
+          "line": 30,
+          "column": 17,
+          "count": 1
+        },
+        {
+          "line": 163,
+          "column": 23,
+          "count": 1
+        }
+      ],
+      "site": {
+        "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+        "function_count": 2,
+        "true_count": 0,
+        "false_count": 2
+      },
+      "export_sha256": "6cf1de26232f0de25ac68cd3392c273ed53549eac2b4543946280ceb46b593f7"
+    },
+    {
+      "case": "wild",
+      "trial": 0,
+      "profile_sha256": "36805c0de495c9cc773419eb688040da93fede94fd9532ed74a8c91d89c8052f",
+      "calls": [
+        {
+          "line": 30,
+          "column": 17,
+          "count": 1
+        },
+        {
+          "line": 163,
+          "column": 23,
+          "count": 1
+        }
+      ],
+      "site": {
+        "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+        "function_count": 2,
+        "true_count": 2,
+        "false_count": 0
+      },
+      "export_sha256": "74395f0cbcfbcd98821ff45a284585fb55a124a0fe05b62e928178fc6cd54e50"
+    },
+    {
+      "case": "plain",
+      "trial": 1,
+      "profile_sha256": "2945f231ced72bb5a2bce9dd703edd493c6010ce89f1b79281ffb4094b2e4c4b",
+      "calls": [
+        {
+          "line": 30,
+          "column": 17,
+          "count": 1
+        },
+        {
+          "line": 163,
+          "column": 23,
+          "count": 1
+        }
+      ],
+      "site": {
+        "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+        "function_count": 2,
+        "true_count": 0,
+        "false_count": 2
+      },
+      "export_sha256": "364ce0187d8973e5dbfa8512d532b13df2eea2a56f01f4f6c940b07da8df7d7c"
+    },
+    {
+      "case": "wild",
+      "trial": 1,
+      "profile_sha256": "3b2772d9666822bc97ec9c6eb1ac0ef925998bbf696c17d4b700c8efa93a2679",
+      "calls": [
+        {
+          "line": 30,
+          "column": 17,
+          "count": 1
+        },
+        {
+          "line": 163,
+          "column": 23,
+          "count": 1
+        }
+      ],
+      "site": {
+        "compiled_occurrence": "_RNvMNtCs4Rr69CY48xy_14tdns_transport15udp_destinationNtB2_11Destination3new",
+        "function_count": 2,
+        "true_count": 2,
+        "false_count": 0
+      },
+      "export_sha256": "f204a5bfd69c0a1b6715d4377b96e1aa419701ddee7e984b6b9f2c3e69610aa2"
+    }
+  ],
+  "collector_sha256": "2c15db132cee57e0031c7931944ba0d9a0e7f81f7d855afc23288bf0584b1743",
+  "extractor_sha256": "aee64345f2476b1db742f558d57b1ae2b04125d302d16df97e5617a4e68e4faf"
+}

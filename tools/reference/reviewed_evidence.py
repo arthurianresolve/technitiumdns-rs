@@ -3,6 +3,7 @@ import hashlib
 import json
 
 from compare_policy_lists import require
+from verify_policy_decisions import verify_policy_decisions
 from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 from verify_s03_followup import TOP_LEVEL as S03_FOLLOWUP, verify as verify_s03_followup
@@ -103,6 +104,13 @@ def verify_s04_decisions(root):
         check_decision(json.loads(path.read_bytes()), *expected[path.stem], path.stem)
     verify_group(root, paths, 'd2d3a4790f822617c12fe77f0edc01288643d5dc890ff77c2eead25a3204a618',
                  'S04 decision summaries')
+    return paths
+
+
+def verify_s04_refresh(root, paths):
+    verify_group(root, sorted((root / 'evidence/s04/current').glob('*.json')),
+                 '784f3c9e1c1b2d7da7f6ec77631f05c1347012f20820ffa736cad91476474209', 'S04 refreshed decisions')
+    verify_policy_decisions(root, paths)
 
 
 def check_worker_trials(report):

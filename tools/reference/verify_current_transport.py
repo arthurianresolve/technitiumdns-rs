@@ -1,0 +1,319 @@
+"""Re-derive each credited slot from the current release and its own profiles."""
+
+from collections import Counter
+import json
+from pathlib import Path
+import re
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from reviewed_evidence import verify_group
+from runtime_source import objects, validate_runtime_source
+import s03_extra_stimuli as supplement
+import s03_doq_stimuli as doq
+import verify_s03_matrix as matrix
+
+
+ROOT = Path(__file__).resolve().parents[2]
+GROUPS = ('matrix', 'streams', 'admission', 'upstreams', 'listeners', 'doq', 'extra')
+SHA = matrix.sha
+MASKING = {76, 77, 78, 80, 81, 82, 83, 84, 85}
+
+
+def validate_map(root, base):
+    directory = root / 'tools/decision-coverage'
+    original = root / 'evidence/s03/release-occurrences-8c8778e.json'
+    require(base['baseline_sha256'] == SHA(original) and base['collector_sha256'] == SHA(directory / 's03_remap.py'),
+            'S03 map inputs changed')
+    commit = base['commit']
+    require(re.fullmatch('[a-f0-9]{40}', commit), 'invalid S03 commit')
+    snapshot = objects(root, commit)
+    require(snapshot['crates'] == base['crate_tree'] and base['lock_sha256'] == SHA(root / 'Cargo.lock'),
+            'S03 release sources or lockfile changed. Reopen current coverage.')
+    validate_runtime_source({'schema': 1, 'objects': snapshot}, root, commit)
+    old = json.loads(original.read_bytes())['sites']
+    sites = base['sites']
+    require(len(sites) == 204 and len(old) == 185, 'S03 inventory changed')
+    unique, slots, active, folded = set(), set(), set(), set()
+    for i, site in enumerate(sites):
+        key = site['path'], site['line'], site['column']
+        require(key not in unique and site['occurrences'] and site['line'] > 0 and site['column'] > 0,
+                'S03 duplicate or empty site')
+        unique.add(key)
+        line = (root / site['path']).read_text().splitlines()[site['line'] - 1]
+        require(line.strip() == site['source_line'], 'S03 source differs')
+        if i < len(old):
+            require(all(old[i][k] == site[k] for k in ('path', 'column', 'source_line', 'scopes')),
+                    'S03 historical site identifier reassigned')
+        else:
+            require(site['scopes'] == ['S03-EGRESS'], 'S03 DoQ owner differs')
+        instances = site['occurrences']
+        require(site['branch_records'] == len(instances) + int('folded' in site), 'S03 file records differ')
+        for instance in instances:
+            slot = instance['compiled_occurrence'], instance['branch_index']
+            require(slot not in slots and slot[0].startswith('_R') and slot[1] >= 0
+                    and (instance['end_line'], instance['end_column']) > key[1:], 'S03 invalid compiled slot')
+            active.add(slot[0])
+            slots.add(slot)
+        if 'folded' in site:
+            row = site['folded']
+            folded.add(row['symbol'])
+            require(row['llvm_show'] == 'Folded - Ignored' and row['symbol'].startswith('_R')
+                    and all(same_record(row['branch'], [*key[1:], o['end_line'], o['end_column'], 0, 0, 0, 0, 4])
+                            for o in instances), 'S03 folded branch differs')
+    require(not active & folded and len(slots) == base['compiled_branch_records'] == 390
+            and sum(s['branch_records'] for s in sites) == base['file_branch_records'] == 489,
+            'S03 file reconciliation incomplete')
+
+
+def validate_reports(root, base, reports):
+    directory = root / 'tools/decision-coverage'
+    expected_map = SHA(root / 'evidence/s03/current/map.json')
+    profiles = set()
+    for report in reports:
+        require(report['map_sha256'] == expected_map, 'S03 different map')
+        for trial in report['trials']:
+            for row in trial.values():
+                require(row['profile_sha256'] not in profiles, 'S03 profile reused across groups')
+                profiles.add(row['profile_sha256'])
+    require(len(profiles) == 464, 'S03 incomplete profile inventory')
+    for report, cases, expected, inputs in zip(reports[:-2],
+            (matrix.CASES, matrix.STREAMS, matrix.ADMISSION, matrix.UPSTREAMS, matrix.LISTENERS),
+            (matrix.expected, matrix.stream_expected, matrix.admission_expected, matrix.upstream_expected, matrix.listener_expected),
+            (matrix.inputs, matrix.stream_inputs, matrix.admission_inputs, matrix.upstream_inputs, matrix.listener_inputs),
+            strict=True):
+        require(report['binary_sha256'] == base['binary_sha256']
+                and report['collector_sha256'] == SHA(directory / 's03_recapture.py'), 'S03 binary or capture differs')
+        matrix.validate_trials(root, report, base, cases, expected, inputs)
+    require(reports[1]['aioquic'] == reports[2]['aioquic'] == '1.3.0'
+            and reports[3]['h2'] == reports[4]['h2'] == '4.3.0', 'S03 peer identity differs')
+    quic, extra = reports[-2:]
+    require(quic['binary_sha256'] == base['binary_sha256'] and quic['aioquic'] == '1.3.0'
+            and re.fullmatch('[a-f0-9]{64}', quic['certificate_sha256'])
+            and quic['collector_sha256'] == SHA(directory / 's03_doq_cases.py')
+            and quic['stimuli_sha256'] == SHA(root / 'tools/reference/s03_doq_stimuli.py'), 'DoQ capture inputs changed')
+    matrix.validate_profile_counts(quic, base, doq.CASES, doq.expected)
+    require(extra['collector_sha256'] == SHA(directory / 's03_supplement.py')
+            and extra['stimuli_sha256'] == SHA(root / 'tools/reference/s03_extra_stimuli.py'), 'S03 supplement changed')
+    matrix.validate_profile_counts(extra, base, supplement.CASES, supplement.expected)
+
+
+def destination_pair(root, base, report, callsites):
+    directory = root / 'tools/decision-coverage'
+    require(callsites['collector_sha256'] == SHA(directory / 's03_current_destination.py')
+            and callsites['extractor_sha256'] == SHA(directory / 's03_udp_d01_callsite.py'),
+            'S03 destination attribution inputs changed')
+    symbol, = base['sites'][136]['occurrences']
+    for row, (n, case) in zip(callsites['observations'], [(n, c) for n in range(2) for c in ('plain', 'wild')], strict=True):
+        trial = report['trials'][n][case]
+        yes, no = (2, 0) if case == 'wild' else (0, 2)
+        require(row['trial'] == n and case == row['case'] and row['profile_sha256'] == trial['profile_sha256']
+                and same_record(row['calls'], [dict(line=30, column=17, count=1), dict(line=163, column=23, count=1)])
+                and same_record(row['site'], dict(compiled_occurrence=symbol['compiled_occurrence'],
+                                                  function_count=2, true_count=yes, false_count=no))
+                and trial['counts']['136.0'] == [yes, no, 2], 'S03 Destination::new attribution differs')
+    return {'136.0': dict(cases=['S03-MATRIX-PLAIN', 'S03-MATRIX-WILD'], operands=['136.0'],
+                          traces=['F', 'T'], decisions=[False, True],
+                          non_target_proof='Each of the two ingress call sites ran once with the same bind mode.')}
+
+
+def extra_pairs(base, report):
+    pairs = {}
+
+    def add(indices, left, a, right, b, decide, proof):
+        target, = [i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y and '-' not in (x, y)]
+        outcomes = [decide(a), decide(b)]
+        require(outcomes[0] != outcomes[1], 'S03 supplemental decision unchanged')
+        for trial in report['trials']:
+            for case, vector in ((left, a), (right, b)):
+                for index, value in zip(indices, vector, strict=True):
+                    counts = trial[case]['counts'][f'{index}.0']
+                    expected = [int(value == 'T'), int(value == 'F'), 1]
+                    if index == 201 and case == 'doq-twice':
+                        # The first option sets the flag. Only the second can be rejected.
+                        expected = [1, 1, 1]
+                    require(counts == expected, f'{case} site {index} trace differs')
+        keys = [f'{index}.0' for index in indices]
+        require(len({base['sites'][i]['occurrences'][0]['compiled_occurrence'] for i in indices}) == 1
+                and keys[target] not in pairs, 'S03 mixed or duplicate supplemental decision')
+        pairs[keys[target]] = dict(cases=['S03-EXTRA-' + c.upper() for c in (left, right)],
+                                   operands=keys, traces=[a, b], decisions=outcomes, non_target_proof=proof)
+
+    def both(v):
+        return v == 'TT'
+
+    def either(v):
+        return 'T' in v
+
+    def admission(v):
+        return v[0] == 'T' or v[1:] == 'TT'
+
+    def ipv6(v):
+        return 'T' in v[:3] or v[3:5] == 'TT' or v[-1] == 'T'
+
+    add((0, 1), 'allow', 'TT', 'deny', 'F-', both, 'The same resolver is configured for both client lists.')
+    add((0, 1), 'allow', 'TT', 'allow-off', 'TF', both, 'Explicit allow remains set.')
+    add((8, 9), 'default', 'FF', 'rd0', 'T-', either, 'Both loopback requests are admitted.')
+    add((8, 9), 'allow', 'FF', 'deny', 'FT', either, 'RD stays set.')
+    add((165, 166), 'default', 'TT', 'default-off', 'F-', both, 'No policy file in either run.')
+    add((165, 166), 'default', 'TT', 'allow', 'TF', both, 'Same upstream resolver.')
+    add((167, 168, 169), 'allow', 'T--', 'deny', 'FF-', admission, 'Explicit policy disables the default for both loopback clients.')
+    add((167, 168, 169), 'default', 'FTT', 'default-off', 'FF-', admission, 'Same empty client list and loopback source.')
+    add((167, 168, 169), 'default', 'FTT', 'nonloopback', 'FTF', admission, 'Same default, no policy, only source IP changes.')
+    for i in (2, 10):
+        add((i,), 'default', 'F', 'any', 'T', either, 'Same UDP question except for QTYPE.')
+    add((11,), 'allow', 'F', 'allow-off', 'T', either, 'Resolver disabled for the same allowed client.')
+    add((170,), 'default', 'T', 'default-off', 'F', either, 'Only upstream availability changes.')
+    add((201,), 'doq-on', 'T', 'doq-twice', 'F', either, 'First flag accepted, duplicate rejected by usage guard.')
+    add((202, 203), 'default-off', 'F-', 'doq-missing', 'TT', both, 'No forwarding file in either invocation.')
+    add((202, 203), 'doq-on', 'TF', 'doq-missing', 'TT', both, 'DoQ reuse requested in both invocations.')
+    for family, vector in (('ipv4', 'T-'), ('ipv6', 'FT')):
+        add((75, 79), family + '-valid', 'FF', family + '-unspecified', vector, either,
+            'Only one family configured. The other option stays absent.')
+    for case, vector in [('unspecified', 'T--'), ('multicast', 'FT-'), ('broadcast', 'FFT')]:
+        add((76, 77, 78), 'ipv4-valid', 'FFF', 'ipv4-' + case, vector, either,
+            'Single IPv4 rejection predicate, later operands masked by OR.')
+    for case, vector in [('unspecified', 'T-----'), ('multicast', 'FT----'), ('mapped', 'FFT---'),
+                         ('linklocal-zero', 'FFFTT-'), ('port', 'FFFF-T')]:
+        add(tuple(range(80, 86)), 'ipv6-valid', 'FFFF-F', 'ipv6-' + case, vector, ipv6,
+            'Single IPv6 rejection term. Both endpoints have zero scope. Short-circuited operands remain masked.')
+    add(tuple(range(80, 86)), 'ipv6-linklocal-scoped', 'FFFTFF', 'ipv6-linklocal-zero', 'FFFTT-', ipv6,
+        'Only the link-local scope changes. Both ports are zero.')
+    return pairs
+
+
+def doq_pairs(base, report):
+    controls = (
+        ('single', (186,), (('fresh/valid', 'F', 'pool/valid', 'T', 'One query, same trust and route, reuse disabled versus enabled.'),)),
+        ('single', (187,), (('pool/prefix', 'T', 'pool/reset', 'F', 'Incomplete frame versus stream reset on the same transport.'),)),
+        ('single', (197,), (('pool/valid', 'T', 'pool/prefix', 'F', 'Complete length prefix versus one byte.'),)),
+        ('doq-frame', (198, 199, 200), (
+            ('pool/valid', 'FFF', 'pool/length', 'T--', 'Only the declared length differs. Payload and ID are identical.'),
+            ('pool/valid', 'FFF', 'pool/short', 'FT-', 'Both lengths match the actual payload and both IDs are zero.'),
+            ('pool/valid', 'FFF', 'pool/id', 'FFT', 'Only the DNS ID changes.'))),
+    )
+    pairs = matrix.check_pairs(base, report, controls, 'S03-DOQ-')
+    for trial in report['trials']:
+        for variant in doq.VARIANTS:
+            for index in (187, 197, 198, 199, 200):
+                key = f'{index}.1'
+                require(trial['pool/' + variant]['counts'].get(key) == trial['fresh/' + variant]['counts'].get(key),
+                        'DoQ fresh and pooled frame outcomes differ')
+        # A fresh process has an empty pool. On the first checkout both
+        # lookups must miss and the close-reason check must be skipped.
+        for case, counts in [('pool/valid', ([0, 1, 1], [0, 1, 1], [0, 0, 1])),
+                             ('pool/hit', ([1, 1, 2], [1, 1, 2], [1, 0, 2])),
+                             ('pool/reopen', ([1, 1, 2], [1, 1, 2], [0, 1, 2]))]:
+            for key, expected in zip(('192.0', '195.0', '196.0'), counts, strict=True):
+                require(trial[case]['counts'][key] == expected, 'DoQ checkout attribution differs')
+    pairs['192.0'] = dict(cases=['S03-DOQ-POOL-VALID', 'S03-DOQ-POOL-HIT'], operands=['192.0'],
+                        traces=['F', 'T'], decisions=[False, True],
+                        non_target_proof='Cold slot versus second query on the same authenticated connection.')
+    pairs['196.0'] = dict(cases=['S03-DOQ-POOL-HIT', 'S03-DOQ-POOL-REOPEN'], operands=['195.0', '196.0'],
+                        traces=['TT', 'TF'], decisions=[True, False],
+                        non_target_proof='Both second checkouts found a connection. Only one peer closed after its first reply.')
+    return pairs
+
+
+def check_views(root, base, record):
+    require(record['case'] == 'S05-FORWARD-005' and record['daemon_sha256'] == base['binary_sha256']
+            and record['reference_sha256'] == SHA(root / 'evidence/s05/resolver-doq-views-reference.json')
+            and record['aioquic'] == '1.3.0', 'DoQ view evidence identity differs')
+    for run, reuse in zip(record['runs'], (False, True, True, False), strict=True):
+        expected = [[0], [0], [1], [0], [], [1], []] if reuse else [[0], [1], [2], [3], [], [4], []]
+        require(same_record(run, dict(reuse=reuse, matching_client_replies=7, connections=2 if reuse else 5,
+                                      peer_connections_by_step=expected)), 'DoQ view partition changed')
+
+
+def obligation(index):
+    if index < 185:
+        return matrix.BY_SITE[index]
+    if index == 185:
+        return 'The QUIC route constructs QUIC trust. Establish whether a different variant can reach this caller.'
+    if index in (186, 187):
+        return 'Use the same authenticated DoQ upstream with reuse on and off, including invalid data and transport errors.'
+    if index in (188, 189, 190):
+        return 'The outbound encoder supplies a bounded question with ID zero. Review reachability before credit.'
+    if index == 191:
+        return 'Attribute an expired deadline to the query check before connecting.'
+    if index in (192, 193):
+        return 'Exercise cold, repeated and full DoQ pool checkout in this compiled caller and verify view isolation.'
+    if index == 195:
+        return 'An empty slot has no connection whose close reason can be held fixed. Review the short-circuit constraint.'
+    if index in (194, 196):
+        return 'Attribute live and closed connection checkout and retry after failed stream opening in this compiled caller.'
+    if index in (197, 198, 199, 200):
+        return 'Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance.'
+    raise ValueError(f'no S03 source disposition for site {index}')
+
+
+def ledger(root, base, reports, destination):
+    validate_map(root, base)
+    validate_reports(root, base, reports)
+    main, streams, admission, upstreams, listeners, quic, extra = reports
+    pairs = {}
+    controls = (
+        ('listener-versions', (133, 134), (
+            ('dot-good', 'FF', 'dot-hybrid', 'FT', 'DoT fixed, only hybrid policy changes.'),)),
+        ('single', (135,), (
+            ('dot-good', 'T', 'dot-hybrid', 'F', 'Same TLS 1.2 peer under both policies.'),)),
+        ('single', (138,), (
+            ('plain', 'F', 'wild', 'T', 'Same destination and reply, concrete versus wildcard binding.'),)),
+    )
+    for group in (matrix.matrix_pairs(base, main), matrix.stream_pairs(base, streams),
+                  matrix.admission_pairs(base, admission), matrix.upstream_pairs(base, upstreams),
+                  matrix.listener_pairs(base, listeners), matrix.write_loop_pairs(base, main, streams),
+                  matrix.check_pairs(base, main, controls, 'S03-MATRIX-'), extra_pairs(base, extra), doq_pairs(base, quic),
+                  destination_pair(root, base, main, destination)):
+        require(not pairs.keys() & group.keys(), 'duplicate S03 slot credit')
+        pairs.update(group)
+    known = matrix.slots(base)
+    require(pairs.keys() <= known.keys(), 'S03 orphaned pair')
+    paired, unpaired, rules, gaps = Counter(), Counter(), Counter(), Counter()
+    rows = []
+    for key, (site, slot) in known.items():
+        index = int(key.split('.')[0])
+        scope = 'S03-TLS-POLICY' if 'S03-TLS-POLICY' in site['scopes'] else site['scopes'][0]
+        row = dict(slot=key, owner=scope, path=site['path'], line=site['line'], column=site['column'],
+                   branch_index=slot['branch_index'])
+        if key in pairs:
+            row['rule'] = 'masking' if index in MASKING else 'unique-cause-compatible'
+            row['pair'] = pairs[key]
+            rules[row['rule']] += 1
+            paired[scope] += 1
+        else:
+            outcomes = {value for report in reports for trial in report['trials'] for case in trial.values()
+                        for value, n in zip('TF', case['counts'].get(key, [0, 0])[:2]) if n}
+            gap = ('not evaluated' if not outcomes else 'independence or invocation unproven' if len(outcomes) == 2
+                   else 'missing ' + ('F' if 'T' in outcomes else 'T'))
+            row.update(matrix_gap=gap, open_obligation=obligation(index))
+            gaps[gap] += 1
+            unpaired[scope] += 1
+        rows.append(row)
+    require(len(rows) == base['compiled_branch_records'] == sum(paired.values()) + sum(unpaired.values()),
+            'S03 ledger partition differs')
+    return dict(schema='technitiumdns-rs.s03-daemon-branch-ledger.v2', review_status='pending independent review',
+                occurrence_sha256=main['map_sha256'], release_coverage_percent=None, release_denominator=None,
+                by_rule=dict(rules), paired=dict(paired), unpaired=dict(unpaired), gaps=dict(gaps), slots=rows)
+
+
+def derive(root):
+    folder = root / 'evidence/s03/current'
+
+    def read(name):
+        return json.loads((folder / f'{name}.json').read_bytes())
+
+    check_views(root, read('map'), read('doq-views'))
+    return ledger(root, read('map'), [read(name) for name in GROUPS], read('destination'))
+
+
+def verify_current_transport(root):
+    folder = root / 'evidence/s03/current'
+    paths = sorted(folder.glob('*.json'))
+    require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views'}, 'unexpected current S03 files')
+    verify_group(root, paths, '338e90f76bee338d38f70d6d80f5fbabeea61de9ff73db727b6523f5f035ff23', 'S03 refreshed release')
+    require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
+
+
+if __name__ == '__main__':
+    verify_current_transport(ROOT)

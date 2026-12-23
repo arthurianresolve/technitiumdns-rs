@@ -1,0 +1,98 @@
+{
+  "scope": "S01 instrumented probe only. No product coverage credit.",
+  "toolchain": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+  "source_sha256": "a80f674c659116f5ee26e67f82aa657194965fdc93cb351470f6bab39fdce4cd",
+  "binary_sha256": "4c53a59ef53ad8850325794ff7ab0b227718c707c09adc6a453a645f3ed8681c",
+  "cases": {
+    "negation-000": {
+      "expected_outcome": "0",
+      "verified_branch_path": "TF",
+      "llvm_mcdc_records": 0
+    },
+    "negation-010": {
+      "expected_outcome": "1",
+      "verified_branch_path": "TT",
+      "llvm_mcdc_records": 0
+    },
+    "negation-110": {
+      "expected_outcome": "0",
+      "verified_branch_path": "F-",
+      "llvm_mcdc_records": 0
+    },
+    "singleton-000": {
+      "expected_outcome": "0",
+      "verified_branch_path": "F",
+      "llvm_mcdc_records": 0
+    },
+    "singleton-100": {
+      "expected_outcome": "1",
+      "verified_branch_path": "T",
+      "llvm_mcdc_records": 0
+    },
+    "repeated-000": {
+      "expected_outcome": "0",
+      "verified_branch_path": "F-F",
+      "llvm_mcdc_records": 0
+    },
+    "repeated-100": {
+      "expected_outcome": "1",
+      "verified_branch_path": "TFT",
+      "llvm_mcdc_records": 0
+    },
+    "repeated-110": {
+      "expected_outcome": "1",
+      "verified_branch_path": "TT-",
+      "llvm_mcdc_records": 0
+    },
+    "nested-001": {
+      "expected_outcome": "0",
+      "verified_branch_path": "F--",
+      "llvm_mcdc_records": 0
+    },
+    "nested-100": {
+      "expected_outcome": "0",
+      "verified_branch_path": "TFF",
+      "llvm_mcdc_records": 0
+    },
+    "nested-101": {
+      "expected_outcome": "1",
+      "verified_branch_path": "TFT",
+      "llvm_mcdc_records": 0
+    },
+    "nested-110": {
+      "expected_outcome": "1",
+      "verified_branch_path": "TT-",
+      "llvm_mcdc_records": 0
+    },
+    "returned-010": {
+      "expected_outcome": "0",
+      "verified_branch_path": "F-",
+      "llvm_mcdc_records": 0
+    },
+    "returned-100": {
+      "expected_outcome": "0",
+      "verified_branch_path": "TF",
+      "llvm_mcdc_records": 0
+    },
+    "returned-110": {
+      "expected_outcome": "1",
+      "verified_branch_path": "TT",
+      "llvm_mcdc_records": 0
+    },
+    "pattern-000": {
+      "expected_outcome": "0",
+      "verified_branch_path": null,
+      "llvm_mcdc_records": 0
+    },
+    "pattern-011": {
+      "expected_outcome": "1",
+      "verified_branch_path": null,
+      "llvm_mcdc_records": 0
+    },
+    "pattern-100": {
+      "expected_outcome": "1",
+      "verified_branch_path": null,
+      "llvm_mcdc_records": 0
+    }
+  }
+}

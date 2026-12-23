@@ -25,6 +25,16 @@ jobs:
       - run: cargo +1.99.1 build --workspace --locked --offline
       - run: cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
       - run: cargo +1.99.1 test --workspace --locked --offline
+      - name: Replay read-only DC header boundaries
+        run: python3 -B tools/reference/check_config_header.py
+      - name: Check feed attempt and publication clocks across restart
+        run: |
+          # shellcheck disable=SC2016
+          timeout 45 sudo unshare --net -- sh -ec '
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups \
+              --no-new-privs python3 -B tools/reference/observe_feed_status.py target/debug/tdnsd
+          ' sh "$(id -u)" "$(id -g)"
       - name: Count UDP destinations at the Rust handler boundary
         run: |
           set -euo pipefail

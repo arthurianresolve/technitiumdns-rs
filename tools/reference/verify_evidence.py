@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 from compare import compare, ROOT
+from verify_foundation import verify_foundation
+from verify_current_transport import verify_current_transport
 from compare_resolver_pressure_reuse import verify_record as verify_pressure_reuse
 from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
 from compare_resolver_ecs_unsolicited_doh2 import require_doh
@@ -49,7 +51,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s05_summaries
+from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s04_refresh, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding
@@ -263,18 +265,12 @@ for process in processes:
 print('24 exact matches; four controls rejected; evidence digests and recorded assembly identities agree.')
 print('Offline validation checks submitted records, not independent process execution or review approval.')
 
-s02 = ROOT / 'evidence/s02'
-for directory, fixture in [('private-records', 'records.tsv'), ('legacy-zone', 'zones.tsv')]:
-    manifest = json.loads((s02 / directory / 'reference.json').read_text())
-    content = (s02 / directory / fixture).read_bytes()
-    if hashlib.sha256(content).hexdigest() != manifest['reviewed_fixture_sha256']:
-        raise ValueError(f'S02 reviewed fixture digest mismatch: {fixture}')
-    if len(content.splitlines()) != manifest['case_count']:
-        raise ValueError(f'S02 fixture case count mismatch: {fixture}')
-print('S02 private record and early-zone fixture digests and case counts agree.')
+verify_foundation(ROOT)
+print('S01 probe and S02 reference fixtures, provenance and condition vectors agree.')
 
 verify_s03(ROOT)
-print('S03 frozen summaries and Q045 handler counters, pairings and decision digests agree; full MC/DC remains unmeasured.')
+verify_current_transport(ROOT)
+print('S03 historical summaries, Q045 handler counters and current release slots agree. Full MC/DC remains unmeasured.')
 
 s04 = ROOT / 'evidence/s04'
 reproduction = json.loads((folder / 'review-2026-12-15/reproduction.json').read_text())
@@ -399,8 +395,8 @@ print('S04 original Core and Advanced Blocking CNAME chains, client questions an
 fixture_paths = [p for pattern in ('*-inputs.json', '*-reference.json') for p in sorted(s04.glob(pattern))]
 verify_group(ROOT, fixture_paths, '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c',
              'S04 reviewed fixture set')
-verify_s04_decisions(ROOT)
-print('S04 decision summaries match the case lists, pair counts and digests.')
+verify_s04_refresh(ROOT, verify_s04_decisions(ROOT))
+print('S04 historical and refreshed inputs, source spans, condition paths and 13 pair proofs agree.')
 
 verify_s05_summaries(ROOT)
 check_negative_semantic_reference()

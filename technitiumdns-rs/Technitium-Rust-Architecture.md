@@ -393,6 +393,8 @@ The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and 
 
 Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
 
+See the [23 December S00–S04 revalidation](../evidence/S00-S04-REVALIDATION.md) for updated measurements, remaining gaps and reproduction commands.
+
 | Slice | Status | Deliverable | Exit gate |
 |---|---|---|---|
 | S00 | [accepted](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results. Resolve Q001–Q007 and any further pilot requirements. |

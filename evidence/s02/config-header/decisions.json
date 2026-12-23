@@ -1,0 +1,207 @@
+{
+  "binary_sha256": "c4a5c24fc1b89f450b6d165de61a9339086630e0304990921908df3c956676a0",
+  "compiler": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+  "inputs": {
+    "tools/reference/config_header.rs": "6cf10b5899ee8c65dbeb51de95948a787279da003599518792d135c9febfb337",
+    "evidence/s02/config-header/inputs.tsv": "bf828235587074ecff852cfa69be0fd3c52bc0ddc1e2bd418d3078f6a94c6741",
+    "evidence/s02/config-header/reference.jsonl": "17146f7c21c610bf0b3810a6beac2803eb46c238f6c146011d900cc6f9b9dcc5",
+    "tools/decision-coverage/s02_config.py": "eb14fce3f6786efba94af8be54aea5bca056b56d581ae3d19db8292ca474f250"
+  },
+  "locations": [
+    [
+      16,
+      8
+    ],
+    [
+      20,
+      8
+    ],
+    [
+      20,
+      24
+    ]
+  ],
+  "cases": {
+    "S02-CONFIG-001": {
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "observed": "S02-CONFIG-001\tErr(Magic)\t2",
+      "profile_sha256": "3ff33ed075867a60bdf2c061894bf9b7f02f0cbbb3a10e76a03f62fecb26658a",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-002": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "observed": "S02-CONFIG-002\tErr(Version)\t3",
+      "profile_sha256": "6a603118a95f64b360cd647c352f61ced54e3be4aa646cb86d5514d3c80a8593",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-003": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "observed": "S02-CONFIG-003\tOk(1)\t3",
+      "profile_sha256": "416fc1a01f51e7763339ede4ad1510c438431269d21fe31b6542d632d8cd258a",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-004": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "observed": "S02-CONFIG-004\tOk(7)\t3",
+      "profile_sha256": "543716a4f56bf73d6566368512d3fb8502b7eda6230f899d981efd1969bc190a",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-005": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "observed": "S02-CONFIG-005\tErr(Version)\t3",
+      "profile_sha256": "6b9cfb82e3aaf116ed387d189c0816b9cb2d2d652a0d2a867a0d35732db0aa10",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-006": {
+      "counts": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "observed": "S02-CONFIG-006\tErr(Truncated)\t1",
+      "profile_sha256": "5786991c5b4717459fed1d6f242adc7d6ccb016e61b8dcb1ed2a47f3e7dc83fb",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-007": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "observed": "S02-CONFIG-007\tErr(Truncated)\t2",
+      "profile_sha256": "a05783c46155f4c6118ef2ce6e39ceaeca2d29d7e93ca7692e5486a4e3016dba",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-008": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "observed": "S02-CONFIG-008\tOk(1)\t3",
+      "profile_sha256": "f22edc8481bd5dbc93f09d78aed3f9e5b35dd11ff1aac51cb259b83c9206ed85",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    },
+    "S02-CONFIG-009": {
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "observed": "S02-CONFIG-009\tOk(7)\t3",
+      "profile_sha256": "a6879bb0f06dda9c538c1ba7a0b831d956f0fedd9b9d3d0368be54fe8d440197",
+      "occurrence": "_RNvCs2izGrLohmPF_13config_header7version",
+      "native_mcdc_records": 0
+    }
+  },
+  "scope": "Development preflight only. No daemon coverage credit."
+}
