@@ -167,6 +167,8 @@ pub(super) struct Target {
     pub address: Option<SocketAddr>,
     pub source: Option<IpAddr>,
     pub tls_name: Option<String>,
+    #[serde(default, alias = "connectionPool")]
+    pub connection_pool: Option<tdns_transport::ConnectionPoolSettings>,
     #[serde(default)]
     pub roots: Vec<IpAddr>,
     #[cfg(feature = "fixture-roots")]
@@ -321,6 +323,7 @@ impl Setup {
         {
             return Err(invalid("invalid resolver capacity, lifetime or deadline"));
         }
+        let encrypted_pools = Arc::new(super::backend::encrypted::Pools::default());
         let mut networks = Vec::new();
         let mut groups = Vec::new();
         let mut backends = Vec::new();
@@ -338,7 +341,7 @@ impl Setup {
             let default = backends.len();
             let build = |mut target: Target| {
                 target.require_pq_dnssec = view.require_pq_dnssec;
-                Backend::build(target, limits, tls_policy)
+                Backend::build(target, limits, tls_policy, encrypted_pools.clone())
             };
             let require_validation = view.default.validate;
             backends.push(build(view.default)?);
@@ -457,6 +460,44 @@ impl Setup {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[test]
+    fn s03_pool_lifecycle_001_native_settings_validate_transport_and_endpoint_aliases() {
+        let target = json!({"mode":"tls","address":"127.0.0.1:853","tls_name":"localhost","validate":false,"connection_pool":{"maxConnections":1}});
+        let read = |targets: Vec<Value>| {
+            Setup::read(json!({"views":targets.into_iter().enumerate().map(|(i,target)| json!({"clients":format!("127.0.0.{}/32",i+2),"default":target})).collect::<Vec<_>> ()}).to_string().as_bytes())
+        };
+        read(vec![target.clone(), target.clone()]).unwrap();
+        for mapped in [false, true] {
+            let mut other = target.clone();
+            other["connection_pool"]["maxConnections"] = json!(2);
+            if mapped {
+                other["address"] = json!("[::ffff:127.0.0.1]:853");
+            }
+            assert!(read(vec![target.clone(), other]).is_err());
+        }
+        let mut default_alias = target.clone();
+        default_alias
+            .as_object_mut()
+            .unwrap()
+            .remove("connection_pool");
+        assert!(read(vec![target.clone(), default_alias]).is_err());
+        for mode in ["udp", "tcp", "iterative"] {
+            let mut other = target.clone();
+            other["mode"] = json!(mode);
+            assert!(read(vec![other]).is_err());
+        }
+        let mut camel = target.clone();
+        camel["connectionPool"] = camel
+            .as_object_mut()
+            .unwrap()
+            .remove("connection_pool")
+            .unwrap();
+        read(vec![camel]).unwrap();
+        let mut invalid = target;
+        invalid["connection_pool"]["idleTimeoutMs"] = json!(0);
+        assert!(read(vec![invalid]).is_err());
+    }
 
     #[tokio::test]
     async fn s05_pq_dnssec_002_requires_validation_on_every_route_in_the_view() {

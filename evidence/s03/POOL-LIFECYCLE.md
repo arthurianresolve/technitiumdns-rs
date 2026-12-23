@@ -1,8 +1,8 @@
 # Upstream connection lifecycle controls
 
-`S03-POOL-LIFECYCLE-001` is **partially implemented**. Explicit DoT, DoH and DoQ
-forwarders now accept per-upstream settings. Native resolver-route integration
-remains open; the full P1 recommendation is not closed.
+`S03-POOL-LIFECYCLE-001` has candidate implementations for explicit DoT, DoH
+and DoQ forwarders and opt-in native DoT/DoH routes. Functional verification
+and independent qualification are distinct; S03 acceptance remains open.
 
 ## Explicit forwarding configuration
 
@@ -48,9 +48,8 @@ including IPv4-mapped aliases, fail before daemon readiness. Configuration is
 immutable within a published forwarder; a new configuration needs a new owner.
 
 The imported `connectionPool` extension rejects UDP and TCP
-forwarders. Native `--resolver-config` does not yet accept lifecycle settings.
-These are explicit remaining implementation obligations, rather than accepted
-settings with no runtime effect. General legacy outer-field handling is unchanged.
+forwarders. Native `--resolver-config` supports the opt-in form described below.
+General legacy outer-field handling is unchanged.
 
 ## Ownership and isolation
 
@@ -128,8 +127,86 @@ dependencies with the same no-debug/no-incremental build settings below:
 
 These runs do not refresh the source-pinned S05 integrated evidence or structural
 coverage. Per-upstream idle limits apply within each protocol cache owner;
-connection seats span all owners sharing the budget. Native integration must
-keep shared idle retention and private route identities explicit.
+connection seats span all owners sharing the budget. The opt-in native implementation shares these cache owners across routes and
+keeps each provider identity distinct.
+
+## Native route configuration
+
+Add `connection_pool` (alias `connectionPool`) to a TLS or HTTPS target in
+`--resolver-config`, including default, conditional and named targets:
+
+```json
+{
+  "mode": "tls",
+  "address": "192.0.2.53:8853",
+  "tls_name": "dns.lab.example.com",
+  "validate": false,
+  "connection_pool": {
+    "maxConnections": 4,
+    "maxIdle": 2,
+    "idleTimeoutMs": 5000,
+    "maxAgeMs": 60000
+  }
+}
+```
+
+An empty object enables the shared settings defaults. Omitting the field retains
+the established Hickory multiplexed path. Enabled routes use exclusive DoT and
+HTTP/2 leases and the existing one-shot HTTP/1.1 fallback. A burst can therefore
+use more connections than the default native multiplexed path, within configured
+limits. Compare the intended workload before selecting this opt-in behavior;
+no native performance advantage is claimed.
+
+All enabled routes in one setup share a 256-seat budget and the protocol idle
+caches. These limits apply to the configured lifecycle pools. Default Hickory
+connections remain outside this budget. Per-endpoint policy registration rejects
+conflicting settings, including a mixture of enabled and default native aliases
+or mapped IPv4 aliases, before readiness. Plain transports reject the new field.
+The existing setup limit of 64 routes also bounds policy registration.
+
+[Native ownership](../../crates/tdns-resolver/src/backend/encrypted.rs) is shared
+across views, CD/validation variants and ECS routes. Each immutable provider
+receives a distinct TLS configuration identity, preserving those private reuse
+boundaries. Eviction from an ECS client registry does not make an old session
+interchangeable with a new provider. Idle retention and capacity remain bounded.
+TLS configuration wrapping preserves platform certificate verification, protocol
+versions and key-exchange policy; it sets SNI/ALPN and disables early data. The
+opaque configuration identity is process-local, not a persistent CA digest.
+
+Explicit native source binding includes loopback peers. The original legacy
+forwarder loopback exception stays scoped to that path. The source assertion in
+the native TLS policy suite reproduced and detected the initial adapter mismatch;
+it passes with the corrected route-specific source policy. Both configured and
+default schedules check default, conditional and named routes, capped ECS,
+required-hybrid enforcement, classical/TLS 1.2 controls, wrong names, untrusted
+certificates, warm cache behavior and absence of plain fallback.
+
+`S03-POOL-LIFECYCLE-002` ages native opt-in DoH record TTLs using HTTP `Age`,
+including saturating subtraction. The shared DoH parser validates the header;
+correlation still checks response ID, opcode and questions. Candidate unit
+regressions cover aging and rejected correlation. A matched original HTTP-Age
+capture and native socket-Age schedule remain explicit evidence gaps. Native
+HTTP/1.1 fallback also has candidate socket tests and a pending original
+comparison. These extensions receive no independent acceptance credit.
+
+Native-inclusive validation on Rust 1.99.1 passed with locked offline
+dependencies and the same no-debug/no-incremental settings:
+
+- Workspace: 1,025 passed, zero failed, 16 ignored across 89 targets.
+- The five pool daemon tests and native TLS policy tests passed again with the
+  DNSCrypt feature enabled. The pool schedule checks 66 prescribed replies from
+  24 successful daemons, plus six rejected alias configurations and their
+  calibrated positive socket controls.
+- Build, strict all-target/all-feature Clippy, formatting and API-plan
+  consistency passed. External API-source comparisons were not run.
+
+The initial loopback-source mismatch was detected before publication. Local
+before/after logs are `.reference/native-pool-existing-tls.log` and
+`.reference/native-pool-existing-tls-corrected.log`; the final default/opt-in
+schedules are in `.reference/native-pool-targeted-final.log`. The transient
+failing adapter tree was uncommitted, so an independently frozen failing-source
+reproduction remains a gap. These candidate results do not grant MC/DC or
+independent approval, and do not refresh the earlier source-pinned S05 captures.
 
 ## Verification and remaining proof
 
@@ -160,8 +237,9 @@ Builds used `CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=0` and
 
 These are functional tests. Independent pinned-original comparison, configuration
 review, current release mapping and measured condition pairs remain open. The
-new settings validation, connection budgets, cancellation, pressure, expiry and
-driver ownership decisions belong to critical S03 egress coverage. Historical
+new settings validation, native policy selection, opaque TLS identities, source
+binding, connection budgets, cancellation, pressure, expiry, HTTP aging and driver
+ownership decisions belong to critical S03 egress coverage. Historical
 `b83dc4c1` pair counts do not cover the new implementations or generic copies.
 The compatibility register retains the new extension as pending review.
 
@@ -177,7 +255,7 @@ it does not justify replacing report hashes or bypassing the guard. The main
 evidence verifier now stops first at the imported waiter-retry runtime snapshot;
 the older integrated-forwarder snapshot also remains stale.
 
-Apply the same policy to native encrypted routes. Repeat the one-slot, trust/source rotation,
+Complete the original comparisons and independent review. Repeat the one-slot, trust/source rotation,
 concurrent, idle/age and cancellation schedules through each adapter. Requalify
 source-bound evidence after the final runtime change. Q045, independent source
 and mapping dispositions and the complete critical denominator remain open.

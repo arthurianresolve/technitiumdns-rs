@@ -44,6 +44,8 @@ use tdns_wire::datagram::Datagram;
 
 #[path = "backend/child.rs"]
 mod child;
+#[path = "backend/encrypted.rs"]
+pub(super) mod encrypted;
 #[path = "backend/tls.rs"]
 mod tls;
 #[path = "backend/udp.rs"]
@@ -55,6 +57,7 @@ struct Provider {
     #[cfg(feature = "dnscrypt")]
     crypt: Option<std::sync::Arc<tdns_dnscrypt::Client>>,
     runtime: TokioRuntimeProvider,
+    encrypted: Option<Arc<encrypted::Channel>>,
     source: Option<IpAddr>,
     owned_udp: bool,
     budget: Duration,
@@ -67,6 +70,7 @@ type Inner = <TokioRuntimeProvider as ConnectionProvider>::Conn;
 enum Channel {
     Standard(Inner),
     Udp(udp::Connection),
+    Encrypted(Arc<encrypted::Channel>),
     #[cfg(feature = "dnscrypt")]
     Crypt(std::sync::Arc<tdns_dnscrypt::Client>),
 }
@@ -136,6 +140,13 @@ impl DnsHandle for Connection {
                 Some(zone) => child::send(inner, zone, query),
                 None => Box::pin(inner.send(query).and_then(accept)),
             },
+            Channel::Encrypted(connection) => {
+                let connection = connection.clone();
+                Box::pin(
+                    futures_util::stream::once(async move { connection.send(query).await })
+                        .and_then(accept),
+                )
+            }
             Channel::Udp(connection) => {
                 let connection = *connection;
                 Box::pin(
@@ -305,6 +316,7 @@ mod do_tests {
                 #[cfg(feature = "dnscrypt")]
                 crypt: None,
                 runtime: TokioRuntimeProvider::default(),
+                encrypted: None,
                 source: None,
                 owned_udp: true,
                 budget,
@@ -374,6 +386,13 @@ impl ConnectionProvider for Provider {
         if let Some(client) = &self.crypt {
             let conn = Connection {
                 inner: Channel::Crypt(client.clone()),
+                settings: self.clone(),
+            };
+            return Ok(Box::pin(async move { Ok(conn) }));
+        }
+        if let Some(encrypted) = &self.encrypted {
+            let conn = Connection {
+                inner: Channel::Encrypted(encrypted.clone()),
                 settings: self.clone(),
             };
             return Ok(Box::pin(async move { Ok(conn) }));
@@ -461,6 +480,7 @@ struct EcsTarget {
     target: Target,
     limits: Limits,
     tls: Option<rustls::ClientConfig>,
+    pools: Arc<encrypted::Pools>,
 }
 
 const MAX_ECS_PREFIX_CLIENTS_PER_ROUTE: usize = 16;
@@ -477,6 +497,7 @@ impl Backend {
         target: Target,
         limits: Limits,
         tls_policy: TlsKeyExchangePolicy,
+        pools: Arc<encrypted::Pools>,
     ) -> io::Result<Self> {
         if target.ecs && matches!(target.mode, Mode::Iterative) {
             return Err(invalid("native iterative ECS is not supported"));
@@ -485,10 +506,11 @@ impl Backend {
         if target.ecs && matches!(target.mode, Mode::DnsCrypt) {
             return Err(invalid("native DNSCrypt ECS is not supported"));
         }
+        pools.register(&target)?;
         let tls = matches!(target.mode, Mode::Tls | Mode::Https)
             .then(|| tls::client_config(tls_policy))
             .transpose()?;
-        Self::build_with_ecs(target, limits, tls, None)
+        Self::build_with_ecs(target, limits, tls, None, pools)
     }
 
     fn build_with_ecs(
@@ -496,7 +518,13 @@ impl Backend {
         limits: Limits,
         tls_config: Option<rustls::ClientConfig>,
         ecs: Option<IpNet>,
+        pools: Arc<encrypted::Pools>,
     ) -> io::Result<Self> {
+        if target.connection_pool.is_some() && !matches!(target.mode, Mode::Tls | Mode::Https) {
+            return Err(invalid(
+                "connection_pool requires a native TLS or HTTPS forwarder",
+            ));
+        }
         if target.require_pq_dnssec && !target.validate {
             return Err(invalid(
                 "require_pq_dnssec requires DNSSEC validation on every view route",
@@ -510,6 +538,7 @@ impl Backend {
             target: target.clone(),
             limits,
             tls: tls_config.clone(),
+            pools: pools.clone(),
         });
         #[cfg(feature = "fixture-roots")]
         let anchor = fixture_anchor(&target)?;
@@ -561,6 +590,19 @@ impl Backend {
                     })
                     .transpose()?,
                 runtime: TokioRuntimeProvider::default(),
+                encrypted: if let Some(tls) = tls_config
+                    .clone()
+                    .filter(|_| target.connection_pool.is_some())
+                {
+                    Some(Arc::new(encrypted::Channel::new(
+                        &target,
+                        tls,
+                        pools.clone(),
+                        budget,
+                    )?))
+                } else {
+                    None
+                },
                 source: target.source,
                 owned_udp: target.mode == Mode::Udp,
                 budget,
@@ -722,6 +764,7 @@ impl Backend {
                             route.limits,
                             route.tls.clone(),
                             Some(source),
+                            route.pools.clone(),
                         )
                         .map_err(|_| Failure::Upstream)?,
                     );

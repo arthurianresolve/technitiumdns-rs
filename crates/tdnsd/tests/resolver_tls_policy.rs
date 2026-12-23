@@ -189,6 +189,18 @@ fn answer(bytes: &[u8], ecs: bool) -> Vec<u8> {
 }
 
 async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: PeerPolicy) {
+    for configured in [false, true] {
+        trial_with_pool(mode, route, require_hybrid, peer_policy, configured).await;
+    }
+}
+
+async fn trial_with_pool(
+    mode: &str,
+    route: Route,
+    require_hybrid: bool,
+    peer_policy: PeerPolicy,
+    configured: bool,
+) {
     let classical = matches!(peer_policy, PeerPolicy::Classical | PeerPolicy::Tls12Only);
     let bad_name = peer_policy == PeerPolicy::WrongName;
     let untrusted = peer_policy == PeerPolicy::Untrusted;
@@ -322,7 +334,10 @@ async fn trial(mode: &str, route: Route, require_hybrid: bool, peer_policy: Peer
         }
     });
 
-    let target = json!({"mode":mode,"address":address,"source":"127.0.0.22","tls_name":if bad_name {"wrong.example"} else {"localhost"},"validate":false,"ecs":ecs});
+    let mut target = json!({"mode":mode,"address":address,"source":"127.0.0.22","tls_name":if bad_name {"wrong.example"} else {"localhost"},"validate":false,"ecs":ecs});
+    if configured {
+        target["connection_pool"] = json!({"maxConnections":1,"maxIdle":1});
+    }
     let unused_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let unused = json!({"mode":"udp","address":unused_peer.local_addr().unwrap(),"validate":false});
     let view = match route {

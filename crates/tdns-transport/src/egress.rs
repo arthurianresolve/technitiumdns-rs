@@ -2,6 +2,7 @@ use std::future::Future;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV6};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::ServerName;
@@ -24,8 +25,8 @@ pub fn is_tls_certificate_error(error: &io::Error) -> bool {
         .is_some_and(|cause| matches!(cause, rustls::Error::InvalidCertificate(_)))
 }
 
-/// A fixed, explicitly trusted certificate set for outbound DNS over TLS.
-/// Its digest is part of resolver cache identity.
+/// An immutable outbound TLS authentication policy. Its certificate digest or
+/// opaque process-local configuration generation is part of cache identity.
 #[derive(Clone)]
 pub struct TlsTrust {
     connector: TlsConnector,
@@ -105,6 +106,44 @@ impl TlsTrust {
         })
     }
 
+    /// Preserve a caller-owned verifier, protocol versions and key-exchange
+    /// policy. An opaque configuration receives a fresh process-local identity;
+    /// clones share it, while independently supplied configurations cannot reuse
+    /// each other's sockets. This is not a persistent certificate-set digest.
+    pub fn from_client_config(mut config: ClientConfig, transport: Transport) -> io::Result<Self> {
+        static GENERATION: AtomicU64 = AtomicU64::new(1);
+        let alpn: &'static [u8] = match transport {
+            Transport::Dot => b"dot",
+            Transport::Doh2 => b"h2",
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "client configuration requires DoT or DoH",
+                ));
+            }
+        };
+        let generation = GENERATION
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+                value.checked_add(1)
+            })
+            .map_err(|_| io::Error::other("TLS configuration identity exhausted"))?;
+        config.enable_sni = true;
+        config.enable_early_data = false;
+        config.alpn_protocols = if alpn == b"h2" {
+            vec![b"h2".to_vec(), b"http/1.1".to_vec()]
+        } else {
+            vec![alpn.to_vec()]
+        };
+        Ok(Self {
+            connector: TlsConnector::from(Arc::new(config)),
+            digest: trust_digest(
+                &generation.to_be_bytes(),
+                TlsKeyExchangePolicy::ProviderDefault,
+            ),
+            alpn,
+        })
+    }
+
     pub fn digest(&self) -> [u8; 32] {
         self.digest
     }
@@ -160,6 +199,7 @@ impl TlsTrust {
 pub struct OutboundSources {
     ipv4: Option<Ipv4Addr>,
     ipv6: Option<SocketAddrV6>,
+    bind_loopback: bool,
 }
 
 impl OutboundSources {
@@ -196,11 +236,22 @@ impl OutboundSources {
                 "invalid configured DNS source address",
             ));
         }
-        Ok(Self { ipv4, ipv6 })
+        Ok(Self {
+            ipv4,
+            ipv6,
+            bind_loopback: false,
+        })
+    }
+
+    /// Native resolver routes bind their explicit source even for loopback
+    /// peers. Legacy forwarding keeps its original loopback exception.
+    pub fn including_loopback(mut self) -> Self {
+        self.bind_loopback = true;
+        self
     }
 
     fn source(self, upstream: SocketAddr) -> Option<SocketAddr> {
-        if upstream.ip().is_loopback() {
+        if upstream.ip().is_loopback() && !self.bind_loopback {
             return None;
         }
         match upstream {
