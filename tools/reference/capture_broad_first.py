@@ -11,8 +11,20 @@ from dns.rdatatype import A
 
 import capture_short_source_ecs as shared
 from broad_first_case import load_spec, profiles, query_wire, runner_source, source_paths, workload
-from capture_exact_overlap import Peer as AnswerPeer, generate
+from capture_exact_overlap import Peer as AnswerPeer
+from independent_dnssec import LEAF, chain, generate as generate_chain
 from replay_resolver_service import require
+
+
+def generate(spec, now):
+    variants = {step['variant']: (step['peer_answer'], step['peer_ttl']) for step in spec['steps']}
+    anchor, records = generate_chain(dict(name='lab.example.com', address=spec['steps'][0]['peer_answer']), now,
+                                     scoped_leaves=[(label, *value) for label, value in variants.items()])
+    leaves = {label: records[label][LEAF, A] for label in variants}
+    require(all(chain(records[label], anchor, now) == 'secure' and
+                leaves[label][0][0].address == value[0] and leaves[label][0].ttl == value[1]
+                for label, value in variants.items()), 'broad-first independent fixture leaf or chain differs')
+    return anchor, records['signed'], leaves
 
 
 class Peer(AnswerPeer):
