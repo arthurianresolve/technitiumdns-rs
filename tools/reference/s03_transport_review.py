@@ -10,6 +10,7 @@ from s03_http_review import validate as validate_http, pairs as http_pairs
 from s03_proxy_review import validate as validate_proxy, pairs as proxy_pairs
 from s03_http_upstream_review import validate as validate_upstream_http, pairs as upstream_http_pairs
 from s03_bind_review import validate as validate_bind, pairs as bind_pairs
+from s03_dot_live_review import validate as validate_dot_live, pairs as dot_live_pairs
 from verify_s03_matrix import sha, slots
 
 
@@ -144,7 +145,7 @@ def singletons(profiles, reports):
     return pairs
 
 
-def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None, bind=None):
+def review(root, base, audit, data, reports, linked, http=None, proxy=None, http_upstream=None, bind=None, dot_live=None):
     check_inventory(root, base, audit, data)
     missing = check_profiles(base, data, reports, linked)
     profiles = data['profiles']
@@ -177,6 +178,13 @@ def review(root, base, audit, data, reports, linked, http=None, proxy=None, http
         pairs.update(extra)
         profiles = {**profiles, **new}
         reports = {**reports, 'bind': bind}
+    if dot_live is not None:
+        new = validate_dot_live(root, base, data, dot_live, reports, linked)
+        extra = dot_live_pairs(data, dot_live)
+        require(not pairs.keys() & extra.keys(), 'duplicate supplementary DoT liveness pair')
+        pairs.update(extra)
+        profiles = {**profiles, **new}
+        reports = {**reports, 'dot-live': dot_live}
     rows = {}
     totals = Counter()
     for key, (site, _) in slots(data).items():
@@ -200,13 +208,13 @@ def review(root, base, audit, data, reports, linked, http=None, proxy=None, http
             elif not all(t[1] for t in trials):
                 status = 'missing false'
             elif key in pairs:
-                status = 'singleton candidate'
+                status = 'candidate pair'
             else:
                 status = 'both outcomes without a pair'
         rows[key] = dict(owner=owner, responsibility=responsibility, status=status, trials=trials or None)
         if key in pairs:
-            require(status == 'singleton candidate', 'supplementary pair lacks measurements')
+            require(status == 'candidate pair', 'supplementary pair lacks measurements')
             rows[key]['pair'] = pairs[key]
         totals[status] += 1
-    require(len(pairs) == totals['singleton candidate'], 'unresolved supplementary candidate')
+    require(len(pairs) == totals['candidate pair'], 'unresolved supplementary candidate')
     return dict(review_status='pending independent review', totals=dict(totals), slots=rows)

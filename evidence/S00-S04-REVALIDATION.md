@@ -72,10 +72,10 @@ The 54 slots without linked or raw counters remain unmeasured. New pairs include
 listener admission and retry, simulated socket errors, a simulated unspecified
 UDP destination, HTTP/2 stream pressure, QUIC write timeouts, connection
 expiry and six upstream deadline checks.
-A supplementary map of 94 proposed S03 slots has 59 candidate pairs and
-35 open slots, including 17 candidates from 55 HTTP ingress cases,
+A supplementary map of 94 proposed S03 slots has 61 candidate pairs and
+33 open slots, including 17 candidates from 55 HTTP ingress cases,
 17 from 42 PROXY cases, 15 from 35 upstream HTTP cases and three from
-four simulated UDP bind-failure cases. The
+four simulated UDP bind-failure cases and two from three DoT liveness cases. The
 HTTP passes check response status,
 fields and bodies on the ordinary and instrumented daemon. The HTTP cases
 cover exact size bounds, URI and media-type rejection, body framing and
@@ -87,7 +87,10 @@ declared-length case before project admission; only the HTTP/1.1 trace
 supports that guard's pair. Large-body frame counts may vary only under
 per-trial frame/append conservation checks. The bind trials verify port-zero
 selection, retryable errno and the final budget evaluation against ordered
-syscall traces, with exact UDP and TCP replies after recovery. The 13 additional feed slots
+syscall traces, with exact UDP and TCP replies after recovery. Fresh bounded
+DoT process lifetimes prove the skipped age comparison in the idle pair;
+the recently renewed age control reaches the final reaper with idle still
+valid and age expired. The 13 additional feed slots
 retain S04 ownership. Independent pair review and the full release
 inventory remain open.
 The two independent Rust handler-counter runs each matched all five
