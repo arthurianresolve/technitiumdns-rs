@@ -87,9 +87,11 @@ Its stock/observer controls repeat queue joining, worker timeout and authority
 publication. The [original continuation campaign](original-waiter-lifecycle/README.md)
 then observes 1/2/3/4/512/513 actual pending callers on unchanged reference
 assemblies, with fourteen fresh processes and matching legacy/observer controls.
-These narrow the attachment gaps left by this historical capture. Original
-saturation beyond 513, paired timeout-edge comparison, daemon socket cancellation,
-mixed TCP/UDP load and independent approval remain open.
+The later [paired daemon deadline matrix](waiter-deadlines/README.md) aligns
+2,000 ms client limits across all four UDP/TCP pairings with a 6,000 ms native
+worker budget and matches 32 original/stock reply bytes. Original capacity
+beyond 513, default-budget EDNS-retry deadline edges, daemon socket cancellation,
+representative mixed load and independent approval remain open.
 
 Reproduce in the isolated development environment:
 

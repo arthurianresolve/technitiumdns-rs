@@ -1,0 +1,294 @@
+"""Verify paired caller expiry, physical transports and directly retained shared work."""
+
+import hashlib
+import json
+import math
+import re
+import struct
+import subprocess
+
+from compare_policy_lists import read_capture, require
+from runtime_source import validate_runtime_source
+import waiter_deadline_case as case
+
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
+GROUP_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
+MARKER = 'synthetic-deadline-state '
+
+
+def digest(value):
+    return type(value) is str and re.fullmatch('[a-f0-9]{64}', value) is not None
+
+
+def query_sha(index):
+    from capture_waiter_deadlines import query_wire
+    return hashlib.sha256(query_wire(index)).hexdigest()
+
+
+def reply(wire, index):
+    flags, (answers, authorities, additions) = case.original.parent.dns_packet(wire, 'held.waiter.example', 32500 + index, response=True)
+    require(not authorities and len(answers) <= 1 and len(additions) == 1 and additions[0].kind == 41,
+            'deadline reply RRset shape differs')
+    options = additions[0].data; errors = []
+    while options:
+        require(len(options) >= 4, 'deadline reply option truncated')
+        code, length = struct.unpack_from('!HH', options)
+        value, options = options[4:4 + length], options[4 + length:]
+        require(code == 15 and len(value) == length and length >= 2, 'deadline reply diagnostic differs')
+        errors.append(dict(code=int.from_bytes(value[:2], 'big'), text=value[2:].decode('utf-8')))
+    address = None; ttl = None
+    if answers:
+        import ipaddress
+        record, = answers
+        require(record.kind == 1 and record.dns_class == 1 and len(record.data) == 4, 'deadline positive answer differs')
+        address, ttl = str(ipaddress.ip_address(record.data)), record.ttl
+    return dict(id=32500 + index, flags=flags, rcode=flags & 15, address=address, ttl=ttl, errors=errors,
+                query_sha256=query_sha(index), reply_sha256=hashlib.sha256(wire).hexdigest())
+
+
+def peer(query, response, original):
+    parent = case.original.parent
+    ident = int.from_bytes(query[:2], 'big')
+    parent.query(query, 'held.waiter.example', ident, 1232, peer=True)
+    flags, (_, _, options) = parent.dns_packet(query, 'held.waiter.example', ident, response=False)
+    require(len(options) == 1 and options[0].kind == 41 and options[0].ttl == (0 if original else 0x8000),
+            'deadline upstream DO or options differ')
+    flags, (answers, authority, additions) = parent.dns_packet(response, 'held.waiter.example', ident, response=True)
+    require(flags == 0x8180 and len(answers) == 1 and answers[0].ttl == 60 and answers[0].data == b'\xc0\0\x02I' and
+            not authority and len(additions) == 1 and additions[0].kind == 41 and additions[0].data == b'',
+            'deadline independent peer response differs')
+    return dict(query_sha256=hashlib.sha256(query).hexdigest(), reply_sha256=hashlib.sha256(response).hexdigest(),
+                do=not original, exchanges=1, source='127.0.0.1')
+
+
+def normalize_original(path, mode, pair):
+    header, rows = read_capture(path); row, = rows
+    require(header['netns'] != header['parent_netns'] and header['peer_observer_control'] is True and
+            header['runtime'] == '10.0.16' and header['processors'] == header['active_limit'] == 1,
+            'deadline original process or namespace differs')
+    baseline = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())['process_headers'][0]
+    require(header['assemblies'] == baseline['assemblies'] and header['culture'] == baseline['culture'],
+            'deadline original loaded assemblies or culture differ')
+    expected_count = 2 if mode == 'deadline' else 3
+    require(len(row['client_queries']) == len(row['replies']) == expected_count and row['peer_requester'].startswith('127.0.0.1:'),
+            'deadline original workload missing')
+    for index, value in enumerate([*row['client_queries'], row['warm_query_hex']]):
+        require(hashlib.sha256(bytes.fromhex(value)).hexdigest() == query_sha(index), 'deadline original client inputs changed')
+    common = None
+    if mode == 'common':
+        common = case.original.parent.validate_run((header, rows), case.original.parent.EXPECTED_INPUT) == json.loads(
+            (case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())['comparison']
+    result = dict(pid=header['process'], isolated_loopback=True,
+                  header={k: v for k, v in header.items() if k not in ('netns', 'parent_netns')},
+                  replies=[reply(bytes.fromhex(v['wire_hex']), i) for i, v in enumerate([*row['replies'], row['warm_reply']])],
+                  peer=peer(bytes.fromhex(row['peer_query_hex']), bytes.fromhex(row['peer_response_hex']), True),
+                  held=row['held'], native_states=[], common_parent_equal=common,
+                  cleanup={k: row[k] for k in ('late_peer_datagrams', 'tasks_after', 'queue_after', 'cache_entries')})
+    validate_wire(result, mode)
+    if mode == 'deadline': validate_original_state(result, pair)
+    require(result['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1),
+            'deadline original cleanup differs')
+    return result
+
+
+def normalize_native(trial, mode, pair):
+    events = [json.loads(line) for line in (trial / 'raw.jsonl').read_text().splitlines()]
+    ready, = [e for e in events if e['event'] == 'ready']
+    stopped, = [e for e in events if e['event'] == 'stopped']
+    require(ready['netns'] != ready['parent_netns'] and stopped == dict(event='stopped', pid=ready['pid'], exit_code=0),
+            'deadline native namespace or shutdown differs')
+    sends = [e for e in events if e['event'] == 'client-send']
+    require(len(sends) == (2 if mode == 'deadline' else 3), 'deadline native offered caller missing')
+    for index, event in enumerate(sends):
+        require(event['index'] == index and hashlib.sha256(bytes.fromhex(event['wire_hex'])).hexdigest() == query_sha(index),
+                'deadline native client input changed')
+    upstream, = [e for e in events if e['event'] == 'peer-query']
+    released, = [e for e in events if e['event'] == 'release-peer']
+    warm, = [e for e in events if e['event'] == 'warm']
+    require(hashlib.sha256(bytes.fromhex(warm['query_hex'])).hexdigest() == query_sha(2 if mode == 'deadline' else 3),
+            'deadline native warm client input changed')
+    complete, = [e for e in events if e['event'] == 'complete']
+    responses = [e for e in events if e['event'] in ('client-reply-before-release', 'client-reply')]
+    if mode == 'deadline':
+        early, = [e for e in events if e['event'] == 'client-reply-before-release']
+        require(events.index(early) < events.index(released), 'deadline peer released before first caller failed')
+    states = [json.loads(line[len(MARKER):]) for line in (trial / 'daemon.stderr').read_text().splitlines() if line.startswith(MARKER)]
+    result = dict(pid=ready['pid'], isolated_loopback=True, header=dict(peer_observer_control=ready['peer_observer_control']),
+                  replies=[reply(bytes.fromhex(e['wire_hex']), e['index']) for e in responses] +
+                          [reply(bytes.fromhex(warm['reply_hex']), 2 if mode == 'deadline' else 3)],
+                  peer=peer(bytes.fromhex(upstream['wire_hex']), bytes.fromhex(released['wire_hex']), False),
+                  held=dict(clocks=complete['clocks'], clients=complete['clients']), native_states=states,
+                  common_parent_equal=None, cleanup=dict(exit_code=stopped['exit_code'], no_late_work=True),
+                  raw_sha256=hashlib.sha256((trial / 'raw.jsonl').read_bytes()).hexdigest(),
+                  trace_sha256=hashlib.sha256((trial / 'daemon.stderr').read_bytes()).hexdigest())
+    require(upstream['source'] == '127.0.0.1', 'deadline native upstream source differs')
+    validate_wire(result, mode)
+    if mode == 'deadline': validate_clock(result['held']['clocks']); validate_clients(result['held']['clients'], pair)
+    return result
+
+
+def validate_wire(observation, mode):
+    expected_count = 3 if mode == 'deadline' else 4
+    require(len(observation['replies']) == expected_count, 'deadline caller or warm reply missing')
+    for index, response in enumerate(observation['replies']):
+        require(all(type(response[key]) is int for key in ('id', 'flags', 'rcode')), 'deadline reply numeric value missing/mistyped')
+        failed = mode == 'deadline' and index == 0
+        require(response['id'] == 32500 + index and response['query_sha256'] == query_sha(index) and digest(response['reply_sha256']) and
+                response['flags'] == (0x8182 if failed else 0x8180) and response['rcode'] == (2 if failed else 0) and
+                response['address'] == (None if failed else '192.0.2.73') and
+                response['errors'] == ([dict(code=0, text=case.spec()['expected_deadline']['ede_text'])] if failed else []) and
+                (response['ttl'] is None if failed else type(response['ttl']) is int and 58 <= response['ttl'] <= 60),
+                'deadline response, ID, diagnostic, lifetime or warm result differs')
+
+
+def validate_clock(clock):
+    require(set(clock) == {'second_sent_ms', 'first_reply_ms', 'release_ms', 'second_reply_ms'} and
+            all(type(v) in (int, float) and math.isfinite(v) for v in clock.values()), 'deadline clock missing or nonfinite')
+    second, first, release, last = [clock[k] for k in ('second_sent_ms', 'first_reply_ms', 'release_ms', 'second_reply_ms')]
+    require(500 <= second <= 1100 and 1900 <= first <= 2400 and 150 <= release - first <= 400 and
+            first < release <= last < second + 2000, 'deadline peer release or independent caller window differs')
+
+
+def validate_clients(clients, pair):
+    require(clients == [dict(socket_type='Dgram' if p == 'udp' else 'Stream', protocol='Udp' if p == 'udp' else 'Tcp',
+                            source=source, destination='127.0.0.1') for p, source in zip([*pair, 'udp'], case.spec()['clients'], strict=True)],
+            'deadline physical client transport/source differs')
+
+
+def validate_original_state(observation, pair):
+    held = observation['held']; validate_clock(held['clocks']); validate_clients(held['clients'], pair)
+    for phase, count in (('both_attached', 2), ('after_first_timeout', 1), ('before_release', 1)):
+        require(held[phase] == dict(task_status='WaitingForActivation', continuation_shape='list', active_when_any=count,
+                                    each_first_task_is_root=True, each_delay_is_pending=True) and
+                type(held[phase]['active_when_any']) is int and held[phase]['each_first_task_is_root'] is True and
+                held[phase]['each_delay_is_pending'] is True, 'deadline original caller/worker lost')
+    require(held['root_identity_stable'] is True and type(held['task_map_before_release']) is int and held['task_map_before_release'] == 1 and
+            type(held['queue_before_release']) is int and held['queue_before_release'] == 0,
+            'deadline original shared task identity or queue differs')
+
+
+def validate_native_state(observation, mode, role):
+    rows = observation['native_states']
+    if role == 'stock':
+        require(rows == [], 'deadline stock substituted observer state'); return
+    if mode == 'common':
+        require(len(rows) == 7 and [r['phase'] for r in rows].count('attach') == 3 and rows[-1]['phase'] == 'warm',
+                'deadline observer common caller state missing')
+        return
+    require(len(rows) == 5, 'deadline native caller lifecycle phase missing')
+    expected = [('attach', '127.0.0.31', 1, 2, False), ('attach', '127.0.0.32', 2, 3, False),
+                ('detach', '127.0.0.31', 1, 2, False), ('detach', '127.0.0.32', 0, None, True),
+                ('warm', '127.0.0.33', 0, None, True)]
+    charge = None
+    for index, (row, (phase, client, waiters, receivers, complete)) in enumerate(zip(rows, expected, strict=True)):
+        require(all(type(row[k]) is int for k in ('pid', 'route', 'generation', 'client_ms', 'worker_ms', 'waiters', 'flights',
+                                                  'workers', 'entries', 'order', 'bytes', 'failures', 'since_first_ms')) and
+                (row['receivers'] is None or type(row['receivers']) is int), 'deadline native count missing/mistyped')
+        require(row['phase'] == phase and row['client'] == client and row['pid'] == observation['pid'] and
+                row['name'] == 'held.waiter.example.' and row['route'] == row['generation'] == 0 and
+                row['client_ms'] == 2000 and row['worker_ms'] == case.spec()['worker_ms'] and
+                row['waiters'] == waiters and row['receivers'] == receivers and row['flights'] == int(not complete) and
+                row['task_finished'] is (None if complete else False) and row['failures'] == 0 and
+                row['entries'] == row['order'] == int(complete) and
+                row['workers'] in ((0, 1) if index == 0 else (0,) if complete else (1,)),
+                'deadline native attachment, deadline, task or surviving worker differs')
+        require(row['bytes'] == sum(row['charges']) and len(row['charges']) == int(complete) and
+                all(type(c) is int and c > 0 for c in row['charges']), 'deadline native cache reservation differs')
+        if complete:
+            if charge is None: charge = row['bytes']
+            require(row['bytes'] == charge, 'deadline native warm accounting churned')
+        require(row['cached'] is (True if phase == 'warm' else None) and row['selected_entries'] == (1 if phase == 'warm' else None),
+                'deadline native warm selection differs')
+    require(1900 <= rows[2]['since_first_ms'] <= 2400 and 500 <= rows[1]['since_first_ms'] <= 1100,
+            'deadline native observed caller timing differs')
+
+
+def comparison(rows):
+    differences = dict(flags=0, rcode=0, address=0, errors=0)
+    compared = wire_matches = maximum_ttl_delta = upstream_do = 0
+    originals = {(r['mode'], tuple(r['transports']), r['repeat']): r['observation'] for r in rows if r['role'] == 'original'}
+    observers = {(r['mode'], tuple(r['transports']), r['repeat']): r['observation'] for r in rows if r['role'] == 'observer'}
+    for row in rows:
+        if row['role'] != 'stock': continue
+        key = row['mode'], tuple(row['transports']), row['repeat']
+        original, stock, observed = originals[key], row['observation'], observers[key]
+        upstream_do += original['peer']['do'] != stock['peer']['do']
+        for a, b, c in zip(original['replies'], stock['replies'], observed['replies'], strict=True):
+            compared += 1
+            require(a['query_sha256'] == b['query_sha256'] == c['query_sha256'], 'deadline comparison substituted client input')
+            require({k: v for k, v in b.items() if k not in ('reply_sha256', 'ttl')} ==
+                    {k: v for k, v in c.items() if k not in ('reply_sha256', 'ttl')}, 'deadline observer changed native outcome')
+            require(b['reply_sha256'] == c['reply_sha256'] or b['ttl'] != c['ttl'],
+                    'deadline observer changed bytes outside the declared TTL variation')
+            for field in differences: differences[field] += a[field] != b[field]
+            if a['ttl'] is not None: maximum_ttl_delta = max(maximum_ttl_delta, abs(a['ttl'] - b['ttl']), abs(b['ttl'] - c['ttl']))
+            wire_matches += a['reply_sha256'] == b['reply_sha256']
+    return dict(paired_replies=compared, differences=differences, matching_reply_hashes=wire_matches,
+                maximum_ttl_delta=maximum_ttl_delta, upstream_do_differences=upstream_do,
+                approval='pending independent review')
+
+
+def validate(report):
+    import capture_waiter_deadlines as capture
+    build = report['build']; commit = build['source_commit']
+    require((report['schema'], report['case'], report['schedule']) == (1, case.spec()['case'], case.spec()['schedule']), 'deadline campaign identity differs')
+    require(build['source_sha256'] == capture.source(commit, current=False), 'deadline capture source identity differs')
+    reference = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())
+    require(build['legacy']['binary_sha256'] == reference['provenance']['runner_dll_sha256'], 'deadline legacy original binary substituted')
+    for role in ('legacy', 'original', 'stock', 'observer'):
+        require(digest(build[role]['binary_sha256']), 'deadline executable identity missing')
+    require(build['original']['sdk'] == '10.0.405' and build['observer']['rustc'].startswith('rustc 1.99.1 ') and
+            build['stock']['rustc'].startswith('rustc 1.99.1 ') and
+            build['observer']['binary_sha256'] != build['stock']['binary_sha256'] and
+            build['observer']['cargo'] == ['cargo', '+1.99.1', 'build', '-p', 'tdnsd', '--locked', '--offline', '--features',
+                                         'tdns-resolver/fixture-roots', '--message-format=json'] and
+            build['observer']['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='4'),
+            'deadline compiler, feature, observer or build configuration differs')
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
+    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'])
+    for path, key, modifier in ((case.POOL, 'pool_sha256', case.pool_source), (case.NATIVE, 'native_sha256', case.native_source)):
+        original = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=case.ROOT, text=True)
+        require(hashlib.sha256(modifier(original).encode()).hexdigest() == build['observer'][key], 'deadline native overlay differs')
+    program = subprocess.check_output(['git', 'show', f'{commit}:{case.original.BASE}'], cwd=case.ROOT, text=True)
+    require(hashlib.sha256(case.original_source(program).encode()).hexdigest() == build['original']['program_sha256'], 'deadline original observer source differs')
+    require([(r['role'], r['mode'], r['transports'], r['repeat']) for r in report['results']] == capture.profiles(), 'deadline profile missing')
+    ids = set()
+    for row in report['results']:
+        observation = row['observation']; pid = observation['pid']
+        require(type(pid) is int and pid > 0 and pid not in ids and observation['isolated_loopback'] is True and digest(row['log_sha256']),
+                'deadline process reused or provenance missing')
+        ids.add(pid); validate_wire(observation, row['mode'])
+        require(observation['peer']['exchanges'] == 1 and observation['peer']['source'] == '127.0.0.1' and
+                observation['peer']['do'] is (row['role'] in ('stock', 'observer')), 'deadline peer work or disclosure differs')
+        if row['role'] in ('legacy', 'original'):
+            header = observation['header']
+            baseline = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())['process_headers'][0]
+            require(header['assemblies'] == baseline['assemblies'] and header['runtime'] == '10.0.16' and
+                    header['processors'] == header['active_limit'] == 1, 'deadline original runtime, assemblies or worker differs')
+            if row['role'] == 'original':
+                from verify_original_waiter_lifecycle import CALIBRATION
+                require(header['runner_sha256'] == build['original']['binary_sha256'] and header['waiter_calibration'] == CALIBRATION and
+                        digest(header['corelib']['sha256']) and header['corelib']['identity'].startswith('System.Private.CoreLib, Version=10.0.0.0,') and
+                        header['client_timeout_ms'] == (case.spec()['caller_ms'] if row['mode'] == 'deadline' else 3000) and
+                        header['forwarder_timeout_ms'] == (case.spec()['original_peer_ms'] if row['mode'] == 'deadline' else 1000),
+                        'deadline original observation calibration/settings/runner differ')
+            require(observation['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1), 'deadline original cleanup differs')
+            if row['mode'] == 'deadline': validate_original_state(observation, row['transports'])
+            else: require(observation['common_parent_equal'] is True, 'deadline original common input changed')
+        else:
+            require(observation['cleanup'] == dict(exit_code=0, no_late_work=True), 'deadline native cleanup differs')
+            if row['mode'] == 'deadline': validate_clock(observation['held']['clocks']); validate_clients(observation['held']['clients'], row['transports'])
+            validate_native_state(observation, row['mode'], row['role'])
+    require(report['comparison'] == comparison(report['results']), 'deadline measured comparison differs')
+    return len(ids)
+
+
+def verify(folder=FOLDER):
+    from reviewed_evidence import verify_group
+    require(GROUP_SHA is not None, 'deadline campaign not qualified')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'paired caller deadlines')
+    return validate(json.loads((folder / 'report.json').read_bytes()))
+
+
+if __name__ == '__main__':
+    print(verify(), 'paired caller deadline processes, actual transports and surviving shared work verified.')

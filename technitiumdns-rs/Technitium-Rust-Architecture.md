@@ -255,7 +255,16 @@ adds 14 fresh processes on the unchanged pinned assemblies. Actual task
 continuations prove attachment through 513 same-key callers; all receive
 correlated answers with one peer request and no warm work. Calibrated runtime
 observation and fresh legacy/observer controls preserve the frozen original
-outcome. Capacity beyond 513 and paired timeout edges remain open.
+outcome. Capacity beyond 513 remains unmeasured; the paired matrix below adds
+its declared timeout scope.
+
+The [paired caller deadline matrix](../evidence/s05/waiter-deadlines/README.md)
+adds 32 original/stock/observer processes over all four UDP/TCP caller pairings.
+Matched 2,000 ms client limits and a 6,000 ms native worker budget produce
+32 identical original/stock client replies. Actual continuation/receiver
+state preserves shared work after the first timeout, and the survivor and
+warm cache read succeed. Default-budget EDNS retry, socket cancellation,
+representative load and independent acceptance remain separate.
 
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight

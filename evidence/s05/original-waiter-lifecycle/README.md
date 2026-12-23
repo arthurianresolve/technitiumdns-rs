@@ -123,3 +123,8 @@ python3 -B tools/reference/original_waiter_lifecycle.py --prepare LOCAL_WORK \
   --reference PINNED_REFERENCE_BIN --legacy FROZEN_LEGACY_RUNNER_DLL
 python3 -B tools/reference/original_waiter_lifecycle.py --collect LOCAL_WORK
 ```
+
+The later [paired daemon deadline matrix](../waiter-deadlines/README.md) supplies
+its 2,000 ms client / 6,000 ms native worker schedule across all four UDP/TCP
+pairings. Default-budget retry edges, socket cancellation and representative
+load remain separate; this archived campaign's observations are unchanged.
