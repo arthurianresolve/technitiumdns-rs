@@ -500,7 +500,7 @@ transitively by the shared inventory and aggregate evidence pin.
 
 ### Shared-slot measurements and isolated pairs
 
-The [shared measurement report](shared-measurements.json) replays 1,110 retained
+The [shared measurement report](shared-measurements.json) replays 1,132 retained
 isolated profiles from the 17 primary suites, five transport supplements and
 the [CLI suite](CLI.md)
 against all 772 shared compiled occurrences. For each profile it independently
@@ -510,12 +510,12 @@ Shared functions must also agree with the original case's primary and transport
 counts. The 92 slots without linked records retain absent observations; they
 are never assigned measured zeroes or counts from a similar symbol.
 
-The [shared pair ledger](shared-pairs.json) reconstructs 74 candidates: 35
-singleton guards and 39 compound condition occurrences. They cover packet
+The [shared pair ledger](shared-pairs.json) reconstructs 93 candidates: 35
+singleton guards and 58 compound condition occurrences. They cover packet
 admission, decoder bounds, response correlation, cache and ECS rendering,
 retry budgets, native setup, endpoint and listener activation, and client
 admission. Each endpoint uses a distinct passing application case, separately
-checked in both trials. Of these pairs, 69 require one actual function entry
+checked in both trials. Of these pairs, 76 require one actual function entry
 and one target evaluation per endpoint. Three constructor pairs and two
 while-let pairs use separately checked source-order proofs.
 Compound traces retain evaluated operands
@@ -548,27 +548,34 @@ one-versus-two entry patterns. This establishes the normal and fallback
 invocations before asynchronous request work starts. These pair records name
 the specific constructor and receive no credit from another compiled symbol.
 
-The [43 CLI configurations](CLI.md) each pass twice on each pinned build.
-Their 86 profiles add 26 candidates: sixteen affect declared S03 scopes and
-ten retain S05 ownership. Fixed command options establish pure skipped-input
+The [54 CLI configurations](CLI.md) each pass twice on each pinned build.
+Their 108 profiles support 45 candidates: thirty affect declared S03 scopes and
+fifteen retain S05 ownership. Fixed command options establish pure skipped-input
 completions. The two while-let pairs identify the first successful and final
 terminating evaluations using exact argument-option and service-join totals,
 one function entry, independent process outcomes and actual while source nodes.
 They retain pending pattern-observer qualification and independent review.
 
+Nineteen [nested-expression candidates](NESTED-DECISIONS.md) use those isolated
+observations: native/legacy isolation, resolver-limit dependencies and listener
+presence. Their stored formulas preserve the complete source tree and exact
+primitive bindings. The evaluator also rechecks all 39 flat compound proofs.
+It rejects ambiguous compiled ranges, incomplete bindings and opaque syntax;
+no composite span can substitute for an inner primitive.
+
 | Shared compiled occurrence status | Count |
 | --- | ---: |
-| Candidate pair | 74 |
-| Both outcomes without an independence/invocation pair | 24 |
-| Missing true | 214 |
-| Missing false | 103 |
-| Not evaluated | 265 |
+| Candidate pair | 93 |
+| Both outcomes without an independence/invocation pair | 15 |
+| Missing true | 207 |
+| Missing false | 104 |
+| Not evaluated | 261 |
 | No linked counter | 92 |
 | Total | 772 |
 
 The ledger retains every other shared slot with its measured gap or absent
 record. Neither observing both outcomes nor classifying a source span grants
-an independence pair. These 74 candidates are separate from the 265 primary
+an independence pair. These 93 candidates are separate from the 265 primary
 and 66 supplementary candidates because their compiled occurrences are disjoint.
 The complete release denominator and source-only decision inventory remain open.
 
@@ -581,10 +588,13 @@ three source-order controls. Compound controls also reject a changing
 non-target, operands from different compiled copies, an evaluated operand
 presented as skipped and a missing event presented as a skip.
 
-The CLI/source-candidate increment on `73bcf9087beda96550a720cb124c47029e9933f4`
-plus these changes passed all 664 offline evidence tests and 51 focused
-CLI/shared/source controls. All 1,110 raw profiles were checked against linked
-counter metadata. CLI and source crosswalk replays also passed. All 74
+The nested-proof and expanded CLI increment on
+`aac1664dc9d0c29eaf88a2560e26a4a8a12b94d0` plus these changes passed all 716
+offline evidence tests and 74 focused evaluator/CLI/measurement/pair/source
+controls. All 1,132 retained raw profiles were replayed against linked counter
+metadata. The 54-case CLI capture and byte-for-byte raw replay passed, as did
+the source crosswalk replay. Runtime Rust source and build inputs remain
+unchanged. All 93
 candidates and their observer qualifications remain pending independent review.
 
 Validation on `14f017a740239a8044a047649ff239f99d1dd6fb` with these shared

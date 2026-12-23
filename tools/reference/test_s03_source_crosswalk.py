@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 
-from s03_source_crosswalk import MAPS, file_relations, flat_conditions, validate, validate_shared_candidate_sources
+from s03_source_crosswalk import MAPS, file_relations, validate, validate_shared_candidate_sources
 from verify_current_transport import ROOT
 
 
@@ -46,8 +46,6 @@ class SourceRelationControls(unittest.TestCase):
         self.assertEqual(sites[0]['relation'], 'exact Boolean syntax node')
         self.assertEqual(len(leaves), 2)
         self.assertTrue(all(not leaf['exact_node_relations'] for leaf in leaves))
-        with self.assertRaisesRegex(ValueError, 'non-atomic source term'):
-            flat_conditions(expr, 'and')
 
     def test_pattern_identity_remains_explicitly_unsupported(self):
         span = [2, 8, 2, 15]
@@ -174,6 +172,7 @@ class CandidateSourceControls(unittest.TestCase):
 
     def test_all_candidates_match_source_without_qualifying_patterns(self):
         self.assertEqual(self.check(self.pairs), {'compound source trees': 39,
+                         'nested compound source trees': 19,
                          'Boolean singleton source nodes': 19,
                          'unsupported singleton patterns; observer review pending': 16})
 
@@ -185,7 +184,7 @@ class CandidateSourceControls(unittest.TestCase):
                 pair['operands'].reverse()
             else:
                 pair['operands'][1] = pair['operands'][0]
-            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'ordered source tree'):
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'source conditions|distinct known'):
                 self.check(data)
 
     def test_operands_from_different_source_decisions_cannot_be_combined(self):
@@ -205,7 +204,7 @@ class CandidateSourceControls(unittest.TestCase):
             data = copy.deepcopy(self.pairs)
             observation = data['slots']['11.0']['pair']['endpoints'][0]['observations'][0]
             observation[key] = 'FT' if key == 'states' else True
-            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'source operator'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'source formula'):
                 self.check(data)
 
     def test_the_compiled_copy_cannot_be_replaced_by_a_source_match(self):
@@ -219,3 +218,31 @@ class CandidateSourceControls(unittest.TestCase):
         data['slots']['601.0']['pair']['endpoints'][0]['observations'][0]['loop_counts'] = [1, 0, 1]
         with self.assertRaisesRegex(ValueError, 'while condition'):
             self.check(data)
+
+    def test_nested_source_formula_and_negation_cannot_be_replaced(self):
+        for mutation in ('operator', 'path', 'fact', 'negation'):
+            data = copy.deepcopy(self.pairs)
+            pair = data['slots']['633.0']['pair']
+            if mutation == 'operator':
+                pair['source_formula']['op'] = 'or'
+            elif mutation == 'path':
+                pair['source_formula']['source_node_path'] = [0]
+            elif mutation == 'fact':
+                pair['source_fact'] = 'another-decision'
+            else:
+                pair['source_formula']['children'][1]['syntax_ops'] = ['atom']
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'complete source tree'):
+                self.check(data)
+
+    def test_a_nested_formula_cannot_use_the_flat_record_format(self):
+        data = copy.deepcopy(self.pairs)
+        del data['slots']['610.0']['pair']['source_formula']
+        with self.assertRaisesRegex(ValueError, 'requires a source formula'):
+            self.check(data)
+
+    def test_nested_trace_and_outcome_follow_the_actual_source_formula(self):
+        for key, value in (('states', 'F'*12), ('decision', True)):
+            data = copy.deepcopy(self.pairs)
+            data['slots']['610.0']['pair']['endpoints'][0]['observations'][0][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'source formula'):
+                self.check(data)

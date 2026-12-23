@@ -1,6 +1,7 @@
 """CLI candidate pairs with fixed argument inputs and source-ordered loop proofs."""
 
 from compare_policy_lists import require
+from s03_cli_cases import CASES
 
 
 SINGLETONS = (
@@ -62,6 +63,91 @@ def _compounds():
 
 
 COMPOUNDS = _compounds()
+
+
+def nested_definitions():
+    native = tuple(f'{index}.0' for index in range(610, 622))
+    limits = tuple(f'{index}.0' for index in range(625, 631))
+    result = [
+        ('610.0', 'CLI-NATIVE-LEGACY-ISOLATION', native,
+         ('cli', 'udp-peer'), ('cli', 'native/legacy-peer'), ('FFT'+'F'*9, 'TFT'+'F'*9),
+         'Only native-mode eligibility changes. Both immutable commands supply the same UDP peer and omit forwarding, CA, stale, source-address, ECS-cap and resolver-limit options. Every skipped legacy-option presence value is independently fixed by these argument lists.'),
+        ('612.0', 'CLI-NATIVE-LEGACY-ISOLATION', native,
+         ('cli', 'native/resolver'), ('cli', 'native/legacy-peer'), ('T'+'F'*11, 'TFT'+'F'*9),
+         'Both commands use resolver-only native mode. Only the legacy UDP peer is added. Every other legacy option is absent in both fixed argument lists, including when its pure presence check is skipped.'),
+    ]
+    for index, name in ((611, 'forwarding'), (614, 'stale'), (615, 'outbound-v4'),
+                        (616, 'outbound-v6'), (617, 'ecs-v4'), (618, 'ecs-v6'),
+                        (619, 'active'), (620, 'waiters'), (621, 'cache')):
+        completion = list('T'+'F'*11)
+        completion[index-610] = 'T'
+        result.append((f'{index}.0', 'CLI-NATIVE-LEGACY-ISOLATION', native,
+                       ('cli', 'native/resolver'), ('cli', 'native/legacy-'+name),
+                       ('T'+'F'*11, ''.join(completion)),
+                       'Both commands use the same resolver-only native configuration. Only the selected legacy option is added; all other legacy options remain absent. The argument definitions independently establish every skipped presence predicate.'))
+    for key, name, completion in (('626.0', 'active', 'TTFFTT'),
+                                  ('627.0', 'waiters', 'TFTFTT'),
+                                  ('628.0', 'cache', 'TFFTTT')):
+        result.append((key, 'CLI-RESOLVER-LIMIT-DEPENDENCY', limits,
+                       ('cli', 'base'), ('cli', 'limits/'+name+'-missing'), ('TFFFTT', completion),
+                       'Both commands omit native configuration and both possible peers. Only the selected resolver-limit option is supplied. Other limit options stay absent; skipped peer-absence checks are independently true, pure reads of unchanged optional arguments.'))
+    result.extend((
+        ('629.0', 'CLI-RESOLVER-LIMIT-DEPENDENCY', limits,
+         ('cli', 'limits/active-udp'), ('cli', 'limits/active-missing'), ('TTFFFT', 'TTFFTT'),
+         'Both commands are non-native, supply the same active-work limit and omit other limits and forwarding. Only UDP-peer presence changes; the skipped forwarding-absence predicate remains independently true.'),
+        ('630.0', 'CLI-RESOLVER-LIMIT-DEPENDENCY', limits,
+         ('cli', 'limits/active-forwarding'), ('cli', 'limits/active-missing'), ('TTFFTF', 'TTFFTT'),
+         'Both commands are non-native, supply the same active-work limit and omit other limits and UDP. Only forwarding-configuration presence changes. Every non-target value is fixed by the argument definitions.'),
+        ('631.0', 'CLI-INGRESS-LIMIT-DEPENDENCY', ('631.0', '632.0', '633.0'),
+         ('cli', 'no-listener'), ('cli', 'timeout/no-listener'), ('FFT', 'TFT'),
+         'Both commands omit all DNS listeners and per-peer slots. Only the fixed request-timeout option is added. Listener absence is independently true even when its pure check is skipped.'),
+        ('632.0', 'CLI-INGRESS-LIMIT-DEPENDENCY', ('631.0', '632.0', '633.0'),
+         ('cli', 'no-listener'), ('cli', 'slots/no-listener'), ('FFT', 'FTT'),
+         'Both commands omit all DNS listeners and the request-timeout option. Only the fixed per-peer slot option is added. Listener absence is independently true even when its pure check is skipped.'),
+        ('633.0', 'CLI-INGRESS-LIMIT-DEPENDENCY', ('631.0', '632.0', '633.0'),
+         ('cli', 'timeout/ready'), ('cli', 'timeout/no-listener'), ('TFF', 'TFT'),
+         'Both commands supply the same 1000 ms request timeout and omit per-peer slots. Only DNS-listener presence changes. The skipped slots-presence predicate is independently false in both fixed commands.'),
+    ))
+    return tuple(result)
+
+
+NESTED = nested_definitions()
+
+
+def argument_completion(operands, case):
+    definition = CASES[case]
+    legacy_flags = ('--forwarding-config', '--upstream-udp', '--forwarding-ca', '--serve-stale-seconds',
+                    '--outbound-v4', '--outbound-v6', '--ecs-max-v4', '--ecs-max-v6',
+                    '--resolver-active', '--resolver-waiters', '--forwarder-cache-entries')
+    native_flags = ('--resolver-config', '--authority-config', '--authority-state')
+    listener_flags = ('--dns-listen', '--dot-listen', '--doh2-listen', '--doh3-listen', '--doq-listen',
+                      '--proxy-udp-listen', '--proxy-tcp-listen')
+    value_flags = {*legacy_flags, *native_flags, *listener_flags, '--dns-request-timeout-ms', '--dns-slots-per-peer'}
+    tokens, options = iter(definition['options']), set()
+    for flag in tokens:
+        require(flag in value_flags and flag not in options, 'S03 CLI fixed-input option is unsupported or repeated')
+        require(next(tokens, None) is not None, 'S03 CLI fixed-input option has no value')
+        options.add(flag)
+    native = bool(options & set(native_flags))
+    native_values = [native, *(flag in options for flag in legacy_flags)]
+    limits = [not native, '--resolver-active' in options, '--resolver-waiters' in options,
+              '--forwarder-cache-entries' in options, '--upstream-udp' not in options,
+              '--forwarding-config' not in options]
+    listener = definition['listener'] == 'dns' or bool(options & set(listener_flags))
+    ingress = ['--dns-request-timeout-ms' in options, '--dns-slots-per-peer' in options, not listener]
+    values = {**dict(zip((f'{n}.0' for n in range(610, 622)), native_values, strict=True)),
+              **dict(zip((f'{n}.0' for n in range(625, 631)), limits, strict=True)),
+              **dict(zip(('631.0', '632.0', '633.0'), ingress, strict=True))}
+    require(set(operands) <= values.keys(), 'S03 CLI completion has an unsupported input predicate')
+    return ''.join('T' if values[key] else 'F' for key in operands)
+
+
+def validate_completion(definition):
+    _, _, operands, left, right, completions, _ = definition
+    for (group, case), completion in zip((left, right), completions, strict=True):
+        require(group == 'cli' and case in CASES, 'S03 CLI completion case differs')
+        require(argument_completion(operands, case) == completion,
+                f'S03 CLI {case} fixed-input completion differs')
 
 
 def loops(known, measurements, reports):

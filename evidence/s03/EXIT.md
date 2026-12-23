@@ -6,6 +6,24 @@ Linux x86_64 with Rust 1.99.1 and default workspace features. The Cargo lockfile
 SHA-256 is `44cd516dc52dca224cab8372270abcf1eb565b6170e42df49f4a602c5346c9a5`.
 The prerequisite references are the [S00 source build](../s00/build.json),
 [S01 workspace review](../s01/REVIEW.md) and [S02 acceptance](../s02/ACCEPTANCE.md).
+
+## Current structural coverage follow-up
+
+The [default Linux release evidence](current/README.md) supersedes this
+record's early decision observations. Its primary ledger has 265 candidate
+pairs and 125 open slots; the separate S03 transport supplement has 66
+candidates and 28 open slots. The shared-file ledger has 93 candidates and
+679 open slots, including responsibilities owned by other slices. These
+ledgers contain distinct compiled occurrences and await independent review.
+
+The [nested CLI proofs](current/NESTED-DECISIONS.md) account for all 21
+primitive slots in native/legacy isolation, resolver-limit dependencies and
+ingress-limit dependencies: 19 candidate pairs and two source-constrained
+gaps pending review. Source-only decisions, missing counters and the complete
+critical release denominator remain open. S03 has no full MC/DC acceptance.
+
+## Original functional acceptance
+
 This record supersedes the earlier S03 exit assessment. The implementation
 agent performed the technical review. Independent release review is due in S15.
 

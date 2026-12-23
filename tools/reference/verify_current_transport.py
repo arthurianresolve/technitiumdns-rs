@@ -542,14 +542,14 @@ def derive(root):
     shared_reports = {**reports, **{name: read(name) for name in SUPPLEMENTS}}
     measurements = read('shared-measurements')
     validate_shared_measurements(root, base, shared, transport, shared_reports, measurements)
-    require(same_record(derive_shared_pairs(root, shared, measurements, shared_reports), read('shared-pairs')),
-            'S03 shared condition-pair review differs')
     release = read('release-inventory')
     validate_release_inventory(root, base, audit, [base, transport, shared], linked, release)
     source = read('source-syntax')
     validate_source_syntax(root, base, release, source)
     crosswalk = read('source-crosswalk')
     validate_source_crosswalk(root, source, release, {name: read(name) for name in SOURCE_MAPS}, crosswalk)
+    require(same_record(derive_shared_pairs(root, shared, measurements, shared_reports, source, crosswalk), read('shared-pairs')),
+            'S03 shared condition-pair review differs')
     validate_shared_candidate_sources(source, shared, crosswalk, read('shared-pairs'))
     return result
 
@@ -562,7 +562,7 @@ def verify_current_transport(root):
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
                 'source-syntax', 'source-crosswalk', 'cli'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '37775f24256914768eb0fbb27be79ba97ff0efecdad2b9fd60c24c059ca313f8', 'S03 refreshed release')
+    verify_group(root, paths, '85649bb681055a919b1e3dcb919220e586064ba48bb2d0845b29271e916665a1', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

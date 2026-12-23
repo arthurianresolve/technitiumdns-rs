@@ -4,7 +4,11 @@ from collections import Counter
 
 from compare_policy_lists import require
 from s03_linked_counters import selected
-from s03_cli_pairs import SINGLETONS as CLI_SINGLETONS, COMPOUNDS as CLI_COMPOUNDS, loops as cli_loop_pairs
+from s03_cli_pairs import (
+    SINGLETONS as CLI_SINGLETONS, COMPOUNDS as CLI_COMPOUNDS, NESTED,
+    loops as cli_loop_pairs, validate_completion as validate_cli_completion,
+)
+from s03_boolean import compile_formula, evaluate
 from s03_stimuli import expected as matrix_expected, question
 from s03_extra_stimuli import expected as extra_expected, query as extra_query
 from verify_s03_matrix import sha, slots
@@ -233,7 +237,42 @@ def compound_pair(known, measurements, reports, definition):
                 operands=list(operands), endpoints=endpoints, non_target_proof=proof)
 
 
-def derive(root, shared, measurements, reports):
+def nested_pair(known, measurements, reports, source, crosswalk, definition):
+    key, identity, operands, left, right, completions, proof = definition
+    require(key in operands and left != right and proof.strip() and len(completions) == 2
+            and all(isinstance(value, str) and len(value) == len(operands) and set(value) <= {'T', 'F'}
+                    for value in completions), 'S03 nested target, endpoints or completion differs')
+    position = operands.index(key)
+    require({value[position] for value in completions} == {'T', 'F'}
+            and all(a == b for index, (a, b) in enumerate(zip(*completions, strict=True)) if index != position),
+            'S03 nested completion changes a non-target or not the target')
+    require(all(known[operand][0]['source_review']['decision_id'] == identity
+                and known[operand][0]['source_review']['status'] == 'proposed critical' for operand in operands),
+            'S03 nested source classification differs')
+    source_fact, formula = compile_formula(source, crosswalk, known, operands)
+    outcomes, endpoints = [], []
+    for (group, case), completion in zip((left, right), completions, strict=True):
+        trace, outcome = evaluate(formula, completion)
+        require(trace[position] in ('T', 'F'), 'S03 nested target was skipped')
+        observations = []
+        for trial, cases in enumerate(reports[group]['trials']):
+            digest = cases[case]['profile_sha256']
+            counts = measurements['profiles'][digest]
+            for operand, state in zip(operands, trace, strict=True):
+                require(counts.get(operand) == {'T': [1, 0, 1], 'F': [0, 1, 1], '-': [0, 0, 1]}[state],
+                        'S03 nested source trace requires isolated evaluated or skipped operands')
+            observations.append(dict(trial=trial, profile_sha256=digest, invocation='sole function entry',
+                                     states=trace, logical_completion=completion, decision=outcome))
+        endpoints.append(dict(case_id=case_id(group, case), observations=observations))
+        outcomes.append(outcome)
+    require(len(set(outcomes)) == 2, 'S03 nested decision did not change')
+    occurrence = known[key][1]
+    return dict(rule='unique-cause-compatible', decision_id=identity, operands=list(operands),
+                compiled_occurrence=occurrence['compiled_occurrence'], branch_index=occurrence['branch_index'],
+                source_fact=source_fact, source_formula=formula, endpoints=endpoints, non_target_proof=proof)
+
+
+def derive(root, shared, measurements, reports, source, crosswalk):
     known, pairs = slots(shared), {}
     # The skipped predicates in the CNAME eligibility pair are pure reads of
     # these independently prescribed, byte-identical unsigned exchanges.
@@ -266,6 +305,11 @@ def derive(root, shared, measurements, reports):
         key = definition[0]
         require(key not in pairs, 'S03 shared compound slot credited twice')
         pairs[key] = compound_pair(known, measurements, reports, definition)
+    for definition in NESTED:
+        key = definition[0]
+        require(key not in pairs, 'S03 nested slot credited twice')
+        validate_cli_completion(definition)
+        pairs[key] = nested_pair(known, measurements, reports, source, crosswalk, definition)
     constructors = constructor_pairs(known, measurements, reports)
     require(not pairs.keys() & constructors.keys(), 'S03 constructor slot credited twice')
     pairs.update(constructors)
@@ -308,8 +352,12 @@ def derive(root, shared, measurements, reports):
     return dict(schema='technitiumdns-rs.s03-shared-pairs.v1', review_status='pending independent review',
                 release_denominator=None, release_coverage_percent=None,
                 inputs={p: sha(root / p) for p in ('tools/reference/s03_shared_pairs.py',
+                                                  'tools/reference/s03_boolean.py',
                                                   'tools/reference/s03_cli_pairs.py',
+                                                  'tools/reference/s03_cli_cases.py',
                                                   'tools/reference/s03_stimuli.py',
                                                   'tools/reference/s03_extra_stimuli.py',
-                                                  'evidence/s03/current/shared-measurements.json')},
+                                                  'evidence/s03/current/shared-measurements.json',
+                                                  'evidence/s03/current/source-syntax.json',
+                                                  'evidence/s03/current/source-crosswalk.json')},
                 totals=dict(totals), slots=rows)

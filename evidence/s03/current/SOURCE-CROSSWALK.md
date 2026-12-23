@@ -54,26 +54,32 @@ coverage/approval claims. Combined with the 12 source-inventory controls, all
 exact ranges for repeated condition patterns.
 
 The shared-candidate verifier also checks every candidate against this source
-view. All 39 compound candidate occurrences must name the complete ordered
+view. All 58 compound candidate occurrences must name the complete ordered
 operands of one parsed expression; the actual source operator must reproduce
 their trace and outcome in both trials. Nineteen Boolean singleton source
 nodes must have exactly one leaf. Sixteen exact singleton patterns remain
 unsupported pending observer qualification. Source matching does not grant
 that qualification or approve any candidate.
-The flat compound checker rejects a nested Boolean formula used as an atomic
-term, including negation around a compound. Such a formula requires its own
-source evaluator and observer review; its enclosing span cannot replace leaves.
+The [nested Boolean evaluator](NESTED-DECISIONS.md) retains complete source
+formulas for nineteen candidates and also checks the 39 existing flat candidates.
+Grouping, compound negation and repeated source occurrences remain explicit.
+An enclosing composite span cannot replace inner conditions. Scalar unary
+wrappers retain their complete compiled predicate range and observed polarity.
+Unsupported patterns, opaque macros and ambiguous compiled ranges are rejected
+by this binding path and retain their existing review obligations.
 
-Seven additional controls reject operand reordering/repetition, combinations
+Candidate controls reject operand reordering/repetition, combinations
 from different source expressions, compounds relabeled as singletons,
 source-operator/trace mismatches, substituted compiled copies and ordered-loop
-claims attached to a source if-let. A separate
+claims attached to a source if-let, nested formula replacement and erased
+unary wrappers. A separate
 shared-pair control rejects a changed CNAME completion packet in either trial.
 
-The CLI/source-candidate increment on `73bcf9087beda96550a720cb124c47029e9933f4`
-plus these changes passed all 664 offline evidence tests and 51 focused
-CLI/shared/source controls. The seven candidate-source controls bring the
-source-inventory/crosswalk control set to 32 tests. Exact crosswalk replay
+The nested-proof and expanded CLI increment on
+`aac1664dc9d0c29eaf88a2560e26a4a8a12b94d0` plus these changes passed all 716
+offline evidence tests and 74 focused evaluator/CLI/measurement/pair/source
+controls. The candidate-source controls bring the
+source-inventory/crosswalk control set to 35 tests. Exact crosswalk replay
 also passed. Runtime Rust source and root build inputs remain unchanged.
 
 On `03decb0529201ae3953e306d2e3fed7c424cef45` plus this increment, all 639
