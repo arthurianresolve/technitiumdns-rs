@@ -31,7 +31,9 @@ def packets(event, reported):
     return query, reply
 
 
-def audit_trial(row, folder, role, position, *, spec=None, parent_record=None, signed_peer=True):
+def audit_trial(row, folder, role, position, *, spec=None, parent_record=None, signed_peer=True,
+                query_builder=query_wire, client_ecs='required'):
+    require(client_ecs in ('required', 'absent', 'optional'), 'unknown raw client ECS contract')
     require(sha(folder / 'raw.jsonl') == row['raw_capture_sha256'], 'short-source raw sidecar digest differs')
     events = [json.loads(line) for line in (folder / 'raw.jsonl').read_text().splitlines()]
     if spec is None:
@@ -97,16 +99,18 @@ def audit_trial(row, folder, role, position, *, spec=None, parent_record=None, s
     for index, (event, report, step) in enumerate(zip(clients, row['replies'], spec['steps'], strict=True)):
         query, reply = packets(event, report)
         require(event['phase'] == report['phase'] and event['source'] == step['client_bind'] == report['source'] and
-                bytes.fromhex(event['query_hex']) == query_wire(spec, step, index, position == 'legacy') and
+                bytes.fromhex(event['query_hex']) == query_builder(spec, step, index, position == 'legacy') and
                 reply.rcode() == report['rcode'] and bool(reply.flags & dns.flags.AD) is report['ad'] and
                 bool(reply.flags & dns.flags.CD) is report['cd'] and bool(reply.ednsflags & dns.flags.DO) is report['do'] and
                 not reply.authority and not reply.additional, 'short-source raw client input, source, flags or sections differ')
         subnets = [option for option in reply.options if option.otype == dns.edns.ECS]
-        require(len(subnets) == 1 and all(option.otype in (dns.edns.ECS, dns.edns.EDE) for option in reply.options),
+        expected_count = {'required': 1, 'absent': 0, 'optional': len(subnets)}[client_ecs]
+        require(len(subnets) <= 1 and len(subnets) == expected_count and
+                all(option.otype in (dns.edns.ECS, dns.edns.EDE) for option in reply.options),
                 'short-source raw client scope or diagnostic multiplicity differs')
-        subnet, = subnets
-        require(dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen) == report['ecs'],
-                'short-source raw client public scope differs')
+        subnet = subnets[0] if subnets else None
+        scope = None if subnet is None else dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen)
+        require(scope == report['ecs'], 'short-source raw client public scope differs')
         diagnostics = [dict(code=int.from_bytes(option.to_wire()[:2], 'big'), text=option.to_wire()[2:].decode())
                        for option in reply.options if option.otype == dns.edns.EDE]
         require(diagnostics == report.get('ede', []), 'short-source raw client diagnostics differ')
