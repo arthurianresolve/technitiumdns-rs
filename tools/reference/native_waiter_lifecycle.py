@@ -23,7 +23,7 @@ SOURCES = (INPUT, PROBE, SELF, 'tools/reference/verify_native_waiter_lifecycle.p
            'tools/reference/capture_process.py', 'tools/reference/runtime_source.py',
            'tools/reference/compare_policy_lists.py')
 PREFIX = 'synthetic-waiter-lifecycle '
-TEST = 'pool::tests::lifecycle_campaign::observe'
+TEST = 'native::pool::tests::lifecycle_campaign::observe'
 
 
 def sha(path):
@@ -94,6 +94,11 @@ def prepare(work, target):
         require(len(binaries) == 1, 'ambiguous waiter test executable')
         binary = work / f'{role}-tests'
         shutil.copy2(binaries[0], binary)
+        listed = subprocess.check_output([str(binary), '--list'], text=True).splitlines()
+        names = [f'native::pool::tests::{name}: test' for name in spec()['controls']]
+        if role == 'observer':
+            names.append(TEST + ': test')
+        require(all(listed.count(name) == 1 for name in names), 'native waiter test not compiled exactly once')
         require(subprocess.check_output(['git', 'diff', '--name-only'], cwd=checkout, text=True).splitlines() == changed,
                 'native waiter build changed its inputs')
         variants[role] = dict(binary_sha256=sha(binary), test_source_sha256=sha(checkout / TESTS),
@@ -119,8 +124,8 @@ def worker(binary, mode):
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
     print('synthetic-waiter-process ' + json.dumps(dict(pid=os.getpid(), isolated_loopback=True, mode=mode)), flush=True)
     environment = os.environ | dict(TDNS_WAITER_INPUTS=json.dumps(spec()), TDNS_WAITER_MODE=mode)
-    test = TEST if mode.startswith('capacity-') or mode == 'deadlines' else 'pool::tests::' + mode
-    os.execve(binary, [str(binary), test, '--exact', '--nocapture', '--test-threads=1'], environment)
+    test = TEST if mode.startswith('capacity-') or mode == 'deadlines' else 'native::pool::tests::' + mode
+    os.execve(binary, [str(binary), test, '--exact', '--nocapture', '--quiet', '--test-threads=1'], environment)
 
 
 def collect(work):
