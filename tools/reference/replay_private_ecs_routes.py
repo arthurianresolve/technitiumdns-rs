@@ -30,6 +30,8 @@ RECIPES = (
     ('benchmark-inferred', '198.18.0.31', '198.19.0.32', None),
     ('ula-inferred', 'fd00:1234::31', 'fd00:1234::32', None),
     ('ula-explicit', '::1', '::1', ('fd00:1234::', 56)),
+    ('public-v4-control', '127.0.0.31', '127.0.0.32', ('198.51.100.0', 24)),
+    ('public-v6-control', '::1', '::1', ('2001:db8:1:100::', 64)),
 )
 ROUTES = ('udp-default', 'udp-conditional', 'dot-conditional', 'doh-conditional', 'dot-native', 'doh-native')
 base_daemon = dnssec.daemon
@@ -98,7 +100,7 @@ def query(ident, explicit):
     return struct.pack('!6H', ident, 0x100, 1, 0, 0, 1) + question(dict(name='lab.example.com')) + opt
 
 
-def reply(wire, ident, validating, explicit):
+def reply(wire, ident, validating, explicit, public):
     require(wire[:2] == ident.to_bytes(2, 'big') and wire[3] & 15 == 0 and
             bool(wire[3] & 32) is validating, 'private ECS reply identity or validation differs')
     answers, _, _ = sections(wire)
@@ -110,7 +112,8 @@ def reply(wire, ident, validating, explicit):
     expected = None
     if explicit:
         expected = dict(family=1 if ipaddress.ip_address(explicit[0]).version == 4 else 2,
-                        source=explicit[1], scope=0, address=explicit[0])
+                        source=explicit[1], scope=(24 if ':' not in explicit[0] else 56) if public else 0,
+                        address=explicit[0])
     require(actual == expected, 'private ECS client echo differs')
     return dict(address='192.0.2.1', signatures=[15], ad=validating, do=True, ecs=actual)
 
@@ -138,6 +141,7 @@ def capture(args):
         for validating in (False, True):
             for recipe, left, right, explicit in RECIPES:
                 ipv6 = ':' in left
+                public = recipe.startswith('public-')
                 with dnssec.authority(mode, 'signed', validating, native=route.endswith('-native'),
                                       clients='::/0' if ipv6 else '0.0.0.0/0') as (control, root, _peer):
                     listener = ('::1', control.getpeername()[1]) if ipv6 else control.getpeername()
@@ -150,23 +154,28 @@ def capture(args):
                             client.settimeout(4)
                             ident = 32000 + index
                             client.send(query(ident, explicit))
-                            replies.append(reply(client.recv(4096), ident, validating, explicit))
+                            replies.append(reply(client.recv(4096), ident, validating, explicit, public))
                         trace = dnssec.observations(root)
                         if index == 0:
-                            require(len(trace) == (8 if validating else 1) and
-                                    all(row.get('ecs') is False for row in trace),
+                            require(all('ecs_request' in row or 'ecs' in row for row in trace),
+                                    'peer ECS observer missing')
+                            disclosed = any(row.get('ecs_request') is not None or row.get('ecs') is True
+                                            for row in trace)
+                            require(len(trace) == (8 if validating else 1) and disclosed is public,
                                     f'{route}/{validating}/{recipe}: private source or validation work differs {trace}')
                             cold = trace
                         else:
                             require(trace == cold, 'private-source warm read repeated peer work')
                     results.append(dict(route=route, validating=validating, recipe=recipe,
                                         pid=processes[-1], replies=replies, cold_peer_queries=len(cold),
-                                        warm_peer_queries=0, peer_ecs=False))
+                                        warm_peer_queries=0, peer_ecs=disclosed,
+                                        peer=[{key: value for key, value in row.items() if key != 'connection'}
+                                              for row in cold]))
     record = dict(schema=1, case='S05-ECS-001', source_commit=commit,
                   runtime_source=capture_runtime_source(ROOT, commit),
                   collector_sha256=sha(Path(__file__)), daemon_sha256=sha(args.daemon),
                   peer_sha256=sha(args.peer), results=results)
-    require(len(results) == len({row['pid'] for row in results}) == 72,
+    require(len(results) == len({row['pid'] for row in results}) == len(ROUTES) * 2 * len(RECIPES),
             'private ECS route matrix process or case missing')
     observations = os.environ.get('TDNS_SYNTHETIC_CACHE_OBSERVATIONS')
     record['snapshots'] = ([json.loads(line) for line in Path(observations).read_text().splitlines()]
