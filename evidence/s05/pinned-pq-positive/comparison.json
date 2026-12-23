@@ -1,0 +1,1 @@
+{"schema":1,"case":"S05-PQ-DNSSEC-001","schedule":"pinned-positive-algorithm-interop-v1","compared_profiles":12,"compared_replies":36,"original_parent_replies":6,"differences":{"ad":20,"ede":6,"peer_queries":18},"original_peer_queries":100,"rust_peer_queries":112,"approval":"pending independent review"}

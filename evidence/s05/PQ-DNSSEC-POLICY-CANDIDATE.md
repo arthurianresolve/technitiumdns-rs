@@ -5,7 +5,8 @@ policy separately from trust-anchor configuration and ordinary DNSSEC rules.
 Default any-valid validation remains unchanged. There is no pinned C#
 observation of this opt-in policy. Earlier BIND route observations establish
 the ordinary classical fallback result, not a reference requirement for the
-new policy.
+new policy. The later [positive original baseline](pinned-pq-positive/README.md)
+observes ordinary algorithm support; it does not exercise strict policy.
 
 ## Behavior
 

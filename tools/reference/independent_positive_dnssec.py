@@ -58,8 +58,9 @@ class MtlVerifier:
             self.library.ldns_rr_list_deep_free(records)
 
 
-def verify_fixture(messages, root_key, mtl):
-    now = int(time.time())
+def verify_fixture(messages, root_key, mtl, *, now=None):
+    if now is None:
+        now = int(time.time())
     keys = {reply.question[0].name: next(rrset for rrset in reply.answer if rrset.rdtype == DNSKEY)
             for reply in messages if reply.question[0].rdtype == DNSKEY}
     require(len(keys) == 4 and any(key.algorithm == 15 and key.key == root_key for key in keys[dns.name.root]),

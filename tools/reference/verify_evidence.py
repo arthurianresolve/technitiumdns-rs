@@ -244,6 +244,7 @@ from verify_expired_short_source import verify as verify_expired_short_source
 from verify_expired_inside import verify as verify_expired_inside
 from verify_short_source_views import verify as verify_short_source_views
 from verify_absent_peer_ecs_views import verify as verify_absent_peer_ecs_views
+from verify_pinned_pq_positive import verify as verify_pinned_pq_positive
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4480,6 +4481,7 @@ print(verify_expired_short_source(), 'expired outside-client exclusion and held-
 print(verify_expired_inside(), 'covered-client stale delivery, completed refresh and warm selection verified.')
 print(verify_short_source_views(), 'shorter-source cross-view selection, public disclosure and refresh isolation verified.')
 print(verify_absent_peer_ecs_views(), 'absent-peer-ECS provenance, private views and refresh selection verified.')
+print(verify_pinned_pq_positive(), 'pinned-original positive DNSSEC algorithms, independent fixtures and native cache state verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

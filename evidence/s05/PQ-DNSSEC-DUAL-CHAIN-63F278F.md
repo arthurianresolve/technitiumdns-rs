@@ -16,7 +16,9 @@ same two-algorithm fixture. The ignored reproduction is
 `.reference/q044-dnssec-algorithm-runs/run-2535999-1797800986560983961/`;
 its diagnostic log SHA-256 is
 `467261db3ad5fa6ea34a0aec145e49a6e70e4d5f80bbd55839911fe4e8f6d6bd`.
-No pinned C# ML-DSA-44 chain observation exists.
+The later [positive original comparison](pinned-pq-positive/README.md)
+records unsupported PQ-only paths and mixed-DS cold/warm AD differences.
+It does not compare the invalid-signature or expiry schedules in this report.
 
 Hickory marks the RRSIG used to prove an RRset secure and leaves the other
 RRSIGs unverified. The project-owned [reply admission](../../crates/tdns-resolver/src/reply.rs)

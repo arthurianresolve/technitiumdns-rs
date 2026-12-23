@@ -38,6 +38,14 @@ Each observation remains tied to its recorded source. Those ordinary-policy
 routes accept a valid classical leaf signature even when its PQ sibling is
 corrupt and a PQ-only parent DS authenticated the DNSKEY set.
 
+The [pinned-original positive comparison](../evidence/s05/pinned-pq-positive/README.md)
+at `cfbf2998` adds 36 original/stock/observer trials with independently
+verified 14, 15, 18, 19 and dual-signature fixtures. Original PQ-only paths
+retain Insecure A and Secure DS with no child-DNSKEY query; Rust validates
+them. Mixed DS yields original AD clear cold and set warm. This resolves
+the positive algorithm-support baseline only; invalid signatures, negative
+proofs, named child anchors and rollover comparisons remain separate.
+
 ## Optional advertised-PQ policy
 
 The [opt-in policy](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md) adds per-view
