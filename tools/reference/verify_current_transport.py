@@ -21,6 +21,7 @@ from s03_shared_review import validate as validate_shared_inventory
 from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_measurements
 from s03_cli_review import validate as validate_cli
 from s03_ecs_options import validate as validate_ecs_options
+from s03_ecs_pattern_observer import validate as validate_ecs_pattern_observer
 from s03_shared_pairs import derive as derive_shared_pairs
 from s03_release_inventory import validate as validate_release_inventory
 from s03_source_syntax import validate as validate_source_syntax
@@ -554,6 +555,7 @@ def derive(root):
     validate_source_syntax(root, base, release, source)
     crosswalk = read('source-crosswalk')
     validate_source_crosswalk(root, source, release, {name: read(name) for name in SOURCE_MAPS}, crosswalk)
+    validate_ecs_pattern_observer(root, base, shared, source, crosswalk, read('ecs-pattern-hardware'))
     require(same_record(derive_shared_pairs(root, shared, measurements, shared_reports, source, crosswalk), read('shared-pairs')),
             'S03 shared condition-pair review differs')
     validate_shared_candidate_sources(source, shared, crosswalk, read('shared-pairs'))
@@ -567,9 +569,9 @@ def verify_current_transport(root):
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
                 'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics', 'slice-patterns',
-                'ecs-options'}
+                'ecs-options', 'ecs-pattern-hardware'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, 'c3bfb9e09134837e9dc68a8cd3cf26e707d5d54b4670c5184b09a3dadd7e05bb', 'S03 refreshed release')
+    verify_group(root, paths, '3c70aed05bf7f8189fd34a89ff549fc46e0d1003392825fcde153e08a24506e2', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

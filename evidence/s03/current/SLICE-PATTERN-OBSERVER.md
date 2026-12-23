@@ -58,10 +58,14 @@ paths, retain the constraint and supporting source review for independent
 disposition. Do not infer infeasibility from this synthetic enum.
 
 The following ordinary source guards are separate obligations: `335.0`
-distinguishes an empty options list after pattern failure; it still lacks
-false. `336.0` checks duplicates after that list is nonempty; it has no
-evaluation in the retained application profiles. Those guards need their own
-nonempty malformed/duplicate daemon cases and independent expected outcomes.
+distinguishes an empty options list after pattern failure, and `336.0`
+checks duplicates after that list is nonempty. At this experiment's baseline,
+the first lacked false and the second had no evaluation. The later
+[ECS option campaign](ECS-OPTIONS.md) measures those paths. The subsequent
+[hardware observer](ECS-PATTERN-HARDWARE.md) separately maps the daemon's
+actual length/tag comparisons and supplies a length-condition candidate.
+Constructor false, typed construction constraints and independent observer
+review remain open. These records retain separate observer and build scopes.
 
 ## Verification
 
