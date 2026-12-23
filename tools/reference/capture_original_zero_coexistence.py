@@ -37,18 +37,33 @@ from zero_coexist_original import runner_overlay, source_paths
 REFERENCE = ROOT / 'evidence/s05/resolver-validation-ecs-reference.json'
 
 
+def record_raw(root, event, **values):
+    with (root / 'raw.jsonl').open('a') as output:
+        output.write(json.dumps(dict(event=event, **values)) + '\n')
+
+
 class Peer(native.Peer):
+    def __init__(self, records, validating, root):
+        super().__init__(records, validating)
+        self.root = root
+
     async def receive(self, wire, source, send_wire, transport):
         request = dns.message.from_wire(wire)
         item, = request.question
         subnets = [o for o in request.options if o.otype == dns.edns.ECS]
-        require(source == native.SOURCE and bool(request.flags & dns.flags.RD) and
+        require(source == '::1' and bool(request.flags & dns.flags.RD) and
                 bool(request.flags & dns.flags.CD) is self.validating and
                 bool(request.ednsflags & dns.flags.DO) is self.validating,
-                'original zero-cap peer source or flags differ')
+                f'original zero-cap peer source or flags differ: source={source}, '
+                f'RD={bool(request.flags & dns.flags.RD)}, CD={bool(request.flags & dns.flags.CD)}, '
+                f'DO={bool(request.ednsflags & dns.flags.DO)}, type={to_text(item.rdtype)}')
         row = dict(source=source, name=item.name.to_text(), type=to_text(item.rdtype),
                    ecs=None, transport=transport, rd=True, cd=self.validating, do=self.validating)
         self.queries.append(row)
+        async def traced_send(response):
+            record_raw(self.root, 'peer-exchange', source=source, transport=transport,
+                       query_hex=wire.hex(), response_hex=response.hex())
+            await send_wire(response)
         if item.rdtype == A:
             require(item.name == LEAF and len(subnets) <= 1, 'original zero-cap leaf question differs')
             ecs = subnets[0] if subnets else None
@@ -57,10 +72,10 @@ class Peer(native.Peer):
                 row['ecs'] = str(ipaddress.ip_network((ecs.address, 0)))
                 options = next(r.data for r in record_sections(wire)[2] if r.kind == 41)
                 row['ecs_wire'] = options.hex()
-            self.pending.put_nowait((ecs, request, send_wire))
+            self.pending.put_nowait((ecs, request, traced_send))
         else:
             require(not subnets, 'original trust-chain query disclosed ECS')
-            await self.respond(request, send_wire, self.records['signed'][item.name, item.rdtype])
+            await self.respond(request, traced_send, self.records['signed'][item.name, item.rdtype])
 
 
 async def read_json(stream):
@@ -69,19 +84,23 @@ async def read_json(stream):
     return json.loads(line)
 
 
-async def snapshot(process):
+async def snapshot(process, root):
     process.stdin.write(b'snapshot\n')
     await process.stdin.drain()
-    return await read_json(process.stdout)
+    observed = await read_json(process.stdout)
+    record_raw(root, 'cache-snapshot', value=observed)
+    return observed
 
 
 async def receive(client, query, peer, validating, process, phase, *, kind=A):
     wire, source = await asyncio.wait_for(asyncio.get_running_loop().sock_recvfrom(client, 8192), 4)
+    record_raw(peer.root, 'client-exchange', phase=phase,
+               query_hex=query.to_wire().hex(), response_hex=wire.hex())
     response = dns.message.from_wire(wire)
     require(source == native.LISTEN and query.is_response(response) and response.rcode() == 0 and
             bool(response.flags & dns.flags.AD) is validating and not response.authority and
             not response.additional and len(response.answer) in (1, 2),
-            f'original zero-cap reply identity, AD or sections differ: {phase}: {response}')
+            f'original zero-cap reply identity, AD or sections differ: {phase}: {response}; peer={peer.errors}')
     data = response.answer[0]
     require(data.name == LEAF and data.rdtype == kind and len(data) == 1,
             'original zero-cap client data RRset differs')
@@ -104,7 +123,7 @@ async def receive(client, query, peer, validating, process, phase, *, kind=A):
                 ecs=dict(address=option.address, source=option.srclen, scope=option.scopelen) if option else None,
                 request_ecs=[dict(address=o.address, source=o.srclen, scope=o.scopelen)
                              for o in query.options if o.otype == dns.edns.ECS],
-                peer_queries=len(peer.queries), retained=await snapshot(process),
+                peer_queries=len(peer.queries), retained=await snapshot(process, peer.root),
                 wire_sha256=dict(query=hashlib.sha256(query.to_wire()).hexdigest(),
                                  reply=hashlib.sha256(wire).hexdigest()))
 
@@ -215,7 +234,7 @@ async def trial(args):
                   trials=[dict(scenario=spec['schedule'], validation=bool(args.validating))])
     (root / 'inputs.json').write_text(json.dumps(inputs, indent=2) + '\n')
     (root / 'config').mkdir()
-    peer = Peer(records, bool(args.validating))
+    peer = Peer(records, bool(args.validating), root)
     command = [str(args.dotnet), str(binary / 'ResolverValidation.dll'), args.parent_netns,
                str(ROOT / 'evidence/s00/review-2026-12-15/reproduction.json'),
                str(ROOT / 'evidence/s04/core-wire-reference.json'), str(root / 'inputs.json'), '0',
@@ -227,6 +246,7 @@ async def trial(args):
                                                            stdout=asyncio.subprocess.PIPE, stderr=error)
             try:
                 header = await read_json(process.stdout)
+                record_raw(root, 'identity', value=header)
                 require(header['process'] == process.pid and header['validation'] is bool(args.validating) and
                         header['assemblies'] == baseline['provenance']['assemblies'],
                         'original zero-cap loaded assemblies or validation differ')
@@ -237,6 +257,9 @@ async def trial(args):
                 await process.stdin.drain()
                 require(await asyncio.wait_for(process.wait(), 5) == 0, 'original zero-cap shutdown failed')
                 require(not (root / 'reference.stderr').read_bytes(), 'original zero-cap process emitted an error')
+            except Exception:
+                (root / 'peer-diagnostic.json').write_text(json.dumps(dict(queries=peer.queries, errors=peer.errors), indent=2) + '\n')
+                raise
             finally:
                 if process.returncode is None:
                     process.kill()
@@ -245,6 +268,7 @@ async def trial(args):
                   expires=args.expires, repeat=args.repeat, process=process.pid, authority=authority,
                   namespace=os.readlink('/proc/self/ns/net'), outer_namespace=args.parent_netns, interfaces=['lo'],
                   fixture_chain_verified=True, anchor_sha256=hashlib.sha256(anchor).hexdigest(),
+                  raw_capture_sha256=sha(root / 'raw.jsonl'),
                   loaded_assemblies={r['identity'].split(', ', 1)[0]: r['sha256'] for r in header['assemblies']},
                   replies=replies, queries=peer.queries)
     (root / 'report.json').write_text(json.dumps(result, indent=2) + '\n')
