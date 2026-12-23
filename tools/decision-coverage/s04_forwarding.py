@@ -19,9 +19,12 @@ REFERENCE = ROOT / 'evidence/s04/forwarding-route-decisions-reference.json'
 TEST_NAME = 's04_route_decisions_match_reference'
 SUPPRESSION = 'S04-ROUTE.suppress'
 PRECEDENCE = 'S04-ROUTE.precedence'
+INDEX = SOURCE.parent / 'forwarding/index.rs'
+SOURCES = {SUPPRESSION: SOURCE, PRECEDENCE: INDEX}
 CONDITIONS = {
     SUPPRESSION: ('targets.is_empty()', 'rule.as_ref() == "*"', 'locally_served()'),
-    PRECEDENCE: ('domain.len() > previous.len()', 'domain.len() == previous.len()', 'previous.starts_with("*.")'),
+    PRECEDENCE: ('candidate_name.len() > previous_name.len()', 'candidate_name.len() == previous_name.len()',
+                 'previous_name.starts_with("*.")'),
 }
 CASES = (
     ('S04-ROUTE-001', 'catch-all/remote', SUPPRESSION, 'FTF', False),
@@ -36,15 +39,15 @@ CASES = (
 
 
 def input_digests():
-    files = (SOURCE, TEST, INPUT, REFERENCE, ROOT / 'Cargo.lock', Path(__file__).resolve(),
+    files = (SOURCE, INDEX, TEST, INPUT, REFERENCE, ROOT / 'Cargo.lock', Path(__file__).resolve(),
              ROOT / 'tools/decision-coverage/s03_recursion.py')
     return {str(path.relative_to(ROOT)): sha(path) for path in files}
 
 
 def source_coordinates():
-    lines = SOURCE.read_text().splitlines()
     locations = {}
     for decision, bits in CONDITIONS.items():
+        lines = SOURCES[decision].read_text().splitlines()
         locations[decision] = []
         for expression in bits:
             coordinate, = [(line, source.index(expression) + 1)
@@ -58,7 +61,7 @@ def read_path(export, coordinates, decision):
     for dataset in export['data']:
         for function in dataset['functions']:
             branches = [b for b in function['branches'] if tuple(b[:2]) in coordinates
-                        and Path(function['filenames'][b[6]]) == SOURCE]
+                        and Path(function['filenames'][b[6]]) == SOURCES[decision]]
             if function['count'] and branches:
                 functions.append((function, branches))
     if len(functions) != 1:
@@ -189,7 +192,7 @@ def capture():
 
 def export_profile(llvm, binary, target, *profiles):
     run(llvm / 'llvm-profdata', 'merge', *profiles, '-o', target)
-    return json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={target}', SOURCE))
+    return json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={target}', SOURCE, INDEX))
 
 
 def replay(out):
@@ -241,7 +244,7 @@ def replay(out):
         raise ValueError('unexpected forwarding independence pairs')
     controls = negative_controls(llvm, compiler, binary, replay_dir, observations, exports, raw_profiles, logs, coords, expected)
     report = {'commit': record['commit'], 'build': identity, 'inputs': record['inputs'],
-              'decisions': {key: {'source': str(SOURCE.relative_to(ROOT)), 'condition_order': bits,
+              'decisions': {key: {'source': str(SOURCES[key].relative_to(ROOT)), 'condition_order': bits,
                                   'coordinates': coords[key]} for key, bits in CONDITIONS.items()},
               'observations': observations, 'pairs': pairs, 'controls_rejected': controls,
               'open_conditions': {SUPPRESSION: [1, 2]},
