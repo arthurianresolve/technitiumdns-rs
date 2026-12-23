@@ -4,10 +4,11 @@
   "release_denominator": null,
   "release_coverage_percent": null,
   "inputs": {
-    "tools/reference/s03_shared_pairs.py": "69b3259c86de9ddfa3b05c64c5fb9228055bd33f84377f09e6ee7ead700fc328",
+    "tools/reference/s03_shared_pairs.py": "12cbad3ac8255cabffeb23e01c3fcaa92dee22ad0ce7974b215fe1516d1938dc",
     "tools/reference/s03_boolean.py": "3893daff55f4552a7c4f78103d76601ec24d83932e428ab04d3749014a0f14bd",
     "tools/reference/s03_invocation_pairs.py": "e7a8c6d57396a9ed034f7ff70fa219b8747ce6103df4e3eec8bc938ef9518322",
     "tools/reference/s03_listener_pairs.py": "fbbda5e77d971ab4f96cf28999489bb08163cf65534d854da7d393b4f555521f",
+    "tools/reference/s03_correlation_pair.py": "332d7d4b4d9795ba24b2af3d59031ad178ef0488f2693b38c6c55c5fda64dda4",
     "tools/reference/s03_option_patterns.py": "f3386ad1f3743f1e8437b30d48f9c402bd868c3b34b704f4624f03722cc89ef3",
     "tools/reference/s03_cli_pairs.py": "77b6e14eef286697c97f375901a4e25567c6caf1e3641d7cb668798c97c52ea0",
     "tools/reference/s03_cli_cases.py": "5495fe2920a7360989ab65f6b012d32eca78c082e162602bd68d8eb5bdc39d03",
@@ -16,17 +17,18 @@
     "tools/reference/s03_deadline_cases.py": "b014cf90d72bcb2a234129d60a4597d574c2cb02da93a17d61b94a88a36ed4db",
     "tools/decision-coverage/s03_deadlines.py": "5bcb6f9d69233b6bf133ffa25137f4c56825a69a2c78f66d1cea132fed178e3e",
     "evidence/s03/current/shared-measurements.json": "f4d84b02b25b3a12968e6c6a1efe849edee2a08f7f70f78b8ac88376d8c466d5",
+    "evidence/s03/current/map.json": "1e174e14272f429da9649d6e457ec12b1eefe85cc54a78aa2e53e6c01131d1cf",
     "evidence/s03/current/source-syntax.json": "e4686bf8e5747ec3928ea8c1436ee0cf4a4e52b1d0e3ba5c2f08a02c09d99522",
     "evidence/s03/current/option-patterns.json": "1142305ca500fc5218e2a910c5c5025f0ad98dd12eff7942c5c3ccd8de554e2a",
-    "evidence/s03/current/source-crosswalk.json": "2d8e1b8dad6ff3308ba58dd51638e6c8bc21536f0ef4ae0bbb62a95614ffb034"
+    "evidence/s03/current/source-crosswalk.json": "3af7418c2704a71d957984132f654c90488249e51a8aaff19eb6eba5eaa5a28d"
   },
   "totals": {
     "missing true": 207,
-    "candidate pair": 99,
+    "candidate pair": 100,
     "missing false": 104,
     "not evaluated": 261,
     "no linked counter": 92,
-    "both outcomes without a pair": 9
+    "both outcomes without a pair": 8
   },
   "slots": {
     "0.0": {
@@ -12323,7 +12325,7 @@
       "column": 16,
       "compiled_occurrence": "_RNvMs2_NtCs2qmxeF5g7zh_9tdns_wire8datagramNtB5_8Datagram12is_answer_to",
       "branch_index": 4,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           2174,
@@ -12335,7 +12337,304 @@
           4,
           2178
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "WIRE-REPLY-CORRELATION",
+        "compiled_occurrence": "_RNvMs2_NtCs2qmxeF5g7zh_9tdns_wire8datagramNtB5_8Datagram12is_answer_to",
+        "branch_index": 4,
+        "operands": [
+          "364.0",
+          "365.0",
+          "366.0",
+          "367.0",
+          "368.0"
+        ],
+        "caller_bound": {
+          "helper_body": "crates/tdns-wire/src/datagram.rs:13117-13348:function_body",
+          "helper_body_sha256": "fab04bed0a4897d1d0f1e8db60f8eb90951aa7acb9af65e74e6888377dfed0d9",
+          "source_fact": "crates/tdns-wire/src/datagram.rs:13127-13342:boolean_return",
+          "source_formula": {
+            "op": "and",
+            "source_node_path": [],
+            "children": [
+              {
+                "op": "and",
+                "source_node_path": [
+                  0
+                ],
+                "children": [
+                  {
+                    "op": "and",
+                    "source_node_path": [
+                      0,
+                      0
+                    ],
+                    "children": [
+                      {
+                        "op": "and",
+                        "source_node_path": [
+                          0,
+                          0,
+                          0
+                        ],
+                        "children": [
+                          {
+                            "op": "condition",
+                            "slot": "364.0",
+                            "source_node_path": [
+                              0,
+                              0,
+                              0,
+                              0
+                            ],
+                            "syntax_ops": [
+                              "not",
+                              "atom"
+                            ]
+                          },
+                          {
+                            "op": "condition",
+                            "slot": "365.0",
+                            "source_node_path": [
+                              0,
+                              0,
+                              0,
+                              1
+                            ],
+                            "syntax_ops": [
+                              "atom"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "op": "condition",
+                        "slot": "366.0",
+                        "source_node_path": [
+                          0,
+                          0,
+                          1
+                        ],
+                        "syntax_ops": [
+                          "atom"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "op": "condition",
+                    "slot": "367.0",
+                    "source_node_path": [
+                      0,
+                      1
+                    ],
+                    "syntax_ops": [
+                      "atom"
+                    ]
+                  }
+                ]
+              },
+              {
+                "op": "condition",
+                "slot": "368.0",
+                "source_node_path": [
+                  1
+                ],
+                "syntax_ops": [
+                  "atom"
+                ]
+              }
+            ]
+          },
+          "maximum_evaluations_per_helper_entry": 1,
+          "caller_body": "crates/tdns-resolver/src/lib.rs:67007-67730:function_body",
+          "caller_body_sha256": "1b2bb415f0c0c0a9af1ec840ec4fdefccd85babde498dda6f57c953cde96546d",
+          "caller_slot": "15.1",
+          "caller_compiled_occurrence": "_RNCNvMs3_Csi5JzJSHcWYn_13tdns_resolverNtB7_13PeerForwarder12tls_exchange0CsbBE5fThT8AL_5tdnsd",
+          "caller_branch_index": 1,
+          "caller_span": [
+            1859,
+            12,
+            1859,
+            40
+          ],
+          "caller_evaluations": 1
+        },
+        "endpoints": [
+          {
+            "case_id": "S03-UPSTREAM-TLS-DEFAULT",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "c5d086636b6653444b394561fd1c110e6c327e3c559a6676b7a68ab2f868fcb9",
+                "caller_counts": [
+                  1,
+                  0,
+                  1
+                ],
+                "helper_counts": {
+                  "364.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "365.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "366.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "367.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "368.0": [
+                    10,
+                    0,
+                    10
+                  ]
+                },
+                "invocation": "sole is_answer_to call at tls_exchange:1859:12",
+                "states": "TTTTT",
+                "logical_completion": "TTTTT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "20a1116b920ccc94dce0ed6372671f1278579d45e08e244d888b2d94e0944a96",
+                "caller_counts": [
+                  1,
+                  0,
+                  1
+                ],
+                "helper_counts": {
+                  "364.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "365.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "366.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "367.0": [
+                    10,
+                    0,
+                    10
+                  ],
+                  "368.0": [
+                    10,
+                    0,
+                    10
+                  ]
+                },
+                "invocation": "sole is_answer_to call at tls_exchange:1859:12",
+                "states": "TTTTT",
+                "logical_completion": "TTTTT",
+                "decision": true
+              }
+            ]
+          },
+          {
+            "case_id": "S03-UPSTREAM-TLS-WRONG",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "aa632caabd4376e3c5f1190aabf3a64c5b707580e904b46e60f5afa42ea016c0",
+                "caller_counts": [
+                  0,
+                  1,
+                  1
+                ],
+                "helper_counts": {
+                  "364.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "365.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "366.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "367.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "368.0": [
+                    2,
+                    2,
+                    4
+                  ]
+                },
+                "invocation": "sole is_answer_to call at tls_exchange:1859:12",
+                "states": "TTTTF",
+                "logical_completion": "TTTTF",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "1326f457e51962ea0beba7c8927e5f13c760cdc0281a129e5ed5562ddd626639",
+                "caller_counts": [
+                  0,
+                  1,
+                  1
+                ],
+                "helper_counts": {
+                  "364.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "365.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "366.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "367.0": [
+                    4,
+                    0,
+                    4
+                  ],
+                  "368.0": [
+                    2,
+                    2,
+                    4
+                  ]
+                },
+                "invocation": "sole is_answer_to call at tls_exchange:1859:12",
+                "states": "TTTTF",
+                "logical_completion": "TTTTF",
+                "decision": false
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "The exact synchronous helper returns only its five-condition AND. Each non-target evaluates once per entry and is true in every observed helper entry. The sole TLS caller directly records the return of its one helper invocation. A true versus false caller result therefore identifies the last question predicate in that specific call, even when other helper entries have mixed last-predicate values. All five predicates evaluate in that call; no skipped value or ordering among other helper calls is inferred."
+      }
     },
     "369.0": {
       "decision_id": "WIRE-VALIDATION-FAILURE-DO",

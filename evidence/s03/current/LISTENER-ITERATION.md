@@ -43,8 +43,9 @@ capture inputs, reused profiles, a missing trial, missing/nested/wrong loops,
 altered regions, changed body ownership, opaque execution contexts, reassigned
 compiled owners and changes to the bound in the credited ledger.
 
-The shared ledger now contains 99 candidates and 673 open slots after the separate
-[ECS retry pair](ECS-RETRY-PAIR.md), including other slice owners. Nine slots have
+The shared ledger now contains 100 candidates and 672 open slots after the separate
+[ECS retry pair](ECS-RETRY-PAIR.md) and [caller attribution](CORRELATION-CALLER.md),
+including other slice owners. Eight slots have
 both outcomes without a demonstrated pair.
 The primary ledger retains 265 candidates / 125 open; the separate S03 transport
 supplement retains 66 / 28. No missing counter, exclusion, source-only decision

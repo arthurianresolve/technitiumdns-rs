@@ -171,7 +171,7 @@ class CandidateSourceControls(unittest.TestCase):
         return validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs)
 
     def test_all_candidates_match_source_without_qualifying_patterns(self):
-        self.assertEqual(self.check(self.pairs), {'compound source trees': 40,
+        self.assertEqual(self.check(self.pairs), {'compound source trees': 41,
                          'nested compound source trees': 19,
                          'Boolean singleton source nodes': 19,
                          'demonstrated Option singleton sources; independent review pending': 4,
