@@ -1,0 +1,66 @@
+# Shared campaigns for remaining S05 evidence
+
+Shared measurements can close several related evidence gaps in one campaign.
+The starting queue had 35 decision-only rows and 44 rows with evidence gaps.
+Each row still needs its own observed trigger, response, state and work.
+Independent compatibility decisions and integrated acceptance remain open.
+
+| Campaign | Shared measurements | Gaps it can address |
+| --- | --- | --- |
+| ECS source and scope | One independent signed peer, all 12 route positions, both families, validation off/on, client echo, peer disclosure, actual cache selection and accounting | Special-use inference and IPv6 capped replies together; DoH special-source portion; later exact-source, overlapping scopes, source-zero views and expiry schedules |
+| Session and caller lifecycle | Controlled peers with explicit accept/query/finish events, held replies, caller attachment/cancellation, source binding, task/flight state and timeout witnesses | DoT/DoH reuse, DoQ isolation, proxy waiters, waiter/multi-target caps, peer health and source admission |
+| Signed data and lifetime | A common independently verified chain/alias/denial corpus, parent publications, key retirement and ordinary/strict views | Signed RRset shapes, signature expiry, alias denial, dual signatures, named anchors, MTL rollover/ladder lifecycle, strict PQ policy and DNSKEY reuse |
+| Resource costs | Qualified workloads in serialized paired runs, cache pressure, RSS/retained bytes, warm latency, churn and isolated lock/admission measurements | Cache eviction/cleanup, multi-target capacity, validation work and session capacity under load |
+| Measured decision coverage | Frozen case IDs and workloads in separately instrumented builds, with source-region and invocation attribution | MC/DC obligations across sharing, health, publication, eviction, TLS and DNSSEC decisions |
+
+## Immediate combined campaign
+
+The source/cap campaign combines 26 source classes and IPv4/IPv6 capped-echo
+profiles. It reuses the original runner, native route builder, independent
+Ed25519 fixtures and stock/observer binaries. Ten frozen original client
+replies cover two parent primitives. All 52 source addresses passed two-way
+UDP transport in an isolated loopback namespace, including scoped IPv6
+link-local sources.
+
+The shared raw auditor now accepts an explicit required/absent/optional ECS
+contract and an independent query builder. Existing callers retain the
+required-ECS default. Their unchanged contracts reproduced 290 broad-expiry
+and 584 shorter-source raw trials before the expanded campaign. Future
+cap/selection cases can reuse the same qualified wire/signature/state auditor.
+
+The [4,036-process combined campaign](special-source-cap-routes/README.md)
+supplies the evidence cells for `S05-NATIVE-ECS-INFER-SPECIAL` and
+`S05-ECS-V6-CAP-REPLY`; decisions remain pending. It also supplies the
+special-source part of `S05-NATIVE-DOH-ECS`; its IPv6-upstream denial/view
+requirement stays separate. The queue now has 37 decision-only rows and 42
+rows with evidence gaps.
+
+Exact-source eligibility, overlapping scopes and cross-view source-zero
+schedules can reuse this machinery. Each needs its own qualified execution.
+
+## Boundaries for combining evidence
+
+- Retain immutable original and candidate identities, source manifests,
+  workload hashes and independent expected results. A changed fixture or
+  comparator needs matching old/new original controls before Rust replay.
+- Share peer generation, route setup, input schedules and raw auditing;
+  retain each profile's protocol, source, prefix, scope, proof, cache object,
+  selected answer and peer/session work.
+- Functional captures may run concurrently in isolated namespaces. Their
+  timing is not performance evidence. Performance runs need serialized,
+  alternating baseline/candidate order, fixed samples and warm-up, an explicit
+  background-load policy and retained failures. Different answer or security
+  semantics cannot establish an optimization speedup. Deployment service
+  limits and workload representativeness still need explicit decisions.
+- S03's source-region and bounded-invocation attribution can be reused for
+  S05. New sites still need actual compiled condition occurrences and
+  observed pairs in the declared release configurations. Functional replies,
+  truth tables and profiler totals do not provide inherited MC/DC credit.
+- Custom-CA loopback fixtures do not establish deployment-default trust-chain
+  acceptance. A local authority control does not replace authority-integrated
+  alias/denial or later management API evidence. Direct pool state does not
+  establish separate backend alias/terminal cache objects.
+
+Use the [adjudication queue](COMPATIBILITY-ADJUDICATION.md) as the closure
+ledger. Link the observations that discharge each evidence cell, then leave
+reviewer decisions and unexercised conditions visible.

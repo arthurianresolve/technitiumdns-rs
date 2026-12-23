@@ -138,6 +138,8 @@ For `S05-ECS-001`, compare the answer, client ECS fields, upstream traffic and s
 | Client sends source zero, then an ordinary prefix primes a covering entry | Sent address-free `/0` upstream and returned the covering answer with ECS on a warm source-zero read | Omitted ECS upstream on the first request and returned the unscoped answer without ECS on the warm source-zero read |
 | Covered client during a held refresh in one view | Served stale narrow data with EDE 3 | Waited for fresh global data |
 | Alternating static views during refresh | Preserved the sibling view and returned public scope | Preserved the sibling view and exposed a private host scope on warm replies |
+| Inferred ECS on 14 tested special-source classes | Suppressed ECS and reused unscoped `.84` | Emitted ECS and returned distinct scoped `.85` for the third client |
+| IPv6 client /64 capped to /56, reported scope /128 | Preserved /64 and /128 cold and warm | Returned /56 and /128 cold, then /64 and /56 warm |
 
 ### Scope selection and expiry
 
@@ -150,6 +152,9 @@ The [outside-client expiry comparison at `549a9b93`](../evidence/s05/expired-sho
 The [covered-client expiry comparison at `5489b344`](../evidence/s05/expired-inside-source/README.md) adds all 12 native positions, both client/ECS families and validation settings. Its 298 qualified processes record 888 workload replies, 410 original direct observations and 480 native snapshots, with matching live and outside-expiry parent controls. During the 850 ms held refresh, Rust serves stale narrow `.25`, TTL 30 and EDE 3 while original waits for fresh global `.99`, TTL 90. Both finish warm on fresh global data without further peer work. Native snapshots prove stale selection with one active flight and fresh selection after completion; arrival and completion counts remain distinct. Signatures remain valid during this RRset TTL-expiry test. The later view extension covers static alternating clients; IPv6 upstream sockets, other Q043 obligations and independent decisions remain open.
 
 ### Source zero and configured prefix caps
+
+The [combined source/cap campaign](../evidence/s05/special-source-cap-routes/README.md) qualifies 4,036 processes over 26 inferred source classes and both family cap profiles at all 12 native positions, with validation off/on. Exact original controls, raw auditing and direct source/key/network/report/cache observations close the listed special-source and IPv6 cap route gaps. Per-step work remains distinct even though aggregate peer totals match. Source/privacy decisions, trusted-proxy claims, view reconfiguration, IPv6-upstream denial/view profiles and other Q043 obligations remain open. The [synergy assessment](../evidence/s05/EVIDENCE-SYNERGIES.md) maps shared campaigns to the remaining work.
+
 
 The [source-zero route chronology](../evidence/s05/source-zero-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings. Original counterparts omit upstream /0 and select the unscoped entry warm; Rust sends address-free /0 and selects the separately retained covering entry with a /0 echo. Both add zero warm peer work. Direct cache selection, exact original client controls and full raw auditing close these peer-disclosure and warm-echo route gaps; source-zero cross-view, remaining expiry and broader Q043 obligations stay open.
 
