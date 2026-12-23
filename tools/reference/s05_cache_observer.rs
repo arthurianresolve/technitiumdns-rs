@@ -27,6 +27,7 @@ fn observe_s05_cache(
                 "need_signatures": candidate.need_signatures,
                 "network": scope.map(|value| value.network.to_string()),
                 "scope_use": scope.map(|value| format!("{:?}", value.use_as)),
+                "answer_scope": format!("{:?}", cached.answer.ecs_scope),
                 "ttl": cached.answer.ttl,
                 "positive": cached.answer.positive(),
                 "negative_with_soa": cached.answer.negative_with_soa(),
