@@ -45,3 +45,33 @@ cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget \
 At source commit `cd2bcac`, the synthetic corpus and fixed-seed command
 completed 10,000 executions without a crash. This bounded result supplements
 the socket cases; it does not establish conformance or exhaustive safety.
+
+## Early zones and private records
+
+`legacy_zone` imports DZ2 and DZ3 under a 256-record budget. A successful
+import must agree with the declared count, last SOA and disabled flag. A
+smaller budget and a truncated final record must fail. DZ4 body import remains
+unsupported. `private_rdata` selects ANAME, FWD or APP with the first byte.
+Accepted records must round-trip semantically and produce a stable second
+encoding, including unknown forwarder settings and extension bytes.
+
+The migration seeds come from the reviewed S02 TSVs. The opaque RR has no
+private decoder and is excluded from the private seeds. Run each target in a
+fresh directory from the repository root with cargo-fuzz 0.13.2.
+
+```sh
+set -eu
+for target in legacy_zone private_rdata dns_datagram udp_response_budget
+do
+    corpus=$(mktemp -d)
+    python3 fuzz/seed_corpus.py --target "$target" "$corpus"
+    cargo +nightly-2026-11-09 fuzz run --fuzz-dir fuzz --sanitizer address \
+        "$target" "$corpus" -- -runs=100000 -max_len=65536 -seed=20261223
+done
+```
+
+On 2026-12-23, the Linux x86_64 run against crate tree
+`613e189257e2c0967dc5286740babf1ca485882e` completed all four budgets without
+a panic or sanitizer report. The initial corpora contained 3, 5, 4 and 21
+files respectively. These are bounded observations. The maximum length is
+a fuzzer limit and does not imply that every length was generated.

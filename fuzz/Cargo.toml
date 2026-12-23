@@ -12,6 +12,7 @@ cargo-fuzz = true
 hickory-proto = { version = "=0.26.4", default-features = false, features = ["std"] }
 libfuzzer-sys = "=0.4.13"
 tdns-wire = { path = "../crates/tdns-wire" }
+tdns-legacy = { path = "../crates/tdns-legacy" }
 
 [[bin]]
 name = "dns_datagram"
@@ -23,6 +24,20 @@ bench = false
 [[bin]]
 name = "udp_response_budget"
 path = "fuzz_targets/udp_response_budget.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "legacy_zone"
+path = "fuzz_targets/legacy_zone.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "private_rdata"
+path = "fuzz_targets/private_rdata.rs"
 test = false
 doc = false
 bench = false

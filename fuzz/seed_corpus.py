@@ -69,6 +69,27 @@ def budget_seeds():
     yield "compressed-a", seed(bytes.fromhex(SEEDS["compressed-a-response"]), None)
 
 
+def migration_seeds(target):
+    evidence = Path(__file__).resolve().parents[1] / "evidence/s02"
+    if target == "legacy_zone":
+        for line in (evidence / "legacy-zone/zones.tsv").read_text().splitlines():
+            case, wire, *_ = line.split("\t")
+            yield case, bytes.fromhex(wire)
+        yield "unsupported-v4", b"DZ\x04\x01"
+        return
+    owner = b"\x07fixture\x07example\0"
+    for line in (evidence / "private-records/records.tsv").read_text().splitlines():
+        case, code, wire = line.split("\t")
+        if int(code) == 65003:  # Opaque RR, outside the three private types.
+            continue
+        record = bytes.fromhex(wire)
+        kind, _, _, length = struct.unpack_from("!HHIH", record, len(owner))
+        data = record[len(owner) + 10:]
+        if not record.startswith(owner) or kind != int(code) or length != len(data):
+            raise ValueError(f"{case}: invalid standalone RR")
+        yield case, bytes([kind - 65280]) + data
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -76,14 +97,17 @@ def main() -> None:
         nargs="?",
         type=Path,
     )
-    parser.add_argument("--target", choices=("dns_datagram", "udp_response_budget"),
+    parser.add_argument("--target", choices=("dns_datagram", "udp_response_budget", "legacy_zone", "private_rdata"),
                         default="dns_datagram")
     args = parser.parse_args()
     corpus = args.corpus or Path(__file__).parent / "corpus" / args.target
     corpus.mkdir(parents=True, exist_ok=True)
-    seeds = budget_seeds() if args.target == "udp_response_budget" else (
-        (name, bytes.fromhex(value)) for name, value in SEEDS.items()
-    )
+    if args.target == "udp_response_budget":
+        seeds = budget_seeds()
+    elif args.target == "dns_datagram":
+        seeds = ((name, bytes.fromhex(value)) for name, value in SEEDS.items())
+    else:
+        seeds = migration_seeds(args.target)
     for name, wire in seeds:
         (corpus / name).write_bytes(wire)
 
