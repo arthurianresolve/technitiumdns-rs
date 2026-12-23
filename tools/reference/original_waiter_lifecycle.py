@@ -58,7 +58,7 @@ def runner_source(text):
         ('    await clients[index].SendAsync(wire, timeout.Token);',
          f'    await clients[index].SendAsync(wire, timeout.Token);\n    if ((index + 1) % {data["batch"]} == 0) await Task.Delay({data["batch_gap_ms"]}, timeout.Token);'),
         ('var held = new {', 'var waiterObservation = WaiterInspector.Read(PendingTask());\nvar held = new {\n    observed_waiters = waiterObservation,'),
-        ('    peer_observer_control = true,', '    waiter_calibration = waiterCalibration,\n    corelib = new { identity = typeof(Task).Assembly.FullName, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(typeof(Task).Assembly.Location))) },\n    peer_observer_control = true,'),
+        ('    peer_observer_control = true,', '    waiter_calibration = waiterCalibration,\n    runner_sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(typeof(WaiterInspector).Assembly.Location))),\n    corelib = new { identity = typeof(Task).Assembly.FullName, sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(typeof(Task).Assembly.Location))) },\n    peer_observer_control = true,'),
     )
     for before, after in edits:
         require(text.count(before) == 1, 'original waiter runner anchor changed')
@@ -111,6 +111,7 @@ def environment():
 
 
 def worker(work, role, count, repeat):
+    check_binaries(work, json.loads((work / 'build-record.json').read_bytes()))
     links = json.loads(subprocess.check_output(['ip', '-j', 'link'], text=True))
     require([r['ifname'] for r in links] == ['lo'] and os.readlink('/proc/self/ns/net') != os.environ['TDNS_WAITER_PARENT_NETNS'],
             'original waiter capture not isolated')
@@ -128,10 +129,18 @@ def worker(work, role, count, repeat):
     os.execvpe(command[0], command, environment())
 
 
+def check_binaries(work, build):
+    legacy = Path((work / 'legacy.path').read_text().strip())
+    require(sha(legacy) == build['legacy_dll_sha256'] and
+            sha(work / 'bin/OriginalWaiterLifecycle.dll') == build['runner_dll_sha256'],
+            'original waiter executable changed')
+
+
 def collect(work):
     from verify_original_waiter_lifecycle import normalize, validate
     build = json.loads((work / 'build-record.json').read_bytes())
     require(source(build['source_commit']) == build['source_sha256'], 'original waiter producer changed')
+    check_binaries(work, build)
     rows = []
     previous = os.environ.get('TDNS_WAITER_PARENT_NETNS')
     os.environ['TDNS_WAITER_PARENT_NETNS'] = os.readlink('/proc/self/ns/net')
@@ -141,6 +150,7 @@ def collect(work):
             require(not log.exists(), 'do not overwrite a retained original waiter trial')
             run_trial(['unshare', '-Urn', sys.executable, '-B', str(ROOT / SELF), '--worker', str(work), role, str(count), repeat],
                       cwd=ROOT, log=log, timeout=25)
+            check_binaries(work, build)
             header, raw = read_capture(log)
             observation = normalize(header, raw, role, count)
             rows.append(dict(role=role, callers=count, repeat=repeat, process=header['process'], raw_sha256=sha(log),

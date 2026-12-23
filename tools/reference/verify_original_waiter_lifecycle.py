@@ -68,6 +68,9 @@ def normalize(header, raw, role, count):
 def validate_observation(row):
     count, role, value = row['callers'], row['role'], row['observation']
     held = value['held']; direct = held.get('observed_waiters')
+    require(all(type(held[k]) is int for k in ('task_map_count', 'queue_count', 'client_sockets_without_reply')) and
+            type(held['additional_peer_datagrams']) is bool and
+            all(type(v) is int for v in value['post'].values()), 'original waiter measured counts missing or mistyped')
     require(type(held['elapsed_ms']) is int and 140 <= held['elapsed_ms'] <= 1150, 'original waiter hold outside bound')
     expected = dict(task_map_count=1, queue_count=0, client_sockets_without_reply=count,
                     additional_peer_datagrams=False, elapsed_ms=held['elapsed_ms'])
@@ -118,6 +121,7 @@ def validate(record):
             require(header[key] == baseline[key], 'original waiter runtime/settings/assemblies differ')
         if row['role'] == 'observer':
             require(header['waiter_calibration'] == CALIBRATION and digest(header['corelib']['sha256']) and
+                    header['runner_sha256'] == build['runner_dll_sha256'] and
                     header['corelib']['identity'].startswith('System.Private.CoreLib, Version=10.0.0.0,'),
                     'original waiter runtime counter calibration differs')
             corelibs.add(header['corelib']['sha256'])
