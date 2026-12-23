@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.12 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.13 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -152,6 +152,8 @@ The [`S15-IO-001` release trials at `68700e9`](../evidence/s15/doq-cache-qualifi
 | [Allocation estimates](../evidence/s15/doq-cache-qualification/README.md#allocation-and-saturation-controls) | Cold DoQ requests averaged about 413–414 allocator calls per reply by default and 96 with reuse. The estimates subtract a primed process baseline and include asynchronous and shutdown work. | Measure live memory and per-stage costs separately. Check saturation, recovery and peer connection limits as the number of views grows. |
 | [Ingress limits and recovery](../evidence/s15/doq-cache-qualification/socket-recovery.json) | Both runs left one request unanswered when offered 17 requests from one IP and again at 129 overall. A subsequent cold lookup succeeded in each process. | Repeat under sustained load on target hardware and check recovery time. |
 | [Native cache pressure](../evidence/s15/doq-cache-qualification/README.md#mixed-ttl-native-cache-pressure) | All 139,264 replies passed across four runs with a 16-entry cache. The previous FIFO refetched the hot answer 128 times across two runs. The current policy avoided every refetch. | Each candidate run lasted about 72 seconds. Repeat with representative TTL distributions, byte limits, cache sizes and longer runs. |
+
+The [VM108 follow-up](../evidence/s15/vm108-cache-qualification/README.md) verified 557,056 replies in four alternating processes of about five minutes each. The baseline refetched the hot answer at all 512 pressure boundaries. The candidate avoided the refetch at all 512 of its boundaries. Resident memory varied by 8 KiB within each candidate process. The reported latency statistic is the median of 256 cycle p99s per process. The fixed workload and shared host limit what these results establish about latency, throughput and long-term memory use.
 
 Q042 remains open for agreed service limits, target hardware, physical network measurements, matched comparisons and independent review.
 

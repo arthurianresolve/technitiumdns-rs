@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.20 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.21 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
@@ -144,6 +144,8 @@ The [absent-peer-ECS comparison at `728d4513`](../evidence/s05/absent-peer-ecs-v
 
 The [signed TTL-zero denial matrix](../evidence/s05/signed-zero-denial/README.md) adds 48 original/stock/observer processes, 288 resolver replies and direct observations of broad-scope removal and live-sibling retention. It covers UDP in both ECS families and validation settings. TTL, ECS echo, nonvalidating proof visibility and DNSSEC peer-work differences remain pending independent decisions.
 
+The [zero-cap comparison](../evidence/s05/native-zero-coexistence/README.md) held an unscoped answer and a covering `/0` answer in one view. Across 128 Rust and 64 pinned-original processes, both entries expired independently on DoT and DoH/2. With both entries live, an explicit source-zero client selected the covering answer in Rust and the unscoped answer in Technitium. Compare the selected answer, cold ECS echo and signature visibility separately from peer work. Ordinary warm reads added no queries.
+
 At `68700e9`, the six signed DoT and DoH/2 profiles recorded 512 client replies across stock and instrumented Rust daemons and 256 cache selections. The [native zero-cap](../evidence/s05/resolver-ecs-cap-zero-native-68700e9-pair.json) and [unsolicited iterative ECS](../evidence/s05/resolver-iterative-unsolicited-ecs-native-68700e9-pair.json) pairs also ran again. Q043 still requires the remaining route, view and validation combinations and independent review of the differences below.
 
 | Signed schedule | DoT | DoH/2 |
@@ -216,9 +218,20 @@ repeated the three scenarios twice on each of the stock and instrumented
 daemons. All six observed publications had one exact entry, an empty scope
 index and no client-source or upstream ECS prefix. Both differences persisted.
 These observations cover one UDP route and generation with validation disabled.
-Keep Q043 open for the remaining combinations of client family, source and
-configured prefix limits, view changes, validation and encrypted or iterative
-routes.
+
+The private-source trials covered default, conditional and named forwarding with validation off and on. Each suite ran twice on the stock daemon and twice with a cache observer.
+
+| Suite | Route/source cases per run | Routes |
+|---|---:|---|
+| [Initial checks](../evidence/s05/private-routes/README.md) | 92 | Default and conditional UDP, conditional and named DoT and DoH/2 |
+| [Additional routes](../evidence/s05/private-additional-routes/README.md) | 46 | Default DoT and DoH/2, named UDP |
+| [TCP](../evidence/s05/private-tcp-routes/README.md) | 42 | Default, conditional and named TCP |
+
+The tested private prefixes stayed off the upstream queries. Explicit private client prefixes returned with scope zero. Keep the public-prefix controls, including the unsigned IPv6 control, when repeating these checks.
+
+The [iterative cache and startup controls](../evidence/s05/iterative-cache-boundary/README.md) establish which routes can participate. Iterative defaults and DNSCrypt routes reject ECS before readiness. Conditional and named iterative targets reject the route shape even with ECS disabled. Across 48 iterative daemons with local authority controls, the two observer runs recorded 96 snapshots. Valid answers populated unscoped entries. An unsolicited scoped reply left one failure and no answer entry. After failure expiry, the retry rejected the scoped reply again. These snapshots cover the resolver pool only.
+
+Keep Q043 open for configuration changes across views, broader special-use addresses, remaining IPv6 upstream and RRset combinations, and independent review of the observed differences.
 
 The [paired CNAME replay](../evidence/s05/resolver-cname-negative-native-corrected-pair.json)
 covers terminal NXDOMAIN and NODATA at `6f5f34f`. Review the SOA TTL difference
