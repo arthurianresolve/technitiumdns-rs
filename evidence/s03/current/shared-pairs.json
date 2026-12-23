@@ -4,7 +4,7 @@
   "release_denominator": null,
   "release_coverage_percent": null,
   "inputs": {
-    "tools/reference/s03_shared_pairs.py": "7c2e7aaf773b2003f2b3b0b7d1940e54852c09d6a7ae5aef512cd2592aab7194",
+    "tools/reference/s03_shared_pairs.py": "69b3259c86de9ddfa3b05c64c5fb9228055bd33f84377f09e6ee7ead700fc328",
     "tools/reference/s03_boolean.py": "3893daff55f4552a7c4f78103d76601ec24d83932e428ab04d3749014a0f14bd",
     "tools/reference/s03_invocation_pairs.py": "e7a8c6d57396a9ed034f7ff70fa219b8747ce6103df4e3eec8bc938ef9518322",
     "tools/reference/s03_listener_pairs.py": "fbbda5e77d971ab4f96cf28999489bb08163cf65534d854da7d393b4f555521f",
@@ -13,6 +13,8 @@
     "tools/reference/s03_cli_cases.py": "5495fe2920a7360989ab65f6b012d32eca78c082e162602bd68d8eb5bdc39d03",
     "tools/reference/s03_stimuli.py": "d1d47e35ebcdee5de0ab32e992bca97c4322a79d25f1176a37c42e0de3d97a99",
     "tools/reference/s03_extra_stimuli.py": "a7e608400adf00ecb56d2b720714d6586ed5a95caf8fde4043130ec516946c16",
+    "tools/reference/s03_deadline_cases.py": "b014cf90d72bcb2a234129d60a4597d574c2cb02da93a17d61b94a88a36ed4db",
+    "tools/decision-coverage/s03_deadlines.py": "5bcb6f9d69233b6bf133ffa25137f4c56825a69a2c78f66d1cea132fed178e3e",
     "evidence/s03/current/shared-measurements.json": "f4d84b02b25b3a12968e6c6a1efe849edee2a08f7f70f78b8ac88376d8c466d5",
     "evidence/s03/current/source-syntax.json": "e4686bf8e5747ec3928ea8c1436ee0cf4a4e52b1d0e3ba5c2f08a02c09d99522",
     "evidence/s03/current/option-patterns.json": "1142305ca500fc5218e2a910c5c5025f0ad98dd12eff7942c5c3ccd8de554e2a",
@@ -20,11 +22,11 @@
   },
   "totals": {
     "missing true": 207,
-    "candidate pair": 98,
+    "candidate pair": 99,
     "missing false": 104,
     "not evaluated": 261,
     "no linked counter": 92,
-    "both outcomes without a pair": 10
+    "both outcomes without a pair": 9
   },
   "slots": {
     "0.0": {
@@ -9177,7 +9179,7 @@
       "column": 16,
       "compiled_occurrence": "_RNCNvMs3_Csi5JzJSHcWYn_13tdns_resolverNtB7_13PeerForwarder13resolve_inner0CsbBE5fThT8AL_5tdnsd",
       "branch_index": 21,
-      "status": "both outcomes without a pair",
+      "status": "candidate pair",
       "trials": [
         [
           8,
@@ -9189,7 +9191,62 @@
           194,
           245
         ]
-      ]
+      ],
+      "pair": {
+        "rule": "unique-cause-compatible",
+        "decision_id": "FORWARD-ECS-REFUSED-RETRY",
+        "compiled_occurrence": "_RNCNvMs3_Csi5JzJSHcWYn_13tdns_resolverNtB7_13PeerForwarder13resolve_inner0CsbBE5fThT8AL_5tdnsd",
+        "branch_index": 21,
+        "operands": [
+          "293.1",
+          "294.1"
+        ],
+        "endpoints": [
+          {
+            "case_id": "S03-DEADLINE-TCP-READY",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "1e12ff97ed3984035912e57e9a28f2ebf3d156067b84a857e7f7a8b184d6c2be",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "847de6f1e0dddf3b6ba119bf9e2143b93f91cb3e73a9bdcc87d1d13ac924b057",
+                "invocation": "sole function entry",
+                "states": "F-",
+                "logical_completion": "FT",
+                "decision": false
+              }
+            ]
+          },
+          {
+            "case_id": "S03-DEADLINE-UDP-EXPIRED",
+            "observations": [
+              {
+                "trial": 0,
+                "profile_sha256": "9cec6a46228a644b8a0965759435d2eaf868e6b860b54fa61d430f5ce0932086",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              },
+              {
+                "trial": 1,
+                "profile_sha256": "9c887bf580cd46d7ddb93439719a8baeba33225ffd36450633fa01488c62903a",
+                "invocation": "sole function entry",
+                "states": "TT",
+                "logical_completion": "TT",
+                "decision": true
+              }
+            ]
+          }
+        ],
+        "non_target_proof": "Both independently specified first upstream queries carry the same canonical ECS option. The peer validates complete bytes before recording udp/ecs and tcp/ecs. TCP fallback preserves ECS and yields NOERROR; delayed UDP yields REFUSED. The immutable upstream_ecs_request local is Some in this sole outer-loop evaluation on both sides, so its skipped is_some result stays true."
+      }
     },
     "294.0": {
       "decision_id": "FORWARD-ECS-REFUSED-RETRY",

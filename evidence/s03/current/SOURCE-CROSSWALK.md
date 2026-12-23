@@ -57,14 +57,14 @@ coverage/approval claims. Combined with the 12 source-inventory controls, all
 exact ranges for repeated condition patterns.
 
 The shared-candidate verifier also checks every candidate against this source
-view. All 58 compound candidate occurrences must name the complete ordered
+view. All 59 compound candidate occurrences must name the complete ordered
 operands of one parsed expression; the actual source operator must reproduce
 their trace and outcome in both trials. Nineteen Boolean singleton source
 nodes must have exactly one leaf. Sixteen exact singleton patterns remain
 unsupported pending observer qualification. Source matching does not grant
 that qualification or approve any candidate.
 The [nested Boolean evaluator](NESTED-DECISIONS.md) retains complete source
-formulas for nineteen candidates and also checks the 39 existing flat candidates.
+formulas for nineteen candidates and also checks the 40 existing flat candidates.
 Grouping, compound negation and repeated source occurrences remain explicit.
 An enclosing composite span cannot replace inner conditions. Scalar unary
 wrappers retain their complete compiled predicate range and observed polarity.

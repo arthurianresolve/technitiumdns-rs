@@ -86,8 +86,8 @@ node and JSON booleans substituted for integer process exit codes. They
 also reject a mismatched `llvm-profdata` artifact, aliased ordinary and
 instrumented builds, and substitution of a caller's function-entry counter.
 
-The shared ledger now has 98 candidates and 674 open slots after the separate
-[ordered listener proof](LISTENER-ITERATION.md). Ten slots have
+The shared ledger now has 99 candidates and 673 open slots after the separate
+[ordered listener proof](LISTENER-ITERATION.md) and [ECS retry pair](ECS-RETRY-PAIR.md). Nine slots have
 both outcomes without a demonstrated pair; 92 have no linked counter.
 The primary ledger retains 125 open slots and the separate S03 transport
 supplement retains 28. Slice and nested patterns, source-only decisions,
