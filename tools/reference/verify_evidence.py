@@ -272,6 +272,8 @@ for report in ('report.json', 'report-after-doq-lifecycle.json'):
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
 print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
 print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
+from doq_views_evidence import verify as verify_doq_views_lifecycle
+print(verify_doq_views_lifecycle(), 'current-source DoQ view replay verified; independent review remains open.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):
