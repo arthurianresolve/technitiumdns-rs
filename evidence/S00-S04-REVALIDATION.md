@@ -103,9 +103,10 @@ now maps all 670 previously separate shared-file spans to 772 compiled
 slots and 51 named folded records, with no unattributed file record.
 Across all 24 audited files, the three maps account for 1,444 file records,
 1,269 compiled slots and 175 folds. The source-review table now classifies
-all 361 spans in the engine, three daemon files and wire datagram operations
-as proposals: 358 critical and three noncritical. The remaining 309 spans still need source
-classification. Each table row pins its Rust source hash and supplies a
+all 670 spans in the engine, three daemon files, wire datagram operations
+and both resolver files as proposals: 667 critical and three noncritical.
+No exported shared-file span remains unclassified; independent classification
+approval and the source-only inventory remain open. Each table row pins its Rust source hash and supplies a
 stable decision ID, primary owner, related scopes and rationale.
 Noncritical proposals grant no exclusions.
 The wire review separately retains source-only Boolean returns, assignments

@@ -34,9 +34,11 @@ class SourceReviewTableTests(unittest.TestCase):
             'crates/tdns-engine/src/lib.rs': 19, 'crates/tdnsd/src/dns.rs': 24,
             'crates/tdnsd/src/forwarding.rs': 30, 'crates/tdnsd/src/main.rs': 116,
             'crates/tdns-wire/src/datagram.rs': 172,
+            'crates/tdns-resolver/src/backend.rs': 128,
+            'crates/tdns-resolver/src/lib.rs': 181,
         })
         self.assertEqual(Counter(row['status'] for row in data.values()), {
-            'proposed critical': 358, 'proposed noncritical': 3,
+            'proposed critical': 667, 'proposed noncritical': 3,
         })
         row = data['crates/tdnsd/src/dns.rs', 758, 21]
         self.assertEqual(row['scopes'], ['S03-RECURSE', 'S04-ALLOW'])
@@ -49,6 +51,22 @@ class SourceReviewTableTests(unittest.TestCase):
                                   ((748, 12), (750, 17)), ((822, 12), (824, 17))):
             with self.subTest(caller=caller, callback=callback):
                 self.assertNotEqual(data[path, *caller]['decision_id'], data[path, *callback]['decision_id'])
+
+    def test_resolver_nested_decisions_keep_their_own_ids_and_responsibilities(self):
+        data = self.check(self.text)
+        for path, caller, nested in (
+            ('crates/tdns-resolver/src/backend.rs', (192, 20), (192, 48)),
+            ('crates/tdns-resolver/src/backend.rs', (578, 24), (579, 25)),
+            ('crates/tdns-resolver/src/backend.rs', (1162, 16), (1163, 17)),
+            ('crates/tdns-resolver/src/lib.rs', (915, 16), (916, 17)),
+        ):
+            with self.subTest(path=path, caller=caller, nested=nested):
+                self.assertNotEqual(data[path, *caller]['decision_id'], data[path, *nested]['decision_id'])
+        for path, coordinate, scopes in (
+            ('crates/tdns-resolver/src/backend.rs', (745, 25), ['S05-SHARING', 'S05-VALIDATION']),
+            ('crates/tdns-resolver/src/lib.rs', (1587, 16), ['S03-EGRESS', 'S05-CACHE']),
+        ):
+            self.assertEqual(data[path, *coordinate]['scopes'], scopes)
 
     def test_a_review_cannot_silently_follow_a_changed_source_snapshot(self):
         text = self.mutate(lambda rows: rows[0].update(source_sha256='0' * 64))

@@ -428,9 +428,9 @@ no coverage credit.
 These are structural totals for the audited files, not a release critical
 denominator. All shared occurrences remain unmeasured by this inventory.
 The [source-review table](shared-source-review.tsv) now assigns proposed
-responsibilities to 361 spans in five files: 358 proposed critical and
-three proposed noncritical. The remaining 309 spans still require source
-classification. Every reviewed source decision has a stable ID, an explicit primary
+responsibilities to all 670 spans in seven files: 667 proposed critical and
+three proposed noncritical. No exported shared-file span remains unclassified.
+Every reviewed source decision has a stable ID, an explicit primary
 owner, related scopes and a rationale. A primary owner does not exclude
 shared responsibilities. Independent approval and mapping source-only
 constructs remain open.
@@ -442,6 +442,8 @@ constructs remain open.
 | Forwarding preparation | 30 | Active routes, target bounds and authenticated endpoint admission |
 | Daemon entry and operator commands | 116 | Argument dependencies, native isolation, authority approval, startup and shutdown |
 | Wire datagram operations | 172 | Decode work, ECS, correlation, padding, diagnostics, validation formatting, caching and sharing |
+| Native resolver backend | 128 | Source binding, proof policy, ECS provenance, retry clients, alias reconstruction and negative proof admission |
+| Explicit-peer resolver | 181 | Admission, deadlines, cache and stale policy, ECS identity, flight ownership, winner selection and UDP fallback |
 
 The noncritical proposals cover only the forward-target vector reservation
 and two optional authority-preview summaries. They change neither target
@@ -466,9 +468,13 @@ open and cannot receive credit from a caller's branch counts alone. It
 also records the pending positive-cache documentation correction against
 the unchanged runtime snapshot.
 
-The shared inventory replayed byte for byte and all 86 focused tests passed.
-The full 551-test evidence verifier passed on
-`3658765de0f1b530108b2db2967d3056cb0bc618` with these wire-review changes.
+The [resolver source-only review](RESOLVER-SOURCE-REVIEW.md) retains nested
+predicates and pattern-based control flow that this branch export cannot
+establish independently. Finishing exported-span classification does not
+close these obligations or supply the complete release critical denominator.
+The shared inventory and derived ledger are replayed after classification
+changes; the source-review controls also keep nested resolver decisions
+distinct from their callers and check cross-scope ownership.
 Numeric mutation controls also reject JSON booleans used as integer
 coordinates, file-record counts or totals. The separate table keeps source
 review data outside the verifier's implementation; its digest is bound
