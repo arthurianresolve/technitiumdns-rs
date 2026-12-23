@@ -102,7 +102,7 @@ def validate_replies(row, spec, role):
             'signed zero-denial trust-chain or leaf request count differs')
     leaf = []
     for query in row['queries']:
-        require(query['source'] == '127.0.0.1' and query['rd'] is True and
+        require(query['source'] == spec.get('peer_source', '127.0.0.1') and query['rd'] is True and
                 query['cd'] is row['validating'] and query['do'] is (row['validating'] or role != 'original') and
                 digest(query['query_sha256']) and digest(query['reply_sha256']),
                 'signed zero-denial peer flags, source or wire binding differs')

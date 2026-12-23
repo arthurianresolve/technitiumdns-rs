@@ -22,7 +22,8 @@ from dns.rdatatype import A
 import h2
 
 import capture_signed_zero_denial as base
-from encrypted_zero_denial_case import ROOT, load_spec, profiles, runner_source, source_paths
+import encrypted_zero_denial_case as default_case
+from encrypted_zero_denial_case import ROOT
 from check_bind_ipv6_forwarding import service
 from observe_s05_cache import POOL, PROBE, overlay, sha
 from replay_daemon_dnssec import certificates
@@ -37,6 +38,10 @@ PRIMARY = '127.0.0.11'
 FALLBACK = '127.0.0.12'
 PORT = 8854
 CONNECTION = ContextVar('encrypted_zero_denial_connection')
+
+
+def endpoint(address, port):
+    return f'[{address}]:{port}' if ':' in address else f'{address}:{port}'
 
 
 class PacketSink:
@@ -93,7 +98,7 @@ class Peer(StreamPeer):
         if self.fallback:
             query = dns.message.from_wire(wire)
             question, = query.question
-            require(source == '127.0.0.1' and question.name.to_text() in
+            require(source == self.spec.get('peer_source', '127.0.0.1') and question.name.to_text() in
                     (self.spec['fallback']['name'], self.spec['fallback']['rule_name']) and
                     question.rdtype == A and not query.options, 'encrypted zero-denial unexpected fallback query')
             response = dns.message.make_response(query, recursion_available=True)
@@ -144,9 +149,16 @@ def native_settings(args, spec, anchor):
                  records=[dict(name=name, type='A', value=spec['authority']['address'], ttl=60)
                           for name in ('ns.control.test.', spec['authority']['name'])])
     mode = 'tls' if args.transport == 'dot' else 'https'
-    selected = dict(mode=mode, address=f'{PRIMARY}:{PORT}', tls_name=spec['tls_name'],
+    upstream = spec.get('upstream', {})
+    primary = upstream.get('primary', PRIMARY)
+    fallback_address = upstream.get('fallback', FALLBACK)
+    port = upstream.get('primary_port', PORT)
+    fallback_port = upstream.get('fallback_port', PORT)
+    selected = dict(mode=mode, address=endpoint(primary, port), tls_name=spec['tls_name'],
                     ecs=True, validate=bool(args.validating), fixture_key=list(anchor))
-    fallback = dict(mode=mode, address=f'{FALLBACK}:{PORT}', tls_name=spec['tls_name'], validate=False)
+    fallback = dict(mode=mode, address=endpoint(fallback_address, fallback_port), tls_name=spec['tls_name'], validate=False)
+    if spec.get('upstream_family') == 6:
+        selected['source'] = fallback['source'] = spec['peer_source']
     view = dict(clients='127.0.0.0/8', default=selected if args.position == 'default' else fallback)
     zones = [local]
     if args.position == 'conditional':
@@ -163,13 +175,26 @@ def native_settings(args, spec, anchor):
             '--resolver-config', 'resolver.json', '--authority-config', 'authority.json']
 
 
-async def trial(args):
+async def trial(args, case=default_case):
     require(os.readlink('/proc/self/ns/net') != args.parent_netns and
             [line.split(':', 1)[0].strip() for line in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
             'encrypted zero-denial requires a fresh loopback-only namespace')
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
-    spec = load_spec()
+    spec = case.load_spec()
+    upstream = spec.get('upstream', {})
+    primary = upstream.get('primary', PRIMARY)
+    fallback_address = upstream.get('fallback', FALLBACK)
+    port = upstream.get('primary_port', PORT)
+    fallback_port = upstream.get('fallback_port', PORT)
     anchor, common, positive, denial = generate(spec, args.kind, int(time.time()))
+    if 'upstream_family' in spec:
+        public = []
+        for (name, kind), records in common.items():
+            if kind in (dns.rdatatype.DNSKEY, dns.rdatatype.DS):
+                message = dns.message.make_response(dns.message.make_query(name, kind, want_dnssec=True))
+                message.answer.extend(records)
+                public.append(message.to_wire().hex())
+        base.record_raw(args.output, 'fixture-public', anchor_hex=anchor.hex(), records=public)
     environment = certificates(args.output)
     subprocess.run(['openssl', 'x509', '-inform', 'DER', '-in', 'cert.der', '-out', 'cert.pem'],
                    cwd=args.output, check=True, capture_output=True)
@@ -180,14 +205,22 @@ async def trial(args):
     fallback = Peer(spec, args, common, positive, denial, fallback=True)
     method = 'dot' if args.transport == 'dot' else 'doh'
     header, controls, control_snapshots = None, [], []
-    async with await asyncio.start_server(getattr(peer, method), PRIMARY, PORT, ssl=context), \
-               await asyncio.start_server(getattr(fallback, method), FALLBACK, PORT, ssl=context):
+    async with await asyncio.start_server(getattr(peer, method), primary, port, ssl=context) as selected_server, \
+               await asyncio.start_server(getattr(fallback, method), fallback_address, fallback_port, ssl=context) as fallback_server:
+        physical = []
+        if 'upstream_family' in spec:
+            for name, server in (('selected', selected_server), ('fallback', fallback_server)):
+                listener, = server.sockets
+                value = dict(peer=name, address=listener.getsockname()[0], port=listener.getsockname()[1],
+                             socket_family=int(listener.family), protocol=args.transport)
+                physical.append(value)
+                base.record_raw(args.output, 'listener-ready', **value)
         if args.role == 'original':
             baseline, command, env = base.original_settings(args, spec, common)
             inputs = json.loads((args.output / 'inputs.json').read_bytes())
             inputs['transport'] = 'tls' if args.transport == 'dot' else 'https'
-            inputs['peer'] = (f'{spec["tls_name"]}:{PORT} ({PRIMARY}:{PORT})' if args.transport == 'dot' else
-                              f'https://{spec["tls_name"]}:{PORT}/dns-query ({PRIMARY}:{PORT})')
+            inputs['peer'] = (f'{spec["tls_name"]}:{port} ({endpoint(primary, port)})' if args.transport == 'dot' else
+                              f'https://{spec["tls_name"]}:{port}/dns-query ({endpoint(primary, port)})')
             (args.output / 'inputs.json').write_text(json.dumps(inputs, indent=2) + '\n')
             env.update({key: environment[key] for key in ('SSL_CERT_FILE', 'SSL_CERT_DIR')})
             with (args.output / 'original.stderr').open('wb') as error:
@@ -250,18 +283,20 @@ async def trial(args):
                       {row['identity'].split(', ', 1)[0]: row['sha256'] for row in header['assemblies']},
                       runtime=None if header is None else header['runtime'],
                       framework=None if header is None else header['framework'])
+        if 'upstream_family' in spec:
+            result['physical_upstreams'] = physical
         (args.output / 'report.json').write_text(json.dumps(result, indent=2) + '\n')
     (args.output / 'peer-diagnostic.json').write_text(json.dumps(dict(queries=peer.queries, errors=peer.errors,
                                                                   fallback_errors=fallback.errors), indent=2) + '\n')
 
 
-def capture(args):
+def capture(args, case=default_case):
     args.output.mkdir(parents=True, exist_ok=False)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    paths = source_paths(commit)
+    paths = case.source_paths(commit)
     require(not subprocess.check_output(['git', 'status', '--porcelain', '--', *paths], cwd=ROOT),
             'commit encrypted zero-denial capture sources before measuring')
-    record = dict(schema=1, case=load_spec()['case'], schedule=load_spec()['schedule'],
+    record = dict(schema=1, case=case.load_spec()['case'], schedule=case.load_spec()['schedule'],
                   role=args.role, position=args.position, source_commit=commit,
                   source_sha256={path: sha(ROOT / path) for path in paths},
                   tools=dict(dnspython=dns.__version__, cryptography=cryptography.__version__, h2=h2.__version__,
@@ -270,7 +305,7 @@ def capture(args):
     if args.role == 'original':
         source = args.output / 'source'
         materialize_runner(commit, source)
-        (source / 'Program.cs').write_text(runner_source((source / 'Program.cs').read_text(), args.position))
+        (source / 'Program.cs').write_text(case.runner_source((source / 'Program.cs').read_text(), args.position))
         (source / 'ResolverSignedEcsScopes.cs').write_bytes((ROOT / base.OBSERVER).read_bytes())
         env = dict(os.environ, DOTNET_ROOT=str(args.dotnet.parent), DOTNET_CLI_HOME=str(args.output / 'cli'),
                    DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
@@ -292,11 +327,11 @@ def capture(args):
             expected = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
             require((args.observer_source / POOL).read_bytes() == expected, 'encrypted zero-denial observer overlay differs')
             record['overlay_sha256'] = hashlib.sha256(expected).hexdigest()
-    for transport, family, validating, kind, repeat in profiles(load_spec()):
+    for transport, family, validating, kind, repeat in case.profiles(case.load_spec()):
         folder = args.output / f'{transport}-v{family}-{int(validating)}-{kind}-{repeat}'
         folder.mkdir()
         command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B',
-                   str(Path(__file__)), 'trial', '--role', args.role, '--position', args.position,
+                   str(ROOT / case.WORKER) if hasattr(case, 'WORKER') else str(Path(__file__)), 'trial', '--role', args.role, '--position', args.position,
                    '--transport', transport, '--family', str(family), '--validating', str(int(validating)),
                    '--kind', kind, '--repeat', repeat, '--output', str(folder),
                    '--parent-netns', os.readlink('/proc/self/ns/net')]
@@ -317,7 +352,7 @@ def capture(args):
     (args.output / 'report.json').write_text(json.dumps(record, indent=2) + '\n')
 
 
-if __name__ == '__main__':
+def main(case=default_case):
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='operation', required=True)
     for mode in ('capture', 'trial'):
@@ -341,6 +376,10 @@ if __name__ == '__main__':
             sub.add_argument('--repeat', choices=('a', 'b'), required=True)
     args = parser.parse_args()
     if args.operation == 'trial':
-        asyncio.run(trial(args))
+        asyncio.run(trial(args, case))
     else:
-        capture(args)
+        capture(args, case)
+
+
+if __name__ == '__main__':
+    main()

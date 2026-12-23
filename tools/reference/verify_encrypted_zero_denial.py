@@ -8,7 +8,8 @@ from pathlib import Path
 import re
 
 from compare_resolver_validation import same_record
-from encrypted_zero_denial_case import ROOT, INPUT, load_spec, profiles, route_index, runner_source, source_paths
+import encrypted_zero_denial_case as default_case
+from encrypted_zero_denial_case import ROOT, load_spec, route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
@@ -21,7 +22,7 @@ from verify_zero_coexistence import validate_build
 FOLDER = ROOT / 'evidence/s05/encrypted-zero-denial'
 
 
-def connections(connections, exchanges, queries, transport):
+def connections(connections, exchanges, queries, transport, expected_source='127.0.0.1'):
     require(len(exchanges) == len(queries) and
             [row['connection'] for row in connections] == list(range(len(connections))),
             'encrypted zero-denial connection or exchange identity differs')
@@ -36,7 +37,7 @@ def connections(connections, exchanges, queries, transport):
     for connection in connections:
         require(type(connection['connection']) is type(connection['requests']) is int and
                 connection['requests'] == counts[connection['connection']] and connection['tls'] == 'TLSv1.3' and
-                connection['source'] == '127.0.0.1' and
+                connection['source'] == expected_source and
                 connection['alpn'] in ((None, 'dot') if protocol == 'dot' else ('h2',)),
                 'encrypted zero-denial TLS version, ALPN or request attribution differs')
 
@@ -56,10 +57,11 @@ def validate_fallback(row, role, position, spec):
                 {key: value for key, value in control.items() if key not in ('query_sha256', 'reply_sha256')},
                 dict(name=name, rcode=0, ad=False, do=True, address=spec['fallback']['address'], ttl=0, peer_queries=1)) and
                 base.digest(control['query_sha256']) and base.digest(control['reply_sha256']) and
-                query['name'] == name and query['type'] == 'A' and query['source'] == '127.0.0.1' and
+                query['name'] == name and query['type'] == 'A' and query['source'] == spec.get('peer_source', '127.0.0.1') and
                 base.digest(query['query_sha256']) and base.digest(query['reply_sha256']),
                 'encrypted zero-denial fallback received a workload request or lost its control')
-    connections(row['fallback_connections'], row['fallback_exchanges'], row['fallback_queries'], row['transport'])
+    connections(row['fallback_connections'], row['fallback_exchanges'], row['fallback_queries'], row['transport'],
+                spec.get('peer_source', '127.0.0.1'))
     snapshots = row['fallback_snapshots']
     if role == 'stock':
         require(snapshots == [], 'stock emitted fallback cache observations')
@@ -90,15 +92,15 @@ def validate_cache(row, spec, position):
     base.validate_cache(adapted, spec)
 
 
-def validate(record, role, position):
-    spec, commit = load_spec(), record['source_commit']
+def validate(record, role, position, case=default_case):
+    spec, commit = case.load_spec(), record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position,
             'encrypted zero-denial case, role or route position differs')
-    require(set(record['source_sha256']) == set(source_paths(commit)) and
+    require(set(record['source_sha256']) == set(case.source_paths(commit)) and
             all(checksum == hashlib.sha256(base.historical(commit, path)).hexdigest()
                 for path, checksum in record['source_sha256'].items()) and
-            record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest() and
+            record['source_sha256'][case.INPUT] == hashlib.sha256((ROOT / case.INPUT).read_bytes()).hexdigest() and
             record['source_sha256'][spec['parent_workload']] == spec['parent_sha256'],
             'encrypted zero-denial source or independent workload differs')
     tools = record['tools']
@@ -108,7 +110,7 @@ def validate(record, role, position):
             tools['openssl_cli'].startswith('OpenSSL '), 'encrypted zero-denial development tools differ')
     if role == 'original':
         require(record['sdk'] == '10.0.405' and base.digest(record['runner_sha256']) and
-                record['runner_overlay_sha256'] == hashlib.sha256(runner_source(base.historical(
+                record['runner_overlay_sha256'] == hashlib.sha256(case.runner_source(base.historical(
                     commit, 'tools/reference/ResolverValidation/Program.cs').decode(), position).encode()).hexdigest() and
                 record['observer_sha256'] == hashlib.sha256(base.historical(
                     commit, 'tools/reference/signed_zero_denial_original.cs')).hexdigest(),
@@ -121,7 +123,7 @@ def validate(record, role, position):
         validate_build(record, role)
         assemblies = None
     rows = record['results']
-    require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec)),
+    require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(case.profiles(spec)),
             'encrypted zero-denial transport, profile or repeat missing')
     ids = {row['process'] for row in rows}
     require(len(ids) == len(rows) == 32 and all(type(pid) is int and pid > 0 for pid in ids),
@@ -137,7 +139,8 @@ def validate(record, role, position):
                  row['framework'] == '.NET ' + row['runtime']) if role == 'original' else
                 row['runtime'] is row['framework'] is None, 'encrypted zero-denial runtime identity differs')
         base.validate_replies(row, spec, role)
-        connections(row['connections'], row['encrypted_exchanges'], row['queries'], row['transport'])
+        connections(row['connections'], row['encrypted_exchanges'], row['queries'], row['transport'],
+                    spec.get('peer_source', '127.0.0.1'))
         validate_fallback(row, role, position, spec)
         if role == 'original':
             require(row['snapshots'] == [], 'original substituted native cache observations')
@@ -151,11 +154,11 @@ def validate(record, role, position):
     return ids
 
 
-def comparison(records):
+def comparison(records, case=default_case):
     details = []
     totals = Counter()
-    for position in load_spec()['positions']:
-        for transport in load_spec()['transports']:
+    for position in case.load_spec()['positions']:
+        for transport in case.load_spec()['transports']:
             original, stock = [dict(results=[row for row in records[role, position]['results']
                                             if row['transport'] == transport]) for role in ('original', 'stock')]
             measured = base.comparison(original, stock)
@@ -166,7 +169,7 @@ def comparison(records):
                           rust_tls_connections=sum(len(row['connections']) for row in stock['results']))
             details.append(detail)
             totals.update(detail['differences'])
-    return dict(schema=1, case=load_spec()['case'], schedule=load_spec()['schedule'], profiles=96,
+    return dict(schema=1, case=case.load_spec()['case'], schedule=case.load_spec()['schedule'], profiles=96,
                 compared_resolver_replies=576, matched_authority_controls=96,
                 differences=dict(sorted(totals.items())), details=details,
                 original_peer_queries=sum(row['original_peer_queries'] for row in details),
@@ -174,7 +177,7 @@ def comparison(records):
                 approval='pending independent review')
 
 
-def verify_raw_trial(row, folder, role):
+def verify_raw_trial(row, folder, role, expected_source='127.0.0.1'):
     # The fallback control precedes the six workload observations in the raw sidecar.
     raw_view = dict(row, snapshots=[*row['fallback_snapshots'], *row['snapshots']])
     base.verify_raw_trial(raw_view, folder, role)
@@ -187,7 +190,7 @@ def verify_raw_trial(row, folder, role):
                 'encrypted zero-denial retained TLS connection bindings differ')
         incoming = [event for event in events if event['event'] == prefix + 'encrypted-query']
         require(len(incoming) == len(exchanges) and all(event['connection'] == exchange['connection'] and
-                event['source'] == '127.0.0.1' and hashlib.sha256(bytes.fromhex(event['query_hex'])).hexdigest() ==
+                event['source'] == expected_source and hashlib.sha256(bytes.fromhex(event['query_hex'])).hexdigest() ==
                 exchange['query_sha256'] for event, exchange in zip(incoming, exchanges, strict=True)),
                 'encrypted zero-denial raw incoming request attribution differs')
     if role == 'original':

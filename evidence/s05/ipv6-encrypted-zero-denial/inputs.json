@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "case": "S05-STALE-ZERO-DENIAL",
+  "schedule": "ipv6-encrypted-scoped-zero-refresh-v1",
+  "parent_inputs": "evidence/s05/encrypted-zero-denial/inputs.json",
+  "parent_inputs_sha256": "806856b370fadfeba249e18cb17bfb60d28f1ede60b9cbbd9ed4b5dadcd70f55",
+  "parent_originals": {
+    "default": {
+      "path": "evidence/s05/encrypted-zero-denial/original-default.json",
+      "sha256": "b4f072c6f3f897102bc4ed482e21bd4120068b4c2b145ccef26c356aa209e3e7"
+    },
+    "conditional": {
+      "path": "evidence/s05/encrypted-zero-denial/original-conditional.json",
+      "sha256": "126dbd0a42fb9b7f2b6f19b960f59c172ba9a0c56a5b6ea51b876543adc5e737"
+    },
+    "native": {
+      "path": "evidence/s05/encrypted-zero-denial/original-native.json",
+      "sha256": "6cba38ddf753df22574598f32d889a1f402df9bffbc94f6aaac8c9b88c5d1fa7"
+    }
+  },
+  "upstream_family": 6,
+  "peer_source": "::1",
+  "upstream": {
+    "primary": "::1",
+    "fallback": "::1",
+    "primary_port": 8854,
+    "fallback_port": 8855
+  }
+}

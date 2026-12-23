@@ -65,7 +65,7 @@ class Peer(asyncio.DatagramProtocol):
             validating = bool(self.args.validating)
             do = bool(query.ednsflags & dns.flags.DO)
             cd = bool(query.flags & dns.flags.CD)
-            require(source[0] == '127.0.0.1' and query.flags & dns.flags.RD and
+            require(source[0] == self.spec.get('peer_source', '127.0.0.1') and query.flags & dns.flags.RD and
                     cd is validating and do is (validating or self.args.role != 'original'),
                     'signed zero-denial peer source or flags differ')
             reply = dns.message.make_response(query, recursion_available=True)
