@@ -944,3 +944,8 @@ approval remain separate obligations; the static-view extension is linked below.
 The [alternating-view extension](short-source-views/README.md) now covers live and expired
 shorter-source reads across static views at all 12 supported native positions.
 Other Q043 schedules and independent compatibility decisions remain open.
+
+The [absent-peer-ECS extension](absent-peer-ecs-views/README.md) now verifies that separate reply
+case across all 12 supported native positions, both client/ECS families and
+validation settings with direct absence, private-state and refresh observations.
+Independent decisions and broader Q043 obligations remain open.

@@ -45,6 +45,8 @@ def validate_replies(row, spec, role):
             # path before delivery. Preserve the observed scope, not a
             # rewritten scope-zero value, and audit the raw bytes separately.
             scopes = (0, marker) if index == 0 and row['validating'] else (0,) if index < 2 else (marker,)
+        elif spec.get('omit_peer_ecs', False):
+            scopes = (0,)
         else:
             scopes = (narrow,) if index == 0 or index in (2, 4) and not expired or stale else (0,)
         require(reply['ecs'] in [dict(address=step['address'], source=step['source'], scope=value) for value in scopes],
@@ -138,19 +140,22 @@ def validate_cache(row, spec, position):
     selected_routes = [left, right, left, left, right, left] if expired else [left, right, left, right, left]
     narrow = str(ipaddress.ip_network((spec['steps'][0]['address'], spec['steps'][0]['source'])))
     zero = '0.0.0.0/0' if row['family'] == 4 else '::/0'
+    absent = spec.get('omit_peer_ecs', False)
+    initial_network = zero if absent else narrow
+    initial_source, broad_source = spec['steps'][0]['source'], spec['steps'][1]['source']
     for index, (snapshot, route) in enumerate(zip(snapshots, selected_routes, strict=True)):
-        expected = {(left, narrow)}
+        expected = {(left, initial_network, initial_source)}
         if index:
-            expected.add((right, zero))
+            expected.add((right, zero, broad_source))
         if expired and index >= 3:
-            expected.add((left, zero))
+            expected.add((left, zero, broad_source))
         in_flight = expired and index == 2
         require(snapshot['pid'] == row['process'] and snapshot['name'] == spec['name'] and
                 snapshot['route'] == route and snapshot['generation'] == 0 and snapshot['unchecked'] is False and
                 snapshot['need_signatures'] is True and snapshot['failure_count'] == 0 and
                 snapshot['flight_count'] == int(in_flight) and snapshot['request_in_flight'] is in_flight and
                 snapshot['entry_count'] == len(expected) and
-                {(entry['route'], entry['network']) for entry in snapshot['entries']} == expected,
+                {(entry['route'], entry['network'], entry['client_source']) for entry in snapshot['entries']} == expected,
                 'view cache namespaces, retained scopes or work accounting differ')
         query_index = 2 if expired and index in (2, 3) else index - 1 if expired and index >= 4 else index
         step = spec['steps'][query_index]
@@ -158,21 +163,24 @@ def validate_cache(row, spec, position):
                 snapshot['ecs'] == str(ipaddress.ip_network((step['address'], step['source']))),
                 'view lookup lost the shorter public ECS source')
         for entry in snapshot['entries']:
-            stale = expired and index >= 2 and entry['route'] == left and entry['network'] == narrow
-            lifetime = spec['steps'][0]['peer_ttl'] if entry['network'] == narrow else 120 if entry['route'] == right else 90
-            source = spec['steps'][0]['source'] if entry['network'] == narrow else spec['steps'][1]['source']
+            initial_left = entry['route'] == left and entry['client_source'] == initial_source
+            stale = expired and index >= 2 and initial_left
+            lifetime = spec['steps'][0]['peer_ttl'] if initial_left else 120 if entry['route'] == right else 90
+            source = spec['steps'][0]['source'] if initial_left else spec['steps'][1]['source']
+            answer_scope = 'Some(Absent)' if absent else f'Some(Reported({0 if entry["network"] == zero else spec["steps"][0]["source"]}))'
             require(entry['generation'] == 0 and entry['name'] == spec['name'] and
                     entry['ecs'] == str(ipaddress.ip_network((spec['steps'][0]['address'], source))) and entry['client_source'] == source and
                     entry['validating'] is row['validating'] and entry['fresh'] is (not stale) and entry['eligible'] is True and
                     entry['stale_allowed'] is True and entry['positive'] is True and entry['negative_with_soa'] is False and
                     entry['unchecked'] is entry['retry'] is False and entry['need_signatures'] is entry['signatures_requested'] is True and
-                    entry['scope_use'] == 'Covering' and entry['answer_scope'] == f'Some(Reported({0 if entry["network"] == zero else spec["steps"][0]["source"]}))' and
+                    entry['scope_use'] == 'Covering' and entry['answer_scope'] == answer_scope and
                     type(entry['ttl']) is int and entry['ttl'] == lifetime,
                     'view retained entry policy, signature or expiry differs')
         if snapshot['event'] in ('warm', 'fallback'):
             selected, = [entry for entry in snapshot['entries'] if entry['selected']]
-            network = zero if route == right or expired and index >= 3 else narrow
-            require((selected['route'], selected['network']) == (route, network),
+            network = zero if absent or route == right or expired and index >= 3 else narrow
+            source = broad_source if route == right or expired and index >= 3 else initial_source
+            require((selected['route'], selected['network'], selected['client_source']) == (route, network, source),
                     'view read selected another namespace or stale data after refresh')
 
 
@@ -206,9 +214,10 @@ def validate_events(row, events):
 
 
 
-def validate(record, role, position):
-    spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
+def validate(record, role, position, *, spec=None, paths=source_paths, input_path=INPUT):
+    if spec is None:
+        spec = load_spec()
+    assemblies = validate_identity(record, role, position, spec, paths, runner_source, input_path)
     if assemblies is not None:
         assemblies['AdvancedForwardingApp'] = app_identity()['sha256']
     rows = record['results']
@@ -238,10 +247,12 @@ def validate(record, role, position):
     return ids
 
 
-def comparison(records):
+def comparison(records, *, spec=None):
+    if spec is None:
+        spec = load_spec()
     differences, cold_scopes = Counter(), Counter()
     original_total, rust_total, warm_delta, observer_delta = 0, 0, 0, 0
-    for position in load_spec()['positions']:
+    for position in spec['positions']:
         original, stock, observer = [records[role, position] for role in ('original', 'stock', 'observer')]
         require(stock['daemon_sha256'] != observer['daemon_sha256'], 'view observer substituted the stock executable')
         for left, right, observed in zip(original['results'], stock['results'], observer['results'], strict=True):
@@ -267,7 +278,7 @@ def comparison(records):
                 delta = max(abs(x['ttl'] - y['ttl']) for x, y in zip(b['answers'], c['answers'], strict=True))
                 require(delta <= 1, 'view observer TTL differs beyond one second')
                 observer_delta = max(observer_delta, delta)
-    return dict(schema=1, case=load_spec()['case'], schedule=load_spec()['schedule'], compared_profiles=192,
+    return dict(schema=1, case=spec['case'], schedule=spec['schedule'], compared_profiles=192,
                 compared_replies=960, differences=dict(sorted(differences.items())),
                 original_first_reply_scopes=dict(sorted(cold_scopes.items())), maximum_warm_ttl_delta=warm_delta,
                 maximum_observer_ttl_delta=observer_delta, original_peer_queries=original_total, rust_peer_queries=rust_total,

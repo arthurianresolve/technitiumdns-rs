@@ -1,0 +1,82 @@
+"""Verify scope-zero replies and view isolation for genuinely absent peer ECS."""
+
+from collections import Counter
+import json
+
+from absent_peer_ecs_views_case import ROOT, INPUT, load_spec, source_paths
+from replay_resolver_service import require
+from reviewed_evidence import verify_group
+import verify_short_source_views as views
+
+
+FOLDER = ROOT / 'evidence/s05/absent-peer-ecs-views'
+GROUP_SHA = '56e8e021651eddbd3699c90b5d3f7f0966e1dfccdef0d481c9bfe476cc937b94'
+
+
+def validate(record, role, position):
+    return views.validate(record, role, position, spec=load_spec(), paths=source_paths, input_path=INPUT)
+
+
+def compare_parent(records):
+    scopes, ttl_changes, maximum_ttl_delta = Counter(), 0, 0
+    source_commits = set()
+    for parent in load_spec()['parent_originals']:
+        old = json.loads((ROOT / parent['path']).read_bytes())
+        views.validate(old, 'original', parent['position'])
+        new = records[parent['position']]
+        source_commits.add(old['source_commit'])
+        for a, b in zip(old['results'], new['results'], strict=True):
+            require(a['process'] != b['process'] and a['anchor_sha256'] != b['anchor_sha256'],
+                    'absent-ECS original control reused the prior process or synthetic anchor')
+            require([query['query_sha256'] for query in a['replies']] == [query['query_sha256'] for query in b['replies']],
+                    'absent-ECS original common client inputs differ')
+            require([{key: value for key, value in query.items() if key not in ('query_sha256', 'reply_sha256')}
+                     for query in a['queries']] ==
+                    [{key: value for key, value in query.items() if key not in ('query_sha256', 'reply_sha256')}
+                     for query in b['queries']], 'absent-ECS original common peer queries differ')
+            for index, (left, right) in enumerate(zip(a['replies'], b['replies'], strict=True)):
+                require({key: value for key, value in left.items() if key not in ('held', 'reply_sha256', 'answers', 'ecs')} ==
+                        {key: value for key, value in right.items() if key not in ('held', 'reply_sha256', 'answers', 'ecs')} and
+                        [{key: value for key, value in answer.items() if key != 'ttl'} for answer in left['answers']] ==
+                        [{key: value for key, value in answer.items() if key != 'ttl'} for answer in right['answers']],
+                        'absent-ECS original common response fields, signatures or work counts differ')
+                if left['ecs'] != right['ecs']:
+                    require(index == 0 and a['validating'] and
+                            {left['ecs']['scope'], right['ecs']['scope']} == {0, 32 if a['family'] == 4 else 128} and
+                            {key: value for key, value in left['ecs'].items() if key != 'scope'} ==
+                            {key: value for key, value in right['ecs'].items() if key != 'scope'},
+                            'absent-ECS original common scope changed outside the measured first-response variation')
+                    scopes[f'{left["ecs"]["scope"]}->{right["ecs"]["scope"]}'] += 1
+                for x, y in zip(left['answers'], right['answers'], strict=True):
+                    delta = abs(x['ttl'] - y['ttl'])
+                    require(delta <= 1, 'absent-ECS original common TTL differs beyond one second')
+                    maximum_ttl_delta = max(maximum_ttl_delta, delta)
+                    ttl_changes += int(delta > 0)
+    return dict(schema=1, compared_profiles=192, compared_replies=960, parent_source_commits=sorted(source_commits),
+                first_validating_scope_changes=dict(sorted(scopes.items())), changed_rrset_ttls=ttl_changes,
+                maximum_ttl_delta=maximum_ttl_delta, other_typed_fields='equal',
+                note='independent fresh fixture keys and wire hashes retained; no scope rewriting')
+
+
+def verify(folder=FOLDER):
+    paths = [folder / 'inputs.json', folder / 'parent-comparison.json'] + [folder / f'{role}-{position}.json'
+        for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]
+    paths.append(folder / 'comparison.json')
+    verify_group(ROOT, paths, GROUP_SHA, 'absent-peer-ECS view comparison')
+    ids, records = set(), {}
+    for role in ('original', 'stock', 'observer'):
+        for position in load_spec()['positions']:
+            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            found = validate(record, role, position)
+            require(ids.isdisjoint(found), 'absent-peer-ECS process reused across captures')
+            ids.update(found)
+            records[role, position] = record
+    parent = compare_parent({position: records['original', position] for position in load_spec()['positions']})
+    require(parent == json.loads((folder / 'parent-comparison.json').read_bytes()), 'absent-ECS original parent comparison differs')
+    require(views.comparison(records, spec=load_spec()) == json.loads((folder / 'comparison.json').read_bytes()),
+            'absent-peer-ECS comparison differs')
+    return len(ids)
+
+
+if __name__ == '__main__':
+    print(verify(), 'absent-peer-ECS replies, private view state and refresh replacement verified.')

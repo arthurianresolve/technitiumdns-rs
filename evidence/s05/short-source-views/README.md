@@ -161,3 +161,8 @@ This closes the stated alternating-view evidence gap for shorter-source
 socket eligibility. It does not qualify management reconfiguration, IPv6
 upstream sockets, other Q043 schedules, load, structural coverage or slice
 acceptance. Compatibility differences still require independent decisions.
+
+The [absent-peer-ECS extension](../absent-peer-ecs-views/README.md) now verifies that separate reply
+case across all 12 supported native positions, both client/ECS families and
+validation settings with direct absence, private-state and refresh observations.
+Independent decisions and broader Q043 obligations remain open.

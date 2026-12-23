@@ -1,0 +1,1 @@
+{"schema":1,"compared_profiles":192,"compared_replies":960,"parent_source_commits":["fa89b59031067d47886fe3fe8091373a75760895"],"first_validating_scope_changes":{"32->0":2},"changed_rrset_ttls":0,"maximum_ttl_delta":0,"other_typed_fields":"equal","note":"independent fresh fixture keys and wire hashes retained; no scope rewriting"}

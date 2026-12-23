@@ -11,8 +11,9 @@ from verify_short_source_ecs import validate as validate_parent
 from verify_short_source_views import FOLDER, validate, validate_events
 
 
-def audit_trial(row, folder, role, position):
-    spec = workload(load_spec(), row['family'], row['kind'])
+def audit_trial(row, folder, role, position, *, spec=None):
+    if spec is None:
+        spec = workload(load_spec(), row['family'], row['kind'])
     audit_shared_trial(row, folder, role, position, spec=spec, signed_peer=row['validating'])
     events = [json.loads(line) for line in (folder / 'raw.jsonl').read_text().splitlines()]
     validate_events(row, events)
