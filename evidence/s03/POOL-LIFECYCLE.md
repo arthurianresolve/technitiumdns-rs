@@ -108,6 +108,16 @@ driver ownership decisions belong to critical S03 egress coverage. Historical
 `b83dc4c1` pair counts do not cover the new implementations or generic copies.
 The compatibility register retains the new extension as pending review.
 
+Implementation commit: `d66c0185`. Reconciliation with remote `dev` at
+`7f9d550e` changed evidence and checkers, with no additional runtime changes.
+Formatting and the API-plan consistency check passed after reconciliation.
+The imported waiter evidence tests reject their earlier runtime snapshot: 36
+tests ran with three failed mutation assertions and two source-freshness errors.
+The assertions encounter the freshness guard before the mutated field. This
+requires source-pinned replay after the transport implementation stabilizes;
+it does not justify replacing report hashes or bypassing the guard. The main
+evidence verifier also continues to reject its old integrated-forwarder snapshot.
+
 Complete DoQ's multiplexed and closing-session ownership, then apply the same
 policy to native encrypted routes. Repeat the one-slot, trust/source rotation,
 concurrent, idle/age and cancellation schedules through each adapter. Requalify
