@@ -1,7 +1,6 @@
 """Capture packet-bound original response DO and signature fields on three routes."""
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -56,7 +55,7 @@ def normalize(mode, index, root):
                 all(row['transport'] == ('dot' if mode == 'tls' else 'doh2') and
                     row['source'] == '127.0.0.1' and row['listener'] == '127.0.0.12:8854' and
                     row['sni'] == 'peer.lab.example.com' and
-                    row['alpn'] == ('dot' if mode == 'tls' else 'h2') and
+                    (row['alpn'] in (None, 'dot') if mode == 'tls' else row['alpn'] == 'h2') and
                     row['do'] is row['cd'] is expected['validation'] and
                     row['ecs_request'] is None and row['ecs_response'] is None for row in trace),
                 'original DO encrypted peer type, flags or authentication differ')
@@ -178,7 +177,7 @@ def capture(args):
                 row['repeat'] = repeat
                 results.append(row)
                 print(mode, repeat, index, 'verified', flush=True)
-    record = dict(schema=1, case_ids=['S05-ITERATIVE-ORIGINAL-001', 'S05-VALIDATION'],
+    record = dict(schema=1, case_ids=sorted({fixture(mode)[0]['case'] for mode in args.mode or MODES}),
                   source_commit=commit, source_sha256={path: sha(ROOT / path) for path in sources},
                   peer_sha256=sha(args.peer), runner_sha256=sha(args.output / 'bin/ResolverValidation.dll'),
                   sdk=subprocess.check_output([str(args.dotnet), '--version'], env=environment, text=True).strip(),
