@@ -212,8 +212,8 @@ reuse the frozen inputs and audited observers on the `d66c0185` runtime.
 Their 26/32/56 processes retain separate results and scope. The native builds
 are at `451cb1b8`; the retry recipe at `5525917f` pins the new paired report as
 its build parent without replacing the original baseline. The subsequent
-`0929a981` runtime change reopens source freshness for all three. Reuse can
-reduce setup work, but cannot transfer current-source credit or close the
+`0929a981` and `fceaca8f` runtime changes reopen source freshness for all three.
+Reuse can reduce setup work, but cannot transfer current-source credit or close the
 remaining 39 row-specific gaps without their own observations.
 
 The next lifecycle campaign can share explicit peer-arrival, held-reply,

@@ -290,8 +290,8 @@ repeat 26 and 32 processes at `451cb1b8`, including the `d66c0185` runtime.
 The [default-worker replay](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
 adds 56 processes at `5525917f` using those pinned native builds. All declared
 caller/cache observations pass within their recorded scope. Subsequent DoQ
-lifecycle changes at `0929a981` reopen current-source replay for all three
-families. The [adjudication freshness record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+and native DoT/DoH lifecycle changes at `0929a981` and `fceaca8f` reopen
+current-source replay for all three families. The [adjudication freshness record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
 separates these historical results from current runtime and acceptance gaps.
 
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)

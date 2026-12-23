@@ -154,9 +154,9 @@ The later [library](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.
 [default-worker retry](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
 replays qualify the `d66c0185` runtime in 26, 32 and 56 processes respectively.
 The native builds are pinned to `451cb1b8`; the retry producer is `5525917f`.
-After the `0929a981` DoQ lifecycle changes, all three current-source checks
-require fresh replay. Earlier results retain only their recorded scope;
-Q025/Q026 answers and independent acceptance remain separate.
+After the `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes,
+all three current-source checks require fresh replay. Earlier results retain
+only their recorded scope; Q025/Q026 answers and independent acceptance remain separate.
 
 ## S05 minimized NS negative results
 

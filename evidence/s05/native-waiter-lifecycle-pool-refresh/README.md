@@ -1,7 +1,8 @@
 # Native waiter lifecycle after connection-pool changes
 
 **Freshness:** this campaign qualifies its recorded `d66c0185` runtime only.
-The later `0929a981` DoQ lifecycle change requires a new current-source replay.
+The later `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes
+require a new current-source replay.
 The default verifier rejects that source mismatch; historical observations
 remain valid within the scope below. See the [adjudication freshness record](../COMPATIBILITY-ADJUDICATION.md#current-source-freshness).
 

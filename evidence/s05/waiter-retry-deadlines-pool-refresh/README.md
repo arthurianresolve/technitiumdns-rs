@@ -1,7 +1,8 @@
 # Default-worker retry deadlines after connection-pool changes
 
 **Freshness:** this campaign qualifies its recorded `d66c0185` runtime only.
-The later `0929a981` DoQ lifecycle change requires a new current-source replay.
+The later `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes
+require a new current-source replay.
 The default verifier rejects that mismatch; historical observations remain
 valid within the scope below. See the [adjudication freshness record](../COMPATIBILITY-ADJUDICATION.md#current-source-freshness).
 
@@ -62,3 +63,12 @@ caller/worker expiry schedules, all-callers-expired retry, physical socket
 cancellation, representative mixed load, structural coverage, independent
 review and integrated acceptance remain open. No performance or MC/DC credit
 is inferred.
+
+Validation: the recorded-runtime worktree passed 21 retry, 17 paired-deadline
+and 15 library verifier tests, plus full raw audits of the 56/32/26 processes.
+After reconciliation with `fceaca8f`, three deviation-ledger and ten
+multi-interface UDP tests passed; the register and adjudication checks found
+89 total deviations and 80 S05 rows. The API-plan check passed against the
+pinned server source. All three default current-source verifiers rejected the
+runtime mismatch. The full evidence verifier stopped at that retry freshness
+failure; its older integrated-forwarder guard remains unchanged.

@@ -113,9 +113,9 @@ The subsequent [library](native-waiter-lifecycle-pool-refresh/README.md) and
 [paired deadline](waiter-deadlines-pool-refresh/README.md) replays at `451cb1b8`
 include the `d66c0185` connection-pool runtime. The [default-worker replay](waiter-retry-deadlines-pool-refresh/README.md)
 at `5525917f` pins those native builds and adds 56 qualified processes.
-The `0929a981` DoQ lifecycle changes invalidate current-source credit for all
-three; their recorded observations remain historical evidence. Freshness,
-remaining schedules and independent approval stay open.
+The `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes invalidate
+current-source credit for all three; their recorded observations remain
+historical evidence. Freshness, remaining schedules and independent approval stay open.
 
 Reproduce in the isolated development environment:
 
