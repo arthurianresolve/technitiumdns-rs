@@ -111,6 +111,9 @@ API-plan check, Rust probe formatting, two-JSON privacy checks, 698 local
 Markdown links and `git diff --check` passed.
 The full offline evidence verifier passed; its unittest suite ran **983 tests**
 in 226.382 s. This check included the reconciled S03 evidence through `a8f7d2b5`.
+The subsequent S03 planning-only update `de5a0d8c` was reconciled in candidate
+`a047f92a`. Its local links passed, and the deadline verifier and full raw audit
+passed again. It changes no producer, comparator or runtime input used here.
 
 All 32 final processes passed without retry. Development pilots and the
 default-budget diagnostic are retained separately and excluded. Raw packets,
