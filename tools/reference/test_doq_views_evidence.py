@@ -71,6 +71,14 @@ class DoqViewControls(unittest.TestCase):
     def test_unqualified_namespace_is_rejected(self):
         self.changed(lambda r: r['runs'][0].update(isolated_loopback=1))
 
+    def test_boolean_connection_summary_and_integer_switch_fail(self):
+        self.changed(lambda r: r['runs'][0]['peer_connections_by_step'].__setitem__(0, [False]))
+        self.changed(lambda r: r['control']['summary']['runs'][0].update(reuse=0))
+
+    def test_build_counts_and_runtime_schema_have_exact_types(self):
+        self.changed(lambda r: r['build']['stock'].update(exit_code=False))
+        self.changed(lambda r: r['build']['runtime_source'].update(schema=True))
+
     def test_source_reference_and_binary_substitution_fail(self):
         self.changed(lambda r: r.update(reference_sha256='0' * 64))
         self.changed(lambda r: r['build']['stock'].update(binary_sha256='0' * 64))

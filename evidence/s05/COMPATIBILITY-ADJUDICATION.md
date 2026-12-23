@@ -12,9 +12,9 @@ independent review, required integration and slice acceptance remain separate.
 
 ## Current-source freshness
 
-Reconciled with remote `dev` at `c0a69383`. The [connection lifecycle changes](../s03/POOL-LIFECYCLE.md)
+Reconciled with remote `dev` at `791420d2`. The [connection lifecycle changes](../s03/POOL-LIFECYCLE.md)
 at `d66c0185`, `0929a981` and `fceaca8f` change transport ownership, resolver
-wiring, source binding, configuration and the lockfile. The following waiter
+wiring, source binding, configuration and the lockfile. The following scoped
 campaigns now requalify their declared scopes on that runtime, including the
 HTTP-Age socket test sources at `74753050`:
 
@@ -23,10 +23,12 @@ HTTP-Age socket test sources at `74753050`:
 | [Native library lifecycle](native-waiter-lifecycle-encrypted-refresh/README.md) | `6948d1ba` | 26 processes; 2,128 snapshots | Library limits, future cancellation and deadlines. |
 | [Paired caller deadlines](waiter-deadlines-encrypted-refresh/README.md) | `6948d1ba` | 32 processes; 104 replies | Four UDP/TCP caller pairings; 6,000 ms worker. |
 | [Default-worker retry deadlines](waiter-retry-deadlines-encrypted-refresh/README.md) | `b9c7f5c5`, native builds at `6948d1ba` | 56 processes; 176 replies | Four caller pairings, 4,000 ms default worker and both late-EDNS orders. |
+| [DoQ private views](doq-views-lifecycle/README.md) | `1fd3cae4`, stock build at `6948d1ba` | Eight daemons; 56 replies | Seven original steps; default and opt-in reuse; two views. |
 
-All three default verifiers require current runtime identity; earlier reports
-remain immutable evidence for their recorded sources. These UDP-peer/library
-campaigns do not qualify the new encrypted connection lifecycle behavior.
+All four default verifiers require current runtime identity; earlier reports
+remain immutable evidence for their recorded sources. The waiter campaigns
+exercise UDP peers and library APIs. The DoQ view replay covers default pool
+settings, with separate idle/age, capacity and cancellation obligations.
 The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
@@ -60,8 +62,9 @@ Integrated S05/S06 acceptance remains open.
   covered positive and negative cache entries. At `b270ae2`, Rust retained
   stale A after an incomplete referral and [cleared retry on replacement](resolver-stale-referral-recovery-b270ae2.json)
   in both deadline orders. Technitium returned empty NOERROR on referral.
-- **Q033, forwarding.** The [DoQ comparison](DOQ-REUSE-AND-CACHE-PRESSURE.md)
-  matched all 28 Rust replies across two views. The [forwarding index](FORWARDING-INDEX.md)
+- **Q033, forwarding.** The [current DoQ replay](doq-views-lifecycle/README.md)
+  matches all 56 replies across two views in eight fresh daemons. The
+  [forwarding index](FORWARDING-INDEX.md)
   matched the prior Rust scan on 1,200 selections. Repeat `S05-FORWARD-001`
   through the daemon against the pinned server and prior scan. Check precedence,
   peer, validation, answer, cache view and warm peer count, then repeat with S06 authority.
@@ -136,7 +139,7 @@ Report deliberate differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
-| S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. [Rust](resolver-doq-views-rust-68700e9.json) used five by default and two with reuse, one per view. A [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query. The first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
+| S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [current Rust replay](doq-views-lifecycle/README.md) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
 | S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [VM108 pair](../s15/vm108-cache-qualification/README.md) verified 557,056 replies over four 256-cycle processes, with zero candidate hot refetches and an 8-KiB RSS range per process. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
 | S05-NATIVE-ECS-PRIVATE-WARM | Rust preserves scope-zero client ECS on cold and warm replies, while [Technitium](RESOLVER-ECS-PRIVATE.md) omitted warm ECS. The [completed route matrix](private-additional-routes/README.md) covers 180 private-source cases per executable across all default, conditional and named UDP/TCP/DoT/DoH positions, with both validation modes and direct cache observations. [Startup controls](iterative-cache-boundary/README.md) reject ECS for iterative and DNSCrypt routes. | — | Should Rust answer with a consistent warm echo despite RFC 7871 §7.5 recommending REFUSED? |
 | S05-NATIVE-ECS-INFER-SPECIAL | The [combined campaign](special-source-cap-routes/README.md) verifies 26 inferred source classes at all 12 native positions with validation off/on. Original infers ECS for 14 classes that Rust suppresses, including documentation, benchmarking, protocol/anycast exceptions and transition ranges. Distinct signed peer answers expose original scoped `.85` versus native unscoped `.84` reuse. Direct observations bind source keys, actual selection and accounting. | — | Does the privacy benefit justify sharing the unscoped answer across these sources? |

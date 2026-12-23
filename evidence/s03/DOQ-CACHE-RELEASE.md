@@ -1,5 +1,11 @@
 # S03 and S05 release observations for scoped DoQ and cache pressure
 
+**Current-source limitation:** the condition mappings and release results below
+retain their recorded sources. The [DoQ view replay](../s05/doq-views-lifecycle/README.md)
+refreshes only its seven-step default/reuse socket scope after the lifecycle
+changes. It supplies no replacement for release mappings, one-slot capacity,
+cancellation or structural coverage.
+
 The default and DNSCrypt-enabled Linux x86-64 daemons each ran 24 synthetic cases twice. The pinned project measurement toolchain was nightly-2026-11-09 in the optimized release profile, using LLVM condition coverage. The ordinary Rust 1.99.1 release binaries repeated all 24 cases twice per feature configuration. The regular and instrumented executables agreed on DNS outcomes, stream counts and observed peer work. An uninstrumented Rust 1.99.1 release daemon served as the peer for the admission, slot and cache trials. The separate stream peer used aioquic 1.3.0 with ephemeral loopback credentials. The upstream and client wire fixtures came from two pinned Technitium processes. [MSRV replays](../s15/doq-cache-qualification/msrv-replays.json) · [Original wire observations](../s05/resolver-doq-views-reference.json)
 
 The default measurement used runtime revision `b83dc4c1` and the DNSCrypt build used `e7c102b9`. Both have the same committed runtime sources. Each report identifies the executable and compiler, Git source objects, driver hashes, raw profile hashes and full compiled function names. The collector rejected a coordinate duplicated within one function and required identical selected counts across independent process runs. Separate compiled copies of an async or generic function retain separate entries. [Default report](doq-cache-default-b83dc4c.json) · [DNSCrypt report](doq-cache-dnscrypt-e7c102b.json)

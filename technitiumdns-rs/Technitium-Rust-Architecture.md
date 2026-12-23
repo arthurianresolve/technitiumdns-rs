@@ -226,7 +226,17 @@ The [current backend decision](../evidence/s05/RESOLVER-BACKEND-DECISION.md) def
 
 Explicit peers use FIFO eviction by default. `--forwarder-cache-sieve` gives fresh hits a second chance under the same entry and byte limits. With `--forwarding-config`, `--forwarder-question-backoff` tracks a peer’s failures for the same question and resolver namespace. Its retry window doubles from one second up to 30 seconds. The `--forwarder-health` option tracks endpoint health independently. Eligible unsigned A queries to multiple targets share work across changes in question case and ID. Each caller receives its own spelling and ID. [Forwarding trials and limits](../evidence/s05/ETCHDNS-FORWARDING.md)
 
-**Explicit DoQ forwarding.** With `--forwarding-config`, `--forwarder-doq-reuse` lets concurrent queries use separate streams on one authenticated connection. Reuse is off by default. Each forwarder keeps up to 16 slots, partitioned by view, generation, endpoint, source binding and TLS identity. On checkout, the pool retires slots aged 60 seconds or more. At capacity, it evicts the least recently used slot. Active streams keep their connection handles. If opening a stream on a reused connection fails, the daemon can try once on a replacement. The transport never replays a query after the write starts. [Session lifetime and recovery](../evidence/s03/DOQ-CACHE-RELEASE.md)
+**Explicit DoQ forwarding.** With `--forwarding-config`, opt-in
+`--forwarder-doq-reuse` multiplexes exchanges over authenticated connections
+whose keys preserve view, generation, endpoint, source and TLS identity.
+[Connection lifecycle settings](../evidence/s03/POOL-LIFECYCLE.md) bound seats,
+idle retention and absolute age. The pool retires sessions without terminating
+admitted sibling exchanges, and a closing endpoint retains capacity through
+Quinn draining. The registry holds at most 256 keys and defaults to 16 retained
+idle connections. The [current view replay](../evidence/s05/doq-views-lifecycle/README.md)
+matches 56 original replies while keeping reuse private to each view.
+[Earlier release observations](../evidence/s03/DOQ-CACHE-RELEASE.md) remain bound
+to their older source mappings.
 
 The [historical native ECS boundary diagnostic](../evidence/s05/NATIVE-ECS-BOUNDARY.md) measured an ECS-disabled route reusing a global answer across two client ECS prefixes. Native UDP/TCP forwarders support opt-in scoped ECS and source privacy rules. [DoT and DoH/2 comparisons](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md) cover capped outbound ECS, cold client echo and covered warm reuse. Rust preserves the cold client's /32 where the original returns /24. Native DNSCrypt and iterative ECS remain rejected. The explicit-peer scoped cache remains a distinct path. The [paired original iterative capture](../evidence/s05/resolver-iterative-unsolicited-ecs-reference.json) accepted an unsolicited ECS leaf and served it warm across clients with validation off and on; the Rust iterative replay rejected it before global-cache admission. Keep the remaining view, validation and transport matrix open under Q043 and preserve bounded cache work and the existing transport contracts.
 

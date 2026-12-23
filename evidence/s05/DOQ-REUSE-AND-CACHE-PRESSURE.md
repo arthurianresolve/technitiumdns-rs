@@ -2,6 +2,12 @@
 
 At `68700e9`, S03 owns QUIC session and stream lifetime, S05 owns forwarder selection, session identity and cache admission, and S06 exercises the native resolver alongside local authority. S15 records the operating costs. The implementation uses the project's existing Quinn client and Rust cache. Xray supplied two design ideas, reuse of a QUIC connection for multiple DNS exchanges and reclamation of expired records. [Xray QUIC nameserver](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/nameserver_quic.go) · [Xray DNS cache controller](https://github.com/XTLS/Xray-core/blob/cb0b20ee851d7fd68a903756b0c6ae3cd6486349/app/dns/cache_controller.go)
 
+The [current DoQ view replay](doq-views-lifecycle/README.md) requalifies its
+seven-step socket scope after the `0929a981` connection lifecycle changes:
+eight recorded daemons, 56 identical original replies and matching default/
+reuse connection traces, plus four unchanged-driver controls. The cache and
+release results below remain historical at their recorded sources.
+
 ## S05-FORWARD-005
 
 Two independent pinned Technitium processes each answered two distinct cold names and an immediate repeat of the first name. Both accepted one QUIC connection, negotiated ALPN `doq`, sent DNS ID zero to the peer and produced per-step peer counts of 1, 1 and 0. The comparator checks the full DNS messages before normalizing ephemeral ports. The synthetic peer for the Rust daemon replays the original response bytes and the client checks the complete original reply. [Inputs](resolver-doq-reuse-inputs.json) · [Pinned original](resolver-doq-reuse-reference.json) · [Comparator](../../tools/reference/compare_resolver_pressure_reuse.py) · [Daemon regression](../../crates/tdnsd/tests/forwarding_config.rs)

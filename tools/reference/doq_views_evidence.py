@@ -21,7 +21,7 @@ REFERENCE = 'evidence/s05/resolver-doq-views-reference.json'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 DRIVER = 'tools/reference/replay_doq_views.py'
 CONTROL_COMMIT = '791420d2f055d803d8c62b51fcb0790678a83472'
-GROUP_SHA = None
+GROUP_SHA = '92a2185604489a91f8208e282f47d262816a930fbce4a931d0420bca680cad05'
 MODES = (False, True, True, False)
 SOURCES = (INPUT, REFERENCE, PARENT, DRIVER, 'tools/reference/doq_views_evidence.py',
            'evidence/s05/resolver-doq-views-rust-68700e9.json',
@@ -40,6 +40,10 @@ def sha(path):
 
 def digest(value):
     return type(value) is str and re.fullmatch('[a-f0-9]{64}', value) is not None
+
+
+def same_json(first, second):
+    return json.dumps(first, sort_keys=True, allow_nan=False) == json.dumps(second, sort_keys=True, allow_nan=False)
 
 
 def source(commit, current=False):
@@ -75,7 +79,7 @@ def normalize(raw):
         require(type(raw[key]) is str and re.fullmatch(r'net:\[\d+\]', raw[key]) is not None,
                 'DoQ namespace witness missing')
     require(raw['parent_netns'] != raw['worker_netns'] == raw['daemon_netns'], 'DoQ namespace is not isolated')
-    require(raw['configuration'] == spec['forwarding'] and type(raw['exit_code']) is int and raw['exit_code'] == 0,
+    require(same_json(raw['configuration'], spec['forwarding']) and type(raw['exit_code']) is int and raw['exit_code'] == 0,
             'DoQ route configuration or shutdown differs')
     require(digest(raw['certificate_sha256']), 'DoQ certificate digest missing')
     listener = endpoint(raw['listener'], '127.0.0.1')
@@ -130,9 +134,11 @@ def validate(report):
     require(type(report['schema']) is int and report['schema'] == 1 and report['case'] == spec['case'] and
             report['reference_sha256'] == sha(ROOT / REFERENCE) and build['source_sha256'] == source(commit),
             'DoQ source, case or reference differs')
+    require(type(build['runtime_source']) is dict and type(build['runtime_source'].get('schema')) is int,
+            'DoQ runtime schema requires an integer')
     validate_runtime_source(build['runtime_source'], ROOT, commit)
     parent = json.loads((ROOT / PARENT).read_bytes())['build']['stock']
-    require(build['stock'] == parent and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
+    require(same_json(build['stock'], parent) and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
             'DoQ native build parent differs')
     validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
     require(build['aioquic'] == '1.3.0' and build['peer_packages']['aioquic'] == '1.3.0', 'DoQ peer version differs')
@@ -140,7 +146,8 @@ def validate(report):
     archived = json.loads((ROOT / 'evidence/s05/resolver-doq-views-rust-68700e9.json').read_bytes())
     require(control['source_commit'] == CONTROL_COMMIT and control['driver_sha256'] == hashlib.sha256(
         subprocess.check_output(['git', 'show', f'{CONTROL_COMMIT}:{DRIVER}'], cwd=ROOT)).hexdigest() and
-        control['summary'] == {**archived, 'daemon_sha256': parent['binary_sha256']}, 'DoQ unchanged-driver control differs')
+        same_json(control['summary'], {**archived, 'daemon_sha256': parent['binary_sha256']}),
+        'DoQ unchanged-driver control differs')
     require(len(report['runs']) == 8 and [r['reuse'] for r in report['runs']] == list(MODES) * 2,
             'DoQ repeated matrix missing')
     names = {f'{repeat}/{index}.json' for repeat in range(2) for index in range(4)}
@@ -159,8 +166,8 @@ def validate(report):
                 row['matching_client_replies'] == 7 and len(row['steps']) == 7 and
                 type(row['connections']) is int and row['connections'] == (2 if row['reuse'] else 5) and
                 digest(row['certificate_sha256']) and
-                row['peer_connections_by_step'] == ([[0], [0], [1], [0], [], [1], []] if row['reuse']
-                                                     else [[0], [1], [2], [3], [], [4], []]),
+                same_json(row['peer_connections_by_step'], [[0], [0], [1], [0], [], [1], []] if row['reuse']
+                          else [[0], [1], [2], [3], [], [4], []]),
                 'DoQ measured connection or reply totals differ')
         streams = set()
         for step, (seen, expected) in enumerate(zip(row['steps'], reference['trial']['rows'], strict=True)):
@@ -192,14 +199,14 @@ def audit(work):
         require(sha(work / name) == checksum, 'DoQ raw record changed')
     for index, row in enumerate(report['runs']):
         raw = json.loads((work / f'{index // 4}/{index % 4}.json').read_bytes())
-        require(row == normalize(raw) | dict(raw_sha256=sha(work / f'{index // 4}/{index % 4}.json')),
+        require(same_json(row, normalize(raw) | dict(raw_sha256=sha(work / f'{index // 4}/{index % 4}.json'))),
                 'DoQ normalized trace differs from raw bytes')
         require(raw['certificate_sha256'] == sha(work / f'{index // 4}/certificate.pem'), 'DoQ peer certificate changed')
     for repeat in range(2):
-        require(json.loads((work / f'{repeat}.stdout').read_bytes()) == report['control']['summary'],
+        require(same_json(json.loads((work / f'{repeat}.stdout').read_bytes()), report['control']['summary']),
                 'DoQ raw summary differs from control')
     stock = Path((work / 'stock.path').read_text().strip())
-    require(json.loads((stock / 'build-record.json').read_bytes()) == report['build']['stock'] and
+    require(same_json(json.loads((stock / 'build-record.json').read_bytes()), report['build']['stock']) and
             sha(stock / 'tdnsd') == report['build']['stock']['binary_sha256'] and
             sha(stock / 'build.log') == report['build']['stock']['build_log_sha256'] and
             sha(stock / 'artifacts.jsonl') == report['build']['stock']['artifact_sha256'], 'DoQ stock build changed')
@@ -227,7 +234,7 @@ def collect(work, peer_python, stock, control):
             subprocess.run(['unshare', '-Urn', str(peer_python), '-B', str(ROOT / DRIVER), str(stock / 'tdnsd'),
                             '--record-dir', str(folder)], cwd=ROOT, stdout=out, stderr=err, timeout=60, check=True,
                            env=os.environ | dict(TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net')))
-        require(json.loads((work / f'{repeat}.stdout').read_bytes()) == control_summary,
+        require(same_json(json.loads((work / f'{repeat}.stdout').read_bytes()), control_summary),
                 'DoQ recording observer changed common-input outcome')
         for name in (f'{repeat}.stdout', f'{repeat}.stderr', f'{repeat}/certificate.pem'):
             record['raw_sha256'][name] = sha(work / name)
