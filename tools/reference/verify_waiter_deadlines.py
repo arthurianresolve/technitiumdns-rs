@@ -169,7 +169,8 @@ def validate_original_state(observation, pair):
             'deadline original shared task identity or queue differs')
 
 
-def validate_native_state(observation, mode, role):
+def validate_native_state(observation, mode, role, *, worker_ms=None):
+    worker_ms = case.spec()['worker_ms'] if worker_ms is None else worker_ms
     rows = observation['native_states']
     if role == 'stock':
         require(rows == [], 'deadline stock substituted observer state'); return
@@ -188,7 +189,7 @@ def validate_native_state(observation, mode, role):
                 (row['receivers'] is None or type(row['receivers']) is int), 'deadline native count missing/mistyped')
         require(row['phase'] == phase and row['client'] == client and row['pid'] == observation['pid'] and
                 row['name'] == 'held.waiter.example.' and row['route'] == row['generation'] == 0 and
-                row['client_ms'] == 2000 and row['worker_ms'] == case.spec()['worker_ms'] and
+                row['client_ms'] == 2000 and row['worker_ms'] == worker_ms and
                 row['waiters'] == waiters and row['receivers'] == receivers and row['flights'] == int(not complete) and
                 row['task_finished'] is (None if complete else False) and row['failures'] == 0 and
                 row['entries'] == row['order'] == int(complete) and
