@@ -20,13 +20,14 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def options(wire, name):
+def options(wire, name, require_opt=False):
     answers, authorities, additional = record_sections(wire)
     require(not authorities and len(answers) == 1 and answers[0].owner == name and
             answers[0].kind == 1 and answers[0].dns_class == 1 and
             59 <= answers[0].ttl <= 60 and answers[0].data == bytes([192, 0, 2, 45]),
             'padding A answer differs')
     require(len(additional) <= 1, 'padding OPT count differs')
+    require(not require_opt or len(additional) == 1, 'padding client OPT missing')
     padding = None
     if additional:
         opt, = additional
@@ -83,7 +84,7 @@ def normalize(path, spec, trial, mode):
                 row['rcode'] == 0 and row['address'] == '192.0.2.45' and
                 row['ad'] is False and row['cd'] is False and row['ra'] is True and row['ede'] == [],
                 'padding client answer or flags differ')
-        padding, ttl = options(wire, name)
+        padding, ttl = options(wire, name, require_opt=True)
         require(row['ttl'] == ttl, 'padding typed TTL differs from wire')
         if not trial['pad_peer_response']:
             require(padding is None, 'unpadded control acquired padding')
@@ -95,7 +96,8 @@ def normalize(path, spec, trial, mode):
                 cached['address'] == '192.0.2.45' and 59 <= cached['ttl'] <= 60,
                 'padding direct cache A record differs')
         replies.append(dict(phase=phase, id=row['id'], ttl=ttl, padding_bytes=padding,
-                            wire_bytes=len(wire), cached_ttl=cached['ttl'], cached_types=[1]))
+                            wire_bytes=len(wire), address='192.0.2.45', rcode=0, ad=False, cd=False,
+                            wire_edns_size=1232, cached_ttl=cached['ttl'], cached_types=[1]))
     require(len(observed['routes']) == 2 and all(
         row['client'] == '127.0.0.31' and row['shadow'] == '127.0.0.31/32' and
         row['public_ecs'] is False and len(row['routes']) == 1 and
@@ -104,7 +106,10 @@ def normalize(path, spec, trial, mode):
         'padding selected route differs')
     if mode == 'dot':
         require(peer['tls_protocol'] in ('Tls12', 'Tls13') and
-                'authenticated' in observed['handshakes'], 'padding authenticated DoT observer missing')
+                'authenticated' in observed['handshakes'] and
+                observed['client_hellos'] and all(hello == dict(server_name='localhost')
+                                                for hello in observed['client_hellos']),
+                'padding authenticated DoT observer missing')
     else:
         require(header['protocol'] == 'http2' and peer['http_version'] == 'HTTP/2' and
                 peer['method'] == 'POST' and peer['path'] == '/dns-query' and
@@ -114,6 +119,7 @@ def normalize(path, spec, trial, mode):
     return dict(process=header['process'], mode=mode, padded_peer=trial['pad_peer_response'],
                 peer_queries=1, peer_query_bytes=len(query), peer_reply_bytes=len(reply),
                 peer_padding_bytes=peer_padding, peer_ttl=peer_ttl, replies=replies,
+                dot_connections=(observed['handshakes'].count('authenticated') if mode == 'dot' else None),
                 loaded_assemblies=loaded, raw_sha256=sha(path))
 
 
@@ -173,6 +179,19 @@ def capture(args):
                 result.update(repeat=repeat)
                 results.append(result)
                 print(mode, repeat, index, 'captured', flush=True)
+    require(len({result['process'] for result in results}) == 8 and
+            all(type(result['process']) is int and result['process'] > 0 for result in results),
+            'padding process reused across captures')
+    def semantic(result):
+        row = {key: value for key, value in result.items() if key not in ('process', 'raw_sha256', 'repeat')}
+        row['replies'] = [{key: value for key, value in reply.items() if key not in ('ttl', 'cached_ttl')}
+                          for reply in row['replies']]
+        return row
+    for mode in ('dot', 'doh'):
+        for padded in (False, True):
+            pair = [result for result in results if result['mode'] == mode and result['padded_peer'] is padded]
+            require(len(pair) == 2 and semantic(pair[0]) == semantic(pair[1]),
+                    'independent padded-response captures differ')
     record = dict(schema=1, case='S05-FORWARD-004', source_commit=commit,
                   source_sha256={path: sha(ROOT / path) for path in sources},
                   runner_sha256=sha(binary / 'ResolverViews.dll'), results=results)
