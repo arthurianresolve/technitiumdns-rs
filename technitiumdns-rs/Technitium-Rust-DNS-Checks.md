@@ -128,6 +128,8 @@ If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://g
 
 ## Q043 · ECS cache scope selection
 
+The [encrypted signed-denial extension](../evidence/s05/encrypted-zero-denial/README.md) covers default, conditional and named DoT/DoH2 routes in 288 original/stock/observer processes, with both ECS families and validation settings. Its 192 positive route controls distinguish the default, competing rule and selected named backend. The observed TTL, ECS, proof and request-count differences remain pending independent decisions; other source/view and IPv6-upstream denial combinations remain open.
+
 The [signed TTL-zero denial matrix](../evidence/s05/signed-zero-denial/README.md) adds 48 original/stock/observer processes, 288 resolver replies and direct observations of broad-scope removal and live-sibling retention. It covers UDP in both ECS families and validation settings. TTL, ECS echo, nonvalidating proof visibility and DNSSEC peer-work differences remain pending independent decisions.
 
 At `68700e9`, the six signed DoT and DoH/2 profiles recorded 512 client replies across stock and instrumented Rust daemons and 256 cache selections. The [native zero-cap](../evidence/s05/resolver-ecs-cap-zero-native-68700e9-pair.json) and [unsolicited iterative ECS](../evidence/s05/resolver-iterative-unsolicited-ecs-native-68700e9-pair.json) pairs also ran again. Q043 still requires the remaining route, view and validation combinations and independent review of the differences below.

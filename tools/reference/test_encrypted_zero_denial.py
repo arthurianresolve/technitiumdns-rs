@@ -1,10 +1,11 @@
 """Controls for encrypted denial workload identity, TLS observations and route selection."""
 
 import copy
+import json
 import unittest
 
 from encrypted_zero_denial_case import ROOT, load_spec, profiles, route_index, runner_source
-from verify_encrypted_zero_denial import connections
+from verify_encrypted_zero_denial import FOLDER, connections, validate, validate_cache, validate_fallback, verify
 
 
 class EncryptedZeroDenialSetupTests(unittest.TestCase):
@@ -46,6 +47,71 @@ class EncryptedZeroDenialSetupTests(unittest.TestCase):
                 connections([session], [dict(connection=0, transport='h2', **query)], [query], 'doh')
         with self.assertRaises(ValueError):
             connections([baseline], [dict(connection=1, transport='h2', **query)], [query], 'doh')
+
+
+class EncryptedZeroDenialEvidenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = load_spec()
+        cls.stock = json.loads((FOLDER / 'stock-default.json').read_bytes())
+        cls.original = json.loads((FOLDER / 'original-default.json').read_bytes())
+        cls.observer = json.loads((FOLDER / 'observer-native.json').read_bytes())
+
+    def test_complete_source_bound_matrix(self):
+        self.assertEqual(verify(), 288)
+
+    def test_build_source_profile_and_isolation_controls(self):
+        changes = (
+            lambda record: record['results'].pop(),
+            lambda record: record.update(position='native'),
+            lambda record: record['results'][1].update(process=record['results'][0]['process']),
+            lambda record: record['results'][0].update(namespace=record['results'][0]['outer_namespace']),
+            lambda record: record['results'][0]['authority'].update(peer_queries=1),
+            lambda record: record['build'].update(binary_sha256='0' * 64),
+        )
+        for index, mutate in enumerate(changes):
+            with self.subTest(control=index):
+                record = copy.deepcopy(self.stock)
+                mutate(record)
+                with self.assertRaises(ValueError):
+                    validate(record, 'stock', 'default')
+        original = copy.deepcopy(self.original)
+        original['results'][0]['runtime'] = None
+        with self.assertRaises(ValueError):
+            validate(original, 'original', 'default')
+
+    def test_named_route_is_checked_before_common_cache_rules(self):
+        baseline = self.observer['results'][0]
+        changes = (
+            lambda row: row['snapshots'][0].update(route=0),
+            lambda row: row['snapshots'][0]['entries'][0].update(route=1),
+            lambda row: row['snapshots'][3].update(failure_count=False),
+            lambda row: row['snapshots'][3]['entries'][-1].update(network='198.51.0.0/16'),
+            lambda row: row['snapshots'].pop(),
+        )
+        for index, mutate in enumerate(changes):
+            with self.subTest(control=index):
+                row = copy.deepcopy(baseline)
+                mutate(row)
+                with self.assertRaises(ValueError):
+                    validate_cache(row, self.spec, 'native')
+
+    def test_working_default_and_competing_rule_controls_are_required(self):
+        baseline = self.observer['results'][0]
+        changes = (
+            lambda row: row['route_controls'].pop(),
+            lambda row: row['route_controls'][1].update(name=self.spec['fallback']['name']),
+            lambda row: row['route_controls'][0].update(ttl=False),
+            lambda row: row['fallback_queries'].append(dict(row['fallback_queries'][0])),
+            lambda row: row['fallback_snapshots'][0].update(bytes=False),
+            lambda row: row['fallback_snapshots'][1].update(route=0),
+        )
+        for index, mutate in enumerate(changes):
+            with self.subTest(control=index):
+                row = copy.deepcopy(baseline)
+                mutate(row)
+                with self.assertRaises(ValueError):
+                    validate_fallback(row, 'observer', 'native', self.spec)
 
 
 if __name__ == '__main__':

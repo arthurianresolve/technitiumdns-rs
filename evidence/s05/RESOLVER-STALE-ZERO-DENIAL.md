@@ -17,6 +17,12 @@ without caching the denial. The disjoint /24 stayed warm. The
 denial types, ECS families and validation settings. Independent review of
 both deviations remains open.
 
+The [encrypted extension](encrypted-zero-denial/README.md) adds 288
+original/stock/observer processes over default, conditional and named
+DoT/DoH2 routes. Live default and competing-rule controls accompany the
+signed scope refreshes. The original TTL, ECS and retained-state differences
+remain pending independent review.
+
 ## Integrated replay at `bee5a1e`
 
 For Q027 and Q043, two stock daemons and two disposable instrumented daemons

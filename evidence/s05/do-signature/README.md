@@ -13,12 +13,16 @@ processes and 108 replies across iterative resolution and conditional DoT
 and DoH/2 forwarding. Every client query sets DO. Each run binds the actually loaded assemblies, runner,
 signing peer, inputs, anchor and raw capture digests. Both repetitions agree.
 
+These conditional captures keep global validation enabled while varying
+the selected forwarder's validation setting. The iterative captures vary
+global validation itself.
+
 | Route and validation | Original response DO | Rust response DO | Nonvalidating signed answer | Cold peer requests, original / Rust |
 | --- | --- | --- | --- | --- |
 | Iterative, off | 0 | 1 | Original A; Rust A and RRSIG | 5 / 4 |
 | Iterative, on | 1 | 1 | Validation applies | 9 / 11; insecure delegation 8 / 11 |
-| Conditional DoT and DoH/2, off | 1 | 1 | Original A; Rust A and RRSIG | 1 / 1 |
-| Conditional DoT and DoH/2, on | 1 | 1 | Validation applies | 8 / 8; insecure delegation 7 / 8 |
+| Conditional DoT and DoH/2, target off; global on | 1 | 1 | Original A; Rust A and RRSIG | 1 / 1 |
+| Conditional DoT and DoH/2, target on; global on | 1 | 1 | Validation applies | 8 / 8; insecure delegation 7 / 8 |
 
 The nonvalidating encrypted case uses the altered-signature fixture. The
 iterative suite additionally covers valid signatures and a wrong delegation
@@ -41,7 +45,8 @@ RD, so those fields are not claimed. DNSCrypt and DoQ are outside this capture.
 
 The [later default-forwarder comparison](../native-zero-coexistence/README.md#matching-pinned-original)
 measures original response DO=0 when global validation is disabled, with
-no returned RRSIG. These conditional captures instead retain response DO=1.
+no returned RRSIG. These conditional captures retain response DO=1 with
+global validation still enabled.
 Rust preserves client DO in both configurations. Keep the route and global
 validation setting explicit when reviewing these observations.
 
@@ -59,8 +64,9 @@ The semantic controls retain the intentional difference: Rust rejects the
 first checked contradictory denial with SERVFAIL, AD clear and EDE 12. The
 original first reply carried AD on NOERROR or NXDOMAIN. Rust CD inspection
 returns the signed records with AD clear and EDE 6. This completes the exact
-schedule's authority-integrated replay, while independent S05/S06 acceptance,
-signed ECS denials and other unmeasured schedules remain open.
+schedule's authority-integrated replay. The [signed scoped UDP follow-up](../signed-zero-denial/README.md)
+separately covers both ECS families and validation settings. Independent
+S05/S06 acceptance and other route/view combinations remain open.
 
 ## Reproduction and verification
 

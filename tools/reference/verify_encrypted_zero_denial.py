@@ -11,6 +11,7 @@ from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import ROOT, INPUT, load_spec, profiles, route_index, runner_source, source_paths
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from reviewed_evidence import verify_group
 from runtime_source import validate_runtime_source
 from signed_zero_denial_case import load_spec as base_spec
 import verify_signed_zero_denial as base
@@ -203,6 +204,9 @@ def verify_raw_trial(row, folder, role):
 
 
 def verify(folder=FOLDER, raw_root=None):
+    paths = [folder / 'inputs.json'] + [folder / f'{role}-{position}.json'
+             for role in ('original', 'stock', 'observer') for position in load_spec()['positions']] + [folder / 'comparison.json']
+    verify_group(ROOT, paths, '9a78147dec4d44d0c2d68b7663c372e41646f4aa3ad2c877187476df14ed74e0', 'encrypted signed-denial comparison')
     records, ids = {}, set()
     for role in ('original', 'stock', 'observer'):
         for position in load_spec()['positions']:

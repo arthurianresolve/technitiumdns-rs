@@ -108,6 +108,10 @@ retained client and peer byte bindings, snapshots and original compiled
 source. That audit passed for all 48 processes. Raw packets, generated keys,
 logs, anchors and configuration remain outside Git.
 
+The [encrypted extension](../encrypted-zero-denial/README.md) now repeats
+this workload on default, conditional and named DoT/DoH2 routes with live
+route controls. Its original global validation setting follows the target.
+
 Other transport positions, cross-view reuse, other signed RRsets, BIND/PQ
 failure paths, structural coverage and production load remain separate
-requirements. This UDP replay gives no signed-denial credit to DoH/2 routes.
+requirements. Keep the UDP observations here distinct from that extension.

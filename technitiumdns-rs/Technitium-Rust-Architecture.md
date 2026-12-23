@@ -285,6 +285,15 @@ ECS and broad-scope removal. Both preserve the live sibling and refetch the
 covered answer. Signature visibility, peer work and compatibility decisions
 remain separately pending review; other Q043 routes and views remain open.
 
+The [encrypted denial extension](../evidence/s05/encrypted-zero-denial/README.md)
+adds 288 original/stock/observer processes on default, conditional and named
+DoT/DoH2 routes. It records 1,728 workload replies, 288 local-authority controls,
+192 live route controls, 576 original direct-state observations and 672 native
+snapshots. TTL-zero removal and disjoint retention pass in every profile.
+Original global validation follows the selected target here; the older
+conditional captures with global validation still enabled retain their own
+DO observation. Other Q043 combinations and compatibility review remain open.
+
 <details>
 <summary>Earlier resolver fixes, comparisons and replay limits by revision</summary>
 
