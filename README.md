@@ -217,7 +217,10 @@ These optional controls are disabled by default.
 queries on separate streams of one authenticated QUIC connection. Reuse is off by
 default. Each explicit forwarder keeps up to 16 reusable slots, separates views and
 source bindings, and retires a slot after 60 seconds at the next checkout. Active
-streams can finish after their slot is retired.
+streams can finish after their slot is retired. Size the upstream peer’s
+per-source connection allowance for active views and connections still closing.
+A peer that accepts only one connection can refuse a second view while the first
+continues to resolve. [Admission and recovery trial](evidence/s03/DOQ-CACHE-RELEASE.md)
 * With `--forwarding-config`, `--forwarder-edns-padding` opts explicit DoT and
   DoH forwarders into 128-byte DNS query padding when EDNS is present and the
   padded message fits the advertised size. Upstream reply padding is removed

@@ -1,0 +1,201 @@
+{
+  "case": "S15-IO-001",
+  "baseline_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+  "candidate_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+  "observer": "libmemusage.so",
+  "libc": "glibc 2.41",
+  "runs": [
+    {
+      "scenario": "fifo",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 8339716,
+      "allocation_calls": 8316
+    },
+    {
+      "scenario": "fifo",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 8558084,
+      "allocation_calls": 9532
+    },
+    {
+      "scenario": "fifo",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 9432068,
+      "allocation_calls": 12092
+    },
+    {
+      "scenario": "expiry",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 8339976,
+      "allocation_calls": 8316
+    },
+    {
+      "scenario": "expiry",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 8558344,
+      "allocation_calls": 9532
+    },
+    {
+      "scenario": "expiry",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 9432328,
+      "allocation_calls": 12092
+    },
+    {
+      "scenario": "doq-default",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 50666593,
+      "allocation_calls": 6899
+    },
+    {
+      "scenario": "doq-default",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 50773757,
+      "allocation_calls": 7777
+    },
+    {
+      "scenario": "doq-default",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 151277617,
+      "allocation_calls": 20111
+    },
+    {
+      "scenario": "doq-reuse",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 3723269,
+      "allocation_calls": 2166
+    },
+    {
+      "scenario": "doq-reuse",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 3815288,
+      "allocation_calls": 3031
+    },
+    {
+      "scenario": "doq-reuse",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 4154776,
+      "allocation_calls": 5245
+    },
+    {
+      "scenario": "fifo",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 9432068,
+      "allocation_calls": 12092
+    },
+    {
+      "scenario": "fifo",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 8558084,
+      "allocation_calls": 9532
+    },
+    {
+      "scenario": "fifo",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 8339716,
+      "allocation_calls": 8316
+    },
+    {
+      "scenario": "expiry",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 9432328,
+      "allocation_calls": 12092
+    },
+    {
+      "scenario": "expiry",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 8558344,
+      "allocation_calls": 9532
+    },
+    {
+      "scenario": "expiry",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 8339976,
+      "allocation_calls": 8316
+    },
+    {
+      "scenario": "doq-default",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 151295696,
+      "allocation_calls": 20160
+    },
+    {
+      "scenario": "doq-default",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 50763042,
+      "allocation_calls": 7771
+    },
+    {
+      "scenario": "doq-default",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 50673485,
+      "allocation_calls": 6901
+    },
+    {
+      "scenario": "doq-reuse",
+      "work": "cold",
+      "replies": 32,
+      "upstream": 32,
+      "allocated_bytes": 4154390,
+      "allocation_calls": 5244
+    },
+    {
+      "scenario": "doq-reuse",
+      "work": "warm",
+      "replies": 32,
+      "upstream": 0,
+      "allocated_bytes": 3815257,
+      "allocation_calls": 3031
+    },
+    {
+      "scenario": "doq-reuse",
+      "work": "primed",
+      "replies": 0,
+      "upstream": 0,
+      "allocated_bytes": 3723402,
+      "allocation_calls": 2169
+    }
+  ]
+}

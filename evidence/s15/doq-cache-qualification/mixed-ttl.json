@@ -1,0 +1,1839 @@
+{
+  "case": "S15-IO-001",
+  "scenario": "cache",
+  "baseline_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+  "candidate_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+  "kernel": "6.12.121+deb13-cloud-amd64",
+  "machine": "x86_64",
+  "clock_ticks_per_second": 100,
+  "runs": [
+    {
+      "binary_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6203,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2540,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2742,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2181,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2022,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4289,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2907,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1971,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3220,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1679,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1549,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3232,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1527,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3697,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1729,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2209,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 7476,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 8184,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 14867,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6880,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 7025,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5761,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2140,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4379,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2301,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2534,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1353,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1360,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1165,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2954,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1284,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 10142,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6749,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1604,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1405,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 8302,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1311,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 16416,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1679,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2415,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3568,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1432,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1607,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1281,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1438,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1241,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5260,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6470,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1996,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3901,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2798,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2317,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1497,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4398,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2031,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3142,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 8593,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 9593,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1453,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6104,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1416,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2490,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1342,
+          "rss_kib": 11852
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1552,
+          "rss_kib": 11852
+        }
+      ],
+      "matched": 34816,
+      "elapsed_ns": 75658846298,
+      "peak_kib": 11852,
+      "cpu_ticks": 465
+    },
+    {
+      "binary_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1500,
+          "rss_kib": 11916
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1974,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 2095,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 3759,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5765,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 3655,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 9249,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1231,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1509,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 3074,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 15426,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1185,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1439,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1493,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 3836,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1151,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1340,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1222,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1111,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 999,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1068,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 975,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1062,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 988,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1276,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5728,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1233,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1192,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1142,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1248,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 974,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1278,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1192,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 6262,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1751,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1096,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1169,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1532,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1023,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1139,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1027,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1043,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 927,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1167,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1569,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1375,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1804,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1262,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1436,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1090,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5888,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1168,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1314,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1120,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1012,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1078,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1057,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1141,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5580,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1123,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 911,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1191,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1446,
+          "rss_kib": 11924
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1429,
+          "rss_kib": 11924
+        }
+      ],
+      "matched": 34816,
+      "elapsed_ns": 73169977070,
+      "peak_kib": 11924,
+      "cpu_ticks": 372
+    },
+    {
+      "binary_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 772,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 999,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1079,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1048,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1093,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1147,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4426,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 929,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 901,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1365,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1164,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1145,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1289,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1183,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1222,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 981,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1070,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1386,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1036,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1047,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 897,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1179,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1133,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1262,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 960,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1096,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1404,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 993,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 968,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1104,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5437,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1636,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1224,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 997,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 977,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1059,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1135,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1237,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1250,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1182,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1136,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1057,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1213,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1216,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1159,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1115,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1125,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1003,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1206,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1074,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1390,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1046,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1228,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1189,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1175,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1343,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1118,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1117,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1135,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1105,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1167,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1085,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 901,
+          "rss_kib": 12472
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1103,
+          "rss_kib": 12472
+        }
+      ],
+      "matched": 34816,
+      "elapsed_ns": 71795703667,
+      "peak_kib": 12472,
+      "cpu_ticks": 310
+    },
+    {
+      "binary_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1214,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1005,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1016,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 988,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1448,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 878,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1339,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1450,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 968,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 835,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 818,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 839,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 985,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 967,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 979,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1052,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1060,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1188,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1031,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1412,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1479,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1171,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3627,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6038,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1160,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1139,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1341,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1014,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1244,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1212,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1114,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1110,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1104,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2477,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2264,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1308,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2910,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6110,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 7408,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1136,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1423,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1643,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2806,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5091,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2485,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1302,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1789,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1720,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1232,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1608,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1191,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1252,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1836,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2730,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1365,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1629,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1082,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3198,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1248,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1261,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2573,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1165,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1238,
+          "rss_kib": 12076
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2923,
+          "rss_kib": 12076
+        }
+      ],
+      "matched": 34816,
+      "elapsed_ns": 73307489764,
+      "peak_kib": 12076,
+      "cpu_ticks": 384
+    }
+  ]
+}

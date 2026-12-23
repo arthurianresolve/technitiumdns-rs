@@ -6,6 +6,8 @@ Use the [historical S05 review](../evidence/s05/EXIT.md) and [open resolver chec
 
 **Release MC/DC remains unmeasured.** The [S02 formatter and legacy review](../evidence/s02/ACCEPTANCE.md), [S03 dispatcher and UDP observations](../evidence/s03/DECISIONS.md) and [S04 functional review](../evidence/s04/EXIT.md) record individual builds and their limits. The release inventory and denominator are incomplete. During [S05](../evidence/s05/RESOLVER-SPIKE.md) track cache, worker and validation decisions separately from successful fixture replay.
 
+The [DoQ and native cache trials](../evidence/s03/DOQ-CACHE-RELEASE.md) record per-case branch evaluations for two feature configurations alongside the [current default S03 ledger](../evidence/s03/current/README.md). Each report identifies the executable that produced its counts.
+
 Modified condition/decision coverage (MC/DC) asks whether each condition can independently change the result of its decision. Target **100% of in-scope, project-owned critical condition occurrences** for each declared release configuration. Report behavioural parity, standards conformance, structural coverage and performance separately. A pair alone says nothing about whether the resulting DNS answer was correct.
 
 ## Scope before measurement

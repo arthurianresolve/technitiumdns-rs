@@ -13,7 +13,7 @@ A separate optimized diagnostic timed `State::publish` while holding its mutex. 
 
 The first implementation at `94c5de4` scanned the first 16 FIFO positions even when their retention deadlines were already ordered. Its full-cache publication p50 was 1,943–1,973 ns against 1,523–1,573 ns for the baseline in that trial. Tracking the ordered suffix eliminated that scan on the final all-live workload. The four-pair hot-key pressure regression on the final binary also reproduced 736 hot peer calls with explicit FIFO and zero with explicit SIEVE per 4,096-query pressure phase. These policies use a separate explicit-forwarder cache. [Initial profile](doq-cache-profile.json) · [Pressure and backoff driver](../../tools/perf/forwarder_trials.py)
 
-These short loopback runs characterize local costs. Mixed TTL distributions, network delay and loss, long-running memory use and production concurrency remain open for S15 acceptance. [Profile driver](../../tools/perf/profile_doq_cache.py)
+Subsequent paired trials measured DoQ under packet loss, repeated mixed-TTL pressure, allocator work and socket recovery. Target-hardware load, service limits and long-running memory behavior remain open for S15 acceptance. [Qualification results](doq-cache-qualification/README.md) · [Initial profile driver](../../tools/perf/profile_doq_cache.py)
 
 ```sh
 cargo +1.99.1 build --release --locked --offline -p tdnsd

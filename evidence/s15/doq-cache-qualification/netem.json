@@ -1,0 +1,75 @@
+{
+  "case": "S15-IO-001",
+  "scenario": "doq",
+  "baseline_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+  "candidate_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+  "kernel": "6.12.121+deb13-cloud-amd64",
+  "machine": "x86_64",
+  "clock_ticks_per_second": 100,
+  "runs": [
+    {
+      "reuse": false,
+      "seed": 712,
+      "matched": 512,
+      "recovery": 8,
+      "qdisc": {
+        "packets": 10095,
+        "drops": 39
+      },
+      "elapsed_ns": 5091100147,
+      "p50_us": 29331,
+      "p99_us": 101236,
+      "max_us": 1030850,
+      "cpu_ticks": 76,
+      "peak_kib": 184004
+    },
+    {
+      "reuse": true,
+      "seed": 712,
+      "matched": 512,
+      "recovery": 8,
+      "qdisc": {
+        "packets": 643,
+        "drops": 6
+      },
+      "elapsed_ns": 1168398721,
+      "p50_us": 11499,
+      "p99_us": 98420,
+      "max_us": 98530,
+      "cpu_ticks": 9,
+      "peak_kib": 14056
+    },
+    {
+      "reuse": true,
+      "seed": 713,
+      "matched": 512,
+      "recovery": 8,
+      "qdisc": {
+        "packets": 638,
+        "drops": 2
+      },
+      "elapsed_ns": 1084787956,
+      "p50_us": 11449,
+      "p99_us": 95172,
+      "max_us": 95266,
+      "cpu_ticks": 9,
+      "peak_kib": 14060
+    },
+    {
+      "reuse": false,
+      "seed": 713,
+      "matched": 512,
+      "recovery": 8,
+      "qdisc": {
+        "packets": 10165,
+        "drops": 49
+      },
+      "elapsed_ns": 8524453097,
+      "p50_us": 28085,
+      "p99_us": 1025827,
+      "max_us": 1040438,
+      "cpu_ticks": 67,
+      "peak_kib": 177108
+    }
+  ]
+}

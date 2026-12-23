@@ -1,0 +1,1289 @@
+{
+  "binary_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+  "runs": [
+    {
+      "authority": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "policy": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "warm": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "cold": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        }
+      ],
+      "negative": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "mixed": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        }
+      ],
+      "single": [
+        {
+          "offered": 15,
+          "replies": 15,
+          "upstream": 15,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 16,
+          "replies": 16,
+          "upstream": 16,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 17,
+          "replies": 16,
+          "upstream": 16,
+          "unanswered_ids": [
+            818
+          ]
+        }
+      ],
+      "distributed": [
+        {
+          "offered": 127,
+          "replies": 127,
+          "upstream": 127,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 128,
+          "replies": 128,
+          "upstream": 128,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 129,
+          "replies": 128,
+          "upstream": 128,
+          "unanswered_ids": [
+            1202
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "offered": 1,
+          "replies": 1,
+          "upstream": 1,
+          "unanswered_ids": []
+        }
+      ]
+    },
+    {
+      "authority": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "policy": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "warm": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "cold": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 8,
+          "unanswered_ids": []
+        }
+      ],
+      "negative": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 0,
+          "unanswered_ids": []
+        }
+      ],
+      "mixed": [
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 8,
+          "replies": 8,
+          "upstream": 2,
+          "unanswered_ids": []
+        }
+      ],
+      "single": [
+        {
+          "offered": 15,
+          "replies": 15,
+          "upstream": 15,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 16,
+          "replies": 16,
+          "upstream": 16,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 17,
+          "replies": 16,
+          "upstream": 16,
+          "unanswered_ids": [
+            818
+          ]
+        }
+      ],
+      "distributed": [
+        {
+          "offered": 127,
+          "replies": 127,
+          "upstream": 127,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 128,
+          "replies": 128,
+          "upstream": 128,
+          "unanswered_ids": []
+        },
+        {
+          "offered": 129,
+          "replies": 128,
+          "upstream": 128,
+          "unanswered_ids": [
+            1202
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "offered": 1,
+          "replies": 1,
+          "upstream": 1,
+          "unanswered_ids": []
+        }
+      ]
+    }
+  ]
+}

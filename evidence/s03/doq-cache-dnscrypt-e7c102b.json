@@ -1,0 +1,2221 @@
+{
+  "schema": 1,
+  "source_commit": "e7c102b9cbe40cff4a47d86005aef23c616bd9e4",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "features": "dnscrypt",
+  "source_sha256": {
+    "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+    "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+    "crates/tdns-transport/src/doq_client.rs": "387172b47c77f1e967a8df07ab379911ebe35c2b7dd96f8876ae0245f83e8c6f",
+    "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad"
+  },
+  "driver_sha256": {
+    "tools/decision-coverage/doq_cache_trials.py": "d01413e95f93c636748bbd43ca7efb21ee0f095c8f4daa020d29bb0d878a5e7c",
+    "tools/decision-coverage/doq_stream_cases.py": "3a66d94eaa8589e667b5dde5d39f191d0f3d0ecfe742544a11f7215f5d087e11",
+    "tools/decision-coverage/doq_cache_report.py": "d67b93ed0f6884b476dfdd02f5188eec5ec2a1e2098d70ca040487d937a13e56",
+    "tools/perf/profile_doq_cache.py": "a8df3136f67a24820c3c62aaf6957055a51fa8722bfbe66f3f908c390e334e6f",
+    "tools/perf/socket_trial.py": "19d0d5a887957bee55f214604e1874e6f37c883cdd0ccf70efbc5e8afc8a8c93",
+    "tools/perf/check_route_limits.py": "b3304cc53acb91b3e2ed1bb81c5b24e2a52a8cdcdd9a3c8e8ee21a7a26ad73c7"
+  },
+  "compiler": [
+    "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+    "binary: rustc",
+    "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+    "commit-date: 2026-11-08",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.102.0-nightly",
+    "LLVM version: 23.1.5"
+  ],
+  "flags": "-C instrument-coverage -Z coverage-options=condition",
+  "observations": {
+    "binary_sha256": "b253a57b1e82ec1b739f6a8845928ab853e9f1c4e956adcffd0a9a45bd403527",
+    "peer_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+    "cases": {
+      "missing-config": {
+        "exit": 2,
+        "ready": false
+      },
+      "duplicate-flag": {
+        "exit": 2,
+        "ready": false
+      },
+      "bare": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": []
+      },
+      "doq-default": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-single": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-pooled": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-restart": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-peer-cap": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-capacity": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-expiry": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-fill": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-entry": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-byte": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-ordered": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-short": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-aged": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-multivictim": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "stream-valid": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          0
+        ]
+      },
+      "stream-prewrite": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 2,
+        "peer_queries": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rcodes": [
+          2,
+          0
+        ]
+      },
+      "stream-postwrite": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-short-prefix": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-length": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-short-dns": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-wrong-id": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      }
+    }
+  },
+  "raw_sha256": {
+    "missing-config": [
+      "a595812f01300acb3347c0887cfa57540c986cfd0549178ec2d6c04a151feb8c",
+      "87c3006747929371f4071dfb0f8792e63e32ce06547017b76027692f147ff1ab"
+    ],
+    "duplicate-flag": [
+      "74460fb913262cea04626478a8e32dc9181848cd2233355b0b11d230dadcbdf4",
+      "deebaddb65c95aadc29a974288dac442958bcbd5cbaa3733aae72dfcf0bd33dc"
+    ],
+    "bare": [
+      "e0d2a30aa4a1569783799c0368f0c02c1bb6d1201d62a4e9b6c4846aab316027",
+      "c9ce0e8658f02e18137ad47f0e202028fcfeda35039adc09266fe9ef7fa5ebb4"
+    ],
+    "doq-default": [
+      "defc7bbdf1577ef4792ee832611be9d64c3be8be701dfe9e18cbc03d009d8cf1",
+      "0e2b022237e2eb3ef9f69d0dd3010c6fdd898d453372d4c80e5c0698bc349350"
+    ],
+    "doq-single": [
+      "b22ae67a1d1fc4dd7e715c9cf875b0e3560c23da88d06df509b3efdd21758e0f",
+      "f19e1a27350881e2028e89f97fcccfbeedafd87543bcb746be24c60f8251b80a"
+    ],
+    "doq-pooled": [
+      "0c069f62883fc150c538adc9e45c2c2b98075ea4a2b10e9482feacb49584a57f",
+      "ac1f1157bfd906ad6d19aaf4526046ff9075795898343c2d196aeb187f8123f5"
+    ],
+    "doq-restart": [
+      "a5a5119925099560048a0d17a7ac0103fc53bcb2d7e342a19d4530ef204b5507",
+      "69b60e8466b12b383d0bc994619c7e2c6b29ed3530b5c4f13a26f874add84d16"
+    ],
+    "doq-peer-cap": [
+      "d7d54f2696106edbb6e878a595a20fdd50be45ad72794794b1ed67d9c44b0013",
+      "e0bcb3d13d2a32b8656c6bedada816a35b32a73a6be00d8fa44f3da806cf6275"
+    ],
+    "doq-capacity": [
+      "8d28ed7496031ce1b8baa8e580a09fa1571ec45ee9eeccb331c0595567ee4148",
+      "58e093be6c1169540194f7bed9274f8e6c2bd25284e3d397d3e7c96f1170245d"
+    ],
+    "doq-expiry": [
+      "3196db33b54088406f4816116d1f5e0269b1dd123076dc78fcd548bc3d28f675",
+      "794e154d5c577a3d7212ace2ee956cea3d93b1dfb5b2bc2b0342852e1ff6f30c"
+    ],
+    "native-fill": [
+      "1eb0f7156f6b9c4cfbfb1184f6cef032f86030ba8bc7c53673314b353a1299f8",
+      "58cb24abd3c2a517fddc1c56ee1a47ae8d843a6ff75e81a457dfdd5a867604bc"
+    ],
+    "native-entry": [
+      "961804358e76d442a3fbfbca4acd4246d5693be4a4a287acf385ccd361063ac9",
+      "3a849fd5e98c0311ba9afb68d6695fa37fcb1a01e065722c38b30b2c23ff815d"
+    ],
+    "native-byte": [
+      "0b4496351e997b0977d9c86decc5033ff4029881878efa2858a7f5bde810c81a",
+      "db86f3a3e2b7c69d14a8a12568f251f3101500b53ff1fafd3a80eafd8bf1e3c8"
+    ],
+    "native-ordered": [
+      "dd3656b00dc5dfb041868bd7891c3f3442d521e3f93bcce2e5c18f5409bb7b47",
+      "fd0e640ca612a335c40dbd11a9d8524cf64c541b6516395161dd9313a0e7fe57"
+    ],
+    "native-short": [
+      "dd27abaad4ed72a7506d0cf2d31ad675687bd02b3da69dc2939a54e3e4a9e369",
+      "32528197d268c93d904a08a0bda3cc68f8aa7e594e2aae1e278db05fd5269fb5"
+    ],
+    "native-aged": [
+      "fa63ebe55021376d25e3326905fdd6a48ae4e7162e825c0bb420fd35d90f6e79",
+      "eeb6a7b3356a247eacc48cb3c509a134c4c1d27680253802e83a89b64b21c97f"
+    ],
+    "native-multivictim": [
+      "b093b79b23f487f2a3ed4c749788aa13752c375a2e42313c49572c1bf1268aa3",
+      "7371bcf0973d84a21db7054e6d97338f9e681b9bebc188e7cb96091f5946bcf4"
+    ],
+    "stream-valid": [
+      "da76ccdfb6bdc2c0532f4bc6d118046f6bb84fd5ec72eefc182aaba7c52a5301",
+      "255f7d9369e8e1fc4dd2012af9521a96b0bfe228bfdcd427cf26272c24abcca9"
+    ],
+    "stream-prewrite": [
+      "981c0e5ca3d33d94d572f3271c567455b89df30d5dd770fbc6c4d9aafcb57018",
+      "079a66977683bd9e42c23ec243dda375bb013e04e9139f8ef7be047952b19b41"
+    ],
+    "stream-postwrite": [
+      "cfd516d4bffdf6a01a8a1784e572ad64cf2ef662b8cfca12f182673acfe31a08",
+      "90555c385dd5073d6c4cd3920dc58ad710565cbb055f90715d41239e50dea5d1"
+    ],
+    "stream-short-prefix": [
+      "2f9e98122cd14342a16390c373b63a9e27466b48751951c409fb5be24802978b",
+      "213e58cba7722549423358dcd50fe40ffd0c2de07775eb34b631ce4e2875dc9f"
+    ],
+    "stream-length": [
+      "184d2708cb7ad50a767282966230f06433e6671481a736799f36d5e653a1fd1b",
+      "bd6aa6682ada9e76388b886abca05488d9c28a22d87f065361cfce3ad80c067b"
+    ],
+    "stream-short-dns": [
+      "92b4d9bb10535fe48a8b77f7583c9132241f158f043a3ddd6f93b3e30935bc90",
+      "0076fc62d605edc7f346121f6f624d1456abe30106a557c4bb4d610f6d1fcbae"
+    ],
+    "stream-wrong-id": [
+      "0441d1b85a1eb3c6df673bcacd7e0ccdb17531455a72846dec423fcc2132336c",
+      "71f3018c1bdd54bd30ca7ab7fca94565b15e6d9cbe7667d2abac6a84c3dd6e8f"
+    ]
+  },
+  "symbols": [
+    "_RINvCscWXcuTKrnlp_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+    "_RNCNCNvMs1_NtCs43mSQXZq1Dg_14tdns_transport10doq_clientINtB9_7DoqPoolNtCsehkh9XhdA1B_10tdns_cache9NamespaceE8exchange00Cs7SICkFQoTJy_13tdns_resolver",
+    "_RNCNCNvMs1_NtCs43mSQXZq1Dg_14tdns_transport10doq_clientINtB9_7DoqPoolNtCsehkh9XhdA1B_10tdns_cache9NamespaceE8exchange00CscWXcuTKrnlp_5tdnsd",
+    "_RNCNCNvMs3_Cs7SICkFQoTJy_13tdns_resolverNtB9_13PeerForwarder12doq_exchange00B9_",
+    "_RNCNCNvMs3_Cs7SICkFQoTJy_13tdns_resolverNtB9_13PeerForwarder12doq_exchange00CscWXcuTKrnlp_5tdnsd",
+    "_RNCNvMs3_Cs7SICkFQoTJy_13tdns_resolverNtB7_13PeerForwarder12doq_exchange0B7_",
+    "_RNCNvMs3_Cs7SICkFQoTJy_13tdns_resolverNtB7_13PeerForwarder12doq_exchange0CscWXcuTKrnlp_5tdnsd",
+    "_RNCNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client7acquire0Cs7SICkFQoTJy_13tdns_resolver",
+    "_RNCNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client7acquire0CscWXcuTKrnlp_5tdnsd",
+    "_RNCNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client8exchange0B5_",
+    "_RNCNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client8exchange0Cs7SICkFQoTJy_13tdns_resolver",
+    "_RNCNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client8exchange0CscWXcuTKrnlp_5tdnsd",
+    "_RNvMs1_NtCs43mSQXZq1Dg_14tdns_transport10doq_clientINtB5_7DoqPoolNtCsehkh9XhdA1B_10tdns_cache9NamespaceE4slotCs7SICkFQoTJy_13tdns_resolver",
+    "_RNvMs1_NtCs43mSQXZq1Dg_14tdns_transport10doq_clientINtB5_7DoqPoolNtCsehkh9XhdA1B_10tdns_cache9NamespaceE4slotCscWXcuTKrnlp_5tdnsd",
+    "_RNvMs_NtNtCs7SICkFQoTJy_13tdns_resolver6native4poolNtB4_5State7publish",
+    "_RNvMs_NtNtCs7SICkFQoTJy_13tdns_resolver6native4poolNtB4_5State9make_room",
+    "_RNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client11check_query"
+  ],
+  "occurrences": [
+    {
+      "file": "crates/tdns-resolver/src/lib.rs",
+      "span": [
+        1933,
+        13,
+        1933,
+        40
+      ],
+      "symbol": 5,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-resolver/src/lib.rs",
+      "span": [
+        1933,
+        13,
+        1933,
+        40
+      ],
+      "symbol": 6,
+      "counts": {
+        "doq-default": [
+          2,
+          0
+        ],
+        "doq-single": [
+          1,
+          0
+        ],
+        "doq-pooled": [
+          2,
+          0
+        ],
+        "doq-restart": [
+          2,
+          0
+        ],
+        "doq-peer-cap": [
+          4,
+          0
+        ],
+        "doq-capacity": [
+          17,
+          0
+        ],
+        "doq-expiry": [
+          2,
+          0
+        ],
+        "stream-valid": [
+          1,
+          0
+        ],
+        "stream-prewrite": [
+          2,
+          0
+        ],
+        "stream-postwrite": [
+          1,
+          0
+        ],
+        "stream-short-prefix": [
+          1,
+          0
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/lib.rs",
+      "span": [
+        1939,
+        31,
+        1939,
+        41
+      ],
+      "symbol": 5,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-resolver/src/lib.rs",
+      "span": [
+        1939,
+        31,
+        1939,
+        41
+      ],
+      "symbol": 6,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          1,
+          0
+        ],
+        "doq-pooled": [
+          2,
+          0
+        ],
+        "doq-restart": [
+          2,
+          0
+        ],
+        "doq-peer-cap": [
+          4,
+          0
+        ],
+        "doq-capacity": [
+          17,
+          0
+        ],
+        "doq-expiry": [
+          2,
+          0
+        ],
+        "stream-valid": [
+          1,
+          0
+        ],
+        "stream-prewrite": [
+          2,
+          0
+        ],
+        "stream-postwrite": [
+          1,
+          0
+        ],
+        "stream-short-prefix": [
+          1,
+          0
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/lib.rs",
+      "span": [
+        1967,
+        16,
+        1967,
+        58
+      ],
+      "symbol": 3,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-resolver/src/lib.rs",
+      "span": [
+        1967,
+        16,
+        1967,
+        58
+      ],
+      "symbol": 4,
+      "counts": {
+        "doq-peer-cap": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          1
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          1,
+          0
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        281,
+        15,
+        281,
+        49
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-fill": [
+          0,
+          2
+        ],
+        "native-entry": [
+          1,
+          2
+        ],
+        "native-byte": [
+          0,
+          3
+        ],
+        "native-ordered": [
+          1,
+          3
+        ],
+        "native-short": [
+          1,
+          3
+        ],
+        "native-aged": [
+          1,
+          3
+        ],
+        "native-multivictim": [
+          0,
+          6
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        281,
+        53,
+        281,
+        93
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-fill": [
+          0,
+          2
+        ],
+        "native-entry": [
+          0,
+          2
+        ],
+        "native-byte": [
+          1,
+          2
+        ],
+        "native-ordered": [
+          0,
+          3
+        ],
+        "native-short": [
+          0,
+          3
+        ],
+        "native-aged": [
+          0,
+          3
+        ],
+        "native-multivictim": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        283,
+        16,
+        283,
+        37
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-entry": [
+          0,
+          1
+        ],
+        "native-byte": [
+          0,
+          1
+        ],
+        "native-ordered": [
+          0,
+          1
+        ],
+        "native-short": [
+          1,
+          0
+        ],
+        "native-aged": [
+          1,
+          0
+        ],
+        "native-multivictim": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        283,
+        41,
+        283,
+        63
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-short": [
+          1,
+          0
+        ],
+        "native-aged": [
+          1,
+          0
+        ],
+        "native-multivictim": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        286,
+        24,
+        286,
+        31
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-short": [
+          0,
+          1
+        ],
+        "native-aged": [
+          1,
+          0
+        ],
+        "native-multivictim": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        293,
+        17,
+        293,
+        31
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-entry": [
+          1,
+          0
+        ],
+        "native-byte": [
+          1,
+          0
+        ],
+        "native-ordered": [
+          1,
+          0
+        ],
+        "native-short": [
+          1,
+          0
+        ],
+        "native-aged": [
+          1,
+          0
+        ],
+        "native-multivictim": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        296,
+        16,
+        296,
+        42
+      ],
+      "symbol": 15,
+      "counts": {
+        "native-entry": [
+          0,
+          1
+        ],
+        "native-byte": [
+          0,
+          1
+        ],
+        "native-ordered": [
+          0,
+          1
+        ],
+        "native-short": [
+          1,
+          0
+        ],
+        "native-aged": [
+          0,
+          1
+        ],
+        "native-multivictim": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        382,
+        32,
+        382,
+        52
+      ],
+      "symbol": 14,
+      "counts": {
+        "native-fill": [
+          2,
+          0
+        ],
+        "native-entry": [
+          2,
+          0
+        ],
+        "native-byte": [
+          2,
+          0
+        ],
+        "native-ordered": [
+          3,
+          0
+        ],
+        "native-short": [
+          3,
+          0
+        ],
+        "native-aged": [
+          3,
+          0
+        ],
+        "native-multivictim": [
+          4,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-resolver/src/pool.rs",
+      "span": [
+        391,
+        20,
+        391,
+        76
+      ],
+      "symbol": 14,
+      "counts": {
+        "native-fill": [
+          0,
+          2
+        ],
+        "native-entry": [
+          0,
+          2
+        ],
+        "native-byte": [
+          0,
+          2
+        ],
+        "native-ordered": [
+          0,
+          3
+        ],
+        "native-short": [
+          1,
+          2
+        ],
+        "native-aged": [
+          1,
+          2
+        ],
+        "native-multivictim": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        123,
+        8,
+        123,
+        24
+      ],
+      "symbol": 16,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          4
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          2
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        123,
+        28,
+        123,
+        57
+      ],
+      "symbol": 16,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          4
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          2
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        123,
+        61,
+        123,
+        81
+      ],
+      "symbol": 16,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          4
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          2
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        126,
+        8,
+        126,
+        34
+      ],
+      "symbol": 16,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          4
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          2
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        164,
+        28,
+        164,
+        35
+      ],
+      "symbol": 12,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        164,
+        28,
+        164,
+        35
+      ],
+      "symbol": 13,
+      "counts": {
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          1,
+          1
+        ],
+        "doq-restart": [
+          1,
+          1
+        ],
+        "doq-peer-cap": [
+          2,
+          2
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          1,
+          1
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        167,
+        16,
+        167,
+        46
+      ],
+      "symbol": 12,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        167,
+        16,
+        167,
+        46
+      ],
+      "symbol": 13,
+      "counts": {
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          1
+        ],
+        "doq-restart": [
+          0,
+          1
+        ],
+        "doq-peer-cap": [
+          0,
+          2
+        ],
+        "doq-capacity": [
+          1,
+          16
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          1
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        200,
+        27,
+        200,
+        33
+      ],
+      "symbol": 1,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        200,
+        27,
+        200,
+        33
+      ],
+      "symbol": 2,
+      "counts": {
+        "stream-prewrite": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        216,
+        12,
+        216,
+        28
+      ],
+      "symbol": 7,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        216,
+        12,
+        216,
+        28
+      ],
+      "symbol": 8,
+      "counts": {
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          1,
+          1
+        ],
+        "doq-restart": [
+          1,
+          1
+        ],
+        "doq-peer-cap": [
+          1,
+          3
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          2,
+          1
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        217,
+        12,
+        217,
+        47
+      ],
+      "symbol": 7,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        217,
+        12,
+        217,
+        47
+      ],
+      "symbol": 8,
+      "counts": {
+        "doq-pooled": [
+          1,
+          0
+        ],
+        "doq-restart": [
+          0,
+          1
+        ],
+        "doq-peer-cap": [
+          1,
+          0
+        ],
+        "stream-prewrite": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        243,
+        9,
+        243,
+        32
+      ],
+      "symbol": 9,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        243,
+        9,
+        243,
+        32
+      ],
+      "symbol": 10,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        243,
+        9,
+        243,
+        32
+      ],
+      "symbol": 11,
+      "counts": {
+        "doq-default": [
+          2,
+          0
+        ],
+        "doq-single": [
+          1,
+          0
+        ],
+        "doq-pooled": [
+          2,
+          0
+        ],
+        "doq-restart": [
+          2,
+          0
+        ],
+        "doq-peer-cap": [
+          3,
+          0
+        ],
+        "doq-capacity": [
+          17,
+          0
+        ],
+        "doq-expiry": [
+          2,
+          0
+        ],
+        "stream-valid": [
+          1,
+          0
+        ],
+        "stream-prewrite": [
+          1,
+          0
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        246,
+        8,
+        246,
+        65
+      ],
+      "symbol": 9,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        246,
+        8,
+        246,
+        65
+      ],
+      "symbol": 10,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        246,
+        8,
+        246,
+        65
+      ],
+      "symbol": 11,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          3
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          1
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        247,
+        12,
+        247,
+        30
+      ],
+      "symbol": 9,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        247,
+        12,
+        247,
+        30
+      ],
+      "symbol": 10,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        247,
+        12,
+        247,
+        30
+      ],
+      "symbol": 11,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          3
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        248,
+        12,
+        248,
+        34
+      ],
+      "symbol": 9,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        248,
+        12,
+        248,
+        34
+      ],
+      "symbol": 10,
+      "counts": {}
+    },
+    {
+      "file": "crates/tdns-transport/src/doq_client.rs",
+      "span": [
+        248,
+        12,
+        248,
+        34
+      ],
+      "symbol": 11,
+      "counts": {
+        "doq-default": [
+          0,
+          2
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          2
+        ],
+        "doq-restart": [
+          0,
+          2
+        ],
+        "doq-peer-cap": [
+          0,
+          3
+        ],
+        "doq-capacity": [
+          0,
+          17
+        ],
+        "doq-expiry": [
+          0,
+          2
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdnsd/src/main.rs",
+      "span": [
+        190,
+        40,
+        190,
+        50
+      ],
+      "symbol": 0,
+      "counts": {
+        "missing-config": [
+          1,
+          0
+        ],
+        "duplicate-flag": [
+          1,
+          1
+        ],
+        "doq-single": [
+          1,
+          0
+        ],
+        "doq-pooled": [
+          1,
+          0
+        ],
+        "doq-restart": [
+          1,
+          0
+        ],
+        "doq-peer-cap": [
+          1,
+          0
+        ],
+        "doq-capacity": [
+          1,
+          0
+        ],
+        "doq-expiry": [
+          1,
+          0
+        ],
+        "stream-valid": [
+          1,
+          0
+        ],
+        "stream-prewrite": [
+          1,
+          0
+        ],
+        "stream-postwrite": [
+          1,
+          0
+        ],
+        "stream-short-prefix": [
+          1,
+          0
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdnsd/src/main.rs",
+      "span": [
+        292,
+        8,
+        292,
+        17
+      ],
+      "symbol": 0,
+      "counts": {
+        "missing-config": [
+          1,
+          0
+        ],
+        "bare": [
+          0,
+          1
+        ],
+        "doq-default": [
+          0,
+          1
+        ],
+        "doq-single": [
+          1,
+          0
+        ],
+        "doq-pooled": [
+          1,
+          0
+        ],
+        "doq-restart": [
+          1,
+          0
+        ],
+        "doq-peer-cap": [
+          1,
+          0
+        ],
+        "doq-capacity": [
+          1,
+          0
+        ],
+        "doq-expiry": [
+          1,
+          0
+        ],
+        "native-fill": [
+          0,
+          1
+        ],
+        "native-entry": [
+          0,
+          1
+        ],
+        "native-byte": [
+          0,
+          1
+        ],
+        "native-ordered": [
+          0,
+          1
+        ],
+        "native-short": [
+          0,
+          1
+        ],
+        "native-aged": [
+          0,
+          1
+        ],
+        "native-multivictim": [
+          0,
+          1
+        ],
+        "stream-valid": [
+          1,
+          0
+        ],
+        "stream-prewrite": [
+          1,
+          0
+        ],
+        "stream-postwrite": [
+          1,
+          0
+        ],
+        "stream-short-prefix": [
+          1,
+          0
+        ],
+        "stream-length": [
+          1,
+          0
+        ],
+        "stream-short-dns": [
+          1,
+          0
+        ],
+        "stream-wrong-id": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "file": "crates/tdnsd/src/main.rs",
+      "span": [
+        292,
+        21,
+        292,
+        41
+      ],
+      "symbol": 0,
+      "counts": {
+        "missing-config": [
+          1,
+          0
+        ],
+        "doq-single": [
+          0,
+          1
+        ],
+        "doq-pooled": [
+          0,
+          1
+        ],
+        "doq-restart": [
+          0,
+          1
+        ],
+        "doq-peer-cap": [
+          0,
+          1
+        ],
+        "doq-capacity": [
+          0,
+          1
+        ],
+        "doq-expiry": [
+          0,
+          1
+        ],
+        "stream-valid": [
+          0,
+          1
+        ],
+        "stream-prewrite": [
+          0,
+          1
+        ],
+        "stream-postwrite": [
+          0,
+          1
+        ],
+        "stream-short-prefix": [
+          0,
+          1
+        ],
+        "stream-length": [
+          0,
+          1
+        ],
+        "stream-short-dns": [
+          0,
+          1
+        ],
+        "stream-wrong-id": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "no_branch_mapping": {
+    "crates/tdnsd/src/main.rs": [],
+    "crates/tdns-resolver/src/lib.rs": [
+      761
+    ],
+    "crates/tdns-transport/src/doq_client.rs": [
+      163,
+      198
+    ],
+    "crates/tdns-resolver/src/pool.rs": []
+  }
+}

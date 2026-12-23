@@ -1,0 +1,800 @@
+{
+  "default": {
+    "binary_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+    "peer_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+    "repetitions": 2,
+    "cases": {
+      "missing-config": {
+        "exit": 2,
+        "ready": false
+      },
+      "duplicate-flag": {
+        "exit": 2,
+        "ready": false
+      },
+      "bare": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": []
+      },
+      "doq-default": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-single": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-pooled": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-restart": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-peer-cap": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-capacity": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-expiry": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-fill": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-entry": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-byte": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-ordered": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-short": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-aged": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-multivictim": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "stream-valid": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          0
+        ]
+      },
+      "stream-prewrite": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 2,
+        "peer_queries": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rcodes": [
+          2,
+          0
+        ]
+      },
+      "stream-postwrite": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-short-prefix": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-length": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-short-dns": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-wrong-id": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      }
+    }
+  },
+  "dnscrypt": {
+    "binary_sha256": "0a0b0e31c411b312264182d6e3573ff60ff750e44e4c9eb4dd7dd3b88512b3fd",
+    "peer_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+    "repetitions": 2,
+    "cases": {
+      "missing-config": {
+        "exit": 2,
+        "ready": false
+      },
+      "duplicate-flag": {
+        "exit": 2,
+        "ready": false
+      },
+      "bare": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": []
+      },
+      "doq-default": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-single": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-pooled": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-restart": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-peer-cap": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-capacity": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "doq-expiry": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-fill": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-entry": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-byte": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-ordered": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-short": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-aged": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "native-multivictim": {
+        "exit": 0,
+        "ready": true,
+        "matched_reply_and_peer_counts": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "stream-valid": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          0
+        ]
+      },
+      "stream-prewrite": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 2,
+        "peer_queries": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rcodes": [
+          2,
+          0
+        ]
+      },
+      "stream-postwrite": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-short-prefix": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-length": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-short-dns": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      },
+      "stream-wrong-id": {
+        "exit": 0,
+        "ready": true,
+        "accepted": 1,
+        "peer_queries": [
+          [
+            0,
+            0
+          ]
+        ],
+        "rcodes": [
+          2
+        ]
+      }
+    }
+  }
+}

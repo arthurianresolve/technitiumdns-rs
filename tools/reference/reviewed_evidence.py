@@ -6,6 +6,7 @@ from compare_policy_lists import require
 from verify_policy_decisions import verify_policy_decisions
 from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
+from verify_doq_qualification import DECISION_FILES, verify as verify_doq_qualification
 from verify_s03_followup import TOP_LEVEL as S03_FOLLOWUP, verify as verify_s03_followup
 
 
@@ -81,14 +82,21 @@ def check_transport(name, record):
 
 def verify_s03(root):
     all_paths = sorted((root / 'evidence/s03').glob('*.json'))
-    require({path.name for path in all_paths if path.name in S03_FOLLOWUP} == S03_FOLLOWUP,
+    additional = S03_FOLLOWUP | set(DECISION_FILES.values())
+    require({path.name for path in all_paths if path.name in additional} == additional,
             'S03 follow-up evidence set is incomplete')
-    paths = [path for path in all_paths if path.name not in S03_FOLLOWUP]
+    paths = [path for path in all_paths if path.name not in additional]
     for path in paths:
         check_transport(path.stem, json.loads(path.read_bytes()))
     verify_group(root, paths, '573055fb7c4a3913ae7a6c61bd12474215711f5d045b455a849b76fce44b48ac',
                  'S03 transport and decision summaries')
     verify_s03_followup(root)
+    qualification = [root / 'evidence/s03' / name for name in DECISION_FILES.values()]
+    qualification += [root / 'evidence/s15/doq-cache-qualification' / name
+                      for name in ('netem.json', 'mixed-ttl.json', 'allocations.json', 'socket-recovery.json', 'msrv-replays.json')]
+    verify_group(root, qualification, '9525b708f15d53130e1c156b1fdc8a61acea9522405c74b94138958b9ec8ef2d',
+                 'S03/S05 release branch observations and S15 packet loss and pressure')
+    verify_doq_qualification(root)
 
 
 def verify_s04_decisions(root):
