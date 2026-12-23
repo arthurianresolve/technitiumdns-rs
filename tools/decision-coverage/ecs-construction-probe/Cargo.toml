@@ -1,0 +1,37 @@
+[package]
+name = "tdns-ecs-construction-probe"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[workspace]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99.1"
+license = "GPL-3.0-or-later"
+
+[features]
+private-access-controls = []
+
+[dependencies]
+tdns-wire = { path = "../../../crates/tdns-wire" }
+hickory-proto = { path = "../../../vendor/hickory-proto", default-features = false, features = ["std"] }
+
+[patch.crates-io]
+hickory-proto = { path = "../../../vendor/hickory-proto" }
+
+[[bin]]
+name = "private-constructor"
+path = "fixtures/private_constructor.rs"
+required-features = ["private-access-controls"]
+
+[[bin]]
+name = "private-field"
+path = "fixtures/private_field.rs"
+required-features = ["private-access-controls"]
+
+[lints.rust]
+unsafe_code = "forbid"

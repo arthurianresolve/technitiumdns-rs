@@ -22,6 +22,7 @@ from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_mea
 from s03_cli_review import validate as validate_cli
 from s03_ecs_options import validate as validate_ecs_options
 from s03_ecs_pattern_observer import validate as validate_ecs_pattern_observer
+from s03_ecs_construction import validate as validate_ecs_construction
 from s03_shared_pairs import derive as derive_shared_pairs
 from s03_release_inventory import validate as validate_release_inventory
 from s03_source_syntax import validate as validate_source_syntax
@@ -553,6 +554,7 @@ def derive(root):
     validate_link_diagnostics(root, base, read('link-diagnostics'))
     source = read('source-syntax')
     validate_source_syntax(root, base, release, source)
+    validate_ecs_construction(root, source, read('ecs-construction'))
     crosswalk = read('source-crosswalk')
     validate_source_crosswalk(root, source, release, {name: read(name) for name in SOURCE_MAPS}, crosswalk)
     validate_ecs_pattern_observer(root, base, shared, source, crosswalk, read('ecs-pattern-hardware'))
@@ -569,9 +571,9 @@ def verify_current_transport(root):
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
                 'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics', 'slice-patterns',
-                'ecs-options', 'ecs-pattern-hardware'}
+                'ecs-options', 'ecs-pattern-hardware', 'ecs-construction'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '3c70aed05bf7f8189fd34a89ff549fc46e0d1003392825fcde153e08a24506e2', 'S03 refreshed release')
+    verify_group(root, paths, 'a7d53645a09ccf8b52e0ef8d4c2fee706acfaaa7d38363b23bab3420c0621f1f', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

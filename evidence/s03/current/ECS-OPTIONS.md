@@ -107,18 +107,14 @@ candidate. Constructor false, typed constraints and observer review remain
 open, so the aggregate slot is still unclosed. The measurements in this
 four-case report retain their original scope and counts.
 
-Initial construction-path inspection narrows the next review. `Datagram`
-keeps its `Message` field private. Its fresh message constructors are bounded
-decode and `error_from_header`; other `Self(...)` sites wrap a clone or
-truncation of an existing message. ECS source capping and response scope
-construction remove prior Subnet options and insert a typed Subnet. Retry
-and rebinding remove Subnet options; padding/EDE helpers insert other fixed
-codes or retain/remove existing options. These source observations do not
-establish that every reachable constructor, clone, decoder and mutation
-preserves the code/variant relation. The dependency decoder, `read_sections`,
-EDNS conversion, wrapper privacy and all mutation paths need one complete,
-source-bound review before an infeasibility proposal for `336.0` or an
-implicit pattern condition can be accepted.
+The [complete construction dossier](ECS-CONSTRUCTION.md) corrects the
+initial inspection: fresh construction includes bounded decode,
+`error_from_header` and the child module's `cname_policy_query`.
+`cname_block_reply` can also transfer an existing blocked reply's EDNS.
+The dossier accounts for all 81 production owner/child function bodies and
+supplies separate public API witnesses and compiler privacy controls.
+Its semantic judgments and infeasibility proposal remain pending independent
+review; neither `336.0` nor the implicit pattern condition is closed.
 
 ## Reproduction
 
