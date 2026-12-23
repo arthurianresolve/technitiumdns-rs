@@ -560,9 +560,9 @@ def verify_current_transport(root):
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
-                'source-syntax', 'source-crosswalk', 'cli'}
+                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '85649bb681055a919b1e3dcb919220e586064ba48bb2d0845b29271e916665a1', 'S03 refreshed release')
+    verify_group(root, paths, 'b7368e4051d845b117dad8a8fe754174d8a87b3a15e32921fd6ca2419af01d06', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

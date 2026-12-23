@@ -2,7 +2,7 @@
 
 The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
 all 157 project Rust files, including source-only Booleans and unresolved
-patterns, closures, macros and exits. Its 18,413 records are review inputs;
+patterns, closures, macros and exits. Its 21,357 records are review inputs;
 they grant no coverage or exclusion credit. Retained dep-info names 70 source
 inputs, including five without an LLVM file record, with build reproduction
 still open.
@@ -510,14 +510,16 @@ Shared functions must also agree with the original case's primary and transport
 counts. The 92 slots without linked records retain absent observations; they
 are never assigned measured zeroes or counts from a similar symbol.
 
-The [shared pair ledger](shared-pairs.json) reconstructs 93 candidates: 35
+The [shared pair ledger](shared-pairs.json) reconstructs 97 candidates: 39
 singleton guards and 58 compound condition occurrences. They cover packet
 admission, decoder bounds, response correlation, cache and ECS rendering,
 retry budgets, native setup, endpoint and listener activation, and client
 admission. Each endpoint uses a distinct passing application case, separately
-checked in both trials. Of these pairs, 76 require one actual function entry
+checked in both trials. Of these pairs, 88 require one actual function entry
 and one target evaluation per endpoint. Three constructor pairs and two
-while-let pairs use separately checked source-order proofs.
+while-let pairs use separately checked source-order proofs. Four
+[homogeneous helper pairs](INVOCATION-ATTRIBUTION.md) identify their first
+actual entries through source bounds and identical verdicts in every entry.
 Compound traces retain evaluated operands
 and actual skips separately; pure fixed-input completions keep every non-target
 value unchanged and reproduce the source expression's short-circuit result.
@@ -565,8 +567,8 @@ no composite span can substitute for an inner primitive.
 
 | Shared compiled occurrence status | Count |
 | --- | ---: |
-| Candidate pair | 93 |
-| Both outcomes without an independence/invocation pair | 15 |
+| Candidate pair | 97 |
+| Both outcomes without an independence/invocation pair | 11 |
 | Missing true | 207 |
 | Missing false | 104 |
 | Not evaluated | 261 |
@@ -575,7 +577,7 @@ no composite span can substitute for an inner primitive.
 
 The ledger retains every other shared slot with its measured gap or absent
 record. Neither observing both outcomes nor classifying a source span grants
-an independence pair. These 93 candidates are separate from the 265 primary
+an independence pair. These 97 candidates are separate from the 265 primary
 and 66 supplementary candidates because their compiled occurrences are disjoint.
 The complete release denominator and source-only decision inventory remain open.
 
@@ -594,8 +596,15 @@ offline evidence tests and 74 focused evaluator/CLI/measurement/pair/source
 controls. All 1,132 retained raw profiles were replayed against linked counter
 metadata. The 54-case CLI capture and byte-for-byte raw replay passed, as did
 the source crosswalk replay. Runtime Rust source and build inputs remain
-unchanged. All 93
+unchanged. All current
 candidates and their observer qualifications remain pending independent review.
+
+The [invocation-attribution increment](INVOCATION-ATTRIBUTION.md) on
+`d0b8d7a393fd44d01cbf71e765fdbbf1cd856c73` plus these changes passed all 748
+offline tests and 72 focused controls. Its source capture retains complete
+function bodies and repetition regions. Twenty separate compiler-control
+processes and byte-for-byte replay demonstrate the narrow Option observer;
+the four new helper pairs reuse the unchanged application measurements.
 
 Validation on `14f017a740239a8044a047649ff239f99d1dd6fb` with these shared
 coverage changes passed all 20 focused tests and the full 587-test evidence

@@ -68,6 +68,13 @@ wrappers retain their complete compiled predicate range and observed polarity.
 Unsupported patterns, opaque macros and ambiguous compiled ranges are rejected
 by this binding path and retain their existing review obligations.
 
+The [invocation-attribution follow-up](INVOCATION-ATTRIBUTION.md) adds four
+source-bounded Option-presence candidates using the same measurements.
+The source verifier reproduces each synchronous body and repetition bound
+and rejects opaque macros hidden behind a singleton node. These four
+observer demonstrations remain distinct from the sixteen unsupported
+singleton patterns and from independent qualification approval.
+
 Candidate controls reject operand reordering/repetition, combinations
 from different source expressions, compounds relabeled as singletons,
 source-operator/trace mismatches, substituted compiled copies and ordered-loop

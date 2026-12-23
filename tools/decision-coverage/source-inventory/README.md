@@ -18,7 +18,8 @@ CARGO_TARGET_DIR=.reference/source-inventory-target \
 
 ## Intended use and limits
 
-The parser records function signatures, explicit Boolean returns, comparisons,
+The parser records function signatures, complete bodies with async identity,
+complete repetition regions, explicit Boolean returns, comparisons,
 logical trees, negations, if/while conditions, exact condition-pattern ranges, let-else statements, match
 patterns and guards, loops, exits, propagation tokens, selected conditional
 method calls, closures, async blocks, macros and attributes. A returned
@@ -34,12 +35,14 @@ An attribute or macro can introduce decisions that are absent from this tree.
 Unparsed expressions/items are retained when Syn exposes them; a parse failure
 rejects capture rather than producing an empty inventory.
 
-The 14 engineering controls cover nested short-circuiting, repeated operands,
+The 17 engineering controls cover nested short-circuiting, repeated operands,
 negation, explicit Boolean returns, call-argument logic, match guards, let
 chains and let-else (including their distinct exact pattern ranges), both exits in `await??`, nested comments/raw strings,
 opaque macros, cfg markers, typed versus inferred closure returns, async and
 nested function return boundaries, iteration, invalid syntax, and UTF-8 byte
-positions with CRLF, BOM and shebang prefixes. They do not establish tool
+positions with CRLF, BOM and shebang prefixes. Complete callable and
+repetition-region controls distinguish trait declarations from bodies,
+async functions, nested callables and conditions inside loops. They do not establish tool
 qualification or complete Rust language support. Independent review remains
 pending.
 

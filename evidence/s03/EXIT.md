@@ -12,15 +12,17 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 The [default Linux release evidence](current/README.md) supersedes this
 record's early decision observations. Its primary ledger has 265 candidate
 pairs and 125 open slots; the separate S03 transport supplement has 66
-candidates and 28 open slots. The shared-file ledger has 93 candidates and
-679 open slots, including responsibilities owned by other slices. These
+candidates and 28 open slots. The shared-file ledger has 97 candidates and
+675 open slots, including responsibilities owned by other slices. These
 ledgers contain distinct compiled occurrences and await independent review.
 
 The [nested CLI proofs](current/NESTED-DECISIONS.md) account for all 21
 primitive slots in native/legacy isolation, resolver-limit dependencies and
 ingress-limit dependencies: 19 candidate pairs and two source-constrained
 gaps pending review. Source-only decisions, missing counters and the complete
-critical release denominator remain open. S03 has no full MC/DC acceptance.
+critical release denominator remain open. S03 has no full MC/DC acceptance. The [invocation-attribution follow-up](current/INVOCATION-ATTRIBUTION.md)
+adds four source-bounded helper candidates, three affecting S03, and
+compiler controls for single Option-presence guards.
 
 ## Original functional acceptance
 

@@ -133,6 +133,7 @@ retain their measured gap classifications.
 Source-only decisions, cfg/build participation, macro expansion, callee/type
 ownership, pattern observers and the complete critical denominator retain
 their existing review gaps. This evaluator supplies no exclusion or approval.
-The shared ledger has 93 candidates and 679 open slots. The primary ledger
+The shared ledger has 97 candidates and 675 open slots after the separate
+[invocation-attribution increment](INVOCATION-ATTRIBUTION.md). The primary ledger
 still has 125 open slots; the S03 transport supplement has 28. S03 acceptance
 remains open.

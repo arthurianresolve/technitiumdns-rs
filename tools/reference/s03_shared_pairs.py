@@ -9,6 +9,7 @@ from s03_cli_pairs import (
     loops as cli_loop_pairs, validate_completion as validate_cli_completion,
 )
 from s03_boolean import compile_formula, evaluate
+from s03_invocation_pairs import derive as homogeneous_pairs
 from s03_stimuli import expected as matrix_expected, question
 from s03_extra_stimuli import expected as extra_expected, query as extra_query
 from verify_s03_matrix import sha, slots
@@ -316,6 +317,9 @@ def derive(root, shared, measurements, reports, source, crosswalk):
     loops = cli_loop_pairs(known, measurements, reports)
     require(not pairs.keys() & loops.keys(), 'S03 CLI loop slot credited twice')
     pairs.update(loops)
+    homogeneous = homogeneous_pairs(root, source, crosswalk, known, measurements, reports, case_id)
+    require(not pairs.keys() & homogeneous.keys(), 'S03 homogeneous slot credited twice')
+    pairs.update(homogeneous)
     missing = {key for ref, keys in selected(shared).items()
                if measurements['records'][ref] is None for key in keys}
     rows, totals = {}, Counter()
@@ -353,11 +357,14 @@ def derive(root, shared, measurements, reports, source, crosswalk):
                 release_denominator=None, release_coverage_percent=None,
                 inputs={p: sha(root / p) for p in ('tools/reference/s03_shared_pairs.py',
                                                   'tools/reference/s03_boolean.py',
+                                                  'tools/reference/s03_invocation_pairs.py',
+                                                  'tools/reference/s03_option_patterns.py',
                                                   'tools/reference/s03_cli_pairs.py',
                                                   'tools/reference/s03_cli_cases.py',
                                                   'tools/reference/s03_stimuli.py',
                                                   'tools/reference/s03_extra_stimuli.py',
                                                   'evidence/s03/current/shared-measurements.json',
                                                   'evidence/s03/current/source-syntax.json',
+                                                  'evidence/s03/current/option-patterns.json',
                                                   'evidence/s03/current/source-crosswalk.json')},
                 totals=dict(totals), slots=rows)

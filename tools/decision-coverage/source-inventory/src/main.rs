@@ -95,9 +95,26 @@ impl<'a> Inventory<'a> {
         }
     }
 
-    fn function(&mut self, signature: &syn::Signature) {
+    fn function(&mut self, signature: &syn::Signature, body: Option<&syn::Block>) {
         self.add("function", signature.span(), json!({"name": signature.ident.to_string(),
             "explicit_bool_output": is_bool(&signature.output), "support": "types, cfg and callable ownership require resolution"}));
+        if let Some(body) = body {
+            self.add("function_body", body.span(), json!({
+                "name": signature.ident.to_string(),
+                "signature": self.location(signature.span()),
+                "asynchronous": signature.asyncness.is_some(),
+                "support": "syntax containment only; invocation and build participation require review"
+            }));
+        }
+    }
+
+    fn repetition(&mut self, construct: &str, span: Span) {
+        self.add(
+            "repeat_region",
+            span,
+            json!({"construct": construct,
+            "support": "repetition containment only; iteration and exit require review"}),
+        );
     }
 
     fn condition_pattern(&mut self, pattern: &syn::Pat) {
@@ -111,7 +128,7 @@ impl<'a> Inventory<'a> {
 
 impl<'ast> Visit<'ast> for Inventory<'_> {
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
-        self.function(&node.sig);
+        self.function(&node.sig, Some(&node.block));
         let previous = self.bool_return;
         self.bool_return = is_bool(&node.sig.output);
         self.tail(&node.block, &node.sig.output);
@@ -120,7 +137,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
     }
 
     fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
-        self.function(&node.sig);
+        self.function(&node.sig, Some(&node.block));
         let previous = self.bool_return;
         self.bool_return = is_bool(&node.sig.output);
         self.tail(&node.block, &node.sig.output);
@@ -129,7 +146,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
     }
 
     fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
-        self.function(&node.sig);
+        self.function(&node.sig, node.default.as_ref());
         let previous = self.bool_return;
         self.bool_return = is_bool(&node.sig.output);
         if let Some(body) = &node.default {
@@ -146,6 +163,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
 
     fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
         self.decision("while_condition", &node.cond);
+        self.repetition("while", node.span());
         visit::visit_expr_while(self, node);
     }
 
@@ -271,6 +289,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
     }
 
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        self.repetition("for", node.span());
         self.add(
             "for_loop",
             node.expr.span(),
@@ -289,6 +308,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
     }
 
     fn visit_expr_loop(&mut self, node: &'ast syn::ExprLoop) {
+        self.repetition("loop", node.span());
         self.add("loop", node.loop_token.span(), Value::Null);
         visit::visit_expr_loop(self, node);
     }
@@ -580,6 +600,65 @@ mod tests {
     #[test]
     fn invalid_rust_is_rejected_rather_than_reported_empty() {
         assert!(inventory("fn broken( {").is_err());
+    }
+
+    #[test]
+    fn callable_bodies_retain_full_regions_and_async_identity() {
+        let source = "trait T { fn absent(); fn provided() { if ready() {} } } impl T for () { fn absent() {} } async fn work() { if ready() {} }";
+        let rows = inventory(source).unwrap();
+        let bodies = kind(&rows, "function_body");
+        assert_eq!(bodies.len(), 3);
+        assert_eq!(
+            bodies
+                .iter()
+                .map(|row| text(source, row))
+                .collect::<Vec<_>>(),
+            ["{ if ready() {} }", "{}", "{ if ready() {} }"]
+        );
+        assert_eq!(bodies[0]["detail"]["name"], "provided");
+        assert_eq!(bodies[0]["detail"]["asynchronous"], false);
+        assert_eq!(bodies[2]["detail"]["asynchronous"], true);
+        assert_eq!(
+            text(
+                source,
+                &json!({"location": bodies[2]["detail"]["signature"]})
+            ),
+            "async fn work()"
+        );
+    }
+
+    #[test]
+    fn repetition_regions_include_headers_and_entire_bodies() {
+        let source = "fn f() { for x in xs { if x {} } while ready() { if other() {} } loop { if done() { break; } } }";
+        let rows = inventory(source).unwrap();
+        let regions = kind(&rows, "repeat_region");
+        assert_eq!(
+            regions
+                .iter()
+                .map(|row| text(source, row))
+                .collect::<Vec<_>>(),
+            [
+                "for x in xs { if x {} }",
+                "while ready() { if other() {} }",
+                "loop { if done() { break; } }"
+            ]
+        );
+        assert_eq!(regions[0]["detail"]["construct"], "for");
+        assert_eq!(regions[1]["detail"]["construct"], "while");
+        assert_eq!(regions[2]["detail"]["construct"], "loop");
+    }
+
+    #[test]
+    fn nested_callables_have_distinct_body_boundaries() {
+        let source = "fn outer() { fn inner() { if ready() {} } let _ = || { if ready() {} }; let _ = async { if ready() {} }; }";
+        let rows = inventory(source).unwrap();
+        let bodies = kind(&rows, "function_body");
+        assert_eq!(bodies.len(), 2);
+        assert_eq!(bodies[0]["detail"]["name"], "outer");
+        assert_eq!(bodies[1]["detail"]["name"], "inner");
+        assert_eq!(text(source, bodies[1]), "{ if ready() {} }");
+        assert_eq!(kind(&rows, "closure").len(), 1);
+        assert_eq!(kind(&rows, "async_block").len(), 1);
     }
 
     #[test]
