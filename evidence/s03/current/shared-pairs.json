@@ -6,8 +6,8 @@
   "inputs": {
     "tools/reference/s03_shared_pairs.py": "12cbad3ac8255cabffeb23e01c3fcaa92dee22ad0ce7974b215fe1516d1938dc",
     "tools/reference/s03_boolean.py": "3893daff55f4552a7c4f78103d76601ec24d83932e428ab04d3749014a0f14bd",
-    "tools/reference/s03_invocation_pairs.py": "e7a8c6d57396a9ed034f7ff70fa219b8747ce6103df4e3eec8bc938ef9518322",
-    "tools/reference/s03_listener_pairs.py": "fbbda5e77d971ab4f96cf28999489bb08163cf65534d854da7d393b4f555521f",
+    "tools/reference/s03_invocation_pairs.py": "dc8126e280fb15669e3a9f55d735f8e032e5ec17e07add7ba1bcd609a554b5fc",
+    "tools/reference/s03_listener_pairs.py": "04907939633551c5fcb5151969a76a149fac72673c80006e3834fb3f019e17ea",
     "tools/reference/s03_correlation_pair.py": "332d7d4b4d9795ba24b2af3d59031ad178ef0488f2693b38c6c55c5fda64dda4",
     "tools/reference/s03_option_patterns.py": "f3386ad1f3743f1e8437b30d48f9c402bd868c3b34b704f4624f03722cc89ef3",
     "tools/reference/s03_cli_pairs.py": "77b6e14eef286697c97f375901a4e25567c6caf1e3641d7cb668798c97c52ea0",
@@ -18,9 +18,9 @@
     "tools/decision-coverage/s03_deadlines.py": "5bcb6f9d69233b6bf133ffa25137f4c56825a69a2c78f66d1cea132fed178e3e",
     "evidence/s03/current/shared-measurements.json": "f4d84b02b25b3a12968e6c6a1efe849edee2a08f7f70f78b8ac88376d8c466d5",
     "evidence/s03/current/map.json": "1e174e14272f429da9649d6e457ec12b1eefe85cc54a78aa2e53e6c01131d1cf",
-    "evidence/s03/current/source-syntax.json": "e4686bf8e5747ec3928ea8c1436ee0cf4a4e52b1d0e3ba5c2f08a02c09d99522",
+    "evidence/s03/current/source-syntax.json": "511b8fdfe11449df685848508b79eecd27d090ed2b34516e7fa58f882521efb9",
     "evidence/s03/current/option-patterns.json": "1142305ca500fc5218e2a910c5c5025f0ad98dd12eff7942c5c3ccd8de554e2a",
-    "evidence/s03/current/source-crosswalk.json": "3af7418c2704a71d957984132f654c90488249e51a8aaff19eb6eba5eaa5a28d"
+    "evidence/s03/current/source-crosswalk.json": "6ce2fc17d6e866ad63f7647eb39ab8043adc407240c956ac346c502de9710438"
   },
   "totals": {
     "missing true": 207,

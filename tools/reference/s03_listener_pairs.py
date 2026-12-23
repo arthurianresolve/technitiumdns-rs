@@ -6,6 +6,7 @@ import json
 from compare_policy_lists import require
 from s03_invocation_pairs import contains
 from s03_option_patterns import validate as validate_options
+from s03_pattern_syntax import simple_some_shape
 from s03_stimuli import expected, inputs
 
 
@@ -38,6 +39,7 @@ def source_bound(root, source, crosswalk, known, key):
     require(len(patterns) == 1, 'S03 listener loop pattern is missing or ambiguous')
     pattern, = patterns
     require(pattern['kind'] == 'condition_pattern', 'S03 listener loop source is not a condition pattern')
+    require(simple_some_shape(pattern['detail']['shape']), 'S03 listener loop lacks a simple Some shape')
     target = pattern['location']['bytes']
     bodies = [row for row in records if row['kind'] == 'function_body'
               and contains(row['location']['bytes'], target)]

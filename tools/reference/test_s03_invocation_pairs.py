@@ -91,3 +91,11 @@ class InvocationControls(unittest.TestCase):
         known['320.0'][1]['compiled_occurrence'] = 'another_caller_function'
         with self.assertRaisesRegex(ValueError, 'compiled function owner'):
             source_bound(ROOT, self.source, self.crosswalk, known, '320.0')
+
+    def test_a_more_complex_shape_cannot_borrow_the_single_some_observer(self):
+        source = copy.deepcopy(self.source)
+        bound = source_bound(ROOT, source, self.crosswalk, self.known, '320.0')
+        pattern = next(row for file in source['files'].values() for row in file['records'] if row['id'] == bound['pattern'])
+        pattern['detail']['shape']['children'][0]['kind'] = 'constructor'
+        with self.assertRaisesRegex(ValueError, 'simple Some shape'):
+            self.build(source=source)

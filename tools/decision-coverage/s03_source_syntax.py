@@ -14,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/reference'))
 from runtime_source import objects
 from s03_daemon_loopback_policy import ROOT, sha
 from s03_release_inventory import file_census
-from s03_source_syntax import TOOL, dep_info_sources, inputs, record_id, totals, validate
+from s03_source_syntax import (
+    PARSER_SCHEMA, PATTERN_STATUS, SCHEMA, TOOL, dep_info_sources, inputs, pattern_totals, record_id, totals, validate,
+)
 
 
 def run(command, **kwargs):
@@ -44,7 +46,7 @@ def collect(binary, work):
         if raw.stderr:
             raise ValueError('S03 source parser diagnostic')
         parsed = json.loads(raw.stdout)
-        if parsed['schema'] != 'tdns-source-inventory.v1' or parsed['syn'] != '3.0.6':
+        if parsed['schema'] != PARSER_SCHEMA or parsed['syn'] != '3.0.6':
             raise ValueError('S03 source parser version differs')
         source = (ROOT / path).read_bytes()
         for row in parsed['records']:
@@ -54,7 +56,7 @@ def collect(binary, work):
         files[path] = dict(source_sha256=sha(ROOT / path), llvm_file_records=count, records=parsed['records'])
     dep_info = binary.with_suffix('.d')
     retained = dep_info_sources(ROOT, binary, dep_info.read_text())
-    report = dict(schema='technitiumdns-rs.s03-source-syntax.v1',
+    report = dict(schema=SCHEMA, pattern_status=PATTERN_STATUS,
                   review_status='pending independent tool and source review',
                   scope_status='before cfg and macro expansion; no critical denominator',
                   measurement_status='no runtime observation or condition-pair credit',
@@ -65,7 +67,7 @@ def collect(binary, work):
                   parser=dict(syn='3.0.6', sha256=sha(parser), rustc=run(['rustc', '+1.99.1', '-vV']).stdout.decode(),
                               qualification_status='engineering controls passed; independent review pending'),
                   dep_info_sha256=sha(dep_info), retained_compiler_inputs=retained, files=files,
-                  totals=totals(files))
+                  totals=totals(files), pattern_totals=pattern_totals(files))
     validate(ROOT, base, release, report)
     return report
 

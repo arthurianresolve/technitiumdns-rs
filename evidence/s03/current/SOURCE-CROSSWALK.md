@@ -1,5 +1,11 @@
 # Source occurrences and the default-daemon LLVM mapping
 
+The v2 [pattern inverse view](PATTERN-STRUCTURE.md) retains all 1,777 pattern
+roots and their structural classifications. Of these, 311 have an exact
+pattern-span relation and 1,466 require build/source review. A root relation
+does not map its implicit child conditions. The earlier Boolean/LLVM mapping
+and candidate counts are unchanged.
+
 The [crosswalk](source-crosswalk.json) accounts for all 2,108 project LLVM
 source spans, 2,651 compiled slots and 352 folded records in the pinned
 `b83dc4c1` default Linux daemon. It derives relations from the separately

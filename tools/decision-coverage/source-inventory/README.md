@@ -18,6 +18,13 @@ CARGO_TARGET_DIR=.reference/source-inventory-target \
 
 ## Intended use and limits
 
+The v2 output adds structural trees for condition and match patterns. The
+separate `pattern.rs` module retains ordered parts, exact token/type/guard
+fragments, delimiters and opaque forms. Identifiers remain ambiguous between
+bindings, constants and unit variants; constructor spelling does not resolve
+its type or refutability. Structural nodes are not compiled conditions or a
+coverage denominator. See the [pattern review](../../../evidence/s03/current/PATTERN-STRUCTURE.md).
+
 The parser records function signatures, complete bodies with async identity,
 complete repetition regions, explicit Boolean returns, comparisons,
 logical trees, negations, if/while conditions, exact condition-pattern ranges, let-else statements, match
@@ -35,7 +42,7 @@ An attribute or macro can introduce decisions that are absent from this tree.
 Unparsed expressions/items are retained when Syn exposes them; a parse failure
 rejects capture rather than producing an empty inventory.
 
-The 17 engineering controls cover nested short-circuiting, repeated operands,
+The 25 engineering controls cover nested short-circuiting, repeated operands,
 negation, explicit Boolean returns, call-argument logic, match guards, let
 chains and let-else (including their distinct exact pattern ranges), both exits in `await??`, nested comments/raw strings,
 opaque macros, cfg markers, typed versus inferred closure returns, async and

@@ -11,13 +11,18 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from runtime_source import validate_runtime_source
 from s03_release_inventory import FILE_TABLE, file_census
+from s03_pattern_syntax import PATTERNS, check_shape, pattern_totals
 from verify_s03_matrix import sha
 
 
 TOOL = 'tools/decision-coverage/source-inventory'
-INPUTS = (TOOL + '/Cargo.toml', TOOL + '/Cargo.lock', TOOL + '/src/main.rs',
+INPUTS = (TOOL + '/Cargo.toml', TOOL + '/Cargo.lock', TOOL + '/src/main.rs', TOOL + '/src/pattern.rs',
           'tools/decision-coverage/s03_source_syntax.py', 'tools/reference/s03_source_syntax.py',
+          'tools/reference/s03_pattern_syntax.py',
           FILE_TABLE, 'evidence/s03/current/release-inventory.json')
+SCHEMA = 'technitiumdns-rs.s03-source-syntax.v2'
+PARSER_SCHEMA = 'tdns-source-inventory.v2'
+PATTERN_STATUS = 'structural syntax only; typed refutability and compiled checks unresolved'
 DECISIONS = {'if_condition', 'while_condition', 'match_guard', 'boolean_return', 'boolean_value'}
 KINDS = DECISIONS | {'function', 'closure', 'async_block', 'conditional_method', 'macro', 'attribute',
                      'propagation', 'for_loop', 'match', 'match_pattern', 'let_else', 'loop', 'break',
@@ -126,6 +131,8 @@ def check_detail(kind, detail):
         fields.update(('name', 'signature', 'asynchronous'))
     if kind == 'repeat_region':
         fields.add('construct')
+    if kind in PATTERNS:
+        fields.add('shape')
     require(isinstance(detail, dict) and set(detail) == fields and detail['support'] == SUPPORT[kind],
             'S03 source construct cannot claim resolved support')
     require(all(isinstance(detail[key], str) and detail[key].strip() for key in fields & {'name', 'path'})
@@ -149,7 +156,7 @@ def totals(files):
 
 
 def validate(root, base, release, data):
-    require(data['schema'] == 'technitiumdns-rs.s03-source-syntax.v1'
+    require(data['schema'] == SCHEMA and data['pattern_status'] == PATTERN_STATUS
             and data['review_status'] == 'pending independent tool and source review'
             and data['scope_status'] == 'before cfg and macro expansion; no critical denominator'
             and data['measurement_status'] == 'no runtime observation or condition-pair credit'
@@ -194,6 +201,13 @@ def validate(root, base, release, data):
                 check_tree(source, row['detail'])
             else:
                 check_detail(row['kind'], row['detail'])
+                if row['kind'] in PATTERNS:
+                    try:
+                        check_shape(source, row['detail']['shape'])
+                    except ValueError as error:
+                        raise ValueError(f"{row['id']}: {error}") from error
+                    require(same_record(row['detail']['shape']['location'], row['location']),
+                            'S03 pattern root differs from its source fact')
                 if row['kind'] == 'propagation':
                     require(source.data[a:b] == b'?', 'S03 source propagation token differs')
                 if row['kind'] == 'function_body':
@@ -204,4 +218,5 @@ def validate(root, base, release, data):
                             and source.data[a:b].endswith(b'}'), 'S03 function body binding differs')
                     bodies.add(signature)
     require(same_record(data['totals'], totals(data['files'])), 'S03 source syntax totals differ')
+    require(same_record(data['pattern_totals'], pattern_totals(data['files'])), 'S03 pattern structure totals differ')
     return data['totals']

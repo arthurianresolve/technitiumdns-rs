@@ -6,17 +6,19 @@ from pathlib import Path
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from s03_release_inventory import known_records
-from s03_source_syntax import DECISIONS
+from s03_source_syntax import DECISIONS, SCHEMA as SOURCE_SCHEMA
 from s03_boolean import compile_formula, evaluate, flat_operator
 from s03_invocation_pairs import source_bound
 from s03_listener_pairs import OBSERVER as LISTENER_OBSERVER, source_bound as listener_source_bound
 from s03_correlation_pair import KEY as CORRELATION_KEY, source_bound as correlation_source_bound
+from s03_pattern_syntax import PATTERNS, pattern_parts
 from verify_s03_matrix import sha, slots
 
 
 MAPS = ('map', 'transport-extensions', 'shared-inventory', 'release-inventory')
 INPUTS = ('tools/reference/s03_source_crosswalk.py', 'tools/decision-coverage/s03_source_crosswalk.py',
           'tools/reference/s03_boolean.py',
+          'tools/reference/s03_pattern_syntax.py',
           *(f'evidence/s03/current/{name}.json' for name in (*MAPS, 'source-syntax')))
 
 
@@ -97,6 +99,7 @@ def file_relations(path, records, spans):
 
 
 def derive(root, source, release, maps):
+    require(source['schema'] == SOURCE_SCHEMA, 'S03 source crosswalk requires structured source syntax v2')
     records, occurrences, _ = known_records([maps[name] for name in MAPS])
     expected = Counter({(path, *span[:4]): span[4]
                         for path, spans in release['files'].items() for span in spans})
@@ -121,7 +124,20 @@ def derive(root, source, release, maps):
         sites.extend(rows)
         leaves.extend(source_leaves)
 
+    pattern_links = defaultdict(list)
+    for row in sites:
+        for identity in row['condition_patterns']:
+            pattern_links[identity].append(row['id'])
+    patterns = [dict(fact=row['id'], path=path, span=row['location']['span'], source_kind=row['kind'],
+                     shape_kind=row['detail']['shape']['kind'],
+                     source_nodes=sum(1 for _ in pattern_parts(row['detail']['shape'])),
+                     exact_pattern_relations=pattern_links[row['id']],
+                     status='syntax relation only; implicit compiled conditions unresolved' if pattern_links[row['id']]
+                     else 'no exact pattern relation; build and source review required')
+                for path, file in source['files'].items() for row in file['records'] if row['kind'] in PATTERNS]
     leaf_branches = {link['branch'] for leaf in leaves for link in leaf['exact_node_relations']}
+    root_kinds = Counter(dict.fromkeys(source['pattern_totals']['by_kind'], 0))
+    root_kinds.update(row['shape_kind'] for row in patterns)
     totals = dict(source_files=len(source['files']), llvm_spans=len(sites),
                   compiled_slots=sum(row['compiled_slots'] for row in sites),
                   folded_records=sum(row['folded_records'] for row in sites),
@@ -130,15 +146,19 @@ def derive(root, source, release, maps):
                   leaves_with_exact_node_relations=sum(bool(row['exact_node_relations']) for row in leaves),
                   leaves_without_exact_node_relations=sum(not row['exact_node_relations'] for row in leaves),
                   exact_boolean_spans_without_leaf_relation=sum(bool(row['boolean_nodes']) and row['id'] not in leaf_branches
-                                                               for row in sites))
-    return dict(schema='technitiumdns-rs.s03-source-crosswalk.v1',
+                                                               for row in sites),
+                  source_pattern_roots=len(patterns), pattern_source_nodes=sum(row['source_nodes'] for row in patterns),
+                  pattern_roots_with_exact_relations=sum(bool(row['exact_pattern_relations']) for row in patterns),
+                  pattern_roots_without_exact_relations=sum(not row['exact_pattern_relations'] for row in patterns),
+                  pattern_root_kinds=dict(sorted(root_kinds.items())))
+    return dict(schema='technitiumdns-rs.s03-source-crosswalk.v2',
                 source_commit=source['source_commit'], binary_sha256=source['binary_sha256'],
                 inputs={path: sha(root / path) for path in INPUTS},
                 review_status='pending independent source and tool review',
                 scope_status='pre-cfg syntax relations; build and critical responsibility review remain open',
                 measurement_status='no runtime observation, condition-pair or exclusion credit',
                 release_critical_denominator=None, release_coverage_percent=None,
-                totals=totals, sites=sites, source_leaves=leaves)
+                totals=totals, sites=sites, source_leaves=leaves, pattern_roots=patterns)
 
 
 def validate(root, source, release, maps, data):

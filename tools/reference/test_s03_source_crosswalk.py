@@ -101,6 +101,10 @@ class SourceCrosswalkEvidenceControls(unittest.TestCase):
                          'inside opaque macro; condition syntax unresolved': 37})
         self.assertEqual(totals['leaves_without_exact_node_relations'], 1380)
         self.assertEqual(totals['exact_boolean_spans_without_leaf_relation'], 1)
+        self.assertEqual(self.data['schema'], 'technitiumdns-rs.s03-source-crosswalk.v2')
+        self.assertEqual((totals['source_pattern_roots'], totals['pattern_source_nodes']), (1777, 3965))
+        self.assertEqual((totals['pattern_roots_with_exact_relations'], totals['pattern_roots_without_exact_relations']),
+                         (311, 1466))
         self.assertIsNone(self.data['release_critical_denominator'])
         self.assertIsNone(self.data['release_coverage_percent'])
 
@@ -157,6 +161,46 @@ class SourceCrosswalkEvidenceControls(unittest.TestCase):
         maps['map']['sites'].append(copy.deepcopy(maps['map']['sites'][0]))
         with self.assertRaisesRegex(ValueError, 'compiled slot duplicated'):
             validate(ROOT, self.source, maps['release-inventory'], maps, self.data)
+
+    def test_inverse_pattern_roots_keep_source_only_work_and_implicit_mapping_gaps(self):
+        rows = self.data['pattern_roots']
+        self.assertEqual(len(rows), 1777)
+        target = next(row for row in rows if row['path'] == 'crates/tdns-wire/src/datagram.rs'
+                      and row['span'] == [202, 13, 202, 41])
+        self.assertEqual((target['shape_kind'], target['source_nodes']), ('slice', 3))
+        self.assertEqual(target['source_kind'], 'condition_pattern')
+        self.assertEqual(target['status'], 'syntax relation only; implicit compiled conditions unresolved')
+        self.assertEqual(len(target['exact_pattern_relations']), 1)
+        self.assertTrue(all(not row['exact_pattern_relations'] for row in rows if row['source_kind'] == 'match_pattern'))
+
+    def test_missing_reassigned_promoted_and_miscounted_pattern_roots_fail(self):
+        for mutation in ('source only', 'fact', 'relation', 'kind', 'nodes', 'status'):
+            data = copy.deepcopy(self.data)
+            row = next(row for row in data['pattern_roots'] if row['exact_pattern_relations'])
+            if mutation == 'source only':
+                data['pattern_roots'] = [row for row in data['pattern_roots'] if row['exact_pattern_relations']]
+            elif mutation == 'fact':
+                row['fact'] += '-another'
+            elif mutation == 'relation':
+                row['exact_pattern_relations'] = [data['sites'][-1]['id']]
+            elif mutation == 'kind':
+                row['shape_kind'] = 'Boolean condition'
+            elif mutation == 'nodes':
+                row['source_nodes'] = True
+            else:
+                row['status'] = 'implicit compiled conditions covered'
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'crosswalk differs'):
+                self.check(data)
+
+    def test_old_source_and_crosswalk_schemas_cannot_hide_missing_structural_data(self):
+        source = copy.deepcopy(self.source)
+        source['schema'] = 'technitiumdns-rs.s03-source-syntax.v1'
+        with self.assertRaisesRegex(ValueError, 'requires structured source syntax v2'):
+            validate(ROOT, source, self.maps['release-inventory'], self.maps, self.data)
+        data = copy.deepcopy(self.data)
+        data['schema'] = 'technitiumdns-rs.s03-source-crosswalk.v1'
+        with self.assertRaisesRegex(ValueError, 'crosswalk differs'):
+            self.check(data)
 
 
 class CandidateSourceControls(unittest.TestCase):

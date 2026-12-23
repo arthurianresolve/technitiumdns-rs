@@ -1,5 +1,11 @@
 # S03 current default-feature Linux daemon
 
+The [structural pattern inventory](PATTERN-STRUCTURE.md) now retains all
+1,777 pattern roots, 3,965 source parts and their inverse LLVM relations.
+It preserves the original 21,357 source facts and leaves unmatched roots,
+typed constraints and implicit compiled conditions visible. It earns no new
+runtime pair or release-denominator credit.
+
 The [evidence synergy assessment](EVIDENCE-SYNERGIES.md) identifies which
 source, profile and shared-helper observations can close the same obligation.
 The [link diagnostics](LINK-DIAGNOSTICS.md) distinguish discarded counters

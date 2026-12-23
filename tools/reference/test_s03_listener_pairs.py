@@ -118,3 +118,11 @@ class ListenerIterationControls(unittest.TestCase):
         pairs['slots'][KEY]['pair']['ordered_loop_bound']['iterations'] = 3
         with self.assertRaisesRegex(ValueError, 'ordered listener source region'):
             validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs, root=ROOT)
+
+    def test_nested_patterns_cannot_borrow_the_listener_some_observer(self):
+        source = copy.deepcopy(self.source)
+        bound = source_bound(ROOT, source, self.crosswalk, self.known, KEY)
+        pattern = next(row for row in source['files'][PATH]['records'] if row['id'] == bound['pattern'])
+        pattern['detail']['shape']['children'][0]['children'] = [copy.deepcopy(pattern['detail']['shape']['children'][0])]
+        with self.assertRaisesRegex(ValueError, 'simple Some shape'):
+            self.build(source=source)

@@ -5,6 +5,7 @@ import re
 
 from compare_policy_lists import require
 from s03_option_patterns import validate as validate_options
+from s03_pattern_syntax import simple_some_shape
 
 
 DEFINITIONS = (
@@ -39,6 +40,7 @@ def source_bound(root, source, crosswalk, known, key):
             and not branch['opaque_macros'], 'S03 homogeneous guard lacks an exact nonopaque pattern')
     records = source['files'][site['path']]['records']
     pattern, = [row for row in records if row['id'] == branch['condition_patterns'][0]]
+    require(simple_some_shape(pattern['detail']['shape']), 'S03 homogeneous guard lacks a simple Some shape')
     target = pattern['location']['bytes']
     text = (root / site['path']).read_bytes()[target[0]:target[1]]
     require(re.fullmatch(rb'Some\([A-Za-z_][A-Za-z_0-9]*\)', text) is not None,

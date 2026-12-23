@@ -1,5 +1,10 @@
 # Pre-cfg source syntax and retained compiler inputs
 
+The [v2 pattern structure](PATTERN-STRUCTURE.md) adds ordered structural trees
+for all 1,777 condition and match patterns, containing 3,965 source nodes.
+All 21,357 prior facts and their identities remain unchanged. The trees retain
+syntax and exact fragments; typed refutability and compiled checks remain open.
+
 The [source syntax report](source-syntax.json) parses all 157 project Rust
 files in the [release source census](release-source-files.tsv) at runtime
 commit `b83dc4c1d5e3988b8b2f29c58f5455eb5e065b52`. The isolated

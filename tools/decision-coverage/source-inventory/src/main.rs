@@ -9,6 +9,8 @@ use syn::{
     visit::{self, Visit},
 };
 
+mod pattern;
+
 struct Inventory<'a> {
     source: &'a str,
     lines: Vec<usize>,
@@ -121,7 +123,7 @@ impl<'a> Inventory<'a> {
         self.add(
             "condition_pattern",
             pattern.span(),
-            json!({"support": "pattern observation requires qualification"}),
+            json!({"support": "pattern observation requires qualification", "shape": self.pattern_shape(pattern)}),
         );
     }
 }
@@ -171,7 +173,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
         self.add(
             "match_pattern",
             node.pat.span(),
-            json!({"support": "pattern observation requires qualification"}),
+            json!({"support": "pattern observation requires qualification", "shape": self.pattern_shape(&node.pat)}),
         );
         visit::visit_arm(self, node);
     }
@@ -404,7 +406,7 @@ fn main() {
         let records = inventory(&source)?;
         println!(
             "{}",
-            json!({"schema": "tdns-source-inventory.v1", "syn": "3.0.6", "records": records})
+            json!({"schema": "tdns-source-inventory.v2", "syn": "3.0.6", "records": records})
         );
         Ok(())
     })();
@@ -667,5 +669,173 @@ mod tests {
             inventory("fn f() { let n = !0u8; let pred = || !ready(); if !ready() {} }").unwrap();
         assert_eq!(kind(&rows, "negation").len(), 2);
         assert_eq!(kind(&rows, "if_condition").len(), 1);
+    }
+
+    #[test]
+    fn slice_constructor_and_identifier_have_distinct_structural_nodes() {
+        let source =
+            "fn f(value: &[Record]) { let [Record::Subnet(subnet)] = value else { return }; }";
+        let rows = inventory(source).unwrap();
+        let row = kind(&rows, "condition_pattern")[0];
+        let shape = &row["detail"]["shape"];
+        assert_eq!(shape["location"], row["location"]);
+        assert_eq!(shape["kind"], "slice");
+        assert_eq!(shape["properties"]["open"]["text"], "[");
+        assert_eq!(shape["properties"]["close"]["text"], "]");
+        let constructor = &shape["children"][0];
+        assert_eq!(constructor["kind"], "constructor");
+        assert_eq!(constructor["properties"]["path"]["text"], "Record::Subnet");
+        assert!(constructor["properties"]["self_type"].is_null());
+        let identifier = &constructor["children"][0];
+        assert_eq!(identifier["kind"], "identifier");
+        assert_eq!(identifier["properties"]["name"]["text"], "subnet");
+        assert_eq!(text(source, identifier), "subnet");
+    }
+
+    #[test]
+    fn reference_and_bound_slice_rest_preserve_each_keyword_and_child() {
+        let source = "fn f() { if let &[first, ref mut rest @ .., last] = value {} }";
+        let rows = inventory(source).unwrap();
+        let shape = &kind(&rows, "condition_pattern")[0]["detail"]["shape"];
+        assert_eq!(shape["kind"], "reference");
+        assert_eq!(shape["properties"]["ampersand"]["text"], "&");
+        let elements = shape["children"][0]["children"].as_array().unwrap();
+        assert_eq!(elements.len(), 3);
+        assert_eq!(text(source, &elements[0]), "first");
+        assert_eq!(text(source, &elements[2]), "last");
+        let middle = &elements[1];
+        assert_eq!(middle["properties"]["by_ref"]["text"], "ref");
+        assert_eq!(middle["properties"]["mutable"]["text"], "mut");
+        assert_eq!(middle["properties"]["at"]["text"], "@");
+        assert_eq!(middle["children"][0]["kind"], "rest");
+        assert_eq!(middle["children"][0]["properties"]["token"]["text"], "..");
+    }
+
+    #[test]
+    fn alternative_occurrences_and_guard_keep_separate_locations() {
+        let source = "fn f() { match value { | Some(x) | Some(x) if ready() => (), _ => () } }";
+        let rows = inventory(source).unwrap();
+        let shape = &kind(&rows, "match_pattern")[0]["detail"]["shape"];
+        assert_eq!(shape["kind"], "guarded");
+        assert_eq!(shape["properties"]["if"]["text"], "if");
+        assert_eq!(shape["properties"]["guard"]["text"], "ready()");
+        let alternatives = &shape["children"][0];
+        assert_eq!(alternatives["kind"], "alternatives");
+        assert_eq!(alternatives["properties"]["leading_bar"]["text"], "|");
+        let items = alternatives["children"].as_array().unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(text(source, &items[0]), "Some(x)");
+        assert_eq!(text(source, &items[1]), "Some(x)");
+        assert_ne!(items[0]["location"], items[1]["location"]);
+        assert_eq!(kind(&rows, "match_guard").len(), 1);
+    }
+
+    #[test]
+    fn struct_fields_retain_shorthand_explicit_colon_and_rest() {
+        let source = "fn f() { if let Node { ref x, y: Some(z), .. } = value {} }";
+        let rows = inventory(source).unwrap();
+        let shape = &kind(&rows, "condition_pattern")[0]["detail"]["shape"];
+        assert_eq!(shape["kind"], "struct");
+        assert_eq!(shape["properties"]["path"]["text"], "Node");
+        let fields = shape["children"].as_array().unwrap();
+        assert_eq!(fields.len(), 3);
+        assert_eq!(fields[0]["kind"], "field");
+        assert_eq!(fields[0]["properties"]["member"]["text"], "x");
+        assert!(fields[0]["properties"]["colon"].is_null());
+        assert_eq!(
+            fields[0]["children"][0]["properties"]["by_ref"]["text"],
+            "ref"
+        );
+        assert_eq!(fields[1]["properties"]["colon"]["text"], ":");
+        assert_eq!(fields[1]["children"][0]["kind"], "constructor");
+        assert_eq!(fields[2]["kind"], "rest");
+    }
+
+    #[test]
+    fn typed_and_qualified_constructor_keep_unresolved_type_source() {
+        let source = "fn f() { let <T as Trait>::Variant(x): Option<_> = value else { return }; }";
+        let rows = inventory(source).unwrap();
+        let shape = &kind(&rows, "condition_pattern")[0]["detail"]["shape"];
+        assert_eq!(shape["kind"], "typed");
+        assert_eq!(shape["properties"]["colon"]["text"], ":");
+        assert_eq!(shape["properties"]["type"]["text"], "Option<_>");
+        let constructor = &shape["children"][0];
+        assert_eq!(constructor["kind"], "constructor");
+        assert_eq!(constructor["properties"]["self_type"]["text"], "T");
+        assert!(
+            constructor["properties"]["path"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Variant")
+        );
+    }
+
+    #[test]
+    fn literals_ranges_paths_groups_and_opaque_forms_remain_distinct() {
+        let source = "fn f() { match value { 7 => (), 0..=9 => (), crate::VALUE => (), m!() => (), const { 7 } => (), (A | B) => (), _ => () } }";
+        let rows = inventory(source).unwrap();
+        let patterns = kind(&rows, "match_pattern");
+        let kinds = patterns
+            .iter()
+            .map(|row| row["detail"]["shape"]["kind"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            kinds,
+            [
+                "literal",
+                "range",
+                "path",
+                "macro",
+                "constant_block",
+                "group",
+                "wildcard"
+            ]
+        );
+        assert_eq!(
+            patterns[1]["detail"]["shape"]["properties"]["start"]["text"],
+            "0"
+        );
+        assert_eq!(
+            patterns[1]["detail"]["shape"]["properties"]["operator"]["text"],
+            "..="
+        );
+        assert_eq!(
+            patterns[1]["detail"]["shape"]["properties"]["end"]["text"],
+            "9"
+        );
+        for index in [3, 4] {
+            assert!(
+                patterns[index]["detail"]["shape"]["children"]
+                    .as_array()
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        assert_eq!(kind(&rows, "macro").len(), 1);
+    }
+
+    #[test]
+    fn pattern_unicode_comments_and_outer_attributes_keep_exact_bytes() {
+        let source = "\u{feff}#!/usr/bin/env rust\r\n#[cfg(any())] fn f() { let [Some(ü), /* comment */ rest @ ..] = value else { return }; }\r\n";
+        let rows = inventory(source).unwrap();
+        let shape = &kind(&rows, "condition_pattern")[0]["detail"]["shape"];
+        let constructor = &shape["children"][0];
+        assert!(constructor["attributes"].as_array().unwrap().is_empty());
+        assert_eq!(text(source, kind(&rows, "attribute")[0]), "#[cfg(any())]");
+        let identifier = &constructor["children"][0];
+        assert_eq!(text(source, identifier), "ü");
+        let bytes = &identifier["location"]["bytes"];
+        assert_eq!(bytes[1].as_u64().unwrap() - bytes[0].as_u64().unwrap(), 2);
+        assert_eq!(identifier["location"]["span"][0], 2);
+    }
+
+    #[test]
+    fn unparsed_pattern_tokens_are_preserved_without_expansion_or_children() {
+        let source = "fn f() { if let box Some(x) = value {} }";
+        let rows = inventory(source).unwrap();
+        let shape = &kind(&rows, "condition_pattern")[0]["detail"]["shape"];
+        assert_eq!(shape["kind"], "unparsed");
+        assert_eq!(shape["properties"]["expression"]["text"], "box Some(x)");
+        assert!(shape["children"].as_array().unwrap().is_empty());
     }
 }
