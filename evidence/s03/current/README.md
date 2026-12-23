@@ -516,8 +516,8 @@ Shared functions must also agree with the original case's primary and transport
 counts. The 92 slots without linked records retain absent observations; they
 are never assigned measured zeroes or counts from a similar symbol.
 
-The [shared pair ledger](shared-pairs.json) reconstructs 99 candidates: 40
-singleton guards and 59 compound condition occurrences. They cover packet
+The [shared pair ledger](shared-pairs.json) reconstructs 100 candidates: 40
+singleton guards and 60 compound condition occurrences. They cover packet
 admission, decoder bounds, response correlation, cache and ECS rendering,
 retry budgets, native setup, endpoint and listener activation, and client
 admission. Each endpoint uses a distinct passing application case, separately
@@ -531,6 +531,10 @@ iteration of a fixed two-element array using independently configured options
 and complete loop counts; it does not reuse the homogeneous helper rule.
 The [ECS retry pair](ECS-RETRY-PAIR.md) uses complete peer-validated request
 bytes to hold the skipped ECS-presence operand true across the refusal change.
+One [caller-attributed correlation pair](CORRELATION-CALLER.md) identifies the
+sole TLS helper invocation from its direct return counter, with all four
+non-target predicates true in every helper entry. Mixed target totals alone
+remain insufficient.
 Compound traces retain evaluated operands
 and actual skips separately; pure fixed-input completions keep every non-target
 value unchanged and reproduce the source expression's short-circuit result.
@@ -572,14 +576,14 @@ They retain pending pattern-observer qualification and independent review.
 Nineteen [nested-expression candidates](NESTED-DECISIONS.md) use those isolated
 observations: native/legacy isolation, resolver-limit dependencies and listener
 presence. Their stored formulas preserve the complete source tree and exact
-primitive bindings. The evaluator also rechecks all 40 flat compound proofs.
+primitive bindings. The evaluator also rechecks all 41 flat compound proofs.
 It rejects ambiguous compiled ranges, incomplete bindings and opaque syntax;
 no composite span can substitute for an inner primitive.
 
 | Shared compiled occurrence status | Count |
 | --- | ---: |
-| Candidate pair | 99 |
-| Both outcomes without an independence/invocation pair | 9 |
+| Candidate pair | 100 |
+| Both outcomes without an independence/invocation pair | 8 |
 | Missing true | 207 |
 | Missing false | 104 |
 | Not evaluated | 261 |
@@ -588,7 +592,7 @@ no composite span can substitute for an inner primitive.
 
 The ledger retains every other shared slot with its measured gap or absent
 record. Neither observing both outcomes nor classifying a source span grants
-an independence pair. These 99 candidates are separate from the 265 primary
+an independence pair. These 100 candidates are separate from the 265 primary
 and 66 supplementary candidates because their compiled occurrences are disjoint.
 The complete release denominator and source-only decision inventory remain open.
 

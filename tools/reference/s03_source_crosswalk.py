@@ -10,6 +10,7 @@ from s03_source_syntax import DECISIONS
 from s03_boolean import compile_formula, evaluate, flat_operator
 from s03_invocation_pairs import source_bound
 from s03_listener_pairs import OBSERVER as LISTENER_OBSERVER, source_bound as listener_source_bound
+from s03_correlation_pair import KEY as CORRELATION_KEY, source_bound as correlation_source_bound
 from verify_s03_matrix import sha, slots
 
 
@@ -165,6 +166,10 @@ def validate_shared_candidate_sources(source, shared, crosswalk, pairs, root=Non
                 and pair['branch_index'] == occurrence['branch_index'],
                 'S03 candidate source compiled identity differs')
         if 'operands' in pair:
+            if key == CORRELATION_KEY or 'caller_bound' in pair:
+                require('caller_bound' in pair
+                        and same_record(pair['caller_bound'], correlation_source_bound(root, source, crosswalk, known, key)),
+                        'S03 correlation caller source bound differs')
             identity, formula = compile_formula(source, crosswalk, known, pair['operands'])
             if 'source_formula' in pair:
                 require(pair['source_fact'] == identity and same_record(pair['source_formula'], formula),

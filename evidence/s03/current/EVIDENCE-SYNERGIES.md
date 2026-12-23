@@ -10,6 +10,7 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Complete source bodies and repetition regions + raw function entries + homogeneous branch counts | Four [helper candidates](INVOCATION-ATTRIBUTION.md) identify a first actual invocation in each passing case. Three affect S03; one retains S05 ownership. | Mixed entries, callbacks, unsupported patterns and different compiled copies need their own proofs. |
 | Fixed source array + independently configured options + complete loop counts | The [DoQ listener candidate](LISTENER-ITERATION.md) identifies the second actual iteration in both passing cases. | This exact synchronous loop inside an async body does not qualify arbitrary mixed or async invocations. |
 | Complete controlled-peer request bytes + immutable ECS local + source AND formula + isolated counts | The [ECS retry pair](ECS-RETRY-PAIR.md) holds a skipped presence value fixed while the refusal predicate changes. | The separate ECS-presence condition still needs its own false endpoint. |
+| Sole direct-caller return + complete callee formula + homogeneous non-targets | The [correlation caller proof](CORRELATION-CALLER.md) identifies a specific call even when other helper entries have mixed target values. | Every non-target must be true in every bounded helper entry; a caller return cannot identify a changed target when other predicates also vary. |
 | Source expression trees + exact LLVM spans + per-case operand counts | The [nested decision proofs](NESTED-DECISIONS.md) retain complete formulas, operand order and explicit skips. | A skipped operand still needs independent evidence of its fixed value. Location matching alone supplies no polarity or independence. |
 | Shared-helper requirements + one compiled occurrence | The same observation may support several requirements; the occurrence is counted once in its ledger. | Do not add a second credit in another slice or transfer counts between monomorphizations, configurations or executables. |
 | Coverage maps + complete ELF counter partition + full symbols + controlled linker diagnostics | [Link diagnostics](LINK-DIAGNOSTICS.md) distinguish missing records, measured zero and execution. They explain why neither a nonzero map nor missing code symbols establish participation. | The controls do not establish which archived daemon functions were discarded. No exclusion or new pair follows. |
@@ -32,7 +33,7 @@ declaring the release critical denominator. Keep genuinely infeasible conditions
 visible for review rather than silently dropping them.
 
 Current totals remain 265 primary candidates / 125 open, 66 supplementary S03
-candidates / 28 open, and 99 shared candidates / 673 open. Shared totals include
+candidates / 28 open, and 100 shared candidates / 672 open. Shared totals include
 other slice owners. The release inventory still has 100 mapped functions / 341
 slots without linked records. Independent classification, pair review and the
 full critical denominator remain open; no release percentage is asserted.
@@ -45,7 +46,6 @@ themselves establish these pairs:
 | Shared slot | Why existing observations are insufficient | Next proof or measurement |
 | --- | --- | --- |
 | `334.0`, ECS option shape | A slice plus enum pattern is outside the demonstrated single-Option observer. | Establish its actual compiled condition occurrences and observer behavior before considering homogeneous endpoints. |
-| `368.0`, response question correlation | The wrong-reply case mixes successful and failed calls to the helper. | Identify the particular response-check invocation and retain the complete five-condition source formula with fixed earlier operands. |
 
 The other seven shared slots with both outcomes belong to S05 alone. They
 remain in the shared ledger with their existing owners. The ten primary
@@ -62,5 +62,7 @@ the homogeneous helper rule to mixed counts.
 Slot `293.1` gained a candidate through the [ECS retry completion](ECS-RETRY-PAIR.md):
 the TCP fallback control preserves the same ECS query and reaches the outer
 guard once. It supplies the fixed presence value missing from the plain-query
-comparison. The two remaining S03 shared sites with both outcomes are `334.0`
-and `368.0`.
+comparison. Slot `368.0` gained a candidate through the
+[direct caller proof](CORRELATION-CALLER.md), which fixes all four non-targets
+in every helper entry and identifies the sole TLS call's return. The remaining
+S03 shared site with both outcomes is `334.0`.
