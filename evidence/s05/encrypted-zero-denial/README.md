@@ -79,8 +79,9 @@ open.
 
 The native observations concern the project-owned response pool. Internal
 Hickory validation and name-server caches are outside these snapshots.
-Other source/view combinations, CD/checked transitions, IPv6 upstream
-sockets, protocol failure races and production load remain separate checks.
+The [CD/checked route matrix](../checked-ecs-routes/README.md) now covers those
+transitions at all 12 supported route positions. Other source/view combinations,
+IPv6 upstream sockets, protocol failure races and production load remain separate checks.
 
 ## Provenance and verification
 

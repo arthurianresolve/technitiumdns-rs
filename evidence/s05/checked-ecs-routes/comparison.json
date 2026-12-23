@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "checked-cd-route-cache-v1",
+  "profiles": 96,
+  "compared_replies": 576,
+  "parent_control_processes": 4,
+  "parent_control_replies": 24,
+  "differences": {
+    "ad": 192,
+    "ecs": 192,
+    "ede": 240,
+    "peer_queries": 576
+  },
+  "details": [
+    {
+      "position": "default",
+      "transport": "udp",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "default",
+      "transport": "tcp",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "default",
+      "transport": "dot",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "default",
+      "transport": "doh",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "udp",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "tcp",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "dot",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "conditional",
+      "transport": "doh",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "native",
+      "transport": "udp",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "native",
+      "transport": "tcp",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "native",
+      "transport": "dot",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    },
+    {
+      "position": "native",
+      "transport": "doh",
+      "profiles": 8,
+      "compared_replies": 48,
+      "differences": {
+        "ad": 16,
+        "ecs": 16,
+        "ede": 20,
+        "peer_queries": 48
+      }
+    }
+  ],
+  "approval": "pending independent review"
+}

@@ -36,6 +36,9 @@ publication sequence, scope index, byte accounting and selected entries.
 Mutation controls reject changed peer work, merged validation partitions,
 wrong warm selection and missing publication.
 
-This closes the direct UDP metadata gap for this schedule. Its effect on
-service load, wider routes, scoped signed denials and independent compatibility
-approval remain open.
+This closes the direct UDP metadata gap for this schedule. The
+[route extension](../checked-ecs-routes/README.md) now repeats it over all 12
+supported positions and both ECS families. [Signed scoped UDP](../signed-zero-denial/README.md)
+and [encrypted denial](../encrypted-zero-denial/README.md) matrices cover their
+separate schedules. Service load, remaining view combinations and independent
+compatibility approval remain open.

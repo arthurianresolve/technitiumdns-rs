@@ -2,11 +2,13 @@
 
 Status: paired original and two source-bound Rust daemon captures independently
 reviewed at commit `6a8cc8c`. Q043 and S05 remain open for the wider ECS
-matrix, individual compatibility adjudication, direct daemon cache-state
-observation and current integrated acceptance.
+matrix, individual compatibility adjudication and current integrated acceptance.
 
 The [current stock/observer replay](udp-checked-ecs-cache/README.md) repeats the exact six-query UDP schedule, independently verifies the signatures and records the three cache partitions directly. Its metadata closes that schedule’s direct-state gap; load impact and wider integration remain open.
 
+The [12-position route comparison](checked-ecs-routes/README.md) extends the same
+CD/checked schedule to UDP/TCP/DoT/DoH2 default, conditional and named routes
+in both ECS families, with original parent controls and direct cache state.
 These earlier captures are historical observations. Current-source acceptance requires
 a fresh candidate capture and review against the pinned reference.
 
@@ -53,8 +55,10 @@ differences include the original's invalid-signature diagnostic on CD replies,
 which Rust does not emit for unchecked data, and Rust's EDE 0 on the first
 valid checked reply. None changes the measured A or SERVFAIL result. AD and
 diagnostic differences need independent compatibility decisions; the packet
-evidence alone does not approve them. Direct Rust daemon cache metadata and
-the complete signed CNAME-terminal denial path remain unobserved.
+evidence alone does not approve them. The later linked stock/observer matrices
+close this schedule's direct-state gap. Signed alias/terminal denial has
+[separate evidence](PQ-DNSSEC-POWERDNS-RECURSOR.md); its remaining proof/policy
+obligations and load qualification remain open.
 
 The public A/B SHA-256 values are
 `e93bde7d0b39feb41c430258bc622ebc85540594545aff98a0fed1451f2a13f6`

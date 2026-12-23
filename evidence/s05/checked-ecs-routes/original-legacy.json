@@ -1,0 +1,2883 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "checked-cd-route-cache-v1",
+  "role": "original",
+  "position": "legacy",
+  "source_commit": "1f91ba0949eb2e38f1cfcbb32585b935c97f3187",
+  "source_sha256": {
+    "evidence/s05/signed-zero-denial/inputs.json": "0208d66012d0e3cc51ebb5884a78385ceff0414d37da24667e8a82648f670af8",
+    "tools/reference/signed_zero_denial_case.py": "83bf589060d22467f2a17ea6243ce942fa99447b2aec9b5634ebaeee1683b971",
+    "tools/reference/signed_zero_denial_fixture.py": "2f688d5c178552004b61079b7a05e842ec386acb359930be5d73a5e5ed28b6b3",
+    "tools/reference/capture_signed_zero_denial.py": "f39884f9ac7fad885b704ec0a0b2b086c26f81bb0a7b6b1a7b479c62be45f29b",
+    "tools/reference/signed_zero_denial_original.cs": "26c60d7fe2801cbc564fb50cb34c29af9b6ca20ccb1f5bd6d1a7032542faeec0",
+    "tools/reference/zero_coexist_original.py": "28d2e6ae7d9ccea091993b494d5aab3d97b69af609fd1e5adc9618ab6ea6dbf1",
+    "tools/reference/capture_original_zero_coexistence.py": "a6863de9d0fc3a0bb52a0b4eebc4454eb3feeded014dc31c591ff725ca8a23cd",
+    "tools/reference/replay_zero_coexistence.py": "8d883cedd6d37882d2ab9ff9a7c222b1427a84b294d1b14a605cac92645eef8b",
+    "tools/reference/zero_coexist_case.py": "e50e6cc6c380acf85d9b18a7188b483c2d086e8357dcbe3df6a4af9e94c442d0",
+    "tools/reference/replay_signed_ecs_overlap.py": "eaadafa348f970e70891bae3ad6f438e2dcefdfad2f53f9c6ffb0b05ec82c585",
+    "tools/reference/check_signed_ecs_overlap.py": "1454d34aee3df54f062cab73df44644f1f07e7481763614eca0a8260755a33df",
+    "tools/reference/independent_dnssec.py": "6a6d6812e148675d885db04eaf43e57f0444ae6e88cc26b662d00a4edf990922",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/check_bind_ipv6_forwarding.py": "18c5adafef7d42ff1a845294d9566a11b239943aefb7408d7a34fe8f7c6249e1",
+    "tools/reference/check_bind_parent_ds.py": "24de0781483cc19ab0f92e9a5adc6583b5adbdcc0ea1a41cb622525dc4c1d637",
+    "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+    "tools/reference/observe_s05_cache.py": "4076b9946dde946d30dca1660fba72c7a01b3058963d00b11a054175f342ecd5",
+    "tools/reference/s05_cache_observer.rs": "bfdbf317b566a68cec28c455b19a85b85539d8614a573735d9e379ebb1f07383",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8",
+    "evidence/s05/resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+    "tools/reference/ResolverValidation/Program.cs": "67f4ee9a3e4bf20c8d4714fbde28b52d142f3bf6966fd0665de4ff38fc5858c5",
+    "tools/reference/ResolverValidation/ResolverSignedEcsScopes.cs": "60ac7747d0c950d559cf32e50adf8d9c5f245f262446af1cf66f1c8578c3bd09",
+    "tools/reference/ResolverValidation/ResolverSignedStale.cs": "bd764fa3c2caa23768f3da24fe3bdead2f3e617b80cf3190639f56efb39ffad4",
+    "tools/reference/ResolverValidation/ResolverValidation.csproj": "f3f81bfbc9b51874bc17987cc7b7f93d7ed944e698bf8f7933da7aab71ea2ab5",
+    "tools/reference/ResolverValidation/ValidationExchange.cs": "b5aea6ed133337958db0ecae524e99fc4fe61f6806cad1b1a97d638475c20f74",
+    "evidence/s05/encrypted-zero-denial/inputs.json": "806856b370fadfeba249e18cb17bfb60d28f1ede60b9cbbd9ed4b5dadcd70f55",
+    "tools/reference/encrypted_zero_denial_case.py": "60ae841068d14e5f2745d754e3ddcf0a86e89f50a5b52f6d1cb36499ccb609fb",
+    "tools/reference/capture_encrypted_zero_denial.py": "979c840820f2baacbf131ac02c2a6236608a9d54e6bbd74ad2d603e6d5d89105",
+    "evidence/s05/checked-ecs-routes/inputs.json": "6feeda7d2af82df31f23e6e1f232de624f6f2e33b92787c7f45053b9d5a96761",
+    "tools/reference/checked_ecs_routes_case.py": "3d73083f562421077fa0268f6577aebe824f1e911f352a183e0b328cc1183e14",
+    "tools/reference/capture_checked_ecs_routes.py": "a469f63a3a0fa25d9372f12bc8c8cd4b4b5be3aef268215111a1b5e924b1f7ba",
+    "tools/reference/checked_ecs_routes_fixture.py": "e492fb4aa08f02b2a803899be64365cb0f900c11c5641f49c55b323e91715d47",
+    "evidence/s05/resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6"
+  },
+  "tools": {
+    "dnspython": "2.9.2",
+    "cryptography": "51.0.1",
+    "h2": "4.3.0",
+    "python": "3.13.5",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+    "openssl_cli": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)"
+  },
+  "results": [
+    {
+      "transport": "udp",
+      "family": 4,
+      "scenario": "signed_ecs",
+      "repeat": "a",
+      "process": 4159602,
+      "authority": {
+        "rcode": 0,
+        "aa": true,
+        "address": "192.0.2.77",
+        "peer_queries": 0
+      },
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "reply_sha256": "11d614ce3099ea67b0c723179ff087288008b20416173a679f8bd7846635a8f4"
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "reply_sha256": "a90665ae8a4a65f79d16564076cddb280c4be73f752ae4cad0d3554e86e0c27e"
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "reply_sha256": "3f241f151fd1a5b9dca407d5f8a2fc2ea3789272cab80f592f0db1ed13262bb1"
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "reply_sha256": "c7331f78454d09658db0e3bb9e7d451fe24b026b608ded4728d76a1a97426acf"
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "reply_sha256": "b18942416cbc1017ecede16a9bc60fbd2bf45f56af3601d4e826f7dbd8e0e094"
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "reply_sha256": "417174543a269c494b2f38d2e08a0fd8cbf2ec2a5edc9af43ff87f8eedf36031"
+        }
+      ],
+      "queries": [
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63364"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "c0a994fedfcdbae4d103ab6a6c21452929d99331e811d26ee1c32bffdfd2885a",
+          "reply_sha256": "c685f132581b8b8892b824de22facae924f8b7ecfdb3f44e0961f82c7ba3f4c9"
+        },
+        {
+          "name": ".",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "67d126353df3030e2dcf32decfe0a62b49c871648539abf6bd1c48c969e16337",
+          "reply_sha256": "df356d06668527876ca1bf6076ac5fa7fb9da0f462799d1564d36c298f8f67b2"
+        },
+        {
+          "name": "com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "f096149ebf1c8e409105a443b03e9e9744572a4ec57b557207a95cb6fc85e8bd",
+          "reply_sha256": "0d7d381a97b21cb06dc3884f4b5bf18cfaf73c38a25a86a1b827b25b09914683"
+        },
+        {
+          "name": "com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "14293f60164f7d19894fdee138777db064b6b00aa39b76dc08c831ce7e0145e6",
+          "reply_sha256": "e52a4b83da04da97d4a7daa5316fed3f53719e091e1c2c48505788d532b24e12"
+        },
+        {
+          "name": "example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "66261e2fac27566c8d6bab2d092341f4ee23faca9c1bbd11d70e85f45ae6e6a8",
+          "reply_sha256": "3a7f1f8ee27a898038b958c2d013ed2a745ae85c7f1c24f7a496bbb1844ddc44"
+        },
+        {
+          "name": "example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "bdbded66a985af21f95651755f561c4a2dad6ca7f0e62b52d44ce43ff766e811",
+          "reply_sha256": "a004274387db380ad44ec86cf348cd3c0850b05c581c0d9be3eb6574fe830399"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "6ce421d66cc77350f0ed9f6e9d4ce0d8ae5e37e53d0dc54e7a5eec3be1866874",
+          "reply_sha256": "3b07a8f7c4baa4ca6db1178a98618f4fc1cf6082b52270056195b88c0722a514"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "4ed6bfd5828c43e3d8eda9e5bbe905d350155a3e23ebb7a1b1de5525819d0d22",
+          "reply_sha256": "a5fe02d137a7638cf52b3febc590848fc3782d38413118d4c23b4a7b623c4181"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63365"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "bcbb8a7f4f0a54809caaac0deeada7ff0291b7b01e1785248baa3a5d354b7b2f",
+          "reply_sha256": "d2f32bfa412a8ce90497c63251314fe9042c13f708d56b4c73f256e20457dfd7"
+        }
+      ],
+      "retained": [
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ]
+      ],
+      "snapshots": [],
+      "route_controls": [],
+      "fallback_queries": [],
+      "fallback_connections": [],
+      "fallback_exchanges": [],
+      "fallback_snapshots": [],
+      "connections": [],
+      "encrypted_exchanges": [],
+      "fixture_chain_verified": true,
+      "fixture_leaf_valid": true,
+      "anchor_sha256": "6137ab7551f7b1c523952656658666017f85d557bdec0fa191c5462169e6cadd",
+      "certificate_sha256": null,
+      "namespace": "net:[4026532641]",
+      "outer_namespace": "net:[4026531840]",
+      "interfaces": [
+        "lo"
+      ],
+      "raw_capture_sha256": "f133133645fa9400a77a842e23d00d7bbc8ad5eeddde443b52dd96abffca6b42",
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "BouncyCastle.Cryptography": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      },
+      "runtime": "10.0.16",
+      "framework": ".NET 10.0.16"
+    },
+    {
+      "transport": "udp",
+      "family": 4,
+      "scenario": "signed_ecs",
+      "repeat": "b",
+      "process": 4159649,
+      "authority": {
+        "rcode": 0,
+        "aa": true,
+        "address": "192.0.2.77",
+        "peer_queries": 0
+      },
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "reply_sha256": "7d8b1cd9908638838ff812a605580bca0d120b77a0a23e6e0ec34fff3bb22c30"
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "reply_sha256": "afb177f17c232acef984aa4d9a16da276743eebe9aeecf3e2c96ee4f89bda903"
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "reply_sha256": "9032e79b2c84202641151b476367c5345b7b8ad9a5444034f5b0e646c5cb42b7"
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "reply_sha256": "49b421131acda16c2e65efc2135cfd361db09d1c0fd5bef713cb916d93f5a723"
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "reply_sha256": "1af8c2443e223db619694be02eedf0395915179e90e3269184f447d0a781c773"
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": true
+            }
+          ],
+          "ede": [],
+          "ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "reply_sha256": "37c2683e11b6a3ccf484c3973c5026f462818aa78244db36bfbd16017b44570e"
+        }
+      ],
+      "queries": [
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63364"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "fec305bbf2ff2e64a7a4753326e6b7c0d8700a0bff22a5f1ebbeb7a40242bb56",
+          "reply_sha256": "a4d061936cdb0b349b6a43673129cf0bb34f3a9dc932dcf97e73a28b6bedefd4"
+        },
+        {
+          "name": ".",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "bb595712df9eec2880def406ddb996650db30cc8f587a4d090ba8f83a496d160",
+          "reply_sha256": "596fcfbec09844d0c6e9f663307463b36db133203a05fde887b80d140bd4907c"
+        },
+        {
+          "name": "com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "33e8adc066796917053327f4aa720e6b80c37ead9222d9acee4e8f260fe8467b",
+          "reply_sha256": "541bf6e33bd2708944329d2f62c8a4070287482ae3ec8eb3058755aa35fe777b"
+        },
+        {
+          "name": "com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "e61c265d8a281a09e1cc79ea8c96e4d2f65a315ac92133657ef8ef1bb5d99081",
+          "reply_sha256": "ffbfe098caf2baf23260bbee56c0aca879bf6c425669c7b913e517d407af7084"
+        },
+        {
+          "name": "example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "c757bdc71101efb48f1349c725af0f1e52469a4c3b33569db457b199f7ecdfde",
+          "reply_sha256": "b436e24227bfd81df96f115db0c2a2c6a295d5b85a02ac3d4cdacd35d341d54c"
+        },
+        {
+          "name": "example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "10b748fa2a322ad520c633de9bec08f6d81deaff76554ae6de2fbfb8a32b3993",
+          "reply_sha256": "56f432d43fe51194417dcceeb875f7f03ec3bbd13768fb56a88b53771ef3e00f"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "b3ed4fb6b9be44309b04762aa5da47727c7ee5f049caed8b884e8edb7a9adcef",
+          "reply_sha256": "4ee5c6e92a2f5e43f9287305c06bfabc9947bb95c9a6b4acc59cc8c77bda1b2c"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "56ebb3fbf19a6af983686f17c6895e83b9d8b5be81c84f1ad6d162838ad45622",
+          "reply_sha256": "4c2b7c5355f6497cebb165c16d8060c95d85b3ca1533de4116f56e9f173f9c81"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63365"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "e9780699416a7387403dbd0652eee4cd07c3b2d63e4195774a71d42cd24468e2",
+          "reply_sha256": "68d5c981918c6916f0ef6a75f4eb8fe3ce79f88e95396619fe693ef0519e24a2"
+        }
+      ],
+      "retained": [
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": "192.0.2.1",
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ]
+      ],
+      "snapshots": [],
+      "route_controls": [],
+      "fallback_queries": [],
+      "fallback_connections": [],
+      "fallback_exchanges": [],
+      "fallback_snapshots": [],
+      "connections": [],
+      "encrypted_exchanges": [],
+      "fixture_chain_verified": true,
+      "fixture_leaf_valid": true,
+      "anchor_sha256": "d90e437c70da996c6e598d74204fd28251b60f53f1ad1deb932411d621d0d3bf",
+      "certificate_sha256": null,
+      "namespace": "net:[4026532695]",
+      "outer_namespace": "net:[4026531840]",
+      "interfaces": [
+        "lo"
+      ],
+      "raw_capture_sha256": "a43253b2c66b4eb394d451bf796fe01efa51c74cfde7daa74bb32a051ed24dbb",
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "BouncyCastle.Cryptography": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      },
+      "runtime": "10.0.16",
+      "framework": ".NET 10.0.16"
+    },
+    {
+      "transport": "udp",
+      "family": 4,
+      "scenario": "altered_signature_ecs",
+      "repeat": "a",
+      "process": 4159695,
+      "authority": {
+        "rcode": 0,
+        "aa": true,
+        "address": "192.0.2.77",
+        "peer_queries": 0
+      },
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "reply_sha256": "9ebcc852851403beb5021e6e4509b3056db23d0e4e5292872c52d1538a38725f"
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "reply_sha256": "ed1df23c818fda645e597f276e28c9df08d00c5728f28dffaaa4d0c24384ff09"
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "reply_sha256": "ab5cce1738d31e5be7b09b7aadb08c63a75f09c0b6f4b3e5d543d7329676b3c4"
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "reply_sha256": "2d1541ea409965ff5b1d5a5e68e5908a165a28da21c8fe495a21cfe9b915cadc"
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "reply_sha256": "dee9b6608f7e6f6ec3ef8bfca70212420b196ad5e03396ee85795081c05d5ed3"
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "reply_sha256": "e1366746e2fe43d544902bc22650c1d981b409c01cb259f77c500b74aee17afa"
+        }
+      ],
+      "queries": [
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63364"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "d20d12d4bc44422bf2d8887d8402ddc7c2142286d6c59252c9388f166edc43c4",
+          "reply_sha256": "582509c0be1da1b4b42aed294d75f3c08687f86ab5b68ecaa32ddc26c94d54ca"
+        },
+        {
+          "name": ".",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "868322bad44a69dd4830548b11f0f0e7c674da65f171ab9297008f700a1c3a13",
+          "reply_sha256": "1c6a2402fb4a3dcc8e9283444c291977f65d907354e15521faa72e0ebf5d8514"
+        },
+        {
+          "name": "com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "eec7094f69ae951b4305a06f9a11d3ed9fe4c58e4945c493768190ec150c47df",
+          "reply_sha256": "d4c4a46dbec93a4792a8d269effc6c537f85a90e40ad38cc4bca7251a4607053"
+        },
+        {
+          "name": "com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "274c51369400109e602f87a20bd59ce52544ef756645ee60836615e5ff08ac8e",
+          "reply_sha256": "967e9e7093d1bf9a9145df6de1ede269d224383cdda8c0317506318b5fa6f6b2"
+        },
+        {
+          "name": "example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "814fd445821513fd45ffd5dcac1748d39f860092a8accb2ca817d9de5a2f49e6",
+          "reply_sha256": "3d22a24affbd1b8d1164c70aef6994ed6aa18a576e70e9e0ff8b668bdeb2cac1"
+        },
+        {
+          "name": "example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "e56bf57477fcf1598b4775400a89b8bd59a3b260d28966e9896549ac6b2b3578",
+          "reply_sha256": "dc702610daad28d7a689b62d1c948d3725d82c019ba774066048f6f75f9f1000"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "d006ee78d979b1eafb9fe5b41b37825395926139c9eb5720ad9407e947a72eb6",
+          "reply_sha256": "b0a6c0df73e96a6569a40c9f3e70576705768cbf8980699c0184c078c69cdb2e"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "7e48813bb1497f8684978b5d19a307f75e19ce77c311468819677c67c942f00f",
+          "reply_sha256": "be50162b6783cd32049783ae7c33b6e6d48d878f0c418a1956fa8f451683a2ec"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63365"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "b250c51134ec83e5a178025a2f2101764a950a41470e1a885ff6dea1b9f60c33",
+          "reply_sha256": "620c97b154b6147f5a15a5b8f00974e5e7a9162c8ebf383a0fc2c697c95425ed"
+        }
+      ],
+      "retained": [
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ]
+      ],
+      "snapshots": [],
+      "route_controls": [],
+      "fallback_queries": [],
+      "fallback_connections": [],
+      "fallback_exchanges": [],
+      "fallback_snapshots": [],
+      "connections": [],
+      "encrypted_exchanges": [],
+      "fixture_chain_verified": true,
+      "fixture_leaf_valid": false,
+      "anchor_sha256": "f9a2a19ac0186389134d07a43ee035748536004e43800acb011df6f6afffccd1",
+      "certificate_sha256": null,
+      "namespace": "net:[4026532641]",
+      "outer_namespace": "net:[4026531840]",
+      "interfaces": [
+        "lo"
+      ],
+      "raw_capture_sha256": "5cb69b431d1d66cf1489d42fdf2982b006b0bc5ec1341ff005d4a1ac9e747123",
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "BouncyCastle.Cryptography": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      },
+      "runtime": "10.0.16",
+      "framework": ".NET 10.0.16"
+    },
+    {
+      "transport": "udp",
+      "family": 4,
+      "scenario": "altered_signature_ecs",
+      "repeat": "b",
+      "process": 4159742,
+      "authority": {
+        "rcode": 0,
+        "aa": true,
+        "address": "192.0.2.77",
+        "peer_queries": 0
+      },
+      "replies": [
+        {
+          "phase": "cold_cd_left",
+          "id": 15300,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "98f6148560129d3b48081dab5e1d098bebbea62ac76169bf93d1fa84ebe0f81b",
+          "reply_sha256": "2a6fe3fbc19d91ead22378151a39804ba3409b15daa5d0717293f81bee78d8b1"
+        },
+        {
+          "phase": "warm_cd_left",
+          "id": 15301,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 8,
+          "query_sha256": "3936a151c6c7943397abe6385f03da946f102298f6d2109d9326af08b0212132",
+          "reply_sha256": "9a09c17b44de8a2765fded628fc9c1bb664e1cbd7a973cee6f7b8c4834316e2f"
+        },
+        {
+          "phase": "cold_cd_right",
+          "id": 15302,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "6c265e39b799aa48cb9dfcd3ff34cc9eac7aa2dd52c03486bb7fb7b981756658",
+          "reply_sha256": "2fb55841690b03996833803fdb230b7d7a54c7459b538e5efd987e965d16df4e"
+        },
+        {
+          "phase": "warm_cd_right",
+          "id": 15303,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "do": true,
+          "answers": [
+            {
+              "name": "lab.example.com.",
+              "type": "A",
+              "ttl": 60,
+              "address": "192.0.2.1"
+            },
+            {
+              "name": "lab.example.com.",
+              "type": "RRSIG",
+              "ttl": 60,
+              "covered": "A",
+              "algorithm": 15,
+              "independently_valid": false
+            }
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.88",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "99bfaa417beaf8bbbcc2e8c01837dd73713036ebd4606f93449cd3cac03aeecf",
+          "reply_sha256": "baa54198ea84eb072b4f1496a0bf5d7b0b96f3e73efc5cc6f698b94be6e55b44"
+        },
+        {
+          "phase": "cold_checked_left",
+          "id": 15304,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.99",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "60845180d1c6b7a2545b137673e6f86ed53b713ea3345b6b1e5d87d8dbdd2c14",
+          "reply_sha256": "dee9b6608f7e6f6ec3ef8bfca70212420b196ad5e03396ee85795081c05d5ed3"
+        },
+        {
+          "phase": "warm_checked_left",
+          "id": 15305,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "do": true,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.111",
+            "source": 32,
+            "scope": 24
+          },
+          "peer_queries": 9,
+          "query_sha256": "056ac00c307d519418670002f7321218c57dc2a01d4d4974440aa40900447324",
+          "reply_sha256": "e1366746e2fe43d544902bc22650c1d981b409c01cb259f77c500b74aee17afa"
+        }
+      ],
+      "queries": [
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63364"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "0de87a52a1ab45badea6532b09a706b8fece578548881ea785b0f2dbef5ea92c",
+          "reply_sha256": "609f9c123ec02115352c0c8a232fe1ee33d9536785a762076a2808203800823d"
+        },
+        {
+          "name": ".",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "aec21292e94e3e12a53a35ffd2e546a20cc9872d14abab9239d6e2ad5f0547a7",
+          "reply_sha256": "6063697cd6701f74be28076958f3011fa42da364ebadbc46c7b0dd7ad4209e5a"
+        },
+        {
+          "name": "com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "5ca39f3870fc8a4d33dcc5e6f1102c264cc0e4d858df7ece7d61bb79adf8601b",
+          "reply_sha256": "94c84f669995a15d1f33ed7b104f633b0efdb763ce586be676163639a7bed229"
+        },
+        {
+          "name": "com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "1894d33250763310f36fc769cc0e447a7d7b7ed0fc7d646dfaabc2fc529311b0",
+          "reply_sha256": "1f835e11837679e548ddea540c15ad4d2a2a2766c4714c022ca0cf5740f63b07"
+        },
+        {
+          "name": "example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "ccce487ffe3ff8f4f0728fd129cc3cdcbc1d162a7e6be3b9ec90e3aa0a8b5200",
+          "reply_sha256": "24c4f4711a914452ef2419c564561a3fbb53a1ea0d1914bdecf2bd290c84e186"
+        },
+        {
+          "name": "example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "da40d6fa49169723ca7e8de199e390b64bcabe422f52eca80a2176f83a016861",
+          "reply_sha256": "b163600da0b0db13076e4208160eef62c49b4ca27cfd69875501358d81840082"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DS",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "5d1317723d46fd0443cc7fe4d785e65a4a10e93044616bec0266b45e2670bff9",
+          "reply_sha256": "18a0d48127ae25b3fe2cb5aa3afbfc120475d8e075a451bfebe729be4d34df77"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "DNSKEY",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [],
+          "ecs": null,
+          "query_sha256": "b2598f420ea8c6c8bbcae32973a5b9d7853433ba0ecf00a4812828b858858676",
+          "reply_sha256": "4c13c1b01aa1f689bd245d83a2f1ec50ba3f3f30189317d21cc6f32360ffff55"
+        },
+        {
+          "name": "lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": true,
+          "do": true,
+          "options": [
+            {
+              "code": 8,
+              "data": "00011800c63365"
+            }
+          ],
+          "ecs": {
+            "address": "198.51.101.0",
+            "source": 24,
+            "scope": 0
+          },
+          "query_sha256": "68c1630b1041f45d911bd788c14d008d1f0b6be8ce091af993f43430e43eeab9",
+          "reply_sha256": "0787ce32c3398a340cb96f703e13a32a1324b57a9e112c72e82699f1ce1b3e67"
+        }
+      ],
+      "retained": [
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "198.51.100.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "198.51.101.0/24",
+            "address": null,
+            "ttl": 10,
+            "original_ttl": 10,
+            "proof": "Unknown",
+            "expired": false,
+            "stale": false,
+            "special": "BadCache",
+            "special_rcode": "ServerFailure",
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DNSKEY",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "DS",
+            "scope": null,
+            "address": null,
+            "ttl": 60,
+            "original_ttl": 60,
+            "proof": "Secure",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ]
+      ],
+      "snapshots": [],
+      "route_controls": [],
+      "fallback_queries": [],
+      "fallback_connections": [],
+      "fallback_exchanges": [],
+      "fallback_snapshots": [],
+      "connections": [],
+      "encrypted_exchanges": [],
+      "fixture_chain_verified": true,
+      "fixture_leaf_valid": false,
+      "anchor_sha256": "0639cfd68b450139c0c1a0b744cbd081dee59498ebfb49491a918d95d1ddbd06",
+      "certificate_sha256": null,
+      "namespace": "net:[4026532642]",
+      "outer_namespace": "net:[4026531840]",
+      "interfaces": [
+        "lo"
+      ],
+      "raw_capture_sha256": "05fd1408927539b481fae01f9c93ca4861ec8a3497355ee7620c97798ea7dc09",
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "BouncyCastle.Cryptography": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      },
+      "runtime": "10.0.16",
+      "framework": ".NET 10.0.16"
+    }
+  ],
+  "runner_overlay_sha256": "77b4df6e54d2e98b3894e655b5391d64f6633a5e9b898511e03816f3a4838ecd",
+  "observer_sha256": "26c60d7fe2801cbc564fb50cb34c29af9b6ca20ccb1f5bd6d1a7032542faeec0",
+  "runner_sha256": "8f100579982ef8a918969394c3b207f2184dacab96378a73301bd625eab1a3fa",
+  "sdk": "10.0.405"
+}
