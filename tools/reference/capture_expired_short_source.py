@@ -108,7 +108,7 @@ def native_settings(args, spec, anchor):
     path = args.output / 'resolver.json'
     config = json.loads(path.read_bytes())
     config['limits'].update(stale_secs=spec['stale_window'], stale_wait_ms=spec['refresh_wait_ms'],
-                            client_ms=spec['client_timeout_ms'], worker_ms=4000)
+                            client_ms=spec['native_client_ms'], worker_ms=spec['native_worker_ms'])
     path.write_text(json.dumps(config))
     return command
 

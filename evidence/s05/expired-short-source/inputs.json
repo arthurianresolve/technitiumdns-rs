@@ -31,5 +31,7 @@
     "b"
   ],
   "inputs_sha256": "b7196f4f2eea671d37a7eaa272c53dfd4706bd30c33b7379a6e30b090d3f023f",
-  "reference_sha256": "45e3ccf26eb5afdf66797930a71c5c348a3beb3ffbadc4a242ba5ad279e2fdd3"
+  "reference_sha256": "45e3ccf26eb5afdf66797930a71c5c348a3beb3ffbadc4a242ba5ad279e2fdd3",
+  "native_client_ms": 2900,
+  "native_worker_ms": 4000
 }
