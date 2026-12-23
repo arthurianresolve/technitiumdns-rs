@@ -8,7 +8,7 @@ from compare import ROOT
 from observe_feed_status import validate as validate_feed
 from verify_current_transport import (
     GROUPS, check_views, derive, destination_pair, doq_pairs, extra_pairs, pressure_pairs, section_pairs,
-    validate_map, validate_reports,
+    validate_map, validate_pair_observations, validate_reports,
 )
 from s03_scope_audit import PATHS, reconcile, selected_spans, validate_audit
 from verify_s03_boundaries import (
@@ -115,6 +115,38 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 255, 'masking': 9})
         self.assertIsNone(ledger['release_denominator'])
         self.assertIsNone(ledger['release_coverage_percent'])
+
+    def test_every_pair_must_resolve_to_distinct_cases_and_possible_vectors(self):
+        reports = [read('s03/current/' + name) for name in GROUPS]
+        original = next(row['pair'] for row in read('s03/current/ledger')['slots'] if row['slot'] == '123.0')
+        for mutation in ('unknown', 'same', 'target', 'changed', 'decision', 'type', 'operand', 'proof', 'trace'):
+            with self.subTest(mutation=mutation):
+                pair = deepcopy(original)
+                if mutation == 'unknown':
+                    pair['cases'][0] = 'S03-NO-SUCH-CASE'
+                elif mutation == 'same':
+                    pair['cases'][0] = pair['cases'][1]
+                elif mutation == 'target':
+                    pair['traces'][1] = '--'
+                elif mutation == 'changed':
+                    pair['traces'][1] = 'FF'
+                elif mutation == 'decision':
+                    pair['decisions'][1] = True
+                elif mutation == 'type':
+                    pair['decisions'][1] = 0
+                elif mutation == 'operand':
+                    pair['operands'][1] = '3.0'
+                elif mutation == 'proof':
+                    pair['non_target_proof'] = ' '
+                else:
+                    pair['traces'].reverse()
+                with self.assertRaises(ValueError):
+                    validate_pair_observations({'123.0': pair}, reports)
+        # A skipped peer check on the last invocation requires an entry
+        # without an evaluation, even when 128 earlier calls evaluated it.
+        reports[GROUPS.index('faults')]['trials'][1]['configured/udp/full']['counts']['124.0'] = [129, 0, 129]
+        with self.assertRaisesRegex(ValueError, 'contradicts profile'):
+            validate_pair_observations({'123.0': original}, reports)
 
     def test_scope_totals_and_open_review_queue_match_the_ledger(self):
         ledger = read('s03/current/ledger')

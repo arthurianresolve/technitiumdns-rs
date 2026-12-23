@@ -151,6 +151,30 @@ stale runtime inputs, unknown slots, profile reuse, missing cases, altered
 peer results, inconsistent function counts, reassigned source identifiers
 and duplicate credits. The archived release checks run separately.
 
+For every pair the verifier resolves both stable IDs to distinct cases
+and checks both trials. The target must change along with the decision.
+The unique-cause-compatible rule rejects an evaluated non-target that
+also changes. A reported skip must have an entry without a corresponding
+evaluation. These checks complement the per-suite invocation proofs.
+For example, the last peer check in the full UDP case is skipped even
+though the earlier 128 calls evaluate it.
+
+To rebuild the ledger from the committed inputs without reading its
+previous contents, run the following from the repository root.
+
+```sh
+set -eu
+mkdir -p .reference
+rebuilt=$(mktemp "$PWD/.reference/s03-ledger.XXXXXX")
+PYTHONPATH=tools/reference python3 -B - > "$rebuilt" <<'PYTHON'
+import json
+from verify_current_transport import ROOT, derive
+print(json.dumps(derive(ROOT), indent=2))
+PYTHON
+cmp "$rebuilt" evidence/s03/current/ledger.json
+python3 -B tools/reference/verify_current_transport.py
+```
+
 ### Additional boundary cases
 
 * The [74 socket cases](faults.json) isolate 47 more pairs. Across eight

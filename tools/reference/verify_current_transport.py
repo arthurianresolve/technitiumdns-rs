@@ -377,6 +377,47 @@ def obligation(index):
     return matrix.BY_SITE[index]
 
 
+def validate_pair_observations(pairs, reports):
+    # Collector group names are plural in a few cases. Keep published case
+    # IDs stable and reject aliases after normalizing paths and case.
+    prefixes = {'streams': 'stream', 'upstreams': 'upstream', 'listeners': 'listener',
+                'faults': 'fault', 'leases': 'lease', 'edges': 'edge', 'deadlines': 'deadline'}
+    cases = {}
+    for group, report in zip(GROUPS, reports, strict=True):
+        first, second = report['trials']
+        for case in first:
+            label = f"S03-{prefixes.get(group, group)}-{case}".upper().replace('/', '-')
+            require(label not in cases, 'S03 ambiguous case ID')
+            cases[label] = first[case]['counts'], second[case]['counts']
+
+    for target, pair in pairs.items():
+        left, right = pair['cases']
+        a, b = pair['traces']
+        operands = pair['operands']
+        require(left != right and left in cases and right in cases, 'S03 unresolved pair cases')
+        require(target in operands and len(operands) == len(set(operands)) == len(a) == len(b)
+                and set(a + b) <= set('TF-') and pair['non_target_proof'].strip(),
+                'S03 incomplete pair vector')
+        position = operands.index(target)
+        require({a[position], b[position]} == {'F', 'T'}
+                and all(type(value) is bool for value in pair['decisions'])
+                and len(pair['decisions']) == 2 and len(set(pair['decisions'])) == 2,
+                'S03 target and decision must both change')
+        if int(target.split('.')[0]) not in MASKING:
+            require(all(i == position or x == y or '-' in (x, y)
+                        for i, (x, y) in enumerate(zip(a, b, strict=True))),
+                    'S03 evaluated non-target changed')
+        # Suite-specific proofs identify the invocation. This cross-check
+        # only tests whether each trace is possible under both raw totals.
+        for label, trace in ((left, a), (right, b)):
+            for counts in cases[label]:
+                for key, state in zip(operands, trace, strict=True):
+                    require(key in counts, 'S03 pair operand missing from profile')
+                    yes, no, calls = counts[key]
+                    observed = {'T': yes, 'F': no, '-': calls - yes - no}
+                    require(calls > 0 and observed[state] > 0, 'S03 trace contradicts profile')
+
+
 def ledger(root, base, reports, destination, census):
     validate_map(root, base)
     validate_reports(root, base, reports)
@@ -405,6 +446,7 @@ def ledger(root, base, reports, destination, census):
     known = matrix.slots(base)
     require(not missing.intersection(pairs), "S03 counterless slot credited")
     require(pairs.keys() <= known.keys(), 'S03 orphaned pair')
+    validate_pair_observations(pairs, reports)
     paired, unpaired, rules, gaps = Counter(), Counter(), Counter(), Counter()
     rows = []
     reviews = Counter()
