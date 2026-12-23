@@ -1,0 +1,648 @@
+{
+  "schema": 1,
+  "case": "S05-MULTI-EDE-BOUND",
+  "source_commit": "381f7921e0019e84cf6e0ee12cb8b0195c81c766",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "tools/reference/replay_native_multi_ede_bound.py": "652b5582d91f7c8ed5e63bcf3d3b473c6cb0dd531e504ef5ddf4312abda83cff",
+    "tools/reference/capture_native_multi_ede_bound.sh": "aeac60a919bd69dbacb2c105cef274e770aa4d4817fa2e1d510e68eb4d730dc8",
+    "tools/reference/compare_resolver_multi_ede_bound.py": "d3fd47440d9fd7ff394fdc70adf7d0b7466f7d3fb9778bdd6fde5edc0ea87b8a",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "evidence/s05/resolver-multi-ede-bound-inputs.json": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+    "evidence/s05/resolver-multi-ede-bound-reference.json": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+    "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+    "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+    "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+    "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+    "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+    "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+    "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+    "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+    "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+    "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+    "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
+    "crates/tdns-policy/src/forwarding.rs": "bb1c4e2ce7bf9b8595ad804e97e271540ee097ed4973e87f81dbb25f202a6a18",
+    "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+    "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+    "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+    "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+    "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52",
+    "tools/reference/observe_multi_ede_cache.py": "efef1ea5dcec36777c528cf11521d9f045ae2fd0b831b12af0a751dafffd4264",
+    "tools/reference/multi_ede_cache_observer.rs": "c93e1cffd4bf93fa7be5825fdce75ec670ec3b578b0eb0c973fb421d3ae3a8a2",
+    "tools/reference/capture_s05_cache_evidence.py": "617029abf9217d5f12bed48edfa525d16d4c4eb55a0deb6623fd23889e2345e6",
+    "tools/reference/observe_s05_cache.py": "4076b9946dde946d30dca1660fba72c7a01b3058963d00b11a054175f342ecd5",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8"
+  },
+  "overlay_sha256": "5990d62963c608e3420146233041eafba766c211de55fa7d29ca98f967bcdc17",
+  "runs": [
+    {
+      "report": {
+        "case": "S05-MULTI-EDE-BOUND",
+        "path": "--forwarding-config/tcp",
+        "process_id": 3522318,
+        "provenance": {
+          "source_commit": "381f7921e0019e84cf6e0ee12cb8b0195c81c766",
+          "source_sha256": {
+            "tools/reference/replay_native_multi_ede_bound.py": "652b5582d91f7c8ed5e63bcf3d3b473c6cb0dd531e504ef5ddf4312abda83cff",
+            "tools/reference/capture_native_multi_ede_bound.sh": "aeac60a919bd69dbacb2c105cef274e770aa4d4817fa2e1d510e68eb4d730dc8",
+            "tools/reference/compare_resolver_multi_ede_bound.py": "d3fd47440d9fd7ff394fdc70adf7d0b7466f7d3fb9778bdd6fde5edc0ea87b8a",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-multi-ede-bound-inputs.json": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+            "evidence/s05/resolver-multi-ede-bound-reference.json": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
+            "crates/tdns-policy/src/forwarding.rs": "bb1c4e2ce7bf9b8595ad804e97e271540ee097ed4973e87f81dbb25f202a6a18",
+            "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "input_sha256": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+          "original_reference_sha256": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+          "daemon_executable_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+        },
+        "result": {
+          "peer": [
+            {
+              "peer": "127.0.0.11:8856",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "f3d00c9b9b5a8474125e8f76f049efd4a3d5c678bfa1a71797e776800c89840e",
+              "ede": [
+                {
+                  "code": 22,
+                  "text_bytes": 40960,
+                  "text_sha256": "acc9c1be9150a16ac71a83ab1efc78de4f75793ef0a6d54a75016120c4f5189e"
+                }
+              ]
+            },
+            {
+              "peer": "127.0.0.12:8857",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "26d9b7761d55681dd974ecfb832df0c65d06f1b639223e7cf4b98b52569a0235",
+              "ede": [
+                {
+                  "code": 23,
+                  "text_bytes": 40960,
+                  "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+                }
+              ]
+            }
+          ],
+          "client": {
+            "kind": "response",
+            "rcode": 2,
+            "answer_count": 0,
+            "authority_count": 0,
+            "truncation": false,
+            "ede": [
+              {
+                "code": 23,
+                "text_bytes": 40960,
+                "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+              },
+              {
+                "code": 22,
+                "text_bytes": 73,
+                "text_sha256": "490acd5b96c72ff4430c2bf18821813a94b7ed5697294a70e5ff969ce1e7d305"
+              },
+              {
+                "code": 13,
+                "text_bytes": 31,
+                "text_sha256": "3bb074d1f4c591d93df67b3a7452887dcfbce9452cb1ea0b61754b6d7dadc88e"
+              }
+            ],
+            "wire_bytes": 41136,
+            "wire_sha256": "a3b6995ff208746f0197331dcb2df303a4cc55c32aec640bfd303fd01bd8f13e",
+            "partial_frame_bytes": 0,
+            "partial_frame_sha256": null,
+            "error_category": null
+          },
+          "client_ready_before_second_peer_reply": false,
+          "late_peer_connection": false,
+          "late_peer_data": [
+            false,
+            false
+          ],
+          "direct_rust_cache_state_observed": false
+        },
+        "original_client_kind": "timeout",
+        "intended_bound_observed": true
+      },
+      "snapshots": [],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "56e823cd50abef96c01fe226a7f45b2353ec3edce0ff7feed5762b9a9b95d6fd",
+      "variant": "stock",
+      "repeat": "a",
+      "binary_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c"
+    },
+    {
+      "report": {
+        "case": "S05-MULTI-EDE-BOUND",
+        "path": "--forwarding-config/tcp",
+        "process_id": 3522453,
+        "provenance": {
+          "source_commit": "381f7921e0019e84cf6e0ee12cb8b0195c81c766",
+          "source_sha256": {
+            "tools/reference/replay_native_multi_ede_bound.py": "652b5582d91f7c8ed5e63bcf3d3b473c6cb0dd531e504ef5ddf4312abda83cff",
+            "tools/reference/capture_native_multi_ede_bound.sh": "aeac60a919bd69dbacb2c105cef274e770aa4d4817fa2e1d510e68eb4d730dc8",
+            "tools/reference/compare_resolver_multi_ede_bound.py": "d3fd47440d9fd7ff394fdc70adf7d0b7466f7d3fb9778bdd6fde5edc0ea87b8a",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-multi-ede-bound-inputs.json": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+            "evidence/s05/resolver-multi-ede-bound-reference.json": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
+            "crates/tdns-policy/src/forwarding.rs": "bb1c4e2ce7bf9b8595ad804e97e271540ee097ed4973e87f81dbb25f202a6a18",
+            "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "input_sha256": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+          "original_reference_sha256": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+          "daemon_executable_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+        },
+        "result": {
+          "peer": [
+            {
+              "peer": "127.0.0.11:8856",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "f3d00c9b9b5a8474125e8f76f049efd4a3d5c678bfa1a71797e776800c89840e",
+              "ede": [
+                {
+                  "code": 22,
+                  "text_bytes": 40960,
+                  "text_sha256": "acc9c1be9150a16ac71a83ab1efc78de4f75793ef0a6d54a75016120c4f5189e"
+                }
+              ]
+            },
+            {
+              "peer": "127.0.0.12:8857",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "26d9b7761d55681dd974ecfb832df0c65d06f1b639223e7cf4b98b52569a0235",
+              "ede": [
+                {
+                  "code": 23,
+                  "text_bytes": 40960,
+                  "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+                }
+              ]
+            }
+          ],
+          "client": {
+            "kind": "response",
+            "rcode": 2,
+            "answer_count": 0,
+            "authority_count": 0,
+            "truncation": false,
+            "ede": [
+              {
+                "code": 23,
+                "text_bytes": 40960,
+                "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+              },
+              {
+                "code": 22,
+                "text_bytes": 73,
+                "text_sha256": "490acd5b96c72ff4430c2bf18821813a94b7ed5697294a70e5ff969ce1e7d305"
+              },
+              {
+                "code": 13,
+                "text_bytes": 31,
+                "text_sha256": "3bb074d1f4c591d93df67b3a7452887dcfbce9452cb1ea0b61754b6d7dadc88e"
+              }
+            ],
+            "wire_bytes": 41136,
+            "wire_sha256": "a3b6995ff208746f0197331dcb2df303a4cc55c32aec640bfd303fd01bd8f13e",
+            "partial_frame_bytes": 0,
+            "partial_frame_sha256": null,
+            "error_category": null
+          },
+          "client_ready_before_second_peer_reply": false,
+          "late_peer_connection": false,
+          "late_peer_data": [
+            false,
+            false
+          ],
+          "direct_rust_cache_state_observed": false
+        },
+        "original_client_kind": "timeout",
+        "intended_bound_observed": true
+      },
+      "snapshots": [],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "0848519c2e69d861f67bc22f3b5788dbceec63fcde5654fa1e3e206254274227",
+      "variant": "stock",
+      "repeat": "b",
+      "binary_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c"
+    },
+    {
+      "report": {
+        "case": "S05-MULTI-EDE-BOUND",
+        "path": "--forwarding-config/tcp",
+        "process_id": 3522589,
+        "provenance": {
+          "source_commit": "381f7921e0019e84cf6e0ee12cb8b0195c81c766",
+          "source_sha256": {
+            "tools/reference/replay_native_multi_ede_bound.py": "652b5582d91f7c8ed5e63bcf3d3b473c6cb0dd531e504ef5ddf4312abda83cff",
+            "tools/reference/capture_native_multi_ede_bound.sh": "aeac60a919bd69dbacb2c105cef274e770aa4d4817fa2e1d510e68eb4d730dc8",
+            "tools/reference/compare_resolver_multi_ede_bound.py": "d3fd47440d9fd7ff394fdc70adf7d0b7466f7d3fb9778bdd6fde5edc0ea87b8a",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-multi-ede-bound-inputs.json": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+            "evidence/s05/resolver-multi-ede-bound-reference.json": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
+            "crates/tdns-policy/src/forwarding.rs": "bb1c4e2ce7bf9b8595ad804e97e271540ee097ed4973e87f81dbb25f202a6a18",
+            "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "input_sha256": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+          "original_reference_sha256": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+          "daemon_executable_sha256": "2ede764760f83c9fb88f8876d913ebf3ac047a9529730b6bcc10b6e35f5999c6",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+        },
+        "result": {
+          "peer": [
+            {
+              "peer": "127.0.0.11:8856",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "f3d00c9b9b5a8474125e8f76f049efd4a3d5c678bfa1a71797e776800c89840e",
+              "ede": [
+                {
+                  "code": 22,
+                  "text_bytes": 40960,
+                  "text_sha256": "acc9c1be9150a16ac71a83ab1efc78de4f75793ef0a6d54a75016120c4f5189e"
+                }
+              ]
+            },
+            {
+              "peer": "127.0.0.12:8857",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "26d9b7761d55681dd974ecfb832df0c65d06f1b639223e7cf4b98b52569a0235",
+              "ede": [
+                {
+                  "code": 23,
+                  "text_bytes": 40960,
+                  "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+                }
+              ]
+            }
+          ],
+          "client": {
+            "kind": "response",
+            "rcode": 2,
+            "answer_count": 0,
+            "authority_count": 0,
+            "truncation": false,
+            "ede": [
+              {
+                "code": 23,
+                "text_bytes": 40960,
+                "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+              },
+              {
+                "code": 22,
+                "text_bytes": 73,
+                "text_sha256": "490acd5b96c72ff4430c2bf18821813a94b7ed5697294a70e5ff969ce1e7d305"
+              },
+              {
+                "code": 13,
+                "text_bytes": 31,
+                "text_sha256": "3bb074d1f4c591d93df67b3a7452887dcfbce9452cb1ea0b61754b6d7dadc88e"
+              }
+            ],
+            "wire_bytes": 41136,
+            "wire_sha256": "a3b6995ff208746f0197331dcb2df303a4cc55c32aec640bfd303fd01bd8f13e",
+            "partial_frame_bytes": 0,
+            "partial_frame_sha256": null,
+            "error_category": null
+          },
+          "client_ready_before_second_peer_reply": false,
+          "late_peer_connection": false,
+          "late_peer_data": [
+            false,
+            false
+          ],
+          "direct_rust_cache_state_observed": false
+        },
+        "original_client_kind": "timeout",
+        "intended_bound_observed": true
+      },
+      "snapshots": [
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 1,
+          "name": "oversized-ede.lab.example.",
+          "phase": "peer-complete",
+          "pid": 3522589,
+          "rcode": 2,
+          "single_flights": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 1,
+          "name": "oversized-ede.lab.example.",
+          "phase": "peer-complete",
+          "pid": 3522589,
+          "rcode": 2,
+          "single_flights": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 1,
+          "name": "oversized-ede.lab.example.",
+          "phase": "before-notify",
+          "pid": 3522589,
+          "rcode": 2,
+          "single_flights": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 0,
+          "name": "oversized-ede.lab.example.",
+          "phase": "after-release",
+          "pid": 3522589,
+          "rcode": null,
+          "single_flights": 0
+        }
+      ],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "20ff1b542fd054138a138321bd4f7e10cbc251f7cb921a60cc08d73d55304fbd",
+      "variant": "observer",
+      "repeat": "a",
+      "binary_sha256": "2ede764760f83c9fb88f8876d913ebf3ac047a9529730b6bcc10b6e35f5999c6"
+    },
+    {
+      "report": {
+        "case": "S05-MULTI-EDE-BOUND",
+        "path": "--forwarding-config/tcp",
+        "process_id": 3522724,
+        "provenance": {
+          "source_commit": "381f7921e0019e84cf6e0ee12cb8b0195c81c766",
+          "source_sha256": {
+            "tools/reference/replay_native_multi_ede_bound.py": "652b5582d91f7c8ed5e63bcf3d3b473c6cb0dd531e504ef5ddf4312abda83cff",
+            "tools/reference/capture_native_multi_ede_bound.sh": "aeac60a919bd69dbacb2c105cef274e770aa4d4817fa2e1d510e68eb4d730dc8",
+            "tools/reference/compare_resolver_multi_ede_bound.py": "d3fd47440d9fd7ff394fdc70adf7d0b7466f7d3fb9778bdd6fde5edc0ea87b8a",
+            "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+            "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+            "evidence/s05/resolver-multi-ede-bound-inputs.json": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+            "evidence/s05/resolver-multi-ede-bound-reference.json": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+            "crates/tdns-resolver/src/lib.rs": "e4aa661fcb42e05d72276d39725a0cbbda28ae1027bbb180b6fec2abe9f2bb29",
+            "crates/tdns-resolver/src/native.rs": "576b0275a3e4379feed500825a522774ede0285b1dbd39ff7708c9e760f61c2b",
+            "crates/tdns-resolver/src/pool.rs": "34272abab57209761a37a201aa615341890af7846fa0fe2430a79419ae7608ad",
+            "crates/tdns-resolver/src/backend.rs": "29201fb54ee03a5edd597b660663326224657ffd63a5bae1bc4543ba8cb4d641",
+            "crates/tdns-resolver/src/backend/child.rs": "b313bdf58531984025d13aad9c73b065fd72544733eedd67bb1cf6b21c3ba889",
+            "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+            "crates/tdns-resolver/src/backend/udp.rs": "6bfec51605212438ad0c351824a924de15476346a7ef59b2f39fd0b0e933bc06",
+            "crates/tdns-resolver/src/reply.rs": "f6b5d4321212e562577f745de9e2682bcf0a4c64c2ff4cda985908c24af1bf88",
+            "crates/tdns-resolver/src/config.rs": "229b06d77f190167c6e98fb0649a725c615c271a537926e53bbd50ecbf470c9c",
+            "crates/tdns-cache/src/lib.rs": "9e52d9dd0aabb3d4bbacbe8a1ef76747d6edf430f266f58b182af64fce526995",
+            "crates/tdns-config/src/forwarding.rs": "f6186d92d1f05b3c15f0806bb5d861c9057d3ba8c2e956394261b10322fde984",
+            "crates/tdns-policy/src/forwarding.rs": "bb1c4e2ce7bf9b8595ad804e97e271540ee097ed4973e87f81dbb25f202a6a18",
+            "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+            "crates/tdnsd/src/dns.rs": "6b05e3faacec99991a9331e6d86f1468b6ede4a27db08b084c7dbd1f75f96f06",
+            "crates/tdnsd/src/forwarding.rs": "420c9d89848d60bda621a30da736d6016736f96a4339f184682901cf9d148114",
+            "crates/tdnsd/src/main.rs": "b28705e683c5e39438afd6ce59445f158e14dd1faadb86f0b25c9fdd1fba127a",
+            "crates/tdns-wire/src/datagram.rs": "038850be3f1d2b00f597f197669e03e3fcd16f3b488ae8e99e6171c97a1af6bc",
+            "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+            "Cargo.lock": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52"
+          },
+          "input_sha256": "2abf47654bd45039429c0991c413c647a6f483170c179651e628c5d94b1915a9",
+          "original_reference_sha256": "95dda002c20290757077d1175779448a4dbb692ea3a030cad1094dc6918b8779",
+          "daemon_executable_sha256": "2ede764760f83c9fb88f8876d913ebf3ac047a9529730b6bcc10b6e35f5999c6",
+          "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+        },
+        "result": {
+          "peer": [
+            {
+              "peer": "127.0.0.11:8856",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "f3d00c9b9b5a8474125e8f76f049efd4a3d5c678bfa1a71797e776800c89840e",
+              "ede": [
+                {
+                  "code": 22,
+                  "text_bytes": 40960,
+                  "text_sha256": "acc9c1be9150a16ac71a83ab1efc78de4f75793ef0a6d54a75016120c4f5189e"
+                }
+              ]
+            },
+            {
+              "peer": "127.0.0.12:8857",
+              "query_bytes": 54,
+              "reply_bytes": 41020,
+              "reply_normalized_sha256": "26d9b7761d55681dd974ecfb832df0c65d06f1b639223e7cf4b98b52569a0235",
+              "ede": [
+                {
+                  "code": 23,
+                  "text_bytes": 40960,
+                  "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+                }
+              ]
+            }
+          ],
+          "client": {
+            "kind": "response",
+            "rcode": 2,
+            "answer_count": 0,
+            "authority_count": 0,
+            "truncation": false,
+            "ede": [
+              {
+                "code": 23,
+                "text_bytes": 40960,
+                "text_sha256": "9243449cc6a2646439c9436cdc9c2a0eab50b67fb73508900cf2450480ca8663"
+              },
+              {
+                "code": 22,
+                "text_bytes": 73,
+                "text_sha256": "490acd5b96c72ff4430c2bf18821813a94b7ed5697294a70e5ff969ce1e7d305"
+              },
+              {
+                "code": 13,
+                "text_bytes": 31,
+                "text_sha256": "3bb074d1f4c591d93df67b3a7452887dcfbce9452cb1ea0b61754b6d7dadc88e"
+              }
+            ],
+            "wire_bytes": 41136,
+            "wire_sha256": "a3b6995ff208746f0197331dcb2df303a4cc55c32aec640bfd303fd01bd8f13e",
+            "partial_frame_bytes": 0,
+            "partial_frame_sha256": null,
+            "error_category": null
+          },
+          "client_ready_before_second_peer_reply": false,
+          "late_peer_connection": false,
+          "late_peer_data": [
+            false,
+            false
+          ],
+          "direct_rust_cache_state_observed": false
+        },
+        "original_client_kind": "timeout",
+        "intended_bound_observed": true
+      },
+      "snapshots": [
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 1,
+          "name": "oversized-ede.lab.example.",
+          "phase": "peer-complete",
+          "pid": 3522724,
+          "rcode": 2,
+          "single_flights": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 1,
+          "name": "oversized-ede.lab.example.",
+          "phase": "peer-complete",
+          "pid": 3522724,
+          "rcode": 2,
+          "single_flights": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 1,
+          "name": "oversized-ede.lab.example.",
+          "phase": "before-notify",
+          "pid": 3522724,
+          "rcode": 2,
+          "single_flights": 0
+        },
+        {
+          "bytes": 0,
+          "entries": 0,
+          "invalid_bytes": 0,
+          "invalid_entries": 0,
+          "multi_flights": 0,
+          "name": "oversized-ede.lab.example.",
+          "phase": "after-release",
+          "pid": 3522724,
+          "rcode": null,
+          "single_flights": 0
+        }
+      ],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "report_sha256": "632340c96ba673c3d6932b679f4b9293eb2c7cd2aca28635804a7425ba253a23",
+      "variant": "observer",
+      "repeat": "b",
+      "binary_sha256": "2ede764760f83c9fb88f8876d913ebf3ac047a9529730b6bcc10b6e35f5999c6"
+    }
+  ],
+  "build": {
+    "source_commit": "ea877bd0baaadfb95734566ff3edc344f3b86ea5",
+    "runtime_objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    },
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "cargo_lock_sha256": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52",
+    "profile": "dev",
+    "features": [],
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "cargo_args": [
+      "build",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd"
+    ],
+    "isolated_targets": true,
+    "log_sha256": {
+      "stock": "d5011e5f79010e262ba88ec682f078691ac2a69ca7f8f33054cdb6eb760da7c0",
+      "observer": "e95667cb4d348342c43240dc5d1151940b074b33257a51f81ee6ec86b94e7fe4"
+    }
+  }
+}

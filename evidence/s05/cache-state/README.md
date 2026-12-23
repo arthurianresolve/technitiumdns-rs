@@ -147,6 +147,16 @@ original unstaged console log remains unavailable, but this reconstructed
 failing/corrected pair closes the exact regression's reproduction gap.
 Internal native parse categorization and broader TCP/ECS schedules remain open.
 
+## Explicit-peer oversized diagnostics
+
+The separate [multi-target follow-up](../RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
+uses the cache on the `--forwarding-config` path. Two stock and two observer
+processes return the frozen bounded SERVFAIL. Eight direct snapshots measure
+zero retained answer or invalid-response entries and bytes, and release of
+the shared flight. This closes the `S05-MULTI-EDE-BOUND` direct-state gap;
+its compatibility decision remains pending. It is separate from the 13
+native schedules above.
+
 Use separate Cargo target directories for stock and observer worktrees. A
 clean source checkout alone does not establish which previously cached
 artifact was linked. Require the recorded binary identities and actual

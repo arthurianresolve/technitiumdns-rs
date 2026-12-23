@@ -182,6 +182,13 @@ def capture(args):
     (args.output / 'multi-ede-cache.json').write_text(json.dumps(record, indent=2) + '\n')
 
 
+def verify():
+    path = FOLDER / 'multi-ede-cache.json'
+    require(sha(path) == '8e583384d03bf81d828f75d5ade1e3e7f8106648754258165fe46e0d85222b88',
+            'multi-EDE cache evidence changed; review before replacing its digest')
+    return validate(json.loads(path.read_bytes()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--instrument', action='store_true')

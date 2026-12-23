@@ -1,9 +1,10 @@
 """Reject missing observations, invented cache state and the wrong source overlay."""
 
 import copy
+import json
 import unittest
 
-from observe_multi_ede_cache import PROBE, ROOT, RUNTIME, overlay, snapshots
+from observe_multi_ede_cache import FOLDER, PROBE, ROOT, RUNTIME, overlay, snapshots, validate, verify
 
 
 class MultiEdeCacheTests(unittest.TestCase):
@@ -16,6 +17,37 @@ class MultiEdeCacheTests(unittest.TestCase):
 
     def test_completion_and_release(self):
         snapshots(self.rows, 1234)
+
+    def test_published_stock_observer_comparison(self):
+        self.assertEqual(verify(), 4)
+
+    def test_report_and_build_identity_controls(self):
+        baseline = json.loads((FOLDER / 'multi-ede-cache.json').read_bytes())
+        def missing_repeat(record):
+            record['runs'].pop()
+
+        def wrong_overlay(record):
+            record['overlay_sha256'] = '0' * 64
+
+        def wrong_source(record):
+            record['source_sha256'][str(PROBE)] = '0' * 64
+
+        def wrong_features(record):
+            record['build']['features'] = ['tdns-resolver/fixture-roots']
+
+        def wrong_runtime(record):
+            record['build']['runtime_objects']['crates'] = '0' * 40
+
+        def stock_substitution(record):
+            record['runs'][2] = copy.deepcopy(record['runs'][0])
+
+        for mutate in (missing_repeat, wrong_overlay, wrong_source, wrong_features,
+                       wrong_runtime, stock_substitution):
+            with self.subTest(control=mutate.__name__):
+                record = copy.deepcopy(baseline)
+                mutate(record)
+                with self.assertRaises(ValueError):
+                    validate(record)
 
     def test_reject_incomplete_or_invented_observations(self):
         for field, value in (('pid', 1235), ('name', 'another.example.'), ('rcode', 0),

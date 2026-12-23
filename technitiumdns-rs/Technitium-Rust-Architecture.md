@@ -242,6 +242,11 @@ and reconstructs the malformed-packet regression. Two signed runs each exercise 
 working local zone in 47 daemon processes. Remaining matrix, qualification and
 independent review requirements stay open.
 
+The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
+repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
+snapshots show no retained answer or invalid-response entries or bytes and
+confirm shared-flight release. Its compatibility decision remains open.
+
 At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.
 [Release trials](../evidence/s03/DOQ-CACHE-RELEASE.md) covered peer refusal and recovery.

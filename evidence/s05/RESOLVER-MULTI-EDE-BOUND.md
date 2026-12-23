@@ -93,8 +93,8 @@ and distinct daemon PIDs `334232` and `334366`. They retained the same
 typed bounded response and rejected six controls. The current pair SHA-256 is
 `aced822465e65a20cbdc4c4a86e5b5f1c32b055a5db62e82de522b0e537242d3`;
 raw observations are ignored under `.reference/native-multi-ede-bound-runs/run.vioaf7ew/`
-and `run.5muochx1/`. Direct Rust cache metadata was not
-observed.
+and `run.5muochx1/`. These earlier reports contain no direct Rust cache
+metadata; the later comparison below supplies it.
 
 ```sh
 bash tools/reference/capture_native_multi_ede_bound.sh
@@ -110,3 +110,50 @@ The [wire regression](../../crates/tdns-wire/tests/datagram.rs) exercises the
 diagnostic tail bound separately. The original and exact-input Rust outcomes
 are now measured, but independent deviation adjudication and S05 acceptance
 remain pending.
+
+## Direct explicit-peer cache state
+
+The [source-bound follow-up](cache-state/multi-ede-cache.json) repeats the
+same frozen client query and peer packets in two stock and two observer
+processes at `381f7921`. All four return the same complete 41,136-byte
+SERVFAIL with EDE codes 23, 22 and 13, one query to each peer, and no early
+client response or late peer work.
+
+The stock binary was rebuilt with locked Rust 1.99.1 and default features.
+Its SHA-256 is `1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c`,
+matching the earlier native cache follow-up. The observer uses a separate
+Cargo target and changes only the declared development overlay in
+`crates/tdns-resolver/src/lib.rs`. The complete runtime trees, lockfile,
+toolchain, build logs, overlay and executable digests are recorded.
+
+This `--forwarding-config` path uses the explicit-peer scoped cache. A
+preliminary native-pool observer produced no observations and receives no
+cache-state credit. The replacement observes the cache actually used by
+the frozen schedule. Its eight snapshots cover both peer completions,
+the merged result before notification, and shared-flight release in each
+observer process:
+
+- The answer cache contains zero entries and zero retained bytes.
+- The invalid-response cache also contains zero entries and zero bytes.
+- One shared flight remains before notification; none remain after release.
+  No single-peer shared flights remain at any observation point.
+
+Each cache's counters are read under its lock and serialized after releasing
+it. These are retained-state observations, not peak allocation, heap usage,
+latency or concurrent-load measurements. Raw packets, local logs and capture
+directories remain outside Git. The frozen wire report's
+`direct_rust_cache_state_observed=false` describes that wire-only harness;
+the separate observer records supply the direct state.
+
+[Collector and verifier](../../tools/reference/observe_multi_ede_cache.py) ·
+[Observer](../../tools/reference/multi_ede_cache_observer.rs) ·
+[Rejection controls](../../tools/reference/test_multi_ede_cache.py)
+
+```sh
+python3 -B tools/reference/observe_multi_ede_cache.py \
+  --verify evidence/s05/cache-state/multi-ede-cache.json
+python3 -B -m unittest discover -s tools/reference -p test_multi_ede_cache.py
+```
+
+The stated direct-cache gap is closed. Independent compatibility review
+and integrated S05/S06 acceptance remain open.
