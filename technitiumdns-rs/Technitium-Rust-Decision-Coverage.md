@@ -114,6 +114,8 @@ The [release inventory](../evidence/s03/current/RELEASE-INVENTORY.md) extends th
 
 The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 449 file records, 355 compiled branches and 94 folded records. Keep its [daemon ledger](../evidence/s03/daemon-branch-ledger.json) and [six-scope results](../evidence/s03/critical-coverage-status.json) separate from the current totals.
 
+The [slice/enum observer control](../evidence/s03/current/SLICE-PATTERN-OBSERVER.md) records distinct implicit failures behind one mapped pattern, with two conditional branches but only entry/success counter updates in the control's IR. It does not map the daemon's implicit conditions. Keep compound-pattern structure, typed constraints and per-condition measurement open; do not extend the single-Option observer to slot `334.0`.
+
 The [evidence synergy assessment](../evidence/s03/current/EVIDENCE-SYNERGIES.md) combines source, invocation and shared-helper observations while retaining each compiled identity. The [linker controls](../evidence/s03/current/LINK-DIAGNOSTICS.md) distinguish missing records from measured zero and demonstrate live counters without a standalone code symbol. All 100 release functions without linked records remain open; no exclusion or pair follows from these controls or from the unsuccessful executable rebuild.
 
 The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduced 13 unique-cause-compatible pairs across four test suites. The [release feed trials](../evidence/s04/feed-status/decisions.json) separately isolated cache presence, digest equality, validator equality and nonempty rules in nine schedules run twice. The cache byte-limit guard lacks a true outcome.

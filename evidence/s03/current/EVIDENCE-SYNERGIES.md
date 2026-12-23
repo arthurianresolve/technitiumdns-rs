@@ -14,6 +14,7 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Source expression trees + exact LLVM spans + per-case operand counts | The [nested decision proofs](NESTED-DECISIONS.md) retain complete formulas, operand order and explicit skips. | A skipped operand still needs independent evidence of its fixed value. Location matching alone supplies no polarity or independence. |
 | Shared-helper requirements + one compiled occurrence | The same observation may support several requirements; the occurrence is counted once in its ledger. | Do not add a second credit in another slice or transfer counts between monomorphizations, configurations or executables. |
 | Coverage maps + complete ELF counter partition + full symbols + controlled linker diagnostics | [Link diagnostics](LINK-DIAGNOSTICS.md) distinguish missing records, measured zero and execution. They explain why neither a nonzero map nor missing code symbols establish participation. | The controls do not establish which archived daemon functions were discarded. No exclusion or new pair follows. |
+| Compact pattern + explicit guard control + raw counters + compiler IR | The [slice/enum diagnostic](SLICE-PATTERN-OBSERVER.md) shows that distinct implicit failures share one observed pattern result. | The daemon's implicit conditions still need their own mapping and observations; the aggregate cannot be credited as each condition. |
 | Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
 
 The first combinations have already reduced invocation and source-formula gaps
@@ -45,7 +46,7 @@ themselves establish these pairs:
 
 | Shared slot | Why existing observations are insufficient | Next proof or measurement |
 | --- | --- | --- |
-| `334.0`, ECS option shape | A slice plus enum pattern is outside the demonstrated single-Option observer. | Establish its actual compiled condition occurrences and observer behavior before considering homogeneous endpoints. |
+| `334.0`, ECS option shape | The [slice/enum control](SLICE-PATTERN-OBSERVER.md) demonstrates indistinguishable implicit failures behind an aggregate result. | Retain structural pattern parts, establish the daemon's actual implicit conditions and measure their pairs; keep decoding constraints visible. |
 
 The other seven shared slots with both outcomes belong to S05 alone. They
 remain in the shared ledger with their existing owners. The ten primary
