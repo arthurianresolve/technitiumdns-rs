@@ -190,6 +190,14 @@ the old report while enforcing current-runtime identity for the refresh.
 This supplies the deadline replay after the counter change; other affected
 campaigns and new schedules retain their own freshness and evidence gaps.
 
+The [default-worker matrix](waiter-retry-deadlines/README.md) reuses the audited
+native parent binaries and observer overlays with a new original-first recipe.
+It records 56 processes, both retry endpoints, both late-EDNS response orders,
+all four caller transport pairings and actual default-worker state. Fifty-six
+paired client replies match byte-for-byte. This closes the declared 2,000 ms
+caller/default-worker retry schedule; other expiry and cancellation schedules,
+representative load and structural coverage retain their own gaps.
+
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy
 waiters, waiter saturation and DoT/DoH disconnect schedules. A peer query or

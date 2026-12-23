@@ -67,8 +67,10 @@ A development pilot at the native **default 4,000 ms worker limit** detected
 an additional peer datagram before release. A separate retained diagnostic
 decoded the EDNS request followed by a plain request, consistent with the
 source's 1,875 ms first-attempt budget. The qualified 6,000 ms schedule isolates
-caller expiry from that established retry. Default-budget/EDNS-retry deadline
-edges remain an explicit gap; this report gives them no inherited credit.
+caller expiry from that established retry. That pilot did not qualify the
+default-worker deadline edges. The [separate default-worker matrix](../waiter-retry-deadlines/README.md)
+now measures its 2,000 ms caller schedule and both late-response orders;
+this earlier report gives those schedules no inherited credit.
 
 Socket witnesses come from the actual client socket type, protocol and bound
 source/destination addresses. TCP replies are read as exact length-prefixed

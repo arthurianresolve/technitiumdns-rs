@@ -74,8 +74,9 @@ python3 -B tools/reference/audit_waiter_deadlines.py LOCAL_CAPTURE_DIRECTORY
 
 ## Remaining work
 
-The default 4,000 ms worker's EDNS/plain-retry deadline interaction still needs
-its own qualified original/Rust comparison. Current-runtime waiter-limit and
+The [default-worker comparison](../waiter-retry-deadlines/README.md) now measures
+the 2,000 ms caller/EDNS-retry schedule in both late-response orders. Other
+caller/worker expiry schedules, current-runtime waiter-limit and
 library-cancellation replays, original capacity beyond 513, daemon socket
 cancellation, representative mixed load and structural coverage remain open.
 Other affected S03/S05 campaigns retain their own source-freshness obligations.

@@ -101,6 +101,12 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
             with self.subTest(altered=altered), self.assertRaises(ValueError):
                 evidence.validate_retry(value, 'edns-before-plain', True)
 
+    def test_cleanup_false_is_not_an_observed_zero(self):
+        for role, field in (('original', 'tasks_after'), ('stock', 'exit_code')):
+            row = self.row(role); row['observation']['cleanup'][field] = False
+            with self.subTest(role=role), self.assertRaisesRegex(ValueError, 'cleanup differs'):
+                evidence.validate_observation(row, self.report['build'])
+
     def test_comparison_keeps_both_response_orders_distinct(self):
         rows = copy.deepcopy(self.report['results'])
         original = next(r for r in rows if r['role'] == 'original' and r['mode'] == 'deadline' and r['order'] == 'edns-before-plain')

@@ -276,11 +276,14 @@ def validate(report, *, require_current=True):
                         header['client_timeout_ms'] == (case.spec()['caller_ms'] if row['mode'] == 'deadline' else 3000) and
                         header['forwarder_timeout_ms'] == (case.spec()['original_peer_ms'] if row['mode'] == 'deadline' else 1000),
                         'deadline original observation calibration/settings/runner differ')
-            require(observation['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1), 'deadline original cleanup differs')
+            require(observation['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1) and
+                    all(type(v) is int for v in observation['cleanup'].values()), 'deadline original cleanup differs')
             if row['mode'] == 'deadline': validate_original_state(observation, row['transports'])
             else: require(observation['common_parent_equal'] is True, 'deadline original common input changed')
         else:
-            require(observation['cleanup'] == dict(exit_code=0, no_late_work=True), 'deadline native cleanup differs')
+            require(observation['cleanup'] == dict(exit_code=0, no_late_work=True) and
+                    type(observation['cleanup']['exit_code']) is int and observation['cleanup']['no_late_work'] is True,
+                    'deadline native cleanup differs')
             if row['mode'] == 'deadline': validate_clock(observation['held']['clocks']); validate_clients(observation['held']['clients'], row['transports'])
             validate_native_state(observation, row['mode'], row['role'])
     require(report['comparison'] == comparison(report['results']), 'deadline measured comparison differs')

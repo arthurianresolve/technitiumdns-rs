@@ -257,6 +257,7 @@ from verify_source_zero_views import verify as verify_source_zero_views
 from verify_native_waiter_lifecycle import verify as verify_native_waiter_lifecycle
 from verify_original_waiter_lifecycle import verify as verify_original_waiter_lifecycle
 from verify_waiter_deadlines import verify as verify_waiter_deadlines
+from verify_waiter_retry_deadlines import verify as verify_waiter_retry_deadlines
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -267,6 +268,7 @@ from replay_native_ecs_v6_cap import (
 
 subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                 'verify', str(ROOT / 'evidence/s03/multi-interface-udp/report.json')], check=True)
+print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):

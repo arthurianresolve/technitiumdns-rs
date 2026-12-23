@@ -37,6 +37,15 @@ class WaiterDeadlineControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
             evidence.validate(report)
 
+    def test_cleanup_counts_cannot_use_booleans_as_measured_zeroes(self):
+        for role, field, altered in (('original', 'tasks_after', False), ('stock', 'exit_code', False),
+                                     ('stock', 'no_late_work', 1)):
+            report = copy.deepcopy(self.report)
+            row = next(r for r in report['results'] if r['role'] == role)
+            row['observation']['cleanup'][field] = altered
+            with self.subTest(role=role, field=field), self.assertRaisesRegex(ValueError, 'cleanup differs'):
+                evidence.validate(report)
+
     def test_peer_must_remain_held_until_first_timeout_is_observed(self):
         value = self.observation(); value['held']['clocks']['release_ms'] = value['held']['clocks']['first_reply_ms'] - 1
         with self.assertRaises(ValueError):

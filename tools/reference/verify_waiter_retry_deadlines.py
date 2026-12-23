@@ -11,7 +11,7 @@ import verify_waiter_deadlines as previous
 import waiter_retry_case as case
 
 FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
-GROUP_SHA = None
+GROUP_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
 
 
 def finite(value):
@@ -151,7 +151,8 @@ def validate_observation(row, build):
         baseline = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())['process_headers'][0]
         header = value['header']
         require(header['assemblies'] == baseline['assemblies'] and header['runtime'] == '10.0.16' and header['processors'] == header['active_limit'] == 1 and
-                header['peer_observer_control'] is True and value['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1),
+                header['peer_observer_control'] is True and value['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1) and
+                all(type(v) is int for v in value['cleanup'].values()),
                 'retry original runtime, loaded assemblies or cleanup differs')
         if role == 'original':
             from verify_original_waiter_lifecycle import CALIBRATION
@@ -162,7 +163,8 @@ def validate_observation(row, build):
         if mode == 'deadline': previous.validate_original_state(value, row['transports'])
         else: require(value['common_parent_equal'] is True, 'retry original common input changed')
     else:
-        require(value['cleanup'] == dict(exit_code=0, no_late_work=True), 'retry native cleanup differs')
+        require(value['cleanup'] == dict(exit_code=0, no_late_work=True) and type(value['cleanup']['exit_code']) is int and
+                value['cleanup']['no_late_work'] is True, 'retry native cleanup differs')
         previous.validate_native_state(value, mode, role, worker_ms=case.spec()['worker_ms'])
     if mode == 'deadline':
         previous.validate_clients(value['held']['clients'], row['transports'])
