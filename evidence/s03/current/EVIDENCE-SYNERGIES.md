@@ -16,6 +16,7 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Coverage maps + complete ELF counter partition + full symbols + controlled linker diagnostics | [Link diagnostics](LINK-DIAGNOSTICS.md) distinguish missing records, measured zero and execution. They explain why neither a nonzero map nor missing code symbols establish participation. | The controls do not establish which archived daemon functions were discarded. No exclusion or new pair follows. |
 | Compact pattern + explicit guard control + raw counters + compiler IR | The [slice/enum diagnostic](SLICE-PATTERN-OBSERVER.md) shows that distinct implicit failures share one observed pattern result. | The daemon's implicit conditions still need their own mapping and observations; the aggregate cannot be credited as each condition. |
 | Structural pattern trees + inverse source/LLVM relations | The [pattern inventory](PATTERN-STRUCTURE.md) retains all roots and their source parts, including 1,466 roots without exact pattern links. | Syntax nodes are not a condition denominator; typed constraints and the daemon's implicit compiled checks remain unresolved. |
+| Controlled empty/duplicate ECS bytes + decoder boundary controls + bounded helper body + homogeneous guards | The [ECS absence pair](ECS-OPTIONS.md) identifies the first actual helper entry in two passing cases. Surplus-byte input is independently rejected before helper execution. | The compound slice pattern and uniqueness false outcome retain separate obligations; wire-path observations do not establish all typed construction paths. |
 | Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
 
 The first combinations have already reduced invocation and source-formula gaps
@@ -35,7 +36,7 @@ declaring the release critical denominator. Keep genuinely infeasible conditions
 visible for review rather than silently dropping them.
 
 Current totals remain 265 primary candidates / 125 open, 66 supplementary S03
-candidates / 28 open, and 100 shared candidates / 672 open. Shared totals include
+candidates / 28 open, and 101 shared candidates / 671 open. Shared totals include
 other slice owners. The release inventory still has 100 mapped functions / 341
 slots without linked records. Independent classification, pair review and the
 full critical denominator remain open; no release percentage is asserted.
@@ -48,8 +49,9 @@ themselves establish these pairs:
 | Shared slot | Why existing observations are insufficient | Next proof or measurement |
 | --- | --- | --- |
 | `334.0`, ECS option shape | The [slice/enum control](SLICE-PATTERN-OBSERVER.md) demonstrates indistinguishable implicit failures behind an aggregate result. Its [structural parts](PATTERN-STRUCTURE.md) are now retained. | Establish the daemon's actual implicit conditions and measure their pairs; keep typed decoding constraints visible. |
+| `373.0`, non-EDE code guard | The new single-ECS control makes this primitive true; prior EDE controls make it false. Its enclosing OR contains a guarded variant/code macro, and the skipped right operand is not independently held fixed. | Map the complete decision, including the macro guards, review typed input coupling and identify each callback invocation before claiming independence. |
 
-The other seven shared slots with both outcomes belong to S05 alone. They
+The other eight shared slots with both outcomes belong to S05 alone. They
 remain in the shared ledger with their existing owners. The ten primary
 six-scope slots with both outcomes still lack the required independence or
 invocation proof; several skipped values depend on an absent stream, address
@@ -67,4 +69,7 @@ guard once. It supplies the fixed presence value missing from the plain-query
 comparison. Slot `368.0` gained a candidate through the
 [direct caller proof](CORRELATION-CALLER.md), which fixes all four non-targets
 in every helper entry and identifies the sole TLS call's return. The remaining
-S03 shared site with both outcomes is `334.0`.
+S03 shared sites with both outcomes are `334.0` and `373.0`; the new ECS
+cases expose the latter gap rather than silently crediting an aggregate
+pattern result. Slot `335.0` now has the separate absence candidate, while
+`336.0` has measured true outcomes and still lacks false.

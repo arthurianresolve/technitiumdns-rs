@@ -217,7 +217,7 @@ class CandidateSourceControls(unittest.TestCase):
     def test_all_candidates_match_source_without_qualifying_patterns(self):
         self.assertEqual(self.check(self.pairs), {'compound source trees': 41,
                          'nested compound source trees': 19,
-                         'Boolean singleton source nodes': 19,
+                         'Boolean singleton source nodes': 20,
                          'demonstrated Option singleton sources; independent review pending': 4,
                          'unsupported singleton patterns; observer review pending': 16,
                          'source-bound ordered Option iterations; independent review pending': 1})
@@ -259,6 +259,17 @@ class CandidateSourceControls(unittest.TestCase):
         data['slots']['333.0']['pair']['source_bound']['maximum_evaluations_per_entry'] = 2
         with self.assertRaisesRegex(ValueError, 'source region differs'):
             self.check(data)
+
+    def test_ecs_absence_bound_cannot_be_reassigned_or_used_for_another_guard(self):
+        for mutation in ('bound', 'guard'):
+            data = copy.deepcopy(self.pairs)
+            if mutation == 'bound':
+                data['slots']['335.0']['pair']['ecs_bound']['maximum_evaluations_per_entry'] = 2
+            else:
+                data['slots']['47.0']['pair']['ecs_bound'] = data['slots']['335.0']['pair']['ecs_bound']
+                data['slots']['47.0']['pair']['source_observer'] = data['slots']['335.0']['pair']['source_observer']
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'ECS absence source region'):
+                self.check(data)
 
     def test_the_source_operator_controls_trace_and_outcome(self):
         for key in ('states', 'decision'):

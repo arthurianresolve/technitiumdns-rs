@@ -20,6 +20,7 @@ from s03_transport_review import review as review_extensions
 from s03_shared_review import validate as validate_shared_inventory
 from s03_shared_measurements import SUPPLEMENTS, validate as validate_shared_measurements
 from s03_cli_review import validate as validate_cli
+from s03_ecs_options import validate as validate_ecs_options
 from s03_shared_pairs import derive as derive_shared_pairs
 from s03_release_inventory import validate as validate_release_inventory
 from s03_source_syntax import validate as validate_source_syntax
@@ -542,6 +543,7 @@ def derive(root):
     )
     require(same_record(extension, read('transport-review')), 'S03 supplementary transport review differs')
     validate_cli(root, base, transport, linked, read('cli'))
+    validate_ecs_options(root, base, transport, linked, shared, read('ecs-options'))
     shared_reports = {**reports, **{name: read(name) for name in SUPPLEMENTS}}
     measurements = read('shared-measurements')
     validate_shared_measurements(root, base, shared, transport, shared_reports, measurements)
@@ -564,9 +566,10 @@ def verify_current_transport(root):
     expected = {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes', 'linked',
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
-                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics', 'slice-patterns'}
+                'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics', 'slice-patterns',
+                'ecs-options'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '14776419a11554da172c486644dc4a08a787aad6bc951dc5d9e30ca7728f7c87', 'S03 refreshed release')
+    verify_group(root, paths, 'c3bfb9e09134837e9dc68a8cd3cf26e707d5d54b4670c5184b09a3dadd7e05bb', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 
