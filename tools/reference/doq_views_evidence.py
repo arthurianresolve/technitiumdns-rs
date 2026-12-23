@@ -255,7 +255,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.collect:
         require(all(p is not None for p in (args.peer_python, args.stock, args.control)), 'DoQ capture inputs missing')
-        print(collect(args.collect.resolve(), args.peer_python.resolve(), args.stock.resolve(), args.control.resolve()),
+        print(collect(args.collect.resolve(), args.peer_python.absolute(), args.stock.resolve(), args.control.resolve()),
               'DoQ daemon processes captured and raw-audited')
     elif args.audit:
         print(audit(args.audit.resolve()), 'DoQ daemon processes raw-audited')
