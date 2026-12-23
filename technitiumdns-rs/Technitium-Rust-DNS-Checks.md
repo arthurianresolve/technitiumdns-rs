@@ -104,6 +104,14 @@ admission and Q026 lifetime checks. Original waiter attachment and saturation,
 paired timeout edges, daemon socket cancellation and mixed UDP/TCP load remain
 separate requirements; prior question statuses and acceptance do not change.
 
+The [original continuation capture](../evidence/s05/original-waiter-lifecycle/README.md)
+adds fourteen fresh processes and a calibrated, read-only runtime observer.
+It observes 1/2/3/4/512/513 pending callers on one original task, with one peer
+request and no warm work. Fresh three-caller controls match the frozen parent.
+This establishes actual attachment and a bounded admission result; original
+saturation beyond 513, paired timeout edges and daemon socket lifecycle remain
+open. Synthetic observer-delay calibration does not establish a DNS deadline.
+
 ## Q026 · Client deadlines on a shared lookup
 
 **S05.** Compare [per-client waits](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5026-L5092) and [worker cleanup](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5280-L5283). Adapt [TelltaleDNS's late waiter scenarios](https://github.com/paimonsoror/telltaledns/blob/590beb273a19640bc174c5bf62c67bba3ee881f9/crates/telltale/src/pipeline_flight_tests.rs#L324-L405) without prescribing retry counts.

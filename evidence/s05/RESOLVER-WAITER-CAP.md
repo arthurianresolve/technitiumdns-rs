@@ -81,13 +81,15 @@ matched bounded outcome does not establish an independent original or Rust
 waiter saturation threshold.
 
 The later [native library lifecycle campaign](native-waiter-lifecycle/README.md)
-supplies direct receiver attachment, task/cache state, configured waiter
-thresholds 1/2/4/512, cancellation and separate caller deadlines in 26 fresh
-isolated test processes. Its stock/observer controls repeat queue joining,
-worker timeout and authority publication. Those observations narrow the
-native library gaps left by this historical daemon capture. Original caller
-attachment and waiter saturation, paired timeout-edge comparison, daemon
-socket cancellation, mixed TCP/UDP load and independent approval remain open.
+supplies actual receiver attachment, task/cache state, configured limits
+1/2/4/512, cancellation and separate deadlines in 26 fresh test processes.
+Its stock/observer controls repeat queue joining, worker timeout and authority
+publication. The [original continuation campaign](original-waiter-lifecycle/README.md)
+then observes 1/2/3/4/512/513 actual pending callers on unchanged reference
+assemblies, with fourteen fresh processes and matching legacy/observer controls.
+These narrow the attachment gaps left by this historical capture. Original
+saturation beyond 513, paired timeout-edge comparison, daemon socket cancellation,
+mixed TCP/UDP load and independent approval remain open.
 
 Reproduce in the isolated development environment:
 

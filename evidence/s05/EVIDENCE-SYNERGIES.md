@@ -164,6 +164,15 @@ authority publication. This narrows `S05-WAITER-CAP`; the queue remains 41
 decision-only / 39 evidence rows. Original saturation and paired timeout edges,
 daemon socket disconnects and mixed-transport load retain their own gaps.
 
+The [original continuation campaign](original-waiter-lifecycle/README.md) now
+measures actual original attachment through 513 callers on unchanged server
+assemblies. Fourteen fresh processes include legacy/observer common controls,
+and each observer calibrates zero/positive counts and rejects unknown runtime
+states. This supplies a bounded original counterpart to the native receiver
+observations. The next paired-deadline schedule can reuse those counters and
+controlled peer release; capacity beyond the declared bound and real socket
+cancellation still need their own observations. The queue stays 41/39.
+
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy
 waiters, waiter saturation and DoT/DoH disconnect schedules. A peer query or

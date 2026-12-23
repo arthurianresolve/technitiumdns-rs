@@ -250,6 +250,13 @@ survival are observed. Stock/observer controls repeat queue, worker-timeout
 and authority-publication tests. Original saturation, daemon socket lifecycle,
 load, structural coverage and independent approval remain separate.
 
+The [original caller continuation campaign](../evidence/s05/original-waiter-lifecycle/README.md)
+adds 14 fresh processes on the unchanged pinned assemblies. Actual task
+continuations prove attachment through 513 same-key callers; all receive
+correlated answers with one peer request and no warm work. Calibrated runtime
+observation and fresh legacy/observer controls preserve the frozen original
+outcome. Capacity beyond 513 and paired timeout edges remain open.
+
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
 snapshots show no retained answer or invalid-response entries or bytes and

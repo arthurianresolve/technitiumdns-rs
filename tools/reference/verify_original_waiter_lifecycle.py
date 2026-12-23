@@ -10,7 +10,7 @@ import original_waiter_lifecycle as case
 from compare_policy_lists import require
 
 FOLDER = case.ROOT / 'evidence/s05/original-waiter-lifecycle'
-GROUP_SHA = None
+GROUP_SHA = '05dc45c574a7c90a3998bbe50f78fee8ab03ad1bb2c6b7cd2b3545881737692f'
 CALIBRATION = dict(zero=0, one=1, two=2, after_deadline=1, completed_rejected=True, unknown_rejected=True)
 
 
@@ -40,6 +40,8 @@ def normalize(header, raw, role, count):
     case.parent.header_matches(header, data)
     require(len(raw) == 1, 'original waiter raw trial missing')
     row, = raw
+    require(re.fullmatch(r'127\.0\.0\.1:[0-9]+', row['peer_requester']) is not None,
+            'original waiter peer source differs')
     require(len(row['client_queries']) == len(row['replies']) == count, 'original waiter caller missing')
     client = []
     for index, (query, response) in enumerate(zip(row['client_queries'], row['replies'], strict=True)):
@@ -77,11 +79,14 @@ def validate_observation(row):
     if role == 'observer':
         require(direct == dict(task_status='WaitingForActivation', continuation_shape='single' if count == 1 else 'list',
                                active_when_any=count, each_first_task_is_root=True, each_delay_is_pending=True) and
-                type(direct['active_when_any']) is int, 'original waiter pending continuation identity/count differs')
+                type(direct['active_when_any']) is int and direct['each_first_task_is_root'] is True and
+                direct['each_delay_is_pending'] is True, 'original waiter pending continuation identity/count differs')
         expected['observed_waiters'] = direct
     require(held == expected, 'original waiter task/queue/transport state differs')
     require(len(value['client']) == count, 'original waiter client outcome missing')
     for index, response in enumerate([*value['client'], value['warm']]):
+        require(all(type(response[k]) is int for k in ('id', 'rcode', 'flags', 'ttl', 'answer_count', 'authority_count', 'additional_count')),
+                'original waiter reply counters mistyped')
         require(response == dict(kind='response', rcode=0, address='192.0.2.73', answer_count=1, authority_count=0,
                                   additional_count=1, id=32500 + index, flags=0x8180, ttl=response['ttl'],
                                   reply_sha256=response['reply_sha256'], query_sha256=query_sha(index)) and
@@ -111,7 +116,7 @@ def validate(record):
     ids, corelibs = set(), set()
     for row in record['results']:
         pid, header = row['process'], row['header']
-        require(type(pid) is int and pid > 0 and pid not in ids and header['process'] == pid and row['isolated_loopback'] is True and
+        require(type(row['callers']) is int and type(pid) is int and pid > 0 and pid not in ids and header['process'] == pid and row['isolated_loopback'] is True and
                 digest(row['raw_sha256']), 'original waiter process reused or provenance missing')
         ids.add(pid)
         # Header values are exported only after the raw namespace/assembly checks.
@@ -124,6 +129,9 @@ def validate(record):
                     header['runner_sha256'] == build['runner_dll_sha256'] and
                     header['corelib']['identity'].startswith('System.Private.CoreLib, Version=10.0.0.0,'),
                     'original waiter runtime counter calibration differs')
+            require(all(type(header['waiter_calibration'][key]) is int for key in ('zero', 'one', 'two', 'after_deadline')) and
+                    all(type(header['waiter_calibration'][key]) is bool for key in ('completed_rejected', 'unknown_rejected')),
+                    'original waiter calibration count or rejection missing/mistyped')
             corelibs.add(header['corelib']['sha256'])
         validate_observation(row)
     require(len(corelibs) == 1, 'original waiter runtime observer layout changed between processes')
