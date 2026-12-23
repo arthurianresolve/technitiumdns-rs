@@ -10,7 +10,7 @@
     "tools/decision-coverage/s03_reconcile.py": "377f31ade51fd565d2c92f08b4a4ac215e42ffb69b92492e6272359d40011598",
     "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4",
     "tools/reference/s03_scope_audit.py": "12b2071e2efa7c9d91956328bc3c32e91f762b14a35e199015dfa411caec92dc",
-    "evidence/s03/current/shared-source-review.tsv": "5200fadb0f7b491cb025fd714921ba29e576c7e668a7b4fca347b321c954bae5"
+    "evidence/s03/current/shared-source-review.tsv": "19836dd0f3a357b7b2abae98aa40bb3b37a87192adb3c5ad22b5c52b854a28a6"
   },
   "source_sha256": {
     "crates/tdns-engine/src/lib.rs": "87d5e92df5c977666d2cb9936c44062d2dd476501018e14114dc0a2ae2ce1a8c",
@@ -7788,7 +7788,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-SIZE",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "DNS payload bound",
+        "rationale": "Reject a payload larger than the maximum DNS message before constructing its decoder.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7809,7 +7818,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-WORK",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Decoder work admission",
+        "rationale": "Reject messages whose header/layout cannot satisfy the bounded decode-work calculation.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7830,7 +7848,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-TRAILING",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Exact payload consumption",
+        "rationale": "Reject trailing bytes after the DNS message has been decoded.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7851,7 +7878,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-ECS-WIRE",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S05-ECS"
+        ],
+        "decision": "ECS wire-length validation",
+        "rationale": "Perform wire-level ECS length checks when an OPT record was decoded.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7872,7 +7908,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SINGLE-QUESTION",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY",
+          "S03-RECURSE"
+        ],
+        "decision": "Single-question shape",
+        "rationale": "Expose a question tuple only when the decoded question section has exactly one entry.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7893,7 +7939,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-EDNS",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS EDNS presence",
+        "rationale": "Return no ECS when the datagram has no EDNS record.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7914,7 +7970,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-OPTION-SHAPE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "Typed ECS option shape",
+        "rationale": "Require exactly one typed subnet option before using its address and prefix fields.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7935,7 +8001,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-OPTION-ABSENCE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "Absent ECS option",
+        "rationale": "Distinguish no subnet option from invalid or duplicate options.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7956,7 +8032,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-OPTION-UNIQUENESS",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "Duplicate ECS option",
+        "rationale": "Reject more than one subnet option instead of selecting one ambiguously.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7977,7 +8063,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-ADDRESS-FAMILY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS address-family width",
+        "rationale": "Choose the 32-bit or 128-bit prefix bound from the actual ECS address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -7998,7 +8094,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-PREFIX-BOUNDS",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS prefix bounds",
+        "rationale": "Reject either a source prefix or scope prefix wider than the address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8019,7 +8125,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-PREFIX-BOUNDS",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS prefix bounds",
+        "rationale": "Reject either a source prefix or scope prefix wider than the address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8040,7 +8156,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-CANONICAL-ADDRESS",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "Canonical ECS network",
+        "rationale": "Reject an ECS address carrying host bits outside its source prefix.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8061,7 +8187,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REQUEST-KIND",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS request direction",
+        "rationale": "Reject request-ECS interpretation on a response datagram.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8082,7 +8217,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REQUEST-SCOPE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS request scope",
+        "rationale": "Require a client query to carry ECS scope zero.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8103,7 +8247,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-CAP-PRESENCE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS capping presence",
+        "rationale": "Preserve an ECS-free query without introducing subnet information.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8124,7 +8277,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-CAP-FAMILY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS capping family",
+        "rationale": "Select the valid source-cap width from the client address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8145,7 +8307,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-CAP-BOUND",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS source-cap bound",
+        "rationale": "Reject configured source caps wider than the client address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8166,7 +8337,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-CAP-ALREADY-BOUNDED",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS capping necessity",
+        "rationale": "Preserve an already narrower client prefix; otherwise truncate and replace the outbound ECS source.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8187,7 +8367,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-RETRY-REMOVAL",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS retry removal",
+        "rationale": "Remove only present valid request ECS while retaining the other query and EDNS fields.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8208,7 +8397,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REPLY-SIGNATURE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS signed-message protection",
+        "rationale": "Reject mutation of either a signed response or a signed request.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8229,7 +8427,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REPLY-SIGNATURE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS signed-message protection",
+        "rationale": "Reject mutation of either a signed response or a signed request.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8250,7 +8457,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REPLY-CORRELATION",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS reply correlation",
+        "rationale": "Require the response to answer the supplied client request before inserting public ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8271,7 +8487,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REPLY-UDP-LIMIT",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS response UDP limit",
+        "rationale": "Reject a server payload limit below 512 bytes.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8292,7 +8517,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REPLY-FAMILY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS response family",
+        "rationale": "Select the valid public-scope width from the client ECS address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8313,7 +8547,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-ECS-REPLY-SCOPE",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-ECS"
+        ],
+        "decision": "ECS response scope",
+        "rationale": "Reject a supplied public scope wider than the client address family.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8334,7 +8577,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-MESSAGE-SIGNATURE",
+        "owner": "S03-EARLY",
+        "scopes": [
+          "S03-EARLY",
+          "S03-EGRESS",
+          "S07"
+        ],
+        "decision": "Message-signature recognition",
+        "rationale": "Recognize signature metadata or additional TSIG/SIG records before modifying or admitting a datagram.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8355,7 +8608,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-MESSAGE-SIGNATURE",
+        "owner": "S03-EARLY",
+        "scopes": [
+          "S03-EARLY",
+          "S03-EGRESS",
+          "S07"
+        ],
+        "decision": "Message-signature recognition",
+        "rationale": "Recognize signature metadata or additional TSIG/SIG records before modifying or admitting a datagram.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8376,7 +8639,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-DIRECTION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding query direction",
+        "rationale": "Reject padding encoding for a response datagram.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8397,7 +8668,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-SIGNATURE",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding signed-message protection",
+        "rationale": "Reject padding changes to a message with an existing signature.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8418,7 +8697,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-EDNS",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding EDNS negotiation",
+        "rationale": "Return no padded encoding for a query without EDNS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8439,7 +8726,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-ALIGNMENT",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Already aligned DNS payload",
+        "rationale": "Preserve a padding-free query already aligned to the encrypted transport block size.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8460,7 +8755,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-LIMIT",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding advertised size bound",
+        "rationale": "Use the unpadded query if the next aligned size would exceed the EDNS payload limit.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8481,7 +8784,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-STRIP-SIGNATURE",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding removal signature protection",
+        "rationale": "Do not remove options from a signed message.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8502,7 +8813,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-STRIP-EDNS",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding removal EDNS presence",
+        "rationale": "Inspect and retain options only when EDNS exists.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8523,7 +8842,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-PADDING-STRIP-OPTION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Padding option recognition",
+        "rationale": "Remove and count only the matching padding option code and raw option variant.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8544,7 +8871,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REPLY-CORRELATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Request and response correlation",
+        "rationale": "Require response direction, request direction, transaction ID, opcode and question-list correspondence.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8565,7 +8901,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REPLY-CORRELATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Request and response correlation",
+        "rationale": "Require response direction, request direction, transaction ID, opcode and question-list correspondence.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8586,7 +8931,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REPLY-CORRELATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Request and response correlation",
+        "rationale": "Require response direction, request direction, transaction ID, opcode and question-list correspondence.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8607,7 +8961,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REPLY-CORRELATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Request and response correlation",
+        "rationale": "Require response direction, request direction, transaction ID, opcode and question-list correspondence.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8628,7 +8991,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REPLY-CORRELATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Request and response correlation",
+        "rationale": "Require response direction, request direction, transaction ID, opcode and question-list correspondence.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8649,7 +9021,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-VALIDATION-FAILURE-DO",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Validation failure DNSSEC negotiation",
+        "rationale": "Preserve the client DO bit on a validation-failure reply only when both request and response have EDNS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8670,7 +9051,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-CLIENT-NEGOTIATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "Diagnostic EDNS negotiation",
+        "rationale": "Add locally generated EDE only to a reply for an EDNS-capable client.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8697,7 +9087,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-READ-LENGTH",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "EDE payload structure",
+        "rationale": "Expose only matching EDE options with at least the two-byte information code.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8718,7 +9117,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-MALFORMED-PRESENCE",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "Malformed EDE filtering presence",
+        "rationale": "Filter supplemental diagnostics only when the reply contains EDNS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8739,7 +9147,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-MALFORMED-RETENTION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "Malformed EDE option selection",
+        "rationale": "Retain non-EDE options and EDE values that do not match the malformed-payload guard.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8760,7 +9177,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-MALFORMED-RETENTION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "Malformed EDE option selection",
+        "rationale": "Retain non-EDE options and EDE values that do not match the malformed-payload guard.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8781,7 +9207,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-MINIMUM-PAYLOAD",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "Malformed EDE payload guard",
+        "rationale": "Treat an EDE payload shorter than its two-byte information code as malformed.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8802,7 +9237,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-WARM-REPLY-CLEAR",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-CACHE"
+        ],
+        "decision": "Warm reply diagnostic removal",
+        "rationale": "Remove upstream cold diagnostics from an EDNS cache-hit response.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8823,7 +9267,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-APPEND-ADMISSION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "EDE append admission",
+        "rationale": "Require response direction and a payload length between two bytes and the unsigned 16-bit option bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8844,7 +9297,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-APPEND-ADMISSION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "EDE append admission",
+        "rationale": "Require response direction and a payload length between two bytes and the unsigned 16-bit option bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8865,7 +9327,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-APPEND-ADMISSION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "EDE append admission",
+        "rationale": "Require response direction and a payload length between two bytes and the unsigned 16-bit option bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8886,7 +9357,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-APPEND-NEGOTIATION",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS",
+          "S05"
+        ],
+        "decision": "EDE append EDNS presence",
+        "rationale": "Append the validated diagnostic only when the reply has an EDNS option container.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8907,7 +9387,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-FIT-EDNS",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Oversized diagnostic container",
+        "rationale": "After an encoding-size failure, require an EDNS container from which diagnostics can be removed.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8928,7 +9416,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDE-FIT-TAIL",
+        "owner": "S03-EGRESS",
+        "scopes": [
+          "S03-EGRESS"
+        ],
+        "decision": "Oversized diagnostic progress",
+        "rationale": "Require a removable last EDE option; otherwise preserve the encoding-size failure rather than retrying without progress.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8949,7 +9445,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EDNS-CLIENT-PRESENCE",
+        "owner": "S03-UDP",
+        "scopes": [
+          "S03-EGRESS",
+          "S03-UDP"
+        ],
+        "decision": "Reply EDNS negotiation",
+        "rationale": "Match response OPT presence to the actual client request before rendering its reply.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8970,7 +9475,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-RESPONSE-SHAPE",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh response shape",
+        "rationale": "Require a correlated unsigned nontruncated reply before replacing stale state.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -8991,7 +9505,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-RESPONSE-SHAPE",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh response shape",
+        "rationale": "Require a correlated unsigned nontruncated reply before replacing stale state.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9012,7 +9535,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-RESPONSE-SHAPE",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh response shape",
+        "rationale": "Require a correlated unsigned nontruncated reply before replacing stale state.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9033,7 +9565,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-QUESTION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh question",
+        "rationale": "Require a single original question before testing answer or SOA coverage.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9054,7 +9595,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-ANSWER-IDENTITY",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh answer identity",
+        "rationale": "Require matching owner and class when testing whether a reply asserts a new answer.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9075,7 +9625,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-ANSWER-IDENTITY",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh answer identity",
+        "rationale": "Require matching owner and class when testing whether a reply asserts a new answer.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9096,7 +9655,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-SOA-IDENTITY",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh authority identity",
+        "rationale": "Require matching class and a covering SOA owner before treating authority data as definitive.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9117,7 +9685,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-SOA-IDENTITY",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive refresh authority identity",
+        "rationale": "Require matching class and a covering SOA owner before treating authority data as definitive.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9138,7 +9715,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-NOERROR-CONTENT",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive NOERROR refresh content",
+        "rationale": "Require an answer or covering SOA for a NOERROR refresh; an empty referral is not definitive.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9159,7 +9745,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-REFRESH-NOERROR-CONTENT",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Definitive NOERROR refresh content",
+        "rationale": "Require an answer or covering SOA for a NOERROR refresh; an empty referral is not definitive.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9180,7 +9775,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-RECURSIVE-SIGNATURE",
+        "owner": "S03-RECURSE",
+        "scopes": [
+          "S03-EGRESS",
+          "S03-RECURSE"
+        ],
+        "decision": "Recursive reply signature protection",
+        "rationale": "Reject recursive rewriting of a signed response or signed request.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9201,7 +9805,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-RECURSIVE-SIGNATURE",
+        "owner": "S03-RECURSE",
+        "scopes": [
+          "S03-EGRESS",
+          "S03-RECURSE"
+        ],
+        "decision": "Recursive reply signature protection",
+        "rationale": "Reject recursive rewriting of a signed response or signed request.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9222,7 +9835,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-RECURSIVE-CORRELATION",
+        "owner": "S03-RECURSE",
+        "scopes": [
+          "S03-EGRESS",
+          "S03-RECURSE"
+        ],
+        "decision": "Recursive reply correlation",
+        "rationale": "Require the reply to correspond to the caller request before changing recursive metadata.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9243,7 +9865,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-RECURSIVE-UDP-LIMIT",
+        "owner": "S03-RECURSE",
+        "scopes": [
+          "S03-EGRESS",
+          "S03-RECURSE"
+        ],
+        "decision": "Recursive reply payload limit",
+        "rationale": "Reject a server payload bound below 512 bytes.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9264,7 +9895,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-RECURSIVE-EDNS-LIMIT",
+        "owner": "S03-RECURSE",
+        "scopes": [
+          "S03-EGRESS",
+          "S03-RECURSE"
+        ],
+        "decision": "Recursive reply EDNS bound",
+        "rationale": "Set the advertised server payload limit only when EDNS remains negotiated.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9285,7 +9925,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-VALIDATED-CLIENT-DO",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Validated answer DNSSEC records",
+        "rationale": "Remove RRSIG records from the validated positive answer when the client did not request DNSSEC records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9306,7 +9955,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-VALIDATED-CLIENT-EDNS",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Validated answer EDNS fields",
+        "rationale": "Rebuild EDNS and preserve independent diagnostics only for an EDNS client.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9327,7 +9985,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-BOGUS-PLAIN-CLIENT",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Plain checking-disabled answer admission",
+        "rationale": "Allow this bogus-answer shape only for a no-EDNS client that explicitly disabled checking.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9348,7 +10015,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-BOGUS-PLAIN-CLIENT",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Plain checking-disabled answer admission",
+        "rationale": "Allow this bogus-answer shape only for a no-EDNS client that explicitly disabled checking.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9369,7 +10045,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-BOGUS-EDNS-CLIENT",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "EDNS checking-disabled answer admission",
+        "rationale": "Allow this bogus-answer shape only for an EDNS client that explicitly disabled checking.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9390,7 +10075,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-BOGUS-EDNS-CLIENT",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "EDNS checking-disabled answer admission",
+        "rationale": "Allow this bogus-answer shape only for an EDNS client that explicitly disabled checking.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9411,7 +10105,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-BOGUS-EDNS-DO",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S03-EGRESS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Checking-disabled DNSSEC record selection",
+        "rationale": "Remove RRSIG records from the bogus-answer output when the EDNS client did not request them.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9432,7 +10135,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-QUESTION",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A request shape",
+        "rationale": "Require exactly one IN A question before using the constrained positive-answer renderer.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9453,7 +10164,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RESPONSE",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A answer structure",
+        "rationale": "Require an A record and eligible answer identities/types, no authority or additional section, NOERROR and no ECS option.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9474,7 +10193,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RESPONSE",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A answer structure",
+        "rationale": "Require an A record and eligible answer identities/types, no authority or additional section, NOERROR and no ECS option.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9495,7 +10222,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RECORD",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A record identity",
+        "rationale": "Reject an answer record with a different owner or class, or a type other than A or RRSIG.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9516,7 +10251,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RECORD",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A record identity",
+        "rationale": "Reject an answer record with a different owner or class, or a type other than A or RRSIG.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9537,7 +10280,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RECORD",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A record identity",
+        "rationale": "Reject an answer record with a different owner or class, or a type other than A or RRSIG.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9558,7 +10309,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RESPONSE",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A answer structure",
+        "rationale": "Require an A record and eligible answer identities/types, no authority or additional section, NOERROR and no ECS option.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9579,7 +10338,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RESPONSE",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A answer structure",
+        "rationale": "Require an A record and eligible answer identities/types, no authority or additional section, NOERROR and no ECS option.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9600,7 +10367,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RESPONSE",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A answer structure",
+        "rationale": "Require an A record and eligible answer identities/types, no authority or additional section, NOERROR and no ECS option.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9621,7 +10396,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-A-RESPONSE",
+        "owner": "S05-VALIDATION",
+        "scopes": [
+          "S05-VALIDATION"
+        ],
+        "decision": "Positive A answer structure",
+        "rationale": "Require an A record and eligible answer identities/types, no authority or additional section, NOERROR and no ECS option.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9642,7 +10425,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SIMPLE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Simple unsigned-cache query eligibility",
+        "rationale": "Require a standard unsigned query without CD or DO and with structurally valid request ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9663,7 +10456,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SIMPLE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Simple unsigned-cache query eligibility",
+        "rationale": "Require a standard unsigned query without CD or DO and with structurally valid request ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9684,7 +10487,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SIMPLE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Simple unsigned-cache query eligibility",
+        "rationale": "Require a standard unsigned query without CD or DO and with structurally valid request ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9705,7 +10518,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SIMPLE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Simple unsigned-cache query eligibility",
+        "rationale": "Require a standard unsigned query without CD or DO and with structurally valid request ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9726,7 +10549,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SIMPLE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Simple unsigned-cache query eligibility",
+        "rationale": "Require a standard unsigned query without CD or DO and with structurally valid request ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9747,7 +10580,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SIMPLE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS",
+          "S05-VALIDATION"
+        ],
+        "decision": "Simple unsigned-cache query eligibility",
+        "rationale": "Require a standard unsigned query without CD or DO and with structurally valid request ECS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9768,7 +10611,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-QUERY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache query admission",
+        "rationale": "Require the original query to satisfy the simple unsigned A-cache eligibility policy.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9789,7 +10640,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-ECS",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache ECS provenance",
+        "rationale": "Reject response ECS unless a client ECS source is present and matches the response source.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9810,7 +10670,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-ECS-IDENTITY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache ECS source identity",
+        "rationale": "Reject different response/client ECS addresses or source-prefix lengths.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9831,7 +10700,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-ECS-IDENTITY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache ECS source identity",
+        "rationale": "Reject different response/client ECS addresses or source-prefix lengths.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9852,7 +10730,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9873,7 +10759,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9894,7 +10788,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9915,7 +10817,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9936,7 +10846,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9957,7 +10875,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9978,7 +10904,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -9999,7 +10933,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10020,7 +10962,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive unsigned A cache structure",
+        "rationale": "Require a correlated unsigned untruncated unauthenticated NOERROR with one answer and question and no authority or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10041,7 +10991,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-OPTIONS",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache EDNS eligibility",
+        "rationale": "Admit only ECS and EDE in this cache path; reject other EDNS options instead of losing their semantics.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10062,7 +11021,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-IDENTITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache question/answer/TTL",
+        "rationale": "Require an IN A question, matching answer owner/class, A RDATA and a nonzero TTL.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10083,7 +11050,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-IDENTITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache question/answer/TTL",
+        "rationale": "Require an IN A question, matching answer owner/class, A RDATA and a nonzero TTL.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10104,7 +11079,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-IDENTITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache question/answer/TTL",
+        "rationale": "Require an IN A question, matching answer owner/class, A RDATA and a nonzero TTL.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10125,7 +11108,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-IDENTITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache question/answer/TTL",
+        "rationale": "Require an IN A question, matching answer owner/class, A RDATA and a nonzero TTL.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10146,7 +11137,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-IDENTITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache question/answer/TTL",
+        "rationale": "Require an IN A question, matching answer owner/class, A RDATA and a nonzero TTL.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10167,7 +11166,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-CACHE-IDENTITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Positive cache question/answer/TTL",
+        "rationale": "Require an IN A question, matching answer owner/class, A RDATA and a nonzero TTL.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10188,7 +11195,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10209,7 +11224,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10230,7 +11253,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10251,7 +11282,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10272,7 +11311,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10293,7 +11340,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10314,7 +11369,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10335,7 +11398,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-RESPONSE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache structural admission",
+        "rationale": "Require an eligible question and correlated unsigned untruncated unauthenticated NXDOMAIN or NOERROR without answers or additional records.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10356,7 +11427,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-AUTHORITY",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache authority count",
+        "rationale": "Require exactly one authority record before testing the negative-answer SOA.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10377,7 +11456,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-SOA",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache SOA type",
+        "rationale": "Require the sole authority record to carry SOA data.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10398,7 +11485,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-COVERAGE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache SOA coverage",
+        "rationale": "Require the SOA class to match the question and its owner to cover the question name.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10419,7 +11514,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-COVERAGE",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE"
+        ],
+        "decision": "Negative cache SOA coverage",
+        "rationale": "Require the SOA class to match the question and its owner to cover the question name.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10440,7 +11543,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-OPTIONS",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache ECS and EDNS eligibility",
+        "rationale": "Reject mismatched ECS provenance and unrelated EDNS options while permitting the supplemental EDE form.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10461,7 +11573,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-ECS-IDENTITY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache ECS source identity",
+        "rationale": "Reject response/client ECS address or source-prefix differences.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10482,7 +11603,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-ECS-IDENTITY",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache ECS source identity",
+        "rationale": "Reject response/client ECS address or source-prefix differences.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10503,7 +11633,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-CACHE-OPTIONS",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache ECS and EDNS eligibility",
+        "rationale": "Reject mismatched ECS provenance and unrelated EDNS options while permitting the supplemental EDE form.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10524,7 +11663,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache rebinding eligibility",
+        "rationale": "Require matching questions, compatible validation/ECS state, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10545,7 +11694,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache rebinding eligibility",
+        "rationale": "Require matching questions, compatible validation/ECS state, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10566,7 +11725,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache rebinding eligibility",
+        "rationale": "Require matching questions, compatible validation/ECS state, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10587,7 +11756,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache rebinding eligibility",
+        "rationale": "Require matching questions, compatible validation/ECS state, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10608,7 +11787,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache rebinding eligibility",
+        "rationale": "Require matching questions, compatible validation/ECS state, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10629,7 +11818,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-POSITIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Positive cache rebinding eligibility",
+        "rationale": "Require matching questions, compatible validation/ECS state, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10650,7 +11849,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache rebinding eligibility",
+        "rationale": "Require matching questions, eligible new query flags, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10671,7 +11880,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache rebinding eligibility",
+        "rationale": "Require matching questions, eligible new query flags, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10692,7 +11911,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache rebinding eligibility",
+        "rationale": "Require matching questions, eligible new query flags, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10713,7 +11942,17 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-REBIND-ADMISSION",
+        "owner": "S05-CACHE",
+        "scopes": [
+          "S03-UDP",
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache rebinding eligibility",
+        "rationale": "Require matching questions, eligible new query flags, an unexpired TTL and a valid server payload bound.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10734,7 +11973,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-NEGATIVE-REBIND-ECS",
+        "owner": "S05-ECS",
+        "scopes": [
+          "S05-CACHE",
+          "S05-ECS"
+        ],
+        "decision": "Negative cache public ECS reset",
+        "rationale": "Remove the cached client subnet before rendering a new client response, preserving other negotiated diagnostics.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10755,7 +12003,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-REBIND-ADMISSION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Stale unsigned rebinding eligibility",
+        "rationale": "Require a nonzero stale TTL, a valid server limit, an eligible new query and matching questions.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10776,7 +12033,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-REBIND-ADMISSION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Stale unsigned rebinding eligibility",
+        "rationale": "Require a nonzero stale TTL, a valid server limit, an eligible new query and matching questions.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10797,7 +12063,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-REBIND-ADMISSION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Stale unsigned rebinding eligibility",
+        "rationale": "Require a nonzero stale TTL, a valid server limit, an eligible new query and matching questions.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10818,7 +12093,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-REBIND-ADMISSION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Stale unsigned rebinding eligibility",
+        "rationale": "Require a nonzero stale TTL, a valid server limit, an eligible new query and matching questions.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10839,7 +12123,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-CONTENT-ADMISSION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Stale answer content admission",
+        "rationale": "Require the original entry to satisfy either positive or negative unsigned cache admission.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10860,7 +12153,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-CONTENT-ADMISSION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-CACHE",
+          "S05-STALE"
+        ],
+        "decision": "Stale answer content admission",
+        "rationale": "Require the original entry to satisfy either positive or negative unsigned cache admission.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10881,7 +12183,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-TTL-SECTION",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-STALE"
+        ],
+        "decision": "Stale TTL section selection",
+        "rationale": "Apply the stale TTL to the positive answer or the negative SOA according to the admitted entry shape.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10902,7 +12212,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-EDNS-DIAGNOSTIC",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-STALE"
+        ],
+        "decision": "Stale diagnostic negotiation",
+        "rationale": "Append stale EDE only when the newly shaped reply has negotiated EDNS.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10923,7 +12241,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-STALE-DIAGNOSTIC-CODE",
+        "owner": "S05-STALE",
+        "scopes": [
+          "S05-STALE"
+        ],
+        "decision": "Stale negative diagnostic selection",
+        "rationale": "Select the stale-NXDOMAIN diagnostic for NXDOMAIN and the stale-answer diagnostic otherwise.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10944,7 +12270,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-REBIND-ADMISSION",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S05-SHARING"
+        ],
+        "decision": "Exact-wire sharing eligibility",
+        "rationale": "Require an unsigned correlated response and eligible original/new queries before considering in-flight reply rebinding.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10965,7 +12299,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-REBIND-ADMISSION",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S05-SHARING"
+        ],
+        "decision": "Exact-wire sharing eligibility",
+        "rationale": "Require an unsigned correlated response and eligible original/new queries before considering in-flight reply rebinding.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -10986,7 +12328,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-REBIND-ADMISSION",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S05-SHARING"
+        ],
+        "decision": "Exact-wire sharing eligibility",
+        "rationale": "Require an unsigned correlated response and eligible original/new queries before considering in-flight reply rebinding.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11007,7 +12357,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-REBIND-ADMISSION",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S05-SHARING"
+        ],
+        "decision": "Exact-wire sharing eligibility",
+        "rationale": "Require an unsigned correlated response and eligible original/new queries before considering in-flight reply rebinding.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11028,7 +12386,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-EXACT-KEY",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S05-SHARING"
+        ],
+        "decision": "Exact-wire sharing identity",
+        "rationale": "Require encoded requests to match after clearing only their transaction IDs.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11049,7 +12415,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-BOUND",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S03-UDP",
+          "S05-SHARING"
+        ],
+        "decision": "Sharing-key server bound",
+        "rationale": "Reject invalid server payload limits before normalizing a sharing key.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11070,7 +12445,15 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-QUERY",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S05-SHARING"
+        ],
+        "decision": "Sharing-key query admission",
+        "rationale": "Require the conservative unsigned A-query eligibility policy before normalizing a sharing key.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11091,7 +12474,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-NORMALIZATION",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S03-UDP",
+          "S05-SHARING"
+        ],
+        "decision": "Sharing-key payload normalization",
+        "rationale": "Normalize only existing EDNS payloads at or above the server limit; preserve smaller limits as distinct keys.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11112,7 +12504,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-NORMALIZATION",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S03-UDP",
+          "S05-SHARING"
+        ],
+        "decision": "Sharing-key payload normalization",
+        "rationale": "Normalize only existing EDNS payloads at or above the server limit; preserve smaller limits as distinct keys.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11133,7 +12534,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-REBIND",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S03-UDP",
+          "S05-SHARING"
+        ],
+        "decision": "Normalized sharing response admission",
+        "rationale": "Require an unsigned correlated response and equal successfully constructed normalized sharing keys.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11154,7 +12564,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-REBIND",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S03-UDP",
+          "S05-SHARING"
+        ],
+        "decision": "Normalized sharing response admission",
+        "rationale": "Require an unsigned correlated response and equal successfully constructed normalized sharing keys.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11175,7 +12594,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-SHARED-LIMIT-REBIND",
+        "owner": "S05-SHARING",
+        "scopes": [
+          "S03-UDP",
+          "S05-SHARING"
+        ],
+        "decision": "Normalized sharing response admission",
+        "rationale": "Require an unsigned correlated response and equal successfully constructed normalized sharing keys.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11196,7 +12624,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-MINIMUM-SIZE",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Minimum section sizes",
+        "rationale": "Reject count combinations whose minimum question/record sizes cannot fit the received payload.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11217,7 +12654,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-CHEAP-BOUND",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Decode-work upper bound",
+        "rationale": "Use the cheap success path only when the conservative name/payload bound fits the configured work budget.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11238,7 +12684,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-POINTER-TAG",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Potential compressed-name pointer",
+        "rationale": "Skip byte pairs without the compression-pointer tag in the conservative fallback scan.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11259,7 +12714,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-POINTER-ORDER",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Ordered pointer-span admission",
+        "rationale": "Count only disjoint candidate spans whose targets precede their referring offsets.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11280,7 +12744,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-POINTER-ORDER",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Ordered pointer-span admission",
+        "rationale": "Count only disjoint candidate spans whose targets precede their referring offsets.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11301,7 +12774,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-DECODE-FALLBACK-BOUND",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Fallback pointer-work bound",
+        "rationale": "Reject a message once the conservative candidate-hop/name bound exceeds the work budget.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11322,7 +12804,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EMPTY-RECORD-CONTEXT",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S07"
+        ],
+        "decision": "Empty record opcode context",
+        "rationale": "Apply ordinary-message empty-record checks to UPDATE-mode decoder placeholders only when the original opcode is not UPDATE.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11343,7 +12834,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EMPTY-RECORD-CONTEXT",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S07"
+        ],
+        "decision": "Empty record opcode context",
+        "rationale": "Apply ordinary-message empty-record checks to UPDATE-mode decoder placeholders only when the original opcode is not UPDATE.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11364,7 +12864,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EMPTY-RECORD-TYPE",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S07"
+        ],
+        "decision": "Empty unknown record admission",
+        "rationale": "Reject known record types represented as empty placeholders; convert valid unknown empty records to opaque RDATA.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -11385,7 +12894,16 @@
       "folded": [],
       "unattributed_file_records": 0,
       "source_review": {
-        "status": "pending source review"
+        "status": "proposed critical",
+        "decision_id": "WIRE-EXTENDED-RESPONSE-CODE",
+        "owner": "S02-DECODE",
+        "scopes": [
+          "S02-DECODE",
+          "S03-EARLY"
+        ],
+        "decision": "Extended DNS response code",
+        "rationale": "Merge the OPT high response-code bits only when EDNS was decoded.",
+        "pair_status": "not reviewed for this inventory"
       }
     },
     {
@@ -17814,8 +19332,8 @@
     "compiled_slots": 772,
     "folded_records": 51,
     "unattributed_file_records": 0,
-    "proposed critical": 186,
-    "pending source review": 481,
+    "proposed critical": 358,
+    "pending source review": 309,
     "proposed noncritical": 3,
     "slots_without_linked_records": 92,
     "engine_lexical_review_leads": 28

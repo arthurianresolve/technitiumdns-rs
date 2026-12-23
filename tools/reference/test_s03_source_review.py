@@ -28,18 +28,27 @@ class SourceReviewTableTests(unittest.TestCase):
     def check(self, text):
         return parse_source_review(ROOT, self.audit, text)
 
-    def test_all_exported_spans_of_the_four_reviewed_files_are_classified(self):
+    def test_all_exported_spans_of_the_reviewed_files_are_classified(self):
         data = self.check(self.text)
         self.assertEqual(Counter(path for path, _, _ in data), {
             'crates/tdns-engine/src/lib.rs': 19, 'crates/tdnsd/src/dns.rs': 24,
             'crates/tdnsd/src/forwarding.rs': 30, 'crates/tdnsd/src/main.rs': 116,
+            'crates/tdns-wire/src/datagram.rs': 172,
         })
         self.assertEqual(Counter(row['status'] for row in data.values()), {
-            'proposed critical': 186, 'proposed noncritical': 3,
+            'proposed critical': 358, 'proposed noncritical': 3,
         })
         row = data['crates/tdnsd/src/dns.rs', 758, 21]
         self.assertEqual(row['scopes'], ['S03-RECURSE', 'S04-ALLOW'])
         self.assertEqual(row['pair_status'], 'not reviewed for this inventory')
+
+    def test_wire_callbacks_keep_separate_ids_from_their_callers(self):
+        data = self.check(self.text)
+        path = 'crates/tdns-wire/src/datagram.rs'
+        for caller, callback in (((464, 24), (464, 75)), ((702, 12), (708, 17)),
+                                  ((748, 12), (750, 17)), ((822, 12), (824, 17))):
+            with self.subTest(caller=caller, callback=callback):
+                self.assertNotEqual(data[path, *caller]['decision_id'], data[path, *callback]['decision_id'])
 
     def test_a_review_cannot_silently_follow_a_changed_source_snapshot(self):
         text = self.mutate(lambda rows: rows[0].update(source_sha256='0' * 64))
