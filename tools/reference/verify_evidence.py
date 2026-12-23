@@ -231,6 +231,7 @@ from verify_iterative_cache_boundary import verify as verify_iterative_cache_bou
 from verify_udp_checked_ecs_cache import verify as verify_udp_checked_ecs_cache
 from verify_vm108_cache import verify as verify_vm108_cache
 from verify_encrypted_padding import verify as verify_encrypted_padding
+from verify_do_signature import verify as verify_do_signature
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4454,6 +4455,7 @@ print(verify_iterative_cache_boundary(), 'iterative daemons matched across stock
 print(verify_udp_checked_ecs_cache(), 'signed UDP daemons matched the frozen six-query schedule.')
 print(verify_vm108_cache(), 'VM108 mixed-TTL replies verified; service-limit decisions remain open.')
 print(verify_encrypted_padding(), 'pinned encrypted-padding replies and the Rust regression verified.')
+print(verify_do_signature(), 'original and Rust DO/signature and signed-negative integration processes verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

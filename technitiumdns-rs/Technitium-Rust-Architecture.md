@@ -256,6 +256,11 @@ and [DNSSEC interoperability](Technitium-Rust-PQ-DNSSEC.md#current-status).
 At `b270ae2`, [stale recovery](../evidence/s05/resolver-stale-referral-recovery-b270ae2.json)
 cleared retry on replacement in both deadline orders.
 
+The [DO/signature and signed-negative follow-up](../evidence/s05/do-signature/README.md)
+records the missing original iterative DO field, matched DoT/DoH2 signatures
+and peer work, and two exact signed-negative replays with local authority.
+These scoped results leave independent deviation and S05/S06 acceptance open.
+
 <details>
 <summary>Earlier resolver fixes, comparisons and replay limits by revision</summary>
 

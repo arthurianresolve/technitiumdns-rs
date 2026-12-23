@@ -35,8 +35,10 @@ shape with or without ECS; they cannot be used as forwarding targets.
 This establishes the current admission boundary. There is no supported
 ECS-enabled iterative or DNSCrypt route to add to the private-ECS matrix.
 The readiness controls do not measure DNSCrypt query/reply privacy or a
-DNSCrypt certificate exchange. They do not establish original response DO,
-remaining ECS route/view combinations, performance or independent approval.
+DNSCrypt certificate exchange. The
+[later original and Rust capture](../do-signature/README.md) establishes
+response DO for these schedules. Remaining ECS route/view combinations,
+performance and independent approval stay open.
 
 Run [the collector](../../../tools/reference/replay_iterative_cache_boundary.py)
 twice per binary in fresh loopback-only namespaces, with a fresh observation

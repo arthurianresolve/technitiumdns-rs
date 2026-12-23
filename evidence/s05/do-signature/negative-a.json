@@ -1,0 +1,1510 @@
+{
+  "schema": 1,
+  "case": "S05-VALIDATION-002",
+  "source_commit": "f626952cefbd6a9b42bae1905afc363ebff21ce6",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "tools/reference/replay_negative_integrated.py": "56c95bfb102fd6ce970e29a5f1cce6854530c955893f57c46f3ecea60729a0ec",
+    "tools/reference/replay_daemon_negative_proof.py": "dd06b416b493b20dabc650e2e2f466b3250a0a53f2c73185f82e47f04dbe08ca",
+    "tools/reference/replay_s05_integrated.py": "ed5d2772bdc5b58d35fcaa19a78f400628f4789adecf51cdb71bf7e2ab32db98",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+    "tools/reference/compare_resolver_negative_proof.py": "25e8d3cb5bfa35d2b9705cbf8328b103e4a90b18ffbe1b56ac069bd44735c649",
+    "tools/reference/compare_resolver_negative_semantic.py": "8a813fd53581c510d3ff13232138228f6fa6da6a00a275a8a076a0feb2879e0a",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "tools/reference/compare_resolver_validation.py": "36b0132fac100a956d5b4843d46fbe3f5de0f1a4d6be196743e40a3e79866e16",
+    "evidence/s05/resolver-negative-proof-inputs.json": "7ba732bffeb4fc2f2100bea1d65cdf13e9a9299ea9bda81d300c50e4ca2a2773",
+    "evidence/s05/resolver-negative-proof-reference.json": "e528cd1ec29726413cab6066f75c1d84df3c252122b9705cf4638a874cd8985b",
+    "evidence/s05/resolver-negative-semantic-inputs.json": "95ac2c1a7bde5e9b00b6f9547d44dd70bee21f517d6c998770645511a5560892",
+    "evidence/s05/resolver-negative-semantic-reference.json": "653f97702cd1e6fffa97be0b4c05214b92a7daece1fa8198d6036c7fbf05828e"
+  },
+  "daemon_sha256": "17ca5489cae4803e14dbc645b0d636ec93f06e49ed6ed5e0d3b6e9aa39d90b5f",
+  "peer_sha256": "a1e04cd181333c8569a3bc601601582e289b378b714068fb36c065d5ded4b594",
+  "feature": "tdns-resolver/fixture-roots",
+  "processes": [
+    2806971,
+    2806973,
+    2806976,
+    2806990,
+    2806993,
+    2807009
+  ],
+  "local_authority_controls": 6,
+  "trials": {
+    "case": "S05-VALIDATION-002",
+    "ordinary": [
+      {
+        "scenario": "nodata",
+        "name": "lab.example.com",
+        "replies": [
+          {
+            "phase": "cold",
+            "id": 15100,
+            "rcode": 0,
+            "ad": true,
+            "cd": false,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "ns.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          },
+          {
+            "phase": "warm",
+            "id": 15101,
+            "rcode": 0,
+            "ad": true,
+            "cd": false,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "ns.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          },
+          {
+            "phase": "checking_disabled",
+            "id": 15102,
+            "rcode": 0,
+            "ad": true,
+            "cd": true,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "ns.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          },
+          {
+            "phase": "checked_after_cd",
+            "id": 15103,
+            "rcode": 0,
+            "ad": true,
+            "cd": false,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "ns.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          }
+        ],
+        "peer": [
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 1
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": ".",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          }
+        ]
+      },
+      {
+        "scenario": "bad_denial",
+        "name": "lab.example.com",
+        "replies": [
+          {
+            "phase": "cold",
+            "id": 15100,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "warm",
+            "id": 15101,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checking_disabled",
+            "id": 15102,
+            "rcode": 0,
+            "ad": false,
+            "cd": true,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "ns.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checked_after_cd",
+            "id": 15103,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          }
+        ],
+        "peer": [
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 1
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": ".",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 2
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          }
+        ]
+      },
+      {
+        "scenario": "nxdomain",
+        "name": "absent.lab.example.com",
+        "replies": [
+          {
+            "phase": "cold",
+            "id": 15100,
+            "rcode": 3,
+            "ad": true,
+            "cd": false,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "z.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          },
+          {
+            "phase": "warm",
+            "id": 15101,
+            "rcode": 3,
+            "ad": true,
+            "cd": false,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "z.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          },
+          {
+            "phase": "checking_disabled",
+            "id": 15102,
+            "rcode": 3,
+            "ad": true,
+            "cd": true,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "z.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          },
+          {
+            "phase": "checked_after_cd",
+            "id": 15103,
+            "rcode": 3,
+            "ad": true,
+            "cd": false,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "z.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": []
+          }
+        ],
+        "peer": [
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "absent.lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 1
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": ".",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          }
+        ]
+      },
+      {
+        "scenario": "bad_nxdomain",
+        "name": "absent.lab.example.com",
+        "replies": [
+          {
+            "phase": "cold",
+            "id": 15100,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "warm",
+            "id": 15101,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checking_disabled",
+            "id": 15102,
+            "rcode": 3,
+            "ad": false,
+            "cd": true,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "z.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checked_after_cd",
+            "id": 15103,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          }
+        ],
+        "peer": [
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "absent.lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 1
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": ".",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "absent.lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 2
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 2
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          }
+        ]
+      }
+    ],
+    "semantic": [
+      {
+        "scenario": "wrong_nodata_bitmap",
+        "name": "lab.example.com",
+        "replies": [
+          {
+            "phase": "cold",
+            "id": 15700,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 12,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "warm",
+            "id": 15701,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 12,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checking_disabled",
+            "id": 15702,
+            "rcode": 0,
+            "ad": false,
+            "cd": true,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "ns.lab.example.com",
+                "types": [
+                  1,
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checked_after_cd",
+            "id": 15703,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 12,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          }
+        ],
+        "peer": [
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 1
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": ".",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          }
+        ]
+      },
+      {
+        "scenario": "wrong_nxdomain_interval",
+        "name": "absent.lab.example.com",
+        "replies": [
+          {
+            "phase": "cold",
+            "id": 15700,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 12,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "warm",
+            "id": 15701,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 12,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checking_disabled",
+            "id": 15702,
+            "rcode": 3,
+            "ad": false,
+            "cd": true,
+            "answers": [],
+            "authority": [
+              {
+                "name": "lab.example.com",
+                "type": 6,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 47,
+                "ttl": 60
+              },
+              {
+                "name": "lab.example.com",
+                "type": 46,
+                "ttl": 60
+              }
+            ],
+            "signatures": [
+              {
+                "covered": 6,
+                "algorithm": 15
+              },
+              {
+                "covered": 47,
+                "algorithm": 15
+              }
+            ],
+            "nsec": [
+              {
+                "owner": "lab.example.com",
+                "next": "a.lab.example.com",
+                "types": [
+                  2,
+                  6,
+                  46,
+                  47,
+                  48
+                ]
+              }
+            ],
+            "ede": [
+              {
+                "code": 6,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          },
+          {
+            "phase": "checked_after_cd",
+            "id": 15703,
+            "rcode": 2,
+            "ad": false,
+            "cd": false,
+            "answers": [],
+            "authority": [],
+            "signatures": [],
+            "nsec": [],
+            "ede": [
+              {
+                "code": 12,
+                "text": "Attack detected! lab.example.com NSEC IN"
+              }
+            ]
+          }
+        ],
+        "peer": [
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "absent.lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 1
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "lab.example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "example.com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": "com.",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 43
+          },
+          {
+            "listener": "127.0.0.12:8854",
+            "cd": true,
+            "ecs": false,
+            "do": true,
+            "name": ".",
+            "rd": true,
+            "source": "127.0.0.22",
+            "type": 48
+          }
+        ]
+      }
+    ]
+  },
+  "results": [
+    "nodata: four replies matched, 8 cold peer requests",
+    "bad_denial: four replies matched, 10 cold peer requests",
+    "nxdomain: four replies matched, 8 cold peer requests",
+    "bad_nxdomain: four replies matched, 11 cold peer requests",
+    "wrong_nodata_bitmap: SERVFAIL without AD, 8 cold peer requests",
+    "wrong_nxdomain_interval: SERVFAIL without AD, 8 cold peer requests"
+  ]
+}

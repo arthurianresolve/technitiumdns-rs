@@ -91,9 +91,10 @@ checked mixed algorithms, signed NODATA and invalid proofs.
 
 Both passes checked 418 resolver replies and 94 authoritative controls in
 total. Expired signatures were withheld while refresh was held. Existing
-signature-retention and peer-work differences remain explicit. This fixture
-does not supply the missing original iterative response DO field, signed
-scoped denials, other RRset shapes or decision coverage.
+signature-retention and peer-work differences remain explicit. The
+[later DO/signature capture](../do-signature/README.md) supplies the
+original iterative DO field and matched encrypted observations. Signed
+scoped denials, other RRset shapes and decision coverage remain open.
 
 ## EDE 0 in signed fixtures
 

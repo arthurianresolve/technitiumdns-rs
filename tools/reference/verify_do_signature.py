@@ -1,0 +1,197 @@
+"""Verify source-bound DO, signature and signed-negative integration observations."""
+
+import copy
+import hashlib
+import json
+import re
+import subprocess
+
+from capture_original_do import SOURCES as ORIGINAL_SOURCES, MODES, fixture
+from compare_resolver_iterative import expected_peer
+from compare_resolver_validation import same_record
+from replay_do_signature import SOURCES as NATIVE_SOURCES
+from replay_negative_integrated import SOURCES as NEGATIVE_SOURCES
+from replay_resolver_service import ROOT, require
+from runtime_source import validate_runtime_source
+
+
+FOLDER = ROOT / 'evidence/s05/do-signature'
+
+
+def historical(commit, path):
+    return subprocess.check_output(['git', 'show', commit + ':' + path], cwd=ROOT)
+
+
+def sources(record, paths):
+    require(set(record['source_sha256']) == set(paths) and
+            all(digest == hashlib.sha256(historical(record['source_commit'], path)).hexdigest()
+                for path, digest in record['source_sha256'].items()), 'DO capture source differs')
+
+
+def processes(rows, key):
+    ids = [row[key] for row in rows]
+    require(len(ids) == len(set(ids)) and all(type(pid) is int and pid > 0 for pid in ids),
+            'DO capture process reused or missing')
+    return set(ids)
+
+
+def validate_original(record):
+    require(record['schema'] == 1 and record['case_ids'] ==
+            ['S05-FORWARD-002', 'S05-ITERATIVE-ORIGINAL-001'] and record['modes'] == list(MODES),
+            'original DO case or route differs')
+    paths = list(ORIGINAL_SOURCES) + subprocess.check_output(
+        ['git', 'ls-tree', '-r', '--name-only', record['source_commit'], '--',
+         'tools/reference/ResolverValidation'], cwd=ROOT, text=True).splitlines()
+    sources(record, paths)
+    require(record['sdk'] == '10.0.405' and re.fullmatch('[a-f0-9]{64}', record['runner_sha256']),
+            'original DO runner identity missing')
+    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
+    require(record['peer_sha256'] == baseline['peer_binary_sha256'], 'original DO peer differs')
+    rows = record['results']
+    expected_order = [(mode, repeat, index) for mode in MODES for repeat in ('a', 'b')
+                      for index in range(len(fixture(mode)[0]['trials']))]
+    require([(r['mode'], r['repeat'], r['index']) for r in rows] == expected_order,
+            'original DO route, scenario or repeat missing')
+    ids = processes(rows, 'process')
+    require(ids.isdisjoint(processes(rows, 'peer_process')), 'original server substituted for peer')
+    for row in rows:
+        mode = row['mode']
+        spec, reference = fixture(mode)
+        expected = reference['trials'][row['index']]
+        require((row['scenario'], row['validating']) == (expected['scenario'], expected['validation'])
+                and row['loaded_assemblies'] == {r['identity'].split(', ', 1)[0]: r['sha256']
+                                               for r in reference['provenance']['assemblies']} and
+                row['client_query_dnssec_ok'] is True, 'original DO trial or assemblies differ')
+        require(set(row['raw_sha256']) == {'reference.jsonl', 'trace'} and
+                all(re.fullmatch('[a-f0-9]{64}', value) for value in
+                    [row['anchor_sha256'], *row['raw_sha256'].values()]), 'original DO raw binding missing')
+        replies = copy.deepcopy(expected['replies'])
+        for reply in replies:
+            reply['dnssec_ok'] = expected['validation'] if mode == 'iterative' else True
+        require(same_record(row['replies'], replies), 'original DO response or warm peer work differs')
+        if mode == 'iterative':
+            require(same_record(row['peer'], expected_peer(expected, spec)) and
+                    row['encrypted_connections'] is row['encrypted_peer_names_observed'] is None,
+                    'original iterative peer path differs')
+        else:
+            require(row['encrypted_connections'] == 1 and row['encrypted_peer_names_observed'] is False,
+                    'original encrypted connection or observation scope differs')
+            require([r['type'] for r in row['peer']] == [r['type'] for r in expected['peer']] and
+                    all(r['transport'] == ('dot' if mode == 'tls' else 'doh2') and
+                        r['source'] == '127.0.0.1' and r['listener'] == '127.0.0.12:8854' and
+                        r['sni'] == 'peer.lab.example.com' and
+                        (r['alpn'] in (None, 'dot') if mode == 'tls' else r['alpn'] == 'h2') and
+                        r['do'] is r['cd'] is expected['validation'] and
+                        r['ecs_request'] is r['ecs_response'] is None for r in row['peer']),
+                    'original encrypted peer fields differ')
+    return ids
+
+
+def validate_native(record):
+    require(record['schema'] == 1 and record['case_ids'] ==
+            ['S05-ITERATIVE-ORIGINAL-001', 'S05-FORWARD-002'], 'native DO case differs')
+    sources(record, NATIVE_SOURCES)
+    validate_build(record)
+    rows = record['results']
+    require([(r['mode'], r['scenario'], r['validating']) for r in rows] ==
+            [(mode, row['scenario'], row['validation']) for mode in MODES
+             for row in fixture(mode)[1]['trials']], 'native DO scenario missing')
+    ids = processes(rows, 'process')
+    require(len(ids) == record['local_authority_controls'] == record['plain_client_controls'] == 18,
+            'native DO authority or plain-client control missing')
+    for row in rows:
+        mode, validating = row['mode'], row['validating']
+        _, reference = fixture(mode)
+        original = next(r for r in reference['trials'] if
+                        (r['scenario'], r['validation']) == (row['scenario'], validating))
+        count = (11 if validating else 4) if mode == 'iterative' else (8 if validating else 1)
+        expected_replies = []
+        for index in (0, 1, 2, 1):
+            reply = copy.deepcopy(original['replies'][index])
+            reply.update(peer_queries=count, dnssec_ok=True)
+            if not validating and row['scenario'] != 'insecure_delegation':
+                reply.update(answers=[1, 46], signatures=[dict(type_covered=1, algorithm=15)])
+            expected_replies.append(reply)
+        require(same_record(row['replies'], expected_replies), 'native DO reply or peer work differs')
+        types = ([1, 2, 43, 48, 43, 48, 43, 48] if row['scenario'] == 'insecure_delegation'
+                 else [1, 48, 43, 48, 43, 48, 43, 48]) if validating else [1]
+        if mode == 'iterative':
+            types = [2, 2, 2, *types]
+        require([r['type'] for r in row['peer']] == types and
+                all(r['source'] == '127.0.0.22' and r['do'] is True for r in row['peer']),
+                'native DO peer query sequence or source differs')
+        if mode == 'iterative':
+            require(row['encrypted_connections'] is None and
+                    all(r['rd'] is r['cd'] is r['ecs'] is False for r in row['peer']) and
+                    {r['listener'] for r in row['peer']} == {f'127.0.0.{i}:53' for i in range(12, 16)},
+                    'native iterative route differs')
+        else:
+            require(row['encrypted_connections'] == 1 and
+                    all(r['transport'] == ('dot' if mode == 'tls' else 'doh2') and
+                        r['sni'] == 'peer.lab.example.com' and
+                        r['alpn'] == (None if mode == 'tls' else 'h2') and
+                        r['listener'] == '127.0.0.12:8854' and r['cd'] is validating and
+                        r['ecs_request'] is r['ecs_response'] is None for r in row['peer']),
+                    'native encrypted route differs')
+    return ids
+
+
+def validate_build(record):
+    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
+    require(record['daemon_sha256'] == baseline['daemon_binary_sha256'] and
+            record['peer_sha256'] == baseline['peer_binary_sha256'] and
+            record['feature'] == 'tdns-resolver/fixture-roots', 'signed replay build identity differs')
+
+
+def validate_negative(record):
+    require(record['schema'] == 1 and record['case'] == 'S05-VALIDATION-002', 'negative case differs')
+    sources(record, NEGATIVE_SOURCES)
+    validate_build(record)
+    ids = processes([dict(pid=pid) for pid in record['processes']], 'pid')
+    require(len(ids) == record['local_authority_controls'] == 6 and
+            record['trials']['case'] == record['case'], 'negative authority control missing')
+    for family, fixture_name in [('ordinary', 'negative-proof'), ('semantic', 'negative-semantic')]:
+        reference = json.loads((ROOT / ('evidence/s05/resolver-' + fixture_name + '-reference.json')).read_bytes())
+        rows = record['trials'][family]
+        require([(r['scenario'], r['name']) for r in rows] ==
+                [(r['scenario'], r['name']) for r in reference['trials']], 'negative scenario missing')
+        for row, original in zip(rows, reference['trials'], strict=True):
+            require(len(row['replies']) == 4, 'negative phase missing')
+            for index, reply in enumerate(row['replies']):
+                expected = {key: copy.deepcopy(original['replies'][index][key]) for key in reply}
+                if family == 'semantic':
+                    cd = index == 2
+                    if not cd:
+                        expected.update(rcode=2, ad=False, answers=[], authority=[], signatures=[], nsec=[])
+                    expected['ede'] = [dict(code=6 if cd else 12, text='Attack detected! lab.example.com NSEC IN')]
+                require(same_record(reply, expected), 'negative client response differs')
+            counts = dict(nodata=8, bad_denial=10, nxdomain=8, bad_nxdomain=11,
+                          wrong_nodata_bitmap=8, wrong_nxdomain_interval=8)
+            require(len(row['peer']) == counts[row['scenario']] and
+                    all(r['source'] == '127.0.0.22' and r['do'] is r['cd'] is True for r in row['peer']),
+                    'negative peer work differs')
+    return ids
+
+
+def verify(folder=FOLDER):
+    original = json.loads((folder / 'original.json').read_bytes())
+    ids = validate_original(original)
+    for family, validator in [('native', validate_native), ('negative', validate_negative)]:
+        previous = None
+        for repeat in ('a', 'b'):
+            record = json.loads((folder / (family + '-' + repeat + '.json')).read_bytes())
+            observed = validator(record)
+            require(ids.isdisjoint(observed), 'signed replay process reused across captures')
+            ids.update(observed)
+            summary = copy.deepcopy(record.get('trials', record.get('results')))
+            if family == 'native':
+                for row in summary:
+                    row.pop('process')
+            require(previous is None or same_record(previous, summary), 'signed paired outcomes differ')
+            previous = summary
+    return len(ids)
+
+
+if __name__ == '__main__':
+    print(verify(), 'original and Rust signed-route processes verified; review remains open.')

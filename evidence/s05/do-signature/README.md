@@ -1,0 +1,79 @@
+# DO, signatures and signed-negative integration
+
+Fresh VM108 captures type the response DO bit omitted from the historical
+iterative reports. The legacy packet checker remains unchanged: its caller
+already supplies the expected DO value. This closes an evidence-record gap.
+Every comparison below retains the original frozen answer fields and reports
+the Rust differences separately. No deviation has independent approval.
+
+## Original and Rust observations
+
+The [original pair](original.json) records 36 fresh pinned Technitium
+processes and 108 replies across iterative resolution, DoT and DoH/2. Every
+client query sets DO. Each run binds the actually loaded assemblies, runner,
+signing peer, inputs, anchor and raw capture digests. Both repetitions agree.
+
+| Route and validation | Original response DO | Rust response DO | Nonvalidating signed answer | Cold peer requests, original / Rust |
+| --- | --- | --- | --- | --- |
+| Iterative, off | 0 | 1 | Original A; Rust A and RRSIG | 5 / 4 |
+| Iterative, on | 1 | 1 | Validation applies | 9 / 11; insecure delegation 8 / 11 |
+| DoT and DoH/2, off | 1 | 1 | Original A; Rust A and RRSIG | 1 / 1 |
+| DoT and DoH/2, on | 1 | 1 | Validation applies | 8 / 8; insecure delegation 7 / 8 |
+
+The nonvalidating encrypted case uses the altered-signature fixture. The
+iterative suite additionally covers valid signatures and a wrong delegation
+key. Unsigned insecure-delegation data remains A alone in both implementations.
+For validating routes, valid data has AD, invalid data fails checked reads,
+and CD inspection preserves the independently recorded fields. All warm and
+CD reads make zero additional peer requests.
+
+The [Rust first run](native-a.json) and [repeat](native-b.json) each use 18
+fresh daemons with the fixture-root feature. Every process also answers a
+local authoritative A query and a no-EDNS control. Together they record 144
+DO replies, 36 no-EDNS replies and 36 authoritative controls. The executable
+and peer match the [locked `68700e9` build](../pq-dnssec-policy-68700e9.json);
+the complete committed runtime trees still match current `dev`.
+
+Each encrypted process used one authenticated connection for its observed
+work. This is a fixed-schedule connection count, not disconnect, cancellation
+or load qualification. The encrypted peer does not record question names or
+RD, so those fields are not claimed. DNSCrypt and DoQ are outside this capture.
+
+## Exact signed-negative schedules with local authority
+
+The [first negative replay](negative-a.json) and [repeat](negative-b.json)
+each run the four frozen signed-negative scenarios and both contradictory
+NSEC controls in six fresh daemons. Every daemon first answers a local
+authoritative query. The 48 resolver replies preserve the valid denial,
+checked failure, CD inspection and checked-after-CD assertions. Cold peer
+counts are 8/10/8/11 for the four ordinary cases and 8 for each semantic
+control; subsequent reads add no peer requests.
+
+The semantic controls retain the intentional difference: Rust rejects the
+first checked contradictory denial with SERVFAIL, AD clear and EDE 12. The
+original first reply carried AD on NOERROR or NXDOMAIN. Rust CD inspection
+returns the signed records with AD clear and EDE 6. This completes the exact
+schedule's authority-integrated replay, while independent S05/S06 acceptance,
+signed ECS denials and other unmeasured schedules remain open.
+
+## Reproduction and verification
+
+[Original collector](../../../tools/reference/capture_original_do.py) builds
+the development-only runner against the pinned reference binaries, then
+captures each trial twice in fresh loopback-only namespaces. Raw captures,
+keys and private configuration remain outside Git. The published observations
+are synthetic, normalized records; signature bytes and clocks are not treated
+as stable comparison fields.
+
+Run the [native collector](../../../tools/reference/replay_do_signature.py)
+and [negative collector](../../../tools/reference/replay_negative_integrated.py)
+twice each in fresh loopback-only namespaces, supplying the qualified daemon
+and signing-peer binaries. The reports bind the collector revision separately
+from runtime objects and executable identity.
+
+`python3 -B tools/reference/verify_do_signature.py` checks all 84 original
+and Rust process identities, fixture fields, DO, signatures, peer work,
+authenticated connections, loaded assemblies and source/build bindings.
+`python3 -B -m unittest discover -s tools/reference -p test_do_signature.py`
+rejects 16 changes to missing observations or material results. Both checks
+are included in the full offline evidence verification.

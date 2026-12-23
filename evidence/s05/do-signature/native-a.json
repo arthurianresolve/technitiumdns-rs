@@ -1,0 +1,3364 @@
+{
+  "schema": 1,
+  "case_ids": [
+    "S05-ITERATIVE-ORIGINAL-001",
+    "S05-FORWARD-002"
+  ],
+  "source_commit": "ff6cf6cfabba2254d5c7d5bbbd9c95dcc50e4302",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "tools/reference/replay_do_signature.py": "a56a02d3b9f2385bf2fdade187398cd7b42ae647e0299625d8e58455a8e47d1e",
+    "tools/reference/replay_signed_routes.py": "0307deb2bd19b2167c61e96b1e1870f88727477217c571eadca21f84e4dd8856",
+    "tools/reference/replay_s05_integrated.py": "ed5d2772bdc5b58d35fcaa19a78f400628f4789adecf51cdb71bf7e2ab32db98",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+    "tools/reference/compare_resolver_clients.py": "043e80904b289e056668ea2738240cea019888d50c7ec19d7b7bc83e96c6e3fa",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "evidence/s05/resolver-iterative-inputs.json": "25872a53f29a287bbba539b69ded838d07ddfbcc36361da60ef55dfd11841b9e",
+    "evidence/s05/resolver-iterative-reference.json": "8a8e9e7d769f823607d06b05c654cbc7c5d21a01367f04532ff797e217a05002",
+    "evidence/s05/resolver-validation-inputs.json": "5a4e8a28dde268262f2a832455959c10458e973bac0bee2e85f9611856512afe",
+    "evidence/s05/resolver-validation-reference.json": "6856996970caf149f3f6e1305d9924d9d046c79256b0f7abca715a59039afed9"
+  },
+  "daemon_sha256": "17ca5489cae4803e14dbc645b0d636ec93f06e49ed6ed5e0d3b6e9aa39d90b5f",
+  "peer_sha256": "a1e04cd181333c8569a3bc601601582e289b378b714068fb36c065d5ded4b594",
+  "feature": "tdns-resolver/fixture-roots",
+  "local_authority_controls": 18,
+  "plain_client_controls": 18,
+  "results": [
+    {
+      "mode": "iterative",
+      "scenario": "signed",
+      "validating": true,
+      "process": 2808205,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "signed",
+      "validating": false,
+      "process": 2808207,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "altered_signature",
+      "validating": true,
+      "process": 2808209,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "altered_signature",
+      "validating": false,
+      "process": 2808211,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "wrong_delegation_key",
+      "validating": true,
+      "process": 2808213,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "wrong_delegation_key",
+      "validating": false,
+      "process": 2808215,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "insecure_delegation",
+      "validating": true,
+      "process": 2808217,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 11,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "iterative",
+      "scenario": "insecure_delegation",
+      "validating": false,
+      "process": 2808219,
+      "replies": [
+        {
+          "id": 14700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 14701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 4,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "listener": "127.0.0.12:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.13:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.14:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 2
+        },
+        {
+          "listener": "127.0.0.15:53",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": false,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "encrypted_connections": null
+    },
+    {
+      "mode": "tls",
+      "scenario": "signed",
+      "validating": true,
+      "process": 2808225,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 1
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "tls",
+      "scenario": "altered_signature",
+      "validating": true,
+      "process": 2808252,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 1
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "tls",
+      "scenario": "wrong_delegation_key",
+      "validating": true,
+      "process": 2808283,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 1
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "tls",
+      "scenario": "insecure_delegation",
+      "validating": true,
+      "process": 2808289,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 1
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 2
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 43
+        },
+        {
+          "alpn": null,
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "tls",
+      "scenario": "altered_signature",
+      "validating": false,
+      "process": 2808295,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": null,
+          "cd": false,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "dot",
+          "type": 1
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "https",
+      "scenario": "signed",
+      "validating": true,
+      "process": 2808301,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 1
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "https",
+      "scenario": "altered_signature",
+      "validating": true,
+      "process": 2808307,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 6,
+              "text": "Attack detected! lab.example.com A IN"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 1
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "https",
+      "scenario": "wrong_delegation_key",
+      "validating": true,
+      "process": 2808313,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 9,
+              "text": "Attack detected! No SEP matching the DS found for lab.example.com"
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 1
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "https",
+      "scenario": "insecure_delegation",
+      "validating": true,
+      "process": 2808319,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            }
+          ],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "ede": [],
+          "peer_queries": 8,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 1
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 2
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 43
+        },
+        {
+          "alpn": "h2",
+          "cd": true,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 48
+        }
+      ],
+      "encrypted_connections": 1
+    },
+    {
+      "mode": "https",
+      "scenario": "altered_signature",
+      "validating": false,
+      "process": 2808327,
+      "replies": [
+        {
+          "id": 13700,
+          "phase": "cold",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 0,
+              "text": ""
+            },
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13702,
+          "phase": "checking_disabled",
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        },
+        {
+          "id": 13701,
+          "phase": "warm",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "ede": [
+            {
+              "code": 33,
+              "text": ""
+            }
+          ],
+          "peer_queries": 1,
+          "addresses": [
+            "192.0.2.1"
+          ],
+          "signatures": [
+            {
+              "type_covered": 1,
+              "algorithm": 15
+            }
+          ],
+          "dnssec_ok": true
+        }
+      ],
+      "peer": [
+        {
+          "alpn": "h2",
+          "cd": false,
+          "do": true,
+          "ecs_request": null,
+          "ecs_response": null,
+          "listener": "127.0.0.12:8854",
+          "sni": "peer.lab.example.com",
+          "source": "127.0.0.22",
+          "transport": "doh2",
+          "type": 1
+        }
+      ],
+      "encrypted_connections": 1
+    }
+  ],
+  "transcript": [
+    "Paired daemon ('iterative', 'signed', True) native False checked cold/warm/CD/checked, requests 11 original 9",
+    "Pending RRSIG difference ('iterative', 'signed', False) cold original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'signed', False) warm original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'signed', False) checking_disabled original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'signed', False) warm original [1] required Rust [1, 46]",
+    "Paired daemon ('iterative', 'signed', False) native False checked cold/warm/CD/checked, requests 4 original 5",
+    "Paired daemon ('iterative', 'altered_signature', True) native False checked cold/warm/CD/checked, requests 11 original 9",
+    "Pending RRSIG difference ('iterative', 'altered_signature', False) cold original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'altered_signature', False) warm original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'altered_signature', False) checking_disabled original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'altered_signature', False) warm original [1] required Rust [1, 46]",
+    "Paired daemon ('iterative', 'altered_signature', False) native False checked cold/warm/CD/checked, requests 4 original 5",
+    "Paired daemon ('iterative', 'wrong_delegation_key', True) native False checked cold/warm/CD/checked, requests 11 original 9",
+    "Pending RRSIG difference ('iterative', 'wrong_delegation_key', False) cold original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'wrong_delegation_key', False) warm original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'wrong_delegation_key', False) checking_disabled original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('iterative', 'wrong_delegation_key', False) warm original [1] required Rust [1, 46]",
+    "Paired daemon ('iterative', 'wrong_delegation_key', False) native False checked cold/warm/CD/checked, requests 4 original 5",
+    "Paired daemon ('iterative', 'insecure_delegation', True) native False checked cold/warm/CD/checked, requests 11 original 8",
+    "Paired daemon ('iterative', 'insecure_delegation', False) native False checked cold/warm/CD/checked, requests 4 original 5",
+    "Paired daemon ('tls', 'signed', True) native False checked cold/warm/CD/checked, requests 8 original 8",
+    "Paired daemon ('tls', 'altered_signature', True) native False checked cold/warm/CD/checked, requests 8 original 8",
+    "Paired daemon ('tls', 'wrong_delegation_key', True) native False checked cold/warm/CD/checked, requests 8 original 8",
+    "Paired daemon ('tls', 'insecure_delegation', True) native False checked cold/warm/CD/checked, requests 8 original 7",
+    "Pending RRSIG difference ('tls', 'altered_signature', False) cold original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('tls', 'altered_signature', False) warm original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('tls', 'altered_signature', False) checking_disabled original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('tls', 'altered_signature', False) warm original [1] required Rust [1, 46]",
+    "Paired daemon ('tls', 'altered_signature', False) native False checked cold/warm/CD/checked, requests 1 original 1",
+    "Paired daemon ('https', 'signed', True) native False checked cold/warm/CD/checked, requests 8 original 8",
+    "Paired daemon ('https', 'altered_signature', True) native False checked cold/warm/CD/checked, requests 8 original 8",
+    "Paired daemon ('https', 'wrong_delegation_key', True) native False checked cold/warm/CD/checked, requests 8 original 8",
+    "Paired daemon ('https', 'insecure_delegation', True) native False checked cold/warm/CD/checked, requests 8 original 7",
+    "Pending RRSIG difference ('https', 'altered_signature', False) cold original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('https', 'altered_signature', False) warm original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('https', 'altered_signature', False) checking_disabled original [1] required Rust [1, 46]",
+    "Pending RRSIG difference ('https', 'altered_signature', False) warm original [1] required Rust [1, 46]",
+    "Paired daemon ('https', 'altered_signature', False) native False checked cold/warm/CD/checked, requests 1 original 1"
+  ]
+}
