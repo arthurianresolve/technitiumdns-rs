@@ -1,0 +1,46 @@
+# S03 operational improvements and evidence reuse
+
+Plan baseline: `a8f7d2b57782c37454777f13b89c6b994ec7c05d`, confirmed on
+`dev` on 23 December 2026. This is an implementation and verification backlog,
+not an acceptance record. The [comparative matrix](../../technitiumdns-rs/Technitium-Comparative-Matrix.md)
+supplies the recommendations; its linked trials retain their original scope.
+
+Work proceeds in operational priority order. Reuse inputs, controlled peers and
+observers where their contracts still apply. Keep functional results, independent
+review, performance and measured structural coverage separate.
+
+| Priority / case | Implementation and verification required | Evidence that can be shared |
+| --- | --- | --- |
+| P0 `S03-TRANSPORT-COUNTERS-001` | Bounded reason counters for admission, malformed inputs, frame and request deadlines, source selection and send failures. Expose a daemon snapshot without client or destination labels. Check exact deltas, successful controls, simultaneous listeners and cleanup. | Admission, cancellation, deadline and destination cases can validate operational counters and the test observer together. A measured counter is not an independence pair. |
+| P0 `S03-UDP-DEST-002` | Preserve destination and interface through wildcard receive, deferred reply and listener policy. Reorder replies on two interfaces, including identical IPv6 link-local addresses. Check payload, source, port, interface, policy and counter deltas. | Extend `S03-UDP-DEST-001` and Q045 with the same isolated topology. Keep the existing link-local deviation pending independent review. |
+| P1 `S03-POOL-LIFECYCLE-001` | Per-upstream DoT, DoH and DoQ connection limits, idle expiry and maximum age, with bounded aggregate retention. Validate settings and isolation by view, source, trust and protocol; cancellation must not replay sent queries. | Extend Q031 and S05 forwarding cases with peer-observed connections, handshakes, refusals and expiry. Test one-slot peers, concurrent checkout, boundary expiry, rotation and recovery. |
+| P1 `S03-CLIENT-FAIRNESS-001` | Separate connection and active-stream limits per client across encrypted listeners. Keep resolver-waiter limits distinct. Verify one busy client cannot consume another client's capacity, including multiple connections, cancellation and handshake stalls. | Reuse early-data/pressure fixtures and S05 waiter-cap controls. Admission ownership must use the authenticated socket peer or explicitly trusted proxy contract. |
+| P1 `S03-PQ-TLS-006` | Use suitable upstream rustls support to select an offered classical share on the first flight while preserving TLS 1.2/1.3 P-384-only compatibility and required-hybrid rejection. Verify DoT and DoH, group, handshake kind and zero early dispatch. | Existing classical/hybrid negotiation controls prescribe the expected behavior. No weakening of required-hybrid policy or unsupported local cryptographic implementation. |
+| P2 `S03-UDP-BATCH-001` | Evaluate bounded batching and reusable buffers on matched, isolated workloads. Record throughput, allocations, syscalls, CPU, RSS, loss and tail latency under low load, saturation and recovery. Retain the current implementation unless controlled evidence supports adoption. | Reuse the multi-interface topology and reason counters to detect reply-identity, fairness and loss regressions. Performance evidence does not substitute for functional or MC/DC evidence. |
+
+## Structural coverage and review
+
+The historical six-scope ledger contains 265 candidates and 125 open slots,
+including 67 egress and 37 early-data/admission slots. The transport supplement
+has 66 candidates and 28 open slots. These are separate ledgers, not an overall
+MC/DC percentage. The shared ledger has 102 candidates and 670 open slots across
+multiple owners. Unsupported mappings and infeasibility proposals remain visible.
+
+Each runtime change reopens affected assertions for the current candidate. Keep
+the pinned historical binaries, mappings and profiles intact. Obtain a fresh
+source/release inventory and source-matched decision observations for changed
+code; never transfer compiled-copy coverage or infer skipped values. Reusing an
+unchanged fixture reduces setup work, not the proof required for a new build.
+
+Q045 semantic review, the ECS/EDNS feasibility proposals, mapping and observer
+review, source-only/vendor classifications, counterless release functions and
+the complete critical denominator remain acceptance obligations. Their review
+cannot be replaced by implementation-agent approval. Record intentional
+compatibility changes and reproduction gaps in the deviation register before
+claiming acceptance.
+
+## Execution status
+
+The six improvements above are planned and unverified at this baseline.
+Implementation records will name the tested source, configuration, commands,
+actual observations and remaining gaps. S03 remains open.

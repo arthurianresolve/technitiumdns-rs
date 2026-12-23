@@ -4,6 +4,9 @@
 and dispatcher scope. [Q045](FOLLOWUP-2026-12-22.md) still requires independent
 review of the link-local IPv6 reply source on wildcard UDP listeners.
 
+The [operational improvement plan](OPERATIONAL-IMPROVEMENTS.md) orders the six
+material transport recommendations and identifies shared verification work.
+
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on
 Linux x86_64 with Rust 1.99.1 and default workspace features. The Cargo lockfile
@@ -17,7 +20,7 @@ The [default Linux release evidence](current/README.md) supersedes this
 record's early decision observations. The primary ledger has 265 candidate
 pairs and 125 open slots. The S03 transport supplement has 66 candidates
 and 28 open slots. The [shared ledger](current/README.md#shared-slot-measurements-and-isolated-pairs)
-has 101 candidates and 671 open slots across multiple slices. All three
+has 102 candidates and 670 open slots across multiple slices. All three
 ledgers await independent review. The [ECS length candidate](current/ECS-PATTERN-HARDWARE.md)
 overlaps shared slot `334.0` and leaves it open.
 
