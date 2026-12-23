@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 from compare_resolver_timeout_fallback import normalize as normalize_original
+from compare_resolver_timeout import peer_query as original_peer_query
 from observe_s05_cache import POOL, PROBE, overlay, sha
 from policy_report_wire import record_sections, report_text
 import replay_native_timeout_fallback as native
@@ -132,6 +133,10 @@ def original(args):
                         'original plain-retry client query differs')
                 replies.append(reply(bytes.fromhex(exchange['response_hex']), spec, spec['first_id'] + index))
             require(observed['warm_peer'] == [], 'original plain-retry warm peer work differs')
+            require(len(observed['first_peer']) == 2 and
+                    original_peer_query(observed['first_peer'][0], spec, True) ==
+                    original_peer_query(observed['first_peer'][1], spec, False),
+                    'original plain-retry peer flags or transaction correlation differ')
             record['results'].append(dict(client_dnssec_ok=dnssec_ok, repeat=repeat, process=header['process'],
                 loaded_assemblies={row['identity'].split(', ', 1)[0]: row['sha256'] for row in header['assemblies']},
                 replies=replies, cold_peer_queries=len(observed['first_peer']), warm_peer_queries=0,
