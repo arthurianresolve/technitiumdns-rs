@@ -35,14 +35,16 @@ RECIPES = (
 )
 ROUTES = ('udp-default', 'udp-conditional', 'dot-conditional', 'doh-conditional', 'dot-native', 'doh-native')
 TCP_ROUTES = ('tcp-default', 'tcp-conditional', 'tcp-native')
+ADDITIONAL_ROUTES = ('udp-native', 'dot-default', 'doh-default')
 base_daemon = dnssec.daemon
 active = {}
 processes = []
 
 
 def cases(coverage='standard'):
-    require(coverage in ('standard', 'tcp'), 'unknown private ECS coverage set')
-    for route in ROUTES if coverage == 'standard' else TCP_ROUTES:
+    routes = {'standard': ROUTES, 'tcp': TCP_ROUTES, 'additional': ADDITIONAL_ROUTES}
+    require(coverage in routes, 'unknown private ECS coverage set')
+    for route in routes[coverage]:
         for validating in (False, True):
             for recipe in RECIPES:
                 # The pinned UDP signing peer accepts public IPv4 ECS. Its encrypted
@@ -94,7 +96,7 @@ def configured_daemon(peer, **options):
                     target.update(mode='tcp', address='127.0.0.12:8855')
         if active['route'].endswith('-default'):
             view['default'] = view.pop('rules')[0]['target']
-        if active['route'] == 'tcp-native':
+        if active['route'] in ('tcp-native', 'udp-native'):
             target = view['rules'][0]['target']
             view['forwarders'] = [dict(name='blue', target=target)]
             view['rules'] = [dict(domains=['lab.example.com'], target=view['default'])]
@@ -167,7 +169,7 @@ def capture(args):
             from s05_tcp_peer import signing_peer_relay
             relay = signing_peer_relay()
         with relay as relayed, dnssec.authority(mode, 'signed', validating,
-                              native=route.endswith('-native') and not route.startswith('tcp-'),
+                              native=route in ('dot-native', 'doh-native'),
                               clients='::/0' if ipv6 else '0.0.0.0/0') as (control, root, _peer):
             listener = ('::1', control.getpeername()[1]) if ipv6 else control.getpeername()
             replies = []
@@ -234,5 +236,5 @@ if __name__ == '__main__':
     parser.add_argument('peer', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--observer-source', type=Path)
-    parser.add_argument('--coverage', choices=('standard', 'tcp'), default='standard')
+    parser.add_argument('--coverage', choices=('standard', 'tcp', 'additional'), default='standard')
     capture(parser.parse_args())

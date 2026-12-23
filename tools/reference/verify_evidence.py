@@ -806,7 +806,7 @@ for report in broad_current:
 verify_group(ROOT, broad_current_paths,
              'eb72f0cee3c14fb8ea6b77e42023872cf7242547011898a4c0239d68f49ac813',
              'S05 corrected native broad ECS fallback pair')
-print('S05 broad ECS fallback refetched the covered narrow name after TTL-zero refresh; original direct state and Rust direct state remain distinct/unobserved.')
+print('S05 broad ECS fallback refetched the covered narrow name after TTL-zero refresh; original direct state remains unobserved; current native cache observations are checked separately below.')
 historical_negative_candidate_path = s05 / 'resolver-negative-daemon-candidate-5ea47fb.json'
 historical_negative_candidate = json.loads(historical_negative_candidate_path.read_bytes())
 validate_resolver_negative_candidate_report(historical_negative_candidate, require_current=False)
@@ -1252,7 +1252,7 @@ if set(native_benchmark_reports[0]['process_ids']) & set(native_benchmark_report
 verify_group(ROOT, native_benchmark_paths,
              'cd0a74f51268b24049ff9375c871f8804e54b0a5179e4152d3014cdabad59a71',
              'S05 historical native disjoint Benchmarking source pair')
-print('S05 original Benchmarking source capture partitioned two /24 ranges, while historical Rust withheld inferred ECS and shared one unscoped answer across them; current direct Rust cache metadata is unobserved.')
+print('S05 original Benchmarking source capture partitioned two /24 ranges, while historical Rust withheld inferred ECS and shared one unscoped answer across them; current stock/observer cache observations are checked separately below.')
 benchmark_distinct_original_paths = [
     s05 / 'resolver-ecs-benchmark-distinct-inputs.json',
     s05 / 'resolver-ecs-benchmark-distinct-reference.json',
@@ -1302,7 +1302,7 @@ compare_native_stale_cname_scope(*stale_cname_scope_post_paths,
 verify_group(ROOT, stale_cname_scope_post_paths,
              'f79eeb6f31fcb1d491c9fc78b27524ef646435cab88e71618d5bef4d6d034e25',
              'S05 corrected native changed CNAME scope pair')
-print('S05 changed CNAME scope: original and pre-fix Rust served old broad stale A before held peer reply; corrected Rust waited for the new scoped A. Direct Rust daemon cache metadata remains unobserved.')
+print('S05 changed CNAME scope: original and pre-fix Rust served old broad stale A before held peer reply; corrected Rust waited for the new scoped A. Current direct native cache observations are checked separately below.')
 cname_negative_input_path = s05 / 'resolver-cname-negative-inputs.json'
 cname_negative_reference_path = s05 / 'resolver-cname-negative-reference.json'
 validate_cname_negative_reference(json.loads(cname_negative_reference_path.read_bytes()),
@@ -3564,7 +3564,7 @@ if any((report['result'] != current_native_ecs_v6_cap['result']
 verify_group(ROOT, native_ecs_v6_cap_paths,
              '4ac172cc4b09fce6c2dc512f17f186bce2ebd703965ed7e867393f34a5dee47f',
              'S05 historical native IPv6 ECS source-cap Rust daemon replay')
-print('S05 historical native IPv6 ECS source-cap daemon replay matched historical outcomes in two independent processes; direct cache metadata remains unobserved.')
+print('S05 historical native IPv6 ECS source-cap daemon replay matched historical outcomes in two independent processes; current direct cache observations are checked separately below.')
 ecs_zero_input_path = s05 / 'resolver-ecs-zero-wire-inputs.json'
 ecs_zero_report_path = s05 / 'resolver-ecs-zero-wire-reference.json'
 ecs_zero_input_bytes = ecs_zero_input_path.read_bytes()
