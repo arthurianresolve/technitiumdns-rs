@@ -64,6 +64,12 @@ class Peer(checked.Peer):
         super().__init__(spec, args, common, variants['narrow'], fallback=fallback)
         self.variants, self.current = variants, 0
 
+    def leaf_records(self, step, name):
+        if self.args.position == 'legacy':
+            return (dns.rrset.from_text(name, self.spec['ttl'], 'IN', 'A', step['peer_answer']),)
+        variant = 'narrow' if self.current == 0 else 'broad' if self.current == 1 and self.args.kind == 'upper' else 'global'
+        return self.variants[variant]
+
     async def receive(self, wire, source, send_wire, transport):
         query = dns.message.from_wire(wire)
         question, = query.question
@@ -85,11 +91,7 @@ class Peer(checked.Peer):
                 require(question.name.to_text() == self.spec['name'] and len(subnet) == 1 and
                         subnet[0].address == step['address'] and subnet[0].srclen == step['source'] and
                         subnet[0].scopelen == 0, 'short-source upstream question or ECS differs')
-                variant = 'narrow' if self.current == 0 else 'broad' if self.current == 1 and self.args.kind == 'upper' else 'global'
-                if self.args.position == 'legacy':
-                    reply.answer.append(dns.rrset.from_text(question.name, self.spec['ttl'], 'IN', 'A', step['peer_answer']))
-                else:
-                    reply.answer.extend(self.variants[variant])
+                reply.answer.extend(self.leaf_records(step, question.name))
                 options = [dns.edns.ECSOption(subnet[0].address, subnet[0].srclen, step['peer_scope'])]
             else:
                 require(not subnet and question.rdtype in (DNSKEY, DS), 'short-source ECS leaked into a trust query')
@@ -139,6 +141,33 @@ async def control(peer, family, name, ident, authority=False):
                     query_sha256=hashlib.sha256(query.to_wire()).hexdigest(), reply_sha256=hashlib.sha256(wire).hexdigest())
 
 
+def reply_row(peer, args, step, query, reply, wire):
+    spec = peer.spec
+    require(reply.rcode() == 0 and not reply.authority and not reply.additional and len(reply.options) == 1 and
+            reply.options[0].otype == dns.edns.ECS, 'short-source client response shape differs')
+    subnet, = reply.options
+    answers = []
+    for rrset in reply.answer:
+        require(len(rrset) == 1 and rrset.name.to_text() == spec['name'], 'short-source answer owner or count differs')
+        row = dict(name=rrset.name.to_text(), type=to_text(rrset.rdtype), ttl=rrset.ttl)
+        if rrset.rdtype == A:
+            row['address'] = rrset[0].address
+        else:
+            require(rrset.rdtype == RRSIG, 'short-source unexpected answer type')
+            data, = [value for value in reply.answer if value.rdtype == rrset[0].type_covered]
+            require(signature_valid((data, rrset), peer.common), 'short-source client signature failed independent verification')
+            row.update(covered=to_text(rrset[0].type_covered), algorithm=rrset[0].algorithm, independently_valid=True)
+        answers.append(row)
+    base.record_raw(args.output, 'client-exchange', phase=step['id'], source=step['client_bind'],
+                    query_hex=query.to_wire().hex(), response_hex=wire.hex())
+    return dict(phase=step['id'], id=query.id, source=step['client_bind'], rcode=reply.rcode(),
+                ad=bool(reply.flags & dns.flags.AD), cd=bool(reply.flags & dns.flags.CD),
+                do=bool(reply.ednsflags & dns.flags.DO), answers=answers,
+                ecs=dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen),
+                peer_queries=len(peer.queries), query_sha256=hashlib.sha256(query.to_wire()).hexdigest(),
+                reply_sha256=hashlib.sha256(wire).hexdigest())
+
+
 async def schedule(peer, args, process=None):
     spec, replies, retained = peer.spec, [], []
     authority = await control(peer, args.family, spec['authority']['name'], 29999, authority=True)
@@ -155,30 +184,8 @@ async def schedule(peer, args, process=None):
             client = channel(stack, args.family, step['client_bind'])
             await asyncio.get_running_loop().sock_sendto(client, query.to_wire(), listener(args.family))
             reply, wire = await receive(client, query, args.family)
-        require(reply.rcode() == 0 and not reply.authority and not reply.additional and len(reply.options) == 1 and
-                reply.options[0].otype == dns.edns.ECS, 'short-source client response shape differs')
-        subnet, = reply.options
-        answers = []
-        for rrset in reply.answer:
-            require(len(rrset) == 1 and rrset.name.to_text() == spec['name'], 'short-source answer owner or count differs')
-            row = dict(name=rrset.name.to_text(), type=to_text(rrset.rdtype), ttl=rrset.ttl)
-            if rrset.rdtype == A:
-                row['address'] = rrset[0].address
-            else:
-                require(rrset.rdtype == RRSIG, 'short-source unexpected answer type')
-                data, = [value for value in reply.answer if value.rdtype == rrset[0].type_covered]
-                require(signature_valid((data, rrset), peer.common), 'short-source client signature failed independent verification')
-                row.update(covered=to_text(rrset[0].type_covered), algorithm=rrset[0].algorithm, independently_valid=True)
-            answers.append(row)
         await asyncio.sleep(spec['observation_ms'] / 1000)
-        base.record_raw(args.output, 'client-exchange', phase=step['id'], source=step['client_bind'],
-                        query_hex=query.to_wire().hex(), response_hex=wire.hex())
-        replies.append(dict(phase=step['id'], id=query.id, source=step['client_bind'], rcode=reply.rcode(),
-                            ad=bool(reply.flags & dns.flags.AD), cd=bool(reply.flags & dns.flags.CD),
-                            do=bool(reply.ednsflags & dns.flags.DO), answers=answers,
-                            ecs=dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen),
-                            peer_queries=len(peer.queries), query_sha256=hashlib.sha256(query.to_wire()).hexdigest(),
-                            reply_sha256=hashlib.sha256(wire).hexdigest()))
+        replies.append(reply_row(peer, args, step, query, reply, wire))
         if process is not None:
             retained.append(await base.snapshot(process, args.output))
     return authority, replies, retained
@@ -215,16 +222,16 @@ def share_runner_files(args):
             os.link(source, target)
 
 
-async def trial(args):
+async def trial(args, case):
     require(os.readlink('/proc/self/ns/net') != args.parent_netns and
             [row.split(':', 1)[0].strip() for row in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
             'short-source capture requires a fresh loopback-only namespace')
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
-    spec = workload(load_spec(), args.family, args.kind, args.position == 'legacy')
+    spec = case.workload(case.load_spec(), args.family, args.kind, args.position == 'legacy')
     for address in {step['client_bind'] for step in spec['steps']}:
         subprocess.run(['ip', '-4' if args.family == 4 else '-6', 'address', 'add',
                         address + ('/32' if args.family == 4 else '/128'), 'dev', 'lo'], check=True, capture_output=True)
-    anchor, common, variants = generate(spec, int(time.time()))
+    anchor, common, variants = case.generate(spec, int(time.time()))
     public = []
     for (name, kind), records in common.items():
         if kind in (DNSKEY, DS):
@@ -242,7 +249,7 @@ async def trial(args):
         context.load_cert_chain(args.output / 'cert.pem', args.output / 'leaf.key')
         context.set_alpn_protocols(['dot' if args.transport == 'dot' else 'h2'])
         certificate = sha(args.output / 'cert.der')
-    peer, fallback = (Peer(spec, args, common, variants, fallback=value) for value in (False, True))
+    peer, fallback = (case.Peer(spec, args, common, variants, fallback=value) for value in (False, True))
     controls, header = [], None
     async with AsyncExitStack() as servers:
         for address, instance in ((PRIMARY, peer), (FALLBACK, fallback)):
@@ -273,7 +280,7 @@ async def trial(args):
                     require(header['process'] == process.pid and header['validation'] is bool(args.validating) and
                             header['assemblies'] == baseline['provenance']['assemblies'],
                             'short-source original loaded identity or validation differs')
-                    authority, replies, retained = await schedule(peer, args, process)
+                    authority, replies, retained = await case.schedule(peer, args, process)
                     process.stdin.write(b'stop\n')
                     await process.stdin.drain()
                     require(await asyncio.wait_for(process.wait(), 5) == 0, 'short-source original shutdown failed')
@@ -285,7 +292,7 @@ async def trial(args):
         else:
             log = args.output / 'daemon.log'
             env['TDNS_SYNTHETIC_CACHE_OBSERVATIONS'] = str(args.output / 'snapshots.jsonl')
-            with service(native_settings(args, spec, anchor), args.output, log, env) as process:
+            with service(case.native_settings(args, spec, anchor), args.output, log, env) as process:
                 for _ in range(300):
                     require(process.poll() is None, 'short-source daemon exited before readiness')
                     if 'DNS listening on ' in log.read_text():
@@ -298,7 +305,7 @@ async def trial(args):
                     controls.append(await control(fallback, args.family, spec['fallback']['name'], 30998))
                     if args.position == 'native':
                         controls.append(await control(fallback, args.family, spec['fallback']['rule_name'], 30999))
-                authority, replies, retained = await schedule(peer, args)
+                authority, replies, retained = await case.schedule(peer, args)
             require(process.returncode == 0, 'short-source native shutdown failed')
         await asyncio.sleep(.05)
         require(not peer.errors and not fallback.errors and not peer.tasks and not fallback.tasks,
@@ -322,13 +329,15 @@ async def trial(args):
         (args.output / 'report.json').write_text(json.dumps(record, indent=2) + '\n')
 
 
-def capture(args):
+def capture(args, case):
     args.output.mkdir(parents=True, exist_ok=False)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    paths = source_paths(commit)
+    paths = case.source_paths(commit)
     require(not subprocess.check_output(['git', 'status', '--porcelain', '--', *paths], cwd=ROOT),
             'commit short-source capture inputs before measuring')
-    record = dict(schema=1, case=load_spec()['case'], schedule=load_spec()['schedule'], role=args.role,
+    spec = case.load_spec()
+    require(case.worker.relative_to(ROOT).as_posix() in paths, 'capture worker is absent from the source binding')
+    record = dict(schema=1, case=spec['case'], schedule=spec['schedule'], role=args.role,
                   position=args.position, source_commit=commit, source_sha256={path: sha(ROOT / path) for path in paths},
                   tools=dict(dnspython=dns.__version__, cryptography=cryptography.__version__, h2=h2.__version__,
                              python=sys.version.split()[0], openssl=ssl.OPENSSL_VERSION,
@@ -336,7 +345,7 @@ def capture(args):
     if args.role == 'original':
         source = args.output / 'source'
         materialize_runner(commit, source)
-        (source / 'Program.cs').write_text(runner_source((source / 'Program.cs').read_text(), args.position))
+        (source / 'Program.cs').write_text(case.runner_source((source / 'Program.cs').read_text(), args.position))
         (source / 'ResolverSignedEcsScopes.cs').write_bytes((ROOT / base.OBSERVER).read_bytes())
         env = dict(os.environ, DOTNET_ROOT=str(args.dotnet.parent), DOTNET_CLI_HOME=str(args.output / 'cli'),
                    DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
@@ -359,10 +368,10 @@ def capture(args):
             expected = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
             require((args.observer_source / POOL).read_bytes() == expected, 'short-source cache observer overlay differs')
             record['overlay_sha256'] = hashlib.sha256(expected).hexdigest()
-    for transport, family, validating, kind, repeat in profiles(load_spec(), args.position):
+    for transport, family, validating, kind, repeat in case.profiles(spec, args.position):
         folder = args.output / f'{transport}-v{family}-{int(validating)}-{kind}-{repeat}'
         folder.mkdir()
-        command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', str(Path(__file__)),
+        command = ['unshare', '--user', '--map-root-user', '--net', '--', sys.executable, '-B', str(case.worker),
                    'trial', '--role', args.role, '--position', args.position, '--transport', transport,
                    '--family', str(family), '--validating', str(int(validating)), '--kind', kind, '--repeat', repeat,
                    '--output', str(folder), '--parent-netns', os.readlink('/proc/self/ns/net')]
@@ -381,7 +390,20 @@ def capture(args):
     (args.output / 'report.json').write_text(json.dumps(record, indent=2) + '\n')
 
 
-if __name__ == '__main__':
+class Live:
+    load_spec = staticmethod(load_spec)
+    workload = staticmethod(workload)
+    source_paths = staticmethod(source_paths)
+    profiles = staticmethod(profiles)
+    runner_source = staticmethod(runner_source)
+    generate = staticmethod(generate)
+    native_settings = staticmethod(native_settings)
+    schedule = staticmethod(schedule)
+    Peer = Peer
+    worker = Path(__file__).resolve()
+
+
+def main(case):
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='operation', required=True)
     for mode in ('capture', 'trial'):
@@ -401,10 +423,14 @@ if __name__ == '__main__':
             sub.add_argument('--transport', choices=('udp', 'tcp', 'dot', 'doh'), required=True)
             sub.add_argument('--family', type=int, choices=(4, 6), required=True)
             sub.add_argument('--validating', type=int, choices=(0, 1), required=True)
-            sub.add_argument('--kind', choices=('upper', 'lower'), required=True)
+            sub.add_argument('--kind', choices=case.load_spec()['kinds'], required=True)
             sub.add_argument('--repeat', choices=('a', 'b'), required=True)
     args = parser.parse_args()
     if args.operation == 'trial':
-        asyncio.run(trial(args))
+        asyncio.run(trial(args, case))
     else:
-        capture(args)
+        capture(args, case)
+
+
+if __name__ == '__main__':
+    main(Live)
