@@ -50,8 +50,30 @@ operands, negation, compound-envelope substitution, unsupported patterns,
 macro opacity, ambiguous/unmatched spans, dropped source-only leaves,
 reassigned paths and branches, duplicate compiled occurrences and premature
 coverage/approval claims. Combined with the 12 source-inventory controls, all
-25 focused Python tests pass. The parser's 14 Rust controls include distinct
+25 structural Python tests pass. The parser's 14 Rust controls include distinct
 exact ranges for repeated condition patterns.
+
+The shared-candidate verifier also checks every candidate against this source
+view. All 18 compound candidate occurrences must name the complete ordered
+operands of one parsed expression; the actual source operator must reproduce
+their trace and outcome in both trials. Seventeen Boolean singleton source
+nodes must have exactly one leaf. Thirteen exact singleton patterns remain
+unsupported pending observer qualification. Source matching does not grant
+that qualification or approve any candidate.
+The flat compound checker rejects a nested Boolean formula used as an atomic
+term, including negation around a compound. Such a formula requires its own
+source evaluator and observer review; its enclosing span cannot replace leaves.
+
+Six additional controls reject operand reordering/repetition, combinations
+from different source expressions, compounds relabeled as singletons,
+source-operator/trace mismatches and substituted compiled copies. A separate
+shared-pair control rejects a changed CNAME completion packet in either trial.
+
+The candidate-source increment on `06c26e86a97bd4fa188aaa10bc6b2931dbc1819a`
+plus these changes passed all 646 offline evidence tests and 31 focused
+shared-pair/crosswalk tests. The six candidate-source controls bring the
+source-inventory/crosswalk control set to 31 tests. Exact crosswalk replay
+also passed. Runtime Rust source and root build inputs remain unchanged.
 
 On `03decb0529201ae3953e306d2e3fed7c424cef45` plus this increment, all 639
 offline evidence tests passed after integrating the remote S05 shorter-source

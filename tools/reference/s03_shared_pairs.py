@@ -4,6 +4,8 @@ from collections import Counter
 
 from compare_policy_lists import require
 from s03_linked_counters import selected
+from s03_stimuli import expected as matrix_expected, question
+from s03_extra_stimuli import expected as extra_expected, query as extra_query
 from verify_s03_matrix import sha, slots
 
 
@@ -114,6 +116,15 @@ COMPOUNDS = (
     ('522.0', 'DNS-NATIVE-CLIENT-ADMISSION', ('522.0', '523.0'), 'and',
      ('matrix', 'cut-deny'), ('matrix', 'native-good'), ('F-', 'TT'), ('FT', 'TT'),
      'Cut-deny has no blocking-client restriction, so the skipped is_none_or result is true. Native-good has an explicit matching blocking prefix and observes true. Both membership checks read fixed networks and the captured client address.'),
+    ('11.0', 'ENGINE-BLOCKING-PRESENCE', ('10.0', '11.0'), 'or',
+     ('matrix', 'peer-v4'), ('extra', 'allow'), ('FF', 'FT'), ('FF', 'FT'),
+     'Both ordinary-dispatcher cases evaluate classic blocking presence as false. Only the advanced-policy presence changes; both operands are evaluated once in each trial.'),
+    ('11.1', 'ENGINE-BLOCKING-PRESENCE', ('10.1', '11.1'), 'or',
+     ('admission', 'native/udp/one'), ('matrix', 'native-off'), ('FF', 'FT'), ('FF', 'FT'),
+     'Both native-dispatcher cases evaluate classic blocking presence as false. The authority-only fixture installs the empty advanced-policy group; the admission fixture has no blocking policy. Both operands are evaluated once in each trial.'),
+    ('15.0', 'ENGINE-CNAME-ELIGIBILITY', ('15.0', '16.0', '17.0'), 'and',
+     ('matrix', 'peer-v4'), ('extra', 'allow'), ('F--', 'TTT'), ('FTT', 'TTT'),
+     'Both fixtures send the identical ordinary A query and independently prescribe the same complete, correlated, unsigned A response with no SIG or TSIG. Only the computed CNAME-policy eligibility changes. The skipped correlation and unsigned predicates are pure reads of these fixed query/response bytes and remain true.'),
 )
 
 
@@ -218,6 +229,13 @@ def compound_pair(known, measurements, reports, definition):
 
 def derive(root, shared, measurements, reports):
     known, pairs = slots(shared), {}
+    # The skipped predicates in the CNAME eligibility pair are pure reads of
+    # these independently prescribed, byte-identical unsigned exchanges.
+    plain, policy = matrix_expected('peer-v4'), extra_expected('allow')
+    require(question('peer-v4') == extra_query('allow') and plain[1] == policy[0]
+            and all(trial['peer-v4']['outcome'] == plain for trial in reports['matrix']['trials'])
+            and all(trial['allow']['outcome'] == policy for trial in reports['extra']['trials']),
+            'S03 CNAME fixed packet completion is unproven')
     for key, decision_id, left, right, reason in SINGLETONS:
         require(key not in pairs and left != right, 'S03 shared singleton reused slot or case')
         site, occurrence = known[key]
@@ -281,5 +299,7 @@ def derive(root, shared, measurements, reports):
     return dict(schema='technitiumdns-rs.s03-shared-pairs.v1', review_status='pending independent review',
                 release_denominator=None, release_coverage_percent=None,
                 inputs={p: sha(root / p) for p in ('tools/reference/s03_shared_pairs.py',
+                                                  'tools/reference/s03_stimuli.py',
+                                                  'tools/reference/s03_extra_stimuli.py',
                                                   'evidence/s03/current/shared-measurements.json')},
                 totals=dict(totals), slots=rows)
