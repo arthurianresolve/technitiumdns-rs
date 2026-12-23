@@ -1,6 +1,6 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.28** · 23 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
+**Revision 0.29** · 23 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
 
 **S03, S05 and S06 remain open.** The [S03 acceptance](../evidence/s03/EXIT.md) covers the original transport scope. Q045 awaits independent review of the [link-local UDP reply source](../evidence/s03/FOLLOWUP-2026-12-22.md). The [S05 handoff](#s05-verification-and-s06-handoff) separates completed resolver replays from the remaining stale-answer, indexed-forwarding, ECS and validation checks. Repeat the [S06 integration checks](../evidence/s06/EXIT.md#reproduction-and-handoff) before advancing to S07. Q040 tracks independent signed-denial review in S10.
 
@@ -261,12 +261,19 @@ and [DNSSEC interoperability](Technitium-Rust-PQ-DNSSEC.md#current-status).
 At `b270ae2`, [stale recovery](../evidence/s05/resolver-stale-referral-recovery-b270ae2.json)
 cleared retry on replacement in both deadline orders.
 
-The [DO/signature and signed-negative follow-up](../evidence/s05/do-signature/README.md)
-records the missing original iterative DO field, matched DoT/DoH2 signatures
-and peer work, and two exact signed-negative replays with local authority.
-The [sequential plain-retry comparison](../evidence/s05/plain-retry-cache/README.md)
-also records pinned DO=1 behavior and direct Rust cache capability. These
-scoped results leave independent deviation and S05/S06 acceptance open.
+The [DO and signature comparison](../evidence/s05/do-signature/README.md) recorded
+the original iterative response DO bit. Two signed-negative replays also ran
+with local authority. When the original kept global validation on and the
+conditional DoT or DoH/2 target had validation off, both servers returned DO=1.
+Technitium returned only the A record. Rust also returned its RRSIG. With both
+validation settings on, an insecure delegation took seven cold peer requests
+in Technitium and eight in Rust.
+
+In the [sequential plain-retry comparison](../evidence/s05/plain-retry-cache/README.md),
+both servers reused the unsigned answer for DO=0. For DO=1, Technitium cleared
+response DO and reused the answer. Rust preserved DO and repeated the EDNS
+attempt and plain retry because the cached entry lacked signature capability.
+These differences await independent review.
 
 The [native zero-cap lifecycle matrix](../evidence/s05/native-zero-coexistence/README.md)
 adds 128 stock/observer daemons with local authority. It verifies coexistence,
@@ -289,7 +296,9 @@ The [encrypted denial extension](../evidence/s05/encrypted-zero-denial/README.md
 adds 288 original/stock/observer processes on default, conditional and named
 DoT/DoH2 routes. It records 1,728 workload replies, 288 local-authority controls,
 192 live route controls, 576 original direct-state observations and 672 native
-snapshots. TTL-zero removal and disjoint retention pass in every profile.
+snapshots. Rust removed the overlapping entry and returned a denial with TTL zero.
+Technitium returned TTL 30 and retained expired broad and negative records.
+Both refetched the covered answer and served the disjoint answer from cache.
 Original global validation follows the selected target here; the older
 conditional captures with global validation still enabled retain their own
 DO observation. Other Q043 combinations and compatibility review remain open.
