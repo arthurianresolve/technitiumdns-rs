@@ -528,11 +528,11 @@ candidate with a separately observed skipped tag value. Its 62 complete
 helper invocations come from 16 additional profiles with ordinary and
 untraced controls. Constructor false and independent observer review remain
 open. These child observations overlap the aggregate slot; the following
-shared totals and its existing 1,140-profile corpus remain unchanged.
+shared totals receive no credit from that ECS campaign. The later EDE campaign below extends the corpus separately.
 
-The [shared measurement report](shared-measurements.json) replays 1,140 retained
+The [shared measurement report](shared-measurements.json) replays 1,150 retained
 isolated profiles from the 17 primary suites, five transport supplements and
-the [CLI suite](CLI.md) and [ECS option cases](ECS-OPTIONS.md)
+the [CLI suite](CLI.md) and [ECS option cases](ECS-OPTIONS.md) and [EDE cases](EDE-OPTIONS.md)
 against all 772 shared compiled occurrences. For each profile it independently
 reads the raw function records, checking the control-flow hash, counter count,
 record multiplicity and function-entry total against the linked executable.
@@ -540,8 +540,9 @@ Shared functions must also agree with the original case's primary and transport
 counts. The 92 slots without linked records retain absent observations; they
 are never assigned measured zeroes or counts from a similar symbol.
 
-The [shared pair ledger](shared-pairs.json) reconstructs 101 candidates: 41
-singleton guards and 60 compound condition occurrences. They cover packet
+The [shared pair ledger](shared-pairs.json) reconstructs 102 candidates: the retained 41
+singleton guards and 60 compound condition occurrences, plus one EDE payload
+length guard backed by separate pairs in both mapped retain copies. They cover packet
 admission, decoder bounds, response correlation, cache and ECS rendering,
 retry budgets, native setup, endpoint and listener activation, and client
 admission. Each endpoint uses a distinct passing application case, separately
@@ -562,6 +563,11 @@ remain insufficient.
 The [ECS absence pair](ECS-OPTIONS.md) identifies the first actual helper
 entry through a separate Boolean guard bound and homogeneous preceding
 guards. It does not qualify the slice pattern or the uniqueness comparison.
+The [EDE length candidate](EDE-OPTIONS.md) identifies ordered callbacks in
+both prefix and compaction code copies. Its four non-target checks are
+evaluated true in both endpoints. The enclosing macro and non-EDE key guard
+retain separate obligations; neither gains aggregate credit.
+
 Compound traces retain evaluated operands
 and actual skips separately; pure fixed-input completions keep every non-target
 value unchanged and reproduce the source expression's short-circuit result.
@@ -609,17 +615,17 @@ no composite span can substitute for an inner primitive.
 
 | Shared compiled occurrence status | Count |
 | --- | ---: |
-| Candidate pair | 101 |
-| Both outcomes without an independence/invocation pair | 10 |
-| Missing true | 208 |
-| Missing false | 105 |
+| Candidate pair | 102 |
+| Both outcomes without an independence/invocation pair | 12 |
+| Missing true | 206 |
+| Missing false | 104 |
 | Not evaluated | 256 |
 | No linked counter | 92 |
 | Total | 772 |
 
 The ledger retains every other shared slot with its measured gap or absent
 record. Neither observing both outcomes nor classifying a source span grants
-an independence pair. These 101 candidates are separate from the 265 primary
+an independence pair. These 102 candidates are separate from the 265 primary
 and 66 supplementary candidates because their compiled occurrences are disjoint.
 The complete release denominator and source-only decision inventory remain open.
 

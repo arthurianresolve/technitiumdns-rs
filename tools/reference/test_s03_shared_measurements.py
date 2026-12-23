@@ -81,6 +81,12 @@ class SharedMeasurementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'ECS shared observations differ'):
             self.check(self.data, reports)
 
+    def test_ede_application_report_and_shared_replay_cannot_diverge(self):
+        reports = copy.deepcopy(self.reports)
+        reports['ede-options']['trials'][0]['short']['shared']['375.0'][0] += 1
+        with self.assertRaisesRegex(ValueError, 'EDE shared observations differ'):
+            self.check(self.data, reports)
+
     def test_counter_triples_reject_unknown_slots_negative_boolean_and_implicit_zero(self):
         for mutation in ('unknown', 'negative', 'boolean', 'zero', 'short'):
             data = copy.deepcopy(self.data)

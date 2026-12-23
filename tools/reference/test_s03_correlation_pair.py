@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import s03_correlation_pair as proof
 from s03_shared_pairs import case_id
-from s03_source_crosswalk import validate_shared_candidate_sources
+from s03_candidate_sources import validate_shared_candidate_sources
 from verify_current_transport import ROOT
 from verify_s03_matrix import slots
 

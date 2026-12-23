@@ -4,7 +4,8 @@ import copy
 import json
 import unittest
 
-from s03_source_crosswalk import MAPS, file_relations, validate, validate_shared_candidate_sources
+from s03_source_crosswalk import MAPS, file_relations, validate
+from s03_candidate_sources import validate_shared_candidate_sources
 from verify_current_transport import ROOT
 
 
@@ -220,7 +221,8 @@ class CandidateSourceControls(unittest.TestCase):
                          'Boolean singleton source nodes': 20,
                          'demonstrated Option singleton sources; independent review pending': 4,
                          'unsupported singleton patterns; observer review pending': 16,
-                         'source-bound ordered Option iterations; independent review pending': 1})
+                         'source-bound ordered Option iterations; independent review pending': 1,
+                         'hardware-bounded EDE length sources; independent review pending': 1})
 
     def test_reordered_or_repeated_operands_cannot_share_a_decision_label(self):
         for mutation in ('reverse', 'repeat'):
@@ -269,6 +271,16 @@ class CandidateSourceControls(unittest.TestCase):
                 data['slots']['47.0']['pair']['ecs_bound'] = data['slots']['335.0']['pair']['ecs_bound']
                 data['slots']['47.0']['pair']['source_observer'] = data['slots']['335.0']['pair']['source_observer']
             with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'ECS absence source region'):
+                self.check(data)
+
+    def test_ede_copy_bound_cannot_be_changed_or_reassigned(self):
+        for mutation in ('bound', 'guard'):
+            data = copy.deepcopy(self.pairs)
+            if mutation == 'bound':
+                data['slots']['375.0']['pair']['compiled_copies']['compact'] = data['slots']['375.0']['pair']['compiled_copies']['prefix']
+            else:
+                data['slots']['47.0']['pair']['ede_bound'] = data['slots']['375.0']['pair']['ede_bound']
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'EDE'):
                 self.check(data)
 
     def test_the_source_operator_controls_trace_and_outcome(self):
