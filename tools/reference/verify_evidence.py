@@ -266,8 +266,9 @@ from replay_native_ecs_v6_cap import (
     validate_report as validate_native_ecs_v6_cap_report,
 )
 
-subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
-                'verify', str(ROOT / 'evidence/s03/multi-interface-udp/report.json')], check=True)
+for report in ('report.json', 'report-after-doq-lifecycle.json'):
+    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
+                    'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
