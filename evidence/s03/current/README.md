@@ -1,5 +1,12 @@
 # S03 current default-feature Linux daemon
 
+The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
+all 157 project Rust files, including source-only Booleans and unresolved
+patterns, closures, macros and exits. Its 17,877 records are review inputs;
+they grant no coverage or exclusion credit. Retained dep-info names 70 source
+inputs, including five without an LLVM file record, with build reproduction
+still open.
+
 The [release inventory](RELEASE-INVENTORY.md) now reconciles all 3,003 LLVM
 file records in 65 emitted project files, extending the earlier 24-file
 selection. It preserves those maps and adds 1,382 compiled slots in other

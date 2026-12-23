@@ -124,6 +124,12 @@ without an exported file record from two emitted files with zero branches.
 It also retains 113 emitted vendor files as a pending patch-ownership boundary.
 Added responsibilities and source-only decisions remain open, with no new
 pair or exclusion credit.
+The [pre-cfg source census](s03/current/SOURCE-SYNTAX.md) retains 17,877 syntax
+facts across all 157 project Rust files. It keeps returned Booleans, nested
+operands, patterns, macros, callbacks and propagated exits visible before
+responsibility and build/cfg review. Retained compiler input metadata names
+70 files but still has a build reproduction gap. Neither source facts nor
+this retained input list contribute runtime coverage or exclusions.
 The separate [shared measurements and pair ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
 replay all 1,024 retained profiles against these shared occurrences. The 45
 candidates comprise 30 singleton and 15 compound condition pairs. Of these,
