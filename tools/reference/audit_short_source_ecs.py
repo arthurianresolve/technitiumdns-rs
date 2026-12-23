@@ -31,10 +31,11 @@ def packets(event, reported):
     return query, reply
 
 
-def audit_trial(row, folder, role, position):
+def audit_trial(row, folder, role, position, *, spec=None, parent_record=None, signed_peer=True):
     require(sha(folder / 'raw.jsonl') == row['raw_capture_sha256'], 'short-source raw sidecar digest differs')
     events = [json.loads(line) for line in (folder / 'raw.jsonl').read_text().splitlines()]
-    spec = workload(load_spec(), row['family'], row['kind'], position == 'legacy')
+    if spec is None:
+        spec = workload(load_spec(), row['family'], row['kind'], position == 'legacy')
     fixture, = [event for event in events if event['event'] == 'fixture-public']
     require(hashlib.sha256(bytes.fromhex(fixture['anchor_hex'])).hexdigest() == row['anchor_sha256'],
             'short-source raw public anchor binding differs')
@@ -55,8 +56,9 @@ def audit_trial(row, folder, role, position):
         require(dns.dnssec.make_ds(child, common[child, DNSKEY][0][0], 'SHA256') in common[child, DS][0],
                 'short-source authenticated child key differs')
     peer_pairs = []
-    _, parent = parent_for(load_spec(), row['family'], row['kind'])
-    frozen_peers = [step['peer'] for step in parent['trial']['rows'] if step['peer']]
+    if parent_record is None:
+        _, parent_record = parent_for(load_spec(), row['family'], row['kind'])
+    frozen_peers = [step['peer'] for step in parent_record['trial']['rows'] if step['peer']]
     for label, queries, exchanges in (('peer-exchange', row['queries'], row['encrypted_exchanges']),
                                      ('fallback-exchange', row['fallback_queries'], row['fallback_exchanges'])):
         observed = [event for event in events if event['event'] == label]
@@ -78,9 +80,13 @@ def audit_trial(row, folder, role, position):
                 require(all(event[key][4:] == frozen_peers[index][key][4:] for key in ('query_hex', 'response_hex')),
                         'short-source raw original common peer packets differ from parent')
             elif question.rdtype == A:
-                require(len(reply.answer) == 2 and signature_valid(tuple(reply.answer), common, now),
-                        'short-source raw peer signature failed independent verification')
-                peer_pairs.append(tuple(reply.answer))
+                if signed_peer:
+                    require(len(reply.answer) == 2 and signature_valid(tuple(reply.answer), common, now),
+                            'short-source raw peer signature failed independent verification')
+                    peer_pairs.append(tuple(reply.answer))
+                else:
+                    require(len(reply.answer) == 1 and reply.answer[0].rdtype == A,
+                            'short-source raw peer unexpectedly supplied a signature')
             else:
                 require(tuple(reply.answer) == common[question.name, question.rdtype],
                         'short-source raw served chain does not match authenticated fixture')
@@ -139,6 +145,28 @@ def audit_trial(row, folder, role, position):
     require('Traceback' not in worker and 'Exception in callback' not in worker, 'short-source worker emitted an exception')
 
 
+def audit_capture(record, root, trial_auditor=audit_trial):
+    role, position = record['role'], record['position']
+    if role == 'original':
+        prefix = 'tools/reference/ResolverValidation/'
+        expected = {path.removeprefix(prefix): checksum for path, checksum in record['source_sha256'].items() if path.startswith(prefix)}
+        expected.update({'Program.cs': record['runner_overlay_sha256'], 'ResolverSignedEcsScopes.cs': record['observer_sha256']})
+        source = root / 'source'
+        actual = {path.relative_to(source).as_posix(): sha(path) for path in source.rglob('*') if path.is_file() and
+                  not any(part in ('bin', 'obj') for part in path.relative_to(source).parts)}
+        require(actual == expected and sha(root / 'bin/ResolverValidation.dll') == record['runner_sha256'],
+                'short-source compiled original source or runner differs')
+    for row in record['results']:
+        name = f"{row['transport']}-v{row['family']}-{int(row['validating'])}-{row['kind']}-{row['repeat']}"
+        if role == 'original':
+            require(sha(root / name / 'bin/ResolverValidation.dll') == record['runner_sha256'],
+                    'short-source per-trial runner differs')
+            require((root / name / 'bin/ResolverValidation.dll').samefile(root / 'bin/ResolverValidation.dll'),
+                    'short-source immutable runner copies were not shared')
+        trial_auditor(row, root / name, role, position)
+    return len(record['results'])
+
+
 def audit(raw_root, folder=FOLDER):
     count = 0
     for role, positions in (('original', ['legacy', *load_spec()['positions']]),
@@ -147,24 +175,7 @@ def audit(raw_root, folder=FOLDER):
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
             validate(record, role, position)
             root = raw_root / (f'short-source-{role}-{position}' if position != 'legacy' else 'short-source-original-legacy-final')
-            if role == 'original':
-                prefix = 'tools/reference/ResolverValidation/'
-                expected = {path.removeprefix(prefix): checksum for path, checksum in record['source_sha256'].items() if path.startswith(prefix)}
-                expected.update({'Program.cs': record['runner_overlay_sha256'], 'ResolverSignedEcsScopes.cs': record['observer_sha256']})
-                source = root / 'source'
-                actual = {path.relative_to(source).as_posix(): sha(path) for path in source.rglob('*') if path.is_file() and
-                          not any(part in ('bin', 'obj') for part in path.relative_to(source).parts)}
-                require(actual == expected and sha(root / 'bin/ResolverValidation.dll') == record['runner_sha256'],
-                        'short-source compiled original source or runner differs')
-            for row in record['results']:
-                name = f"{row['transport']}-v{row['family']}-{int(row['validating'])}-{row['kind']}-{row['repeat']}"
-                if role == 'original':
-                    require(sha(root / name / 'bin/ResolverValidation.dll') == record['runner_sha256'],
-                            'short-source per-trial runner differs')
-                    require((root / name / 'bin/ResolverValidation.dll').samefile(root / 'bin/ResolverValidation.dll'),
-                            'short-source immutable runner copies were not shared')
-                audit_trial(row, root / name, role, position)
-                count += 1
+            count += audit_capture(record, root)
     return count
 
 

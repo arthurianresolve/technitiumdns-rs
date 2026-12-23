@@ -109,7 +109,8 @@ python -B tools/reference/audit_short_source_ecs.py LOCAL_RAW_ROOT
 ```
 
 This closes the direct-state gap for the two live socket-client schedules
-across the declared routes and validation settings. Cross-view transitions,
-expiry beyond the earlier IPv6 UDP control, IPv6 upstream sockets and other
-Q043 schedules retain separate obligations. These functional observations
+across the declared routes and validation settings. The
+[outside-client expiry extension](../expired-short-source/README.md) now repeats
+that control at all 12 positions. Cross-view transitions, expired inside-client
+schedules, IPv6 upstream sockets and other Q043 schedules retain separate obligations. These functional observations
 provide no load, timing, structural-coverage or compatibility-approval credit.

@@ -169,14 +169,14 @@ def validate_original_cache(row, spec):
                     'short-source original proof, lifetime or retained class differs')
 
 
-def validate(record, role, position):
-    spec, commit = load_spec(), record['source_commit']
+def validate_identity(record, role, position, spec, paths, runner, input_path):
+    commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position and (position != 'legacy' or role == 'original'),
             'short-source capture identity differs')
-    require(set(record['source_sha256']) == set(source_paths(commit)) and all(checksum == hashlib.sha256(historical(commit, path)).hexdigest()
+    require(set(record['source_sha256']) == set(paths(commit)) and all(checksum == hashlib.sha256(historical(commit, path)).hexdigest()
             for path, checksum in record['source_sha256'].items()) and
-            record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
+            record['source_sha256'][input_path] == hashlib.sha256((ROOT / input_path).read_bytes()).hexdigest(),
             'short-source captured source or frozen workload differs')
     tools = record['tools']
     require({key: tools[key] for key in ('dnspython', 'cryptography', 'h2')} ==
@@ -184,7 +184,7 @@ def validate(record, role, position):
             tools['openssl'].startswith('OpenSSL ') and tools['openssl_cli'].startswith('OpenSSL '), 'short-source tool identity differs')
     if role == 'original':
         require(record['sdk'] == '10.0.405' and digest(record['runner_sha256']) and
-                record['runner_overlay_sha256'] == hashlib.sha256(runner_source(historical(
+                record['runner_overlay_sha256'] == hashlib.sha256(runner(historical(
                     commit, 'tools/reference/ResolverValidation/Program.cs').decode(), position).encode()).hexdigest() and
                 record['observer_sha256'] == hashlib.sha256(historical(commit, 'tools/reference/signed_zero_denial_original.cs')).hexdigest(),
                 'short-source original runner or observer source differs')
@@ -194,6 +194,25 @@ def validate(record, role, position):
         validate_runtime_source(record['runtime_source'], ROOT, commit)
         validate_build(record, role)
         assemblies = None
+    return assemblies
+
+
+def validate_row_identity(row, assemblies):
+    require(row['fixture_chain_verified'] is True and row['loaded_assemblies'] == assemblies and
+            re.fullmatch(r'net:\[\d+\]', row['namespace']) and re.fullmatch(r'net:\[\d+\]', row['outer_namespace']) and
+            row['namespace'] != row['outer_namespace'] and row['interfaces'] == ['lo'] and
+            digest(row['anchor_sha256']) and digest(row['raw_capture_sha256']) and
+            (digest(row['certificate_sha256']) if row['transport'] in ('dot', 'doh') else row['certificate_sha256'] is None),
+            'short-source fixture, assembly, namespace or artifact identity differs')
+    original = assemblies is not None
+    require((type(row['runtime']) is str and re.fullmatch(r'10\.0\.\d+', row['runtime']) and
+             row['framework'] == '.NET ' + row['runtime']) if original else row['runtime'] is row['framework'] is None,
+            'short-source actual original runtime identity differs')
+
+
+def validate(record, role, position):
+    spec = load_spec()
+    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec, position)),
             'short-source profile, validation setting or repeat missing')
@@ -204,15 +223,7 @@ def validate(record, role, position):
     require(len(set(certificates)) == len(certificates), 'short-source generated certificate reused')
     for row in rows:
         recipe = workload(spec, row['family'], row['kind'], position == 'legacy')
-        require(row['fixture_chain_verified'] is True and row['loaded_assemblies'] == assemblies and
-                re.fullmatch(r'net:\[\d+\]', row['namespace']) and re.fullmatch(r'net:\[\d+\]', row['outer_namespace']) and
-                row['namespace'] != row['outer_namespace'] and row['interfaces'] == ['lo'] and
-                digest(row['anchor_sha256']) and digest(row['raw_capture_sha256']) and
-                (digest(row['certificate_sha256']) if row['transport'] in ('dot', 'doh') else row['certificate_sha256'] is None),
-                'short-source fixture, assembly, namespace or artifact identity differs')
-        require((type(row['runtime']) is str and re.fullmatch(r'10\.0\.\d+', row['runtime']) and
-                 row['framework'] == '.NET ' + row['runtime']) if role == 'original' else row['runtime'] is row['framework'] is None,
-                'short-source actual original runtime identity differs')
+        validate_row_identity(row, assemblies)
         validate_replies(row, recipe, role, position == 'legacy')
         validate_queries(row, recipe, role)
         validate_controls(row, recipe, role, position)

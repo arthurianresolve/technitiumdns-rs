@@ -932,5 +932,8 @@ live shorter-source schedules at all 12 supported native route positions,
 with actual IPv4/IPv6 bound clients and both validation settings. It preserves
 the original selected-answer differences while recording actual native warm
 answer identity, retained scopes and byte/index accounting. The direct-state
-gap for those schedules is closed. Cross-view and wider expiry controls,
-IPv6 upstream sockets and compatibility approval remain separate obligations.
+gap for those schedules is closed. The
+[outside-client expiry matrix](expired-short-source/README.md) also checks
+retained stale eligibility and exclusion during a held refresh across all
+12 positions. Cross-view transitions, expired inside-client schedules, IPv6
+upstream sockets and compatibility approval remain separate obligations.

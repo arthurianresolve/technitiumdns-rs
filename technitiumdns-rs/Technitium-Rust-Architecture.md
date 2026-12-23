@@ -384,6 +384,8 @@ The [CD/checked route comparison at `1f91ba09`](../evidence/s05/checked-ecs-rout
 
 The [shorter-source socket comparison at `6d819796`](../evidence/s05/short-source-routes/README.md) verifies 584 original/stock/observer processes across all 12 supported native positions, both client/ECS families and validation settings, including eight matching original parent controls. Its 1460 workload replies, 500 original direct observations and 672 native snapshots preserve the original broad/refetch versus native narrow-selection difference. The live direct-state gap is closed; cross-view transitions, wider expiry, IPv6 upstream sockets, other Q043 schedules and independent approval remain open.
 
+The [outside-client expiry comparison at `549a9b93`](../evidence/s05/expired-short-source/README.md) covers all 12 supported native positions, both client/ECS families and validation settings. Its 298 qualified processes include matching expiry and live-refactor parent controls; 600 workload replies, 314 original direct observations and 288 native snapshots verify exclusion during an 850 ms held refresh while expired narrow data remains retained. Both servers return fresh TTL-90 scope-zero data after release. Cross-view transitions, expired inside-client schedules, IPv6 upstream sockets, other Q043 obligations and independent decisions remain open.
+
 </details>
 
 | Question | Status | Evidence | Required follow-up |

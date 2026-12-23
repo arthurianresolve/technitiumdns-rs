@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "expired-narrow-outside-socket-v1",
+  "compared_profiles": 96,
+  "compared_replies": 192,
+  "original_peer_queries": 528,
+  "rust_peer_queries": 864,
+  "differences": {
+    "do": 96,
+    "peer_queries": 48
+  },
+  "matched_fields": [
+    "selected A",
+    "TTL 1 then 90",
+    "ECS source and scope",
+    "AD/CD",
+    "signature visibility",
+    "no outside-client reply during held refresh"
+  ],
+  "approval": "pending independent review"
+}

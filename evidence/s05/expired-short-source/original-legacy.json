@@ -1,0 +1,499 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "expired-narrow-outside-socket-v1",
+  "role": "original",
+  "position": "legacy",
+  "source_commit": "549a9b9338813db3d07d1a5e6c3b82a93a9cf0bb",
+  "source_sha256": {
+    "evidence/s05/signed-zero-denial/inputs.json": "0208d66012d0e3cc51ebb5884a78385ceff0414d37da24667e8a82648f670af8",
+    "tools/reference/signed_zero_denial_case.py": "83bf589060d22467f2a17ea6243ce942fa99447b2aec9b5634ebaeee1683b971",
+    "tools/reference/signed_zero_denial_fixture.py": "2f688d5c178552004b61079b7a05e842ec386acb359930be5d73a5e5ed28b6b3",
+    "tools/reference/capture_signed_zero_denial.py": "f39884f9ac7fad885b704ec0a0b2b086c26f81bb0a7b6b1a7b479c62be45f29b",
+    "tools/reference/signed_zero_denial_original.cs": "26c60d7fe2801cbc564fb50cb34c29af9b6ca20ccb1f5bd6d1a7032542faeec0",
+    "tools/reference/zero_coexist_original.py": "28d2e6ae7d9ccea091993b494d5aab3d97b69af609fd1e5adc9618ab6ea6dbf1",
+    "tools/reference/capture_original_zero_coexistence.py": "a6863de9d0fc3a0bb52a0b4eebc4454eb3feeded014dc31c591ff725ca8a23cd",
+    "tools/reference/replay_zero_coexistence.py": "8d883cedd6d37882d2ab9ff9a7c222b1427a84b294d1b14a605cac92645eef8b",
+    "tools/reference/zero_coexist_case.py": "e50e6cc6c380acf85d9b18a7188b483c2d086e8357dcbe3df6a4af9e94c442d0",
+    "tools/reference/replay_signed_ecs_overlap.py": "eaadafa348f970e70891bae3ad6f438e2dcefdfad2f53f9c6ffb0b05ec82c585",
+    "tools/reference/check_signed_ecs_overlap.py": "1454d34aee3df54f062cab73df44644f1f07e7481763614eca0a8260755a33df",
+    "tools/reference/independent_dnssec.py": "6a6d6812e148675d885db04eaf43e57f0444ae6e88cc26b662d00a4edf990922",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/check_bind_ipv6_forwarding.py": "18c5adafef7d42ff1a845294d9566a11b239943aefb7408d7a34fe8f7c6249e1",
+    "tools/reference/check_bind_parent_ds.py": "24de0781483cc19ab0f92e9a5adc6583b5adbdcc0ea1a41cb622525dc4c1d637",
+    "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db",
+    "tools/reference/observe_s05_cache.py": "4076b9946dde946d30dca1660fba72c7a01b3058963d00b11a054175f342ecd5",
+    "tools/reference/s05_cache_observer.rs": "bfdbf317b566a68cec28c455b19a85b85539d8614a573735d9e379ebb1f07383",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8",
+    "evidence/s05/resolver-validation-ecs-reference.json": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+    "tools/reference/ResolverValidation/Program.cs": "67f4ee9a3e4bf20c8d4714fbde28b52d142f3bf6966fd0665de4ff38fc5858c5",
+    "tools/reference/ResolverValidation/ResolverSignedEcsScopes.cs": "60ac7747d0c950d559cf32e50adf8d9c5f245f262446af1cf66f1c8578c3bd09",
+    "tools/reference/ResolverValidation/ResolverSignedStale.cs": "bd764fa3c2caa23768f3da24fe3bdead2f3e617b80cf3190639f56efb39ffad4",
+    "tools/reference/ResolverValidation/ResolverValidation.csproj": "f3f81bfbc9b51874bc17987cc7b7f93d7ed944e698bf8f7933da7aab71ea2ab5",
+    "tools/reference/ResolverValidation/ValidationExchange.cs": "b5aea6ed133337958db0ecae524e99fc4fe61f6806cad1b1a97d638475c20f74",
+    "evidence/s05/encrypted-zero-denial/inputs.json": "806856b370fadfeba249e18cb17bfb60d28f1ede60b9cbbd9ed4b5dadcd70f55",
+    "tools/reference/encrypted_zero_denial_case.py": "60ae841068d14e5f2745d754e3ddcf0a86e89f50a5b52f6d1cb36499ccb609fb",
+    "tools/reference/capture_encrypted_zero_denial.py": "979c840820f2baacbf131ac02c2a6236608a9d54e6bbd74ad2d603e6d5d89105",
+    "evidence/s05/checked-ecs-routes/inputs.json": "6feeda7d2af82df31f23e6e1f232de624f6f2e33b92787c7f45053b9d5a96761",
+    "tools/reference/checked_ecs_routes_case.py": "3d73083f562421077fa0268f6577aebe824f1e911f352a183e0b328cc1183e14",
+    "tools/reference/capture_checked_ecs_routes.py": "a469f63a3a0fa25d9372f12bc8c8cd4b4b5be3aef268215111a1b5e924b1f7ba",
+    "tools/reference/checked_ecs_routes_fixture.py": "e492fb4aa08f02b2a803899be64365cb0f900c11c5641f49c55b323e91715d47",
+    "evidence/s05/resolver-validation-ecs-inputs.json": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+    "evidence/s05/short-source-routes/inputs.json": "2b937f550a7b548c6f23bed22012c50b013e8154a151c1791c32510fa51c44e8",
+    "tools/reference/short_source_ecs_case.py": "78089c9bc9c195cc78780fbca2d1128dd0e06d2b3437ee202c2e87b397c1874f",
+    "tools/reference/capture_short_source_ecs.py": "539fcf877adcef79c032f6b25467e067933477e9719f39d5222fc74ec4e0450f",
+    "evidence/s05/resolver-ecs-covering-client-inputs.json": "bc7e6baf79c4f281ce0425b6184317fcd26ce8745c1151e523d696a93d9d370a",
+    "evidence/s05/resolver-ecs-covering-client-reference.json": "35abb9cd4416f9f0d1bb9b3187a2a40538cc8edaa17b4fcb5cad14b6ef11579c",
+    "evidence/s05/resolver-ecs-covering-lower-inputs.json": "028a1fe767cf81d6ec56ca4fb3c0ea31b1ea7a5fb9476dc901859de624e37955",
+    "evidence/s05/resolver-ecs-covering-lower-reference.json": "0b35ee5598316bb89bea8232d705aef74a7e261e63949ea706133a549260bf77",
+    "evidence/s05/resolver-ecs-v6-covering-client-inputs.json": "f219352b8431c0e8f0478e024da0a810afe148194c29b48e7ba906e2b56ac08c",
+    "evidence/s05/resolver-ecs-v6-covering-client-reference.json": "3f2476da45018dd2f6cdfd21121b6e605fc81447bdffae7150b1701c57ff17f5",
+    "evidence/s05/resolver-ecs-v6-covering-lower-inputs.json": "77c114830001cf2bbab038dc2c10ff6dbcbeffe6f3b6c34e5230243925d8e215",
+    "evidence/s05/resolver-ecs-v6-covering-lower-reference.json": "f14b44aaf55c6a82c60d570673561a8d5154df17fd37c0eb2fc5f41c3fc84433",
+    "evidence/s05/expired-short-source/inputs.json": "d1bcb579610241106c86af58239cc96ec973d0a545ad198ec3af71ecf71b5254",
+    "tools/reference/expired_short_source_case.py": "ea864d8ed0e5a31d38fe763f82c1e21e2154da07600c24eaed7915749e748fdd",
+    "tools/reference/capture_expired_short_source.py": "02418348537a197bbe424518904b15de5b03d13ce94f11107106c5c7dbfa53d6",
+    "evidence/s05/resolver-ecs-v6-stale-covering-inputs.json": "b7196f4f2eea671d37a7eaa272c53dfd4706bd30c33b7379a6e30b090d3f023f",
+    "evidence/s05/resolver-ecs-v6-stale-covering-reference.json": "45e3ccf26eb5afdf66797930a71c5c348a3beb3ffbadc4a242ba5ad279e2fdd3"
+  },
+  "tools": {
+    "dnspython": "2.9.2",
+    "cryptography": "51.0.1",
+    "h2": "4.3.0",
+    "python": "3.13.5",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+    "openssl_cli": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)"
+  },
+  "results": [
+    {
+      "transport": "udp",
+      "family": 6,
+      "validating": false,
+      "kind": "outside",
+      "repeat": "a",
+      "process": 413657,
+      "authority": {
+        "name": "probe.control.test.",
+        "rcode": 0,
+        "aa": true,
+        "ad": false,
+        "do": false,
+        "address": "192.0.2.77",
+        "ttl": 60,
+        "peer_queries": 0,
+        "query_sha256": "39e6dd093eb0c7c4399b05d106a60908a99b449ebe8dd1b79aca94836f158abd",
+        "reply_sha256": "baeaa51737a8d672c5e5b81ba39b5eb4b1b7ebca5083ca86fa503c4d3005ac62"
+      },
+      "replies": [
+        {
+          "phase": "prime-lower-half",
+          "id": 29800,
+          "source": "2001:db8:1:100::8",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "do": false,
+          "answers": [
+            {
+              "name": "ecs-v6-stale-covering.lab.example.com.",
+              "type": "A",
+              "ttl": 1,
+              "address": "192.0.2.25"
+            }
+          ],
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 64,
+            "scope": 64
+          },
+          "peer_queries": 1,
+          "query_sha256": "4e1e12cfac8cc09e1e02a381fc860cd35c8c651abfdd5378d8072adc98d67518",
+          "reply_sha256": "0f5b2760ef8464765ad49d8bb772a3be312bd03b9c45e322a38cbe3c6af3c769"
+        },
+        {
+          "phase": "lookup-upper-half-after-expiry",
+          "id": 29801,
+          "source": "2001:db8:1:180::8",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "do": false,
+          "answers": [
+            {
+              "name": "ecs-v6-stale-covering.lab.example.com.",
+              "type": "A",
+              "ttl": 90,
+              "address": "192.0.2.99"
+            }
+          ],
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 56,
+            "scope": 0
+          },
+          "peer_queries": 2,
+          "query_sha256": "7fbcbd51853376c79a25609a1a949ffac1bdaf288fb6ccb67aa54a32c2217c93",
+          "reply_sha256": "ef515f577aa68d698a2e7ac83e08a3fec57da3d67f8d117d6d5fbc9fed16d3dd",
+          "held": {
+            "expiry_wait_ms": 1502,
+            "held_ms": 851,
+            "client_before_peer_release": false,
+            "held_query_sha256": "03ac2048e78f8520a442eff0d816c5893573ab60cadc7e0a6c8660f9defaf199",
+            "peer_queries_before_release": 1
+          }
+        }
+      ],
+      "queries": [
+        {
+          "name": "ecs-v6-stale-covering.lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false,
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 64,
+            "scope": 0
+          },
+          "options": [
+            {
+              "code": 8,
+              "data": "0002400020010db800010100"
+            }
+          ],
+          "query_sha256": "4a54fdc465f7ff12eff118794b7cf11eebc8d2bf5e2faa01adb9067355de9663",
+          "reply_sha256": "276f2ae90896195454789d6a2dc4579c1844d22ff9e36d2e091e5846c6f65b1c"
+        },
+        {
+          "name": "ecs-v6-stale-covering.lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false,
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 56,
+            "scope": 0
+          },
+          "options": [
+            {
+              "code": 8,
+              "data": "0002380020010db8000101"
+            }
+          ],
+          "query_sha256": "03ac2048e78f8520a442eff0d816c5893573ab60cadc7e0a6c8660f9defaf199",
+          "reply_sha256": "c90cc2a9b985aea6f14138946d4c35e192d85f3ace1dc18e29681fcbadee9228"
+        }
+      ],
+      "retained": [
+        [
+          {
+            "type": "A",
+            "scope": "2001:db8:1:100::/64",
+            "address": "192.0.2.25",
+            "ttl": 1,
+            "original_ttl": 1,
+            "proof": "Disabled",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "2001:db8:1:100::/64",
+            "address": "192.0.2.25",
+            "ttl": 30,
+            "original_ttl": 1,
+            "proof": "Disabled",
+            "expired": true,
+            "stale": true,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "2001:db8:1:100::/64",
+            "address": "192.0.2.25",
+            "ttl": 30,
+            "original_ttl": 1,
+            "proof": "Disabled",
+            "expired": true,
+            "stale": true,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "::/0",
+            "address": "192.0.2.99",
+            "ttl": 90,
+            "original_ttl": 90,
+            "proof": "Disabled",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ]
+      ],
+      "snapshots": [],
+      "route_controls": [],
+      "fallback_queries": [],
+      "fallback_connections": [],
+      "fallback_exchanges": [],
+      "fallback_snapshots": [],
+      "connections": [],
+      "encrypted_exchanges": [],
+      "fixture_chain_verified": true,
+      "anchor_sha256": "7217c219c2ef3e98affca3a94d782ec454cb12739df155e2c21a8ed0e9d1aceb",
+      "certificate_sha256": null,
+      "namespace": "net:[4026532641]",
+      "outer_namespace": "net:[4026531840]",
+      "interfaces": [
+        "lo"
+      ],
+      "raw_capture_sha256": "e8fdb08830f010f89a7650361a4ce96cffa25e3883af37c2677b220efec0c391",
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "BouncyCastle.Cryptography": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      },
+      "runtime": "10.0.16",
+      "framework": ".NET 10.0.16"
+    },
+    {
+      "transport": "udp",
+      "family": 6,
+      "validating": false,
+      "kind": "outside",
+      "repeat": "b",
+      "process": 413707,
+      "authority": {
+        "name": "probe.control.test.",
+        "rcode": 0,
+        "aa": true,
+        "ad": false,
+        "do": false,
+        "address": "192.0.2.77",
+        "ttl": 60,
+        "peer_queries": 0,
+        "query_sha256": "39e6dd093eb0c7c4399b05d106a60908a99b449ebe8dd1b79aca94836f158abd",
+        "reply_sha256": "baeaa51737a8d672c5e5b81ba39b5eb4b1b7ebca5083ca86fa503c4d3005ac62"
+      },
+      "replies": [
+        {
+          "phase": "prime-lower-half",
+          "id": 29800,
+          "source": "2001:db8:1:100::8",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "do": false,
+          "answers": [
+            {
+              "name": "ecs-v6-stale-covering.lab.example.com.",
+              "type": "A",
+              "ttl": 1,
+              "address": "192.0.2.25"
+            }
+          ],
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 64,
+            "scope": 64
+          },
+          "peer_queries": 1,
+          "query_sha256": "4e1e12cfac8cc09e1e02a381fc860cd35c8c651abfdd5378d8072adc98d67518",
+          "reply_sha256": "0f5b2760ef8464765ad49d8bb772a3be312bd03b9c45e322a38cbe3c6af3c769"
+        },
+        {
+          "phase": "lookup-upper-half-after-expiry",
+          "id": 29801,
+          "source": "2001:db8:1:180::8",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "do": false,
+          "answers": [
+            {
+              "name": "ecs-v6-stale-covering.lab.example.com.",
+              "type": "A",
+              "ttl": 90,
+              "address": "192.0.2.99"
+            }
+          ],
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 56,
+            "scope": 0
+          },
+          "peer_queries": 2,
+          "query_sha256": "7fbcbd51853376c79a25609a1a949ffac1bdaf288fb6ccb67aa54a32c2217c93",
+          "reply_sha256": "ef515f577aa68d698a2e7ac83e08a3fec57da3d67f8d117d6d5fbc9fed16d3dd",
+          "held": {
+            "expiry_wait_ms": 1502,
+            "held_ms": 851,
+            "client_before_peer_release": false,
+            "held_query_sha256": "c2ba0b1b9ba4ed2fec3dfeca393a7ff5dc20ab41b26f80998fe737a4e834ac25",
+            "peer_queries_before_release": 1
+          }
+        }
+      ],
+      "queries": [
+        {
+          "name": "ecs-v6-stale-covering.lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false,
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 64,
+            "scope": 0
+          },
+          "options": [
+            {
+              "code": 8,
+              "data": "0002400020010db800010100"
+            }
+          ],
+          "query_sha256": "7ccf0d1dddab99deefd67fa089b5d432502ab662ca5790d33f83e8718faac53a",
+          "reply_sha256": "f26821f12a5e8bb548d62f76bc72694a74c8d87ebc7509751f28b06fe2a73332"
+        },
+        {
+          "name": "ecs-v6-stale-covering.lab.example.com.",
+          "type": "A",
+          "source": "127.0.0.1",
+          "rd": true,
+          "cd": false,
+          "do": false,
+          "ecs": {
+            "address": "2001:db8:1:100::",
+            "source": 56,
+            "scope": 0
+          },
+          "options": [
+            {
+              "code": 8,
+              "data": "0002380020010db8000101"
+            }
+          ],
+          "query_sha256": "c2ba0b1b9ba4ed2fec3dfeca393a7ff5dc20ab41b26f80998fe737a4e834ac25",
+          "reply_sha256": "316637d795e810665a47c109efed83c5c2fecf91e50482c58c79d79525f1349a"
+        }
+      ],
+      "retained": [
+        [
+          {
+            "type": "A",
+            "scope": "2001:db8:1:100::/64",
+            "address": "192.0.2.25",
+            "ttl": 1,
+            "original_ttl": 1,
+            "proof": "Disabled",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "2001:db8:1:100::/64",
+            "address": "192.0.2.25",
+            "ttl": 30,
+            "original_ttl": 1,
+            "proof": "Disabled",
+            "expired": true,
+            "stale": true,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ],
+        [
+          {
+            "type": "A",
+            "scope": "2001:db8:1:100::/64",
+            "address": "192.0.2.25",
+            "ttl": 30,
+            "original_ttl": 1,
+            "proof": "Disabled",
+            "expired": true,
+            "stale": true,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          },
+          {
+            "type": "A",
+            "scope": "::/0",
+            "address": "192.0.2.99",
+            "ttl": 90,
+            "original_ttl": 90,
+            "proof": "Disabled",
+            "expired": false,
+            "stale": false,
+            "special": null,
+            "special_rcode": null,
+            "soa_ttl": null,
+            "soa_minimum": null
+          }
+        ]
+      ],
+      "snapshots": [],
+      "route_controls": [],
+      "fallback_queries": [],
+      "fallback_connections": [],
+      "fallback_exchanges": [],
+      "fallback_snapshots": [],
+      "connections": [],
+      "encrypted_exchanges": [],
+      "fixture_chain_verified": true,
+      "anchor_sha256": "b75c77f9dc16c84cb236516a77682cd6fda05bb34f3f4ee932b58bbf3562f35b",
+      "certificate_sha256": null,
+      "namespace": "net:[4026532642]",
+      "outer_namespace": "net:[4026531840]",
+      "interfaces": [
+        "lo"
+      ],
+      "raw_capture_sha256": "a9c1b38858b02e75b67c38e95cd46170dc5e5b4a5e828302682a94c1b224120a",
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "BouncyCastle.Cryptography": "ef92fc661e8d7ba8ec4d39a7cdfcdba41f14cb327f0d24fe79d0b5bb428899b5"
+      },
+      "runtime": "10.0.16",
+      "framework": ".NET 10.0.16"
+    }
+  ],
+  "runner_overlay_sha256": "8bbdb99b7ff22bf83fc5232038d1b79a769d19d6a728b38eae890c2759f3cc69",
+  "observer_sha256": "26c60d7fe2801cbc564fb50cb34c29af9b6ca20ccb1f5bd6d1a7032542faeec0",
+  "runner_sha256": "3baa54eb3a904441be1caafdc89ab63c33c9bb4fecddfe13b8bfcadbcf6227e3",
+  "sdk": "10.0.405"
+}
