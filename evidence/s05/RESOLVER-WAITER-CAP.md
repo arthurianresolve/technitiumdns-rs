@@ -117,6 +117,17 @@ The `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes invalidate
 current-source credit for all three; their recorded observations remain
 historical evidence. Freshness, remaining schedules and independent approval stay open.
 
+The [encrypted-runtime library](native-waiter-lifecycle-encrypted-refresh/README.md),
+[paired deadline](waiter-deadlines-encrypted-refresh/README.md) and
+[default-worker retry](waiter-retry-deadlines-encrypted-refresh/README.md)
+replays restore their declared current-source scopes in 26, 32 and 56 fresh
+processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
+the new paired report as its build parent. These UDP-peer/library campaigns
+include the new encrypted implementation in their source snapshot without
+claiming coverage of its lifecycle behavior. Other schedules, integrated
+replay, structural coverage, representative load and independent review remain
+open.
+
 Reproduce in the isolated development environment:
 
 ```sh

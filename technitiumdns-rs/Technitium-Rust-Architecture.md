@@ -294,6 +294,17 @@ and native DoT/DoH lifecycle changes at `0929a981` and `fceaca8f` reopen
 current-source replay for all three families. The [adjudication freshness record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
 separates these historical results from current runtime and acceptance gaps.
 
+The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
+[paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
+[default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
+replays restore their declared current-source scopes in 26, 32 and 56 fresh
+processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
+the new paired report as its build parent. These UDP-peer/library campaigns
+include the new encrypted implementation in their source snapshot without
+claiming coverage of its lifecycle behavior. Other schedules, integrated
+replay, structural coverage, representative load and independent review remain
+open.
+
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
 snapshots show no retained answer or invalid-response entries or bytes and
