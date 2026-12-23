@@ -406,10 +406,52 @@ pinned compilers. All 73 focused tests and the full evidence verifier
 (528 tests) passed on `93a9bfac3044262f4b87439089fe4656fecf14e9` plus these
 evidence changes. No production Rust or lockfile changed.
 
-The other 670 spans belong to shared engine, resolver, wire and daemon
-files. Neither file membership nor proximity to a mapped condition proves
-criticality. The audit keeps the coordinates available for review without
-adding them to the selected ledger.
+### Shared-source inventory
+
+The [shared-file inventory](shared-inventory.json) reconciles all 670 other
+spans in seven engine, resolver, wire and daemon files. Their 823 file
+records resolve to 772 compiled occurrences and 51 named folded records,
+with no unattributed file record. Compiled symbol and branch-index pairs
+are disjoint from both previous maps. Every fold has a named unused
+function and a matching LLVM annotation. The linked-counter check covers
+147 symbols; 92 slots have no linked profile record. No profile totals or
+measured zeroes are inferred for these slots, and this inventory grants
+no coverage credit.
+
+| Audited map | Source spans | File records | Compiled slots | Folded records |
+| --- | ---: | ---: | ---: | ---: |
+| Primary six-scope selection | 204 | 489 | 390 | 99 |
+| Additional transport selection | 93 | 132 | 107 | 25 |
+| Shared-file inventory | 670 | 823 | 772 | 51 |
+| Total across the 24 audited files | 967 | 1,444 | 1,269 | 175 |
+
+These are structural totals for the audited files, not a release critical
+denominator. All shared occurrences remain unmeasured by this inventory.
+Source review proposes critical responsibilities for all 19 engine spans,
+covering 38 compiled occurrences. Each source decision has a stable ID.
+The remaining 651 spans still require source classification. Independent
+approval and mapping source-only constructs also remain open.
+
+| Proposed engine responsibility | Source spans | Decisions |
+| --- | ---: | --- |
+| S03 UDP | 1 | Minimum configured UDP budget |
+| S03 early admission | 6 | Request/signature, EDNS version, opcode, question shape and class |
+| S03 recursion | 4 | Delegation availability, child work, native target and missing named-route isolation |
+| S04 route selection | 2 | Special and locally served route suppression |
+| S04 allow/block policy | 6 | Blocking presence, eligible CNAME responses and target-question admission |
+
+The inventory also retains 28 lexical review leads outside the selected
+engine ranges, including hook loops, matches, callbacks and propagated
+errors. These leads do not prove criticality, compilation, macro expansion
+or coverage. They supplement the 220 selected-range markers below. The
+[verifier](../../../tools/reference/s03_shared_review.py) rejects omitted
+spans, duplicate compiled credits, folds relabeled from active symbols,
+altered source dispositions and aliased linked-counter ranges.
+
+The shared inventory replayed byte for byte. All 78 focused tests and the
+full 533-test evidence verifier passed on `3eac52e81368eb53561400123fa1340b7c7c8456`
+plus these inventory changes. Numeric mutation controls also reject JSON
+booleans used as integer coordinates, file-record counts or totals.
 
 The `source_review` lists use one-based line and byte column. A lexical
 scan of the selected ranges records 141 propagation operators, 39 match
@@ -619,6 +661,8 @@ python3 -B tools/reference/s03_linked_counters.py "$binary" "$work"
 python3 -B tools/reference/s03_linked_counters.py "$binary" "$work" --replay
 python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work"
 python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work" --replay
+python3 -B "$tools/s03_shared_inventory.py" "$binary" "$work"
+python3 -B "$tools/s03_shared_inventory.py" "$binary" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work"
