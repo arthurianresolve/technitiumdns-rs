@@ -76,11 +76,26 @@ impl H2Connection {
         stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
         deadline: Instant,
     ) -> io::Result<Self> {
+        Self::with_permit(stream, deadline, None).await
+    }
+
+    pub(super) async fn with_permit(
+        stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
+        deadline: Instant,
+        permit: Option<crate::ConnectionPermit>,
+    ) -> io::Result<Self> {
         let (sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
             .await?
             .map_err(io::Error::other)?;
         let mut driver = JoinSet::new();
-        driver.spawn(connection);
+        match permit {
+            Some(permit) => {
+                driver.spawn(permit.hold_while(connection));
+            }
+            None => {
+                driver.spawn(connection);
+            }
+        }
         Ok(Self { sender, driver })
     }
 
@@ -137,6 +152,16 @@ pub(super) async fn exchange_h1(
     query: &[u8],
     deadline: Instant,
 ) -> io::Result<(Vec<u8>, u64)> {
+    exchange_h1_with_permit(stream, uri, query, deadline, None).await
+}
+
+pub(super) async fn exchange_h1_with_permit(
+    stream: TlsStream<TcpStream>,
+    uri: &Uri,
+    query: &[u8],
+    deadline: Instant,
+    permit: Option<crate::ConnectionPermit>,
+) -> io::Result<(Vec<u8>, u64)> {
     let (mut sender, connection) = timeout_at(
         deadline,
         http1::handshake::<_, Full<Bytes>>(TokioIo::new(stream)),
@@ -144,7 +169,14 @@ pub(super) async fn exchange_h1(
     .await?
     .map_err(io::Error::other)?;
     let mut driver = JoinSet::new();
-    driver.spawn(connection);
+    match permit {
+        Some(permit) => {
+            driver.spawn(permit.hold_while(connection));
+        }
+        None => {
+            driver.spawn(connection);
+        }
+    }
     let result = async {
         let host = uri
             .authority()

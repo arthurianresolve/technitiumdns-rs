@@ -1,0 +1,315 @@
+//! S03-POOL-LIFECYCLE-001: configuration reaches the real daemon's upstream pools.
+#[path = "../../tdns-transport/tests/support/pool_peer.rs"]
+mod pool_peer;
+
+use std::io::{BufRead, BufReader, Read};
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use hickory_proto::op::{Message, ResponseCode};
+use hickory_proto::rr::{RData, rdata::A};
+use pool_peer::{Event, Peer, Protocol};
+use serde_json::{Value, json};
+use tokio::net::UdpSocket;
+use tokio::time::timeout;
+
+const WINDOW: Duration = Duration::from_secs(3);
+const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
+
+struct Scratch(PathBuf);
+impl Scratch {
+    fn new() -> Self {
+        static ID: AtomicUsize = AtomicUsize::new(0);
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.reference");
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join(format!(
+            "pool-config-{}-{}",
+            std::process::id(),
+            ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+    fn config(&self, peer: &Peer, protocol: Protocol, settings: Value) -> PathBuf {
+        std::fs::write(self.0.join("ca.pem"), &peer.pem).unwrap();
+        let endpoint = match protocol {
+            Protocol::Dot => format!("tls://localhost:{} ({})", peer.address.port(), peer.address),
+            _ => format!(
+                "https://localhost:{}/dns-query ({})",
+                peer.address.port(),
+                peer.address
+            ),
+        };
+        let input = json!({"networkGroupMap":{"127.0.0.2":"one","127.0.0.3":"two"},
+            "forwarders":[{"name":"secure","forwarderProtocol":match protocol { Protocol::Dot=>"tls",_=>"https" },
+                "forwarderAddresses":[endpoint],"dnssecValidation":false,"connectionPool":settings}],
+            "groups":[{"name":"one","forwardings":[{"domains":["lab.example.com"],"forwarders":["secure"]}]},
+                       {"name":"two","forwardings":[{"domains":["lab.example.com"],"forwarders":["secure"]}]}]});
+        let path = self.0.join("forwarding.json");
+        std::fs::write(&path, serde_json::to_vec(&input).unwrap()).unwrap();
+        path
+    }
+}
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+struct Daemon(Child, SocketAddr);
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+impl Daemon {
+    fn command(scratch: &Scratch, reuse: bool) -> Command {
+        let mut command = Command::new(DAEMON);
+        command
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--forwarding-config",
+            ])
+            .arg(scratch.0.join("forwarding.json"))
+            .arg("--forwarding-ca")
+            .arg(scratch.0.join("ca.pem"));
+        if reuse {
+            command.arg("--forwarder-doh-reuse");
+        }
+        command
+    }
+    fn start(scratch: &Scratch, reuse: bool) -> Self {
+        let mut child = Self::command(scratch, reuse)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .unwrap();
+        let stdout = child.stdout.take().unwrap();
+        let (ready, readiness) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stdout).lines() {
+                let line = line.unwrap();
+                if let Some(address) = line.strip_prefix("DNS listening on ") {
+                    let _ = ready.send(address.parse().unwrap());
+                    return;
+                }
+            }
+        });
+        // Install the process guard before checking readiness, including on failure.
+        let mut daemon = Self(child, "127.0.0.1:0".parse().unwrap());
+        daemon.1 = readiness
+            .recv_timeout(WINDOW)
+            .expect("daemon did not publish readiness");
+        daemon
+    }
+    fn stop(mut self) {
+        assert!(
+            Command::new("kill")
+                .args(["-TERM", &self.0.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
+        let end = Instant::now() + WINDOW;
+        loop {
+            if let Some(status) = self.0.try_wait().unwrap() {
+                assert!(status.success());
+                break;
+            }
+            assert!(Instant::now() < end, "daemon exceeded shutdown budget");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+async fn query(client: &UdpSocket, daemon: &Daemon, peer: &mut Peer, id: u16) {
+    let name = format!("n{id}.pool.lab.example.com");
+    let mut bytes = Vec::from(id.to_be_bytes());
+    bytes.extend_from_slice(&[1, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+    for label in name.split('.') {
+        bytes.push(label.len() as u8);
+        bytes.extend_from_slice(label.as_bytes());
+    }
+    bytes.extend_from_slice(&[0, 0, 1, 0, 1]);
+    client.send_to(&bytes, daemon.1).await.unwrap();
+    let mut reply = [0; 512];
+    let (length, source) = timeout(WINDOW, client.recv_from(&mut reply))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(source, daemon.1);
+    let answer = Message::from_vec(&reply[..length]).unwrap();
+    assert_eq!(answer.metadata.id, id);
+    assert_eq!(answer.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(answer.queries, Message::from_vec(&bytes).unwrap().queries);
+    assert_eq!(answer.answers.len(), 1);
+    assert_eq!(answer.answers[0].data, RData::A(A([192, 0, 2, 45].into())));
+    let observed = timeout(WINDOW, peer.requests.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    let observed = Message::from_vec(&observed).unwrap();
+    assert_eq!(observed.queries[0].name().to_ascii(), name + ".");
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_daemon_applies_capacity_and_view_isolation() {
+    for (protocol, reuse, kept) in [
+        (Protocol::Dot, false, true),
+        (Protocol::H2, true, true),
+        (Protocol::H2, false, false),
+        (Protocol::Http1, true, false),
+    ] {
+        let mut peer = Peer::start(protocol, 1, true).await;
+        let scratch = Scratch::new();
+        scratch.config(
+            &peer,
+            protocol,
+            json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000}),
+        );
+        let daemon = Daemon::start(&scratch, reuse);
+        let one = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+        let two = UdpSocket::bind("127.0.0.3:0").await.unwrap();
+        query(&one, &daemon, &mut peer, 1).await;
+        peer.event(Event::Accepted(1)).await;
+        if !kept {
+            peer.event(Event::Closed(1)).await;
+        }
+        query(&one, &daemon, &mut peer, 2).await;
+        if !kept {
+            peer.event(Event::Accepted(2)).await;
+            peer.event(Event::Closed(2)).await;
+        }
+        assert!(peer.events.try_recv().is_err());
+        query(&two, &daemon, &mut peer, 3).await;
+        if kept {
+            peer.event(Event::Closed(1)).await;
+            peer.event(Event::Accepted(2)).await;
+        } else {
+            peer.event(Event::Accepted(3)).await;
+            peer.event(Event::Closed(3)).await;
+        }
+        query(&one, &daemon, &mut peer, 4).await;
+        if kept {
+            peer.event(Event::Closed(2)).await;
+            peer.event(Event::Accepted(3)).await;
+        } else {
+            peer.event(Event::Accepted(4)).await;
+            peer.event(Event::Closed(4)).await;
+        }
+        daemon.stop();
+        if kept {
+            peer.event(Event::Closed(3)).await;
+        }
+        assert!(peer.requests.try_recv().is_err());
+        peer.finish().await;
+    }
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum_age() {
+    for protocol in [Protocol::Dot, Protocol::H2] {
+        for settings in [
+            json!({"maxConnections":1,"maxIdle":0,"idleTimeoutMs":10000,"maxAgeMs":60000}),
+            json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":30,"maxAgeMs":60000}),
+            json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":30}),
+        ] {
+            let mut peer = Peer::start(protocol, 1, true).await;
+            let scratch = Scratch::new();
+            scratch.config(&peer, protocol, settings);
+            let daemon = Daemon::start(&scratch, matches!(protocol, Protocol::H2));
+            let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+            for id in 1..=2 {
+                query(&client, &daemon, &mut peer, id).await;
+                peer.event(Event::Accepted(id as usize)).await;
+                // No subsequent query triggers closure: configured timers/retention do.
+                peer.event(Event::Closed(id as usize)).await;
+            }
+            daemon.stop();
+            peer.finish().await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readiness() {
+    for mapped in [false, true] {
+        let mut peer = Peer::start(Protocol::Dot, 1, true).await;
+        let scratch = Scratch::new();
+        let path = scratch.config(&peer, Protocol::Dot, json!({"maxConnections":1}));
+        let mut input: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let mut alias = input["forwarders"][0].clone();
+        alias["name"] = json!("alias");
+        alias["connectionPool"] = json!({"maxConnections":2});
+        if mapped {
+            alias["forwarderAddresses"] = json!([format!(
+                "tls://localhost:{} ([::ffff:127.0.0.1]:{})",
+                peer.address.port(),
+                peer.address.port()
+            )]);
+        }
+        input["forwarders"].as_array_mut().unwrap().push(alias);
+        input["groups"][0]["forwardings"][0]["forwarders"] = json!(["secure", "alias"]);
+        std::fs::write(&path, serde_json::to_vec(&input).unwrap()).unwrap();
+        let process = Daemon::command(&scratch, false)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut daemon = Daemon(process, "127.0.0.1:0".parse().unwrap());
+        let end = Instant::now() + WINDOW;
+        let status = loop {
+            if let Some(status) = daemon.0.try_wait().unwrap() {
+                break status;
+            }
+            assert!(
+                Instant::now() < end,
+                "invalid pool configuration did not terminate"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        assert!(!status.success());
+        let mut stderr = String::new();
+        let mut stdout = String::new();
+        daemon
+            .0
+            .stderr
+            .take()
+            .unwrap()
+            .read_to_string(&mut stderr)
+            .unwrap();
+        daemon
+            .0
+            .stdout
+            .take()
+            .unwrap()
+            .read_to_string(&mut stdout)
+            .unwrap();
+        assert!(stderr.contains("conflicting connectionPool settings"));
+        assert!(!stdout.contains("DNS listening"));
+        // A successful control pumps the socket observer after the child has
+        // exited. Any earlier connection would precede these two events.
+        let trust = tdns_transport::TlsTrust::from_pem(&peer.pem).unwrap();
+        let control = trust
+            .connect(
+                tdns_transport::OutboundSources::default(),
+                peer.address,
+                "localhost",
+                tokio::time::Instant::now() + WINDOW,
+            )
+            .await
+            .unwrap();
+        drop(control);
+        peer.event(Event::Accepted(1)).await;
+        peer.event(Event::Closed(1)).await;
+        assert!(peer.events.try_recv().is_err());
+        peer.finish().await;
+    }
+}

@@ -33,6 +33,7 @@ pub(crate) struct Peer {
     pub(crate) protocol: PeerProtocol,
     pub(crate) tls_name: Option<String>,
     pub(crate) doh_uri: Option<String>,
+    pub(crate) connection_pool: Option<tdns_transport::ConnectionPoolSettings>,
 }
 
 pub(crate) struct Prepared {
@@ -49,6 +50,7 @@ impl Prepared {
         let config = ForwardingConfig::read(File::open(path)?)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         let mut peers = HashMap::new();
+        let mut pool_settings = HashMap::new();
         let mut first = None;
         let mut trust = None;
         let mut doh_trust = None;
@@ -132,7 +134,25 @@ impl Prepared {
                                 protocol,
                                 tls_name,
                                 doh_uri,
+                                connection_pool: forwarder.connection_pool,
                             };
+                            let capacity_address = match address {
+                                SocketAddr::V6(v6) => {
+                                    v6.ip().to_ipv4_mapped().map_or(address, |ip| {
+                                        SocketAddr::new(ip.into(), address.port())
+                                    })
+                                }
+                                _ => address,
+                            };
+                            let settings = forwarder.connection_pool.unwrap_or_default();
+                            if let Some(previous) =
+                                pool_settings.insert((transport, capacity_address), settings)
+                                && previous != settings
+                            {
+                                return Err(invalid(
+                                    "conflicting connectionPool settings for one upstream endpoint",
+                                ));
+                            }
                             first.get_or_insert_with(|| peer.clone());
                             peers.insert(
                                 TargetKey {

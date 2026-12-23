@@ -109,3 +109,37 @@ fn rejects_referenced_proxies_without_logging_their_values() {
     ));
     assert!(!format!("{error:?} {error}").contains("synthetic-private-value"));
 }
+
+#[test]
+fn s03_pool_lifecycle_001_named_upstream_settings_are_validated_without_silent_fallback() {
+    use serde_json::json;
+    for protocol in ["tls", "https"] {
+        let input = json!({"networkGroupMap":{},"groups":[],"forwarders":[{
+            "name":"configured","forwarderProtocol":protocol,"forwarderAddresses":["192.0.2.1"],
+            "connectionPool":{"maxConnections":1,"idleTimeoutMs":50,"maxAgeMs":1000}
+        }]});
+        let config =
+            ForwardingConfig::read(serde_json::to_vec(&input).unwrap().as_slice()).unwrap();
+        let settings = config.forwarders[0].connection_pool.unwrap();
+        assert_eq!(settings.max_connections(), 1);
+        assert_eq!(settings.max_idle(), 1);
+        assert_eq!(
+            settings.idle_timeout(),
+            std::time::Duration::from_millis(50)
+        );
+    }
+    for (protocol, settings) in [
+        ("udp", json!({})),
+        ("tcp", json!({})),
+        ("quic", json!({})),
+        ("tls", json!({"maxIdle":65})),
+        ("https", json!({"maxConnections":0})),
+        ("tls", json!({"maxConnetions":1})),
+        ("https", json!(12)),
+    ] {
+        let input = json!({"networkGroupMap":{},"groups":[],"forwarders":[{
+            "name":"invalid","forwarderProtocol":protocol,"forwarderAddresses":["192.0.2.1"],"connectionPool":settings
+        }]});
+        assert!(ForwardingConfig::read(serde_json::to_vec(&input).unwrap().as_slice()).is_err());
+    }
+}

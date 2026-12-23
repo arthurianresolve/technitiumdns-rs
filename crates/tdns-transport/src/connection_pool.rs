@@ -1,0 +1,205 @@
+//! Connection capacity and idle ownership shared by encrypted transports.
+use std::collections::VecDeque;
+use std::future::Future;
+use std::io;
+use std::net::SocketAddr;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
+
+use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
+use tokio::time::{Instant, sleep_until};
+
+use crate::{ConnectionPoolSettings, OutboundSources, Transport};
+use crate::{TransportEvent, counters::record};
+
+const MAX_UPSTREAMS: usize = 256;
+const MAX_CONNECTIONS: usize = 256;
+
+/// Aggregate connection capacity, including connection attempts and idle sockets.
+/// Clones of the selected upstream budget share its physical endpoint limit.
+pub struct ConnectionBudget {
+    upstreams: Mutex<VecDeque<Arc<UpstreamBudget>>>,
+    total: Arc<Semaphore>,
+    waiting: Arc<AtomicUsize>,
+    pressure: Arc<Notify>,
+}
+
+impl Default for ConnectionBudget {
+    fn default() -> Self {
+        Self {
+            upstreams: Mutex::default(),
+            total: Arc::new(Semaphore::new(MAX_CONNECTIONS)),
+            waiting: Arc::default(),
+            pressure: Arc::default(),
+        }
+    }
+}
+
+impl ConnectionBudget {
+    /// Register immutable policy before use. Source, view, SNI and trust changes
+    /// keep the same capacity domain; they never make connections interchangeable.
+    pub fn upstream(
+        &self,
+        transport: Transport,
+        peer: SocketAddr,
+        settings: ConnectionPoolSettings,
+    ) -> io::Result<Arc<UpstreamBudget>> {
+        let peer = OutboundSources::default().datagram_binding(peer).0;
+        let mut entries = self.upstreams.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(index) = entries
+            .iter()
+            .position(|entry| entry.transport == transport && entry.peer == peer)
+        {
+            let entry = &entries[index];
+            if entry.settings != settings {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "conflicting pool settings for one upstream endpoint",
+                ));
+            }
+            let entry = entries.remove(index).unwrap();
+            let selected = entry.clone();
+            entries.push_back(entry);
+            return Ok(selected);
+        }
+        if entries.len() == MAX_UPSTREAMS {
+            let index = entries
+                .iter()
+                .position(|entry| Arc::strong_count(entry) == 1)
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::WouldBlock, "upstream pool registry is full")
+                })?;
+            entries.remove(index);
+        }
+        let entry = Arc::new(UpstreamBudget {
+            transport,
+            peer,
+            settings,
+            slots: Arc::new(Semaphore::new(settings.max_connections())),
+            total: self.total.clone(),
+            waiting: AtomicUsize::new(0),
+            global_waiting: self.waiting.clone(),
+            pressure: self.pressure.clone(),
+        });
+        entries.push_back(entry.clone());
+        Ok(entry)
+    }
+}
+
+/// Capacity for a canonical protocol/address endpoint across all private views.
+pub struct UpstreamBudget {
+    transport: Transport,
+    peer: SocketAddr,
+    settings: ConnectionPoolSettings,
+    slots: Arc<Semaphore>,
+    total: Arc<Semaphore>,
+    waiting: AtomicUsize,
+    global_waiting: Arc<AtomicUsize>,
+    pressure: Arc<Notify>,
+}
+
+impl UpstreamBudget {
+    pub fn settings(&self) -> ConnectionPoolSettings {
+        self.settings
+    }
+
+    /// Reserved seats include sockets being established, cached sockets and
+    /// callers waiting for aggregate capacity. This is not a handshake count.
+    pub fn reserved(&self) -> usize {
+        self.settings.max_connections() - self.slots.available_permits()
+    }
+
+    pub async fn acquire(self: &Arc<Self>, deadline: Instant) -> io::Result<ConnectionPermit> {
+        if deadline <= Instant::now() {
+            return Err(self.timeout());
+        }
+        tokio::select! {
+            biased;
+            _ = sleep_until(deadline) => Err(self.timeout()),
+            permits = async {
+                let waiting = Waiting::new(&self.waiting, &self.pressure);
+                let peer = self.slots.clone().acquire_owned().await.map_err(|_| io::ErrorKind::BrokenPipe)?;
+                drop(waiting);
+                let waiting = Waiting::new(&self.global_waiting, &self.pressure);
+                let total = self.total.clone().acquire_owned().await.map_err(|_| io::ErrorKind::BrokenPipe)?;
+                drop(waiting);
+                Ok::<_, io::Error>((peer, total))
+            } => {
+                let (peer, total) = permits?;
+                Ok(ConnectionPermit { _seats: Arc::new(Seats { _peer: peer, _total: total }), upstream: self.clone() })
+            }
+        }
+    }
+
+    fn exhausted(&self) -> bool {
+        self.slots.available_permits() == 0 || self.total.available_permits() == 0
+    }
+
+    fn timeout(&self) -> io::Error {
+        record(self.transport, TransportEvent::UpstreamTimeout);
+        io::ErrorKind::TimedOut.into()
+    }
+}
+
+struct Waiting<'a>(&'a AtomicUsize);
+
+impl<'a> Waiting<'a> {
+    fn new(count: &'a AtomicUsize, pressure: &Notify) -> Self {
+        count.fetch_add(1, Ordering::Relaxed);
+        pressure.notify_waiters();
+        Self(count)
+    }
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Dropping a failed, cancelled or retired connection returns both capacities.
+#[derive(Clone)]
+pub struct ConnectionPermit {
+    _seats: Arc<Seats>,
+    upstream: Arc<UpstreamBudget>,
+}
+
+struct Seats {
+    _peer: OwnedSemaphorePermit,
+    _total: OwnedSemaphorePermit,
+}
+
+impl ConnectionPermit {
+    /// Keep a background socket driver within the same connection reservation.
+    /// The operation is destroyed before capacity is returned, including when
+    /// a task is aborted before its first poll.
+    pub fn hold_while<F: Future + Unpin>(
+        self,
+        operation: F,
+    ) -> impl Future<Output = F::Output> + Unpin {
+        Held {
+            operation,
+            _permit: self,
+        }
+    }
+}
+
+struct Held<F> {
+    operation: F,
+    _permit: ConnectionPermit,
+}
+
+impl<F: Future + Unpin> Future for Held<F> {
+    type Output = F::Output;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        Pin::new(&mut self.get_mut().operation).poll(cx)
+    }
+}
+
+mod exclusive;
+pub(crate) use exclusive::{Checkout, ExclusivePool, PoolKey, Pooled};
+
+#[cfg(test)]
+mod tests;

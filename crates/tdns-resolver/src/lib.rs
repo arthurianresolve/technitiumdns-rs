@@ -16,8 +16,8 @@ use ipnet::IpNet;
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{
-    DohEndpoint, DohPool, DoqEndpoint, DoqPool, DoqTrust, OutboundSources, TlsTrust, exchange_doh,
-    exchange_doq,
+    ConnectionBudget, ConnectionPoolSettings, DohEndpoint, DohPool, DoqEndpoint, DoqPool, DoqTrust,
+    DotEndpoint, OutboundSources, TlsTrust, exchange_doq,
 };
 use tdns_wire::datagram::{Datagram, EcsOption, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -286,7 +286,10 @@ pub struct PeerForwarder {
     protocol: PeerProtocol,
     tls: Option<TlsRoute>,
     dot: Arc<tdns_transport::DotPool<Namespace>>,
-    doh: Option<Arc<DohPool<Namespace>>>,
+    doh: Arc<DohPool<Namespace>>,
+    doh_reuse: bool,
+    connections: Arc<ConnectionBudget>,
+    pool_settings: ConnectionPoolSettings,
     doq: Option<Arc<DoqPool<Namespace>>>,
     edns_padding: bool,
     health: Option<Arc<health::Health>>,
@@ -721,12 +724,16 @@ impl PeerForwarder {
         {
             return Err(ResolveError::InvalidLimits);
         }
+        let connections = Arc::new(ConnectionBudget::default());
         Ok(Self {
             peer,
             protocol,
             tls: None,
-            dot: Arc::default(),
-            doh: None,
+            dot: Arc::new(tdns_transport::DotPool::with_budget(connections.clone())),
+            doh: Arc::new(DohPool::with_budget(connections.clone())),
+            doh_reuse: false,
+            connections,
+            pool_settings: ConnectionPoolSettings::default(),
             doq: None,
             edns_padding: false,
             health: None,
@@ -752,8 +759,29 @@ impl PeerForwarder {
 
     /// Opt in to bounded HTTP/2 reuse for explicit HTTPS peers on this forwarder.
     pub fn with_doh_reuse(mut self, enabled: bool) -> Self {
-        self.doh = enabled.then(Arc::default);
+        if self.doh_reuse != enabled {
+            self.doh = Arc::new(DohPool::with_budget(self.connections.clone()));
+            self.doh_reuse = enabled;
+        }
         self
+    }
+
+    /// Configure an explicit DoT/DoH endpoint before publishing its forwarder.
+    /// Conflicting policies for aliases of the same physical endpoint are rejected.
+    pub fn with_connection_pool_settings(
+        mut self,
+        settings: ConnectionPoolSettings,
+    ) -> Result<Self, ResolveError> {
+        let transport = match self.protocol {
+            PeerProtocol::Tls => tdns_transport::Transport::Dot,
+            PeerProtocol::Https => tdns_transport::Transport::Doh2,
+            _ => return Err(ResolveError::Unsupported),
+        };
+        self.connections
+            .upstream(transport, self.peer, settings)
+            .map_err(|_| ResolveError::InvalidLimits)?;
+        self.pool_settings = settings;
+        Ok(self)
     }
 
     /// Reuse QUIC connections for requests with the same view and transport policy.
@@ -1845,12 +1873,15 @@ impl PeerForwarder {
         };
         let mut lease = self
             .dot
-            .checkout(
+            .checkout_with_settings(
                 namespace,
-                self.sources,
-                self.peer,
-                &route.key.name,
-                trust,
+                DotEndpoint {
+                    sources: self.sources,
+                    peer: self.peer,
+                    name: &route.key.name,
+                    trust,
+                },
+                self.pool_settings,
                 deadline,
             )
             .await
@@ -1876,51 +1907,35 @@ impl PeerForwarder {
         let uri = route.uri.as_ref().ok_or(ResolveError::Unsupported)?;
         let mut doh_query = query_bytes.to_vec();
         doh_query[..2].copy_from_slice(&0u16.to_be_bytes());
-        if let Some(pool) = &self.doh {
-            // Namespace route IDs include the matched domain. The connection
-            // is safe to share across routes in the same policy generation
-            // because the exact peer, URI, name, trust and source are also in
-            // the pool key. Keep the private client view and validation
-            // generations as isolation boundaries.
-            let pool_scope = Namespace {
-                route: 0,
-                ..namespace
-            };
-            return pool
-                .exchange(
-                    pool_scope,
-                    DohEndpoint {
-                        sources: self.sources,
-                        peer: self.peer,
-                        name: &route.key.name,
-                        uri,
-                        trust,
-                    },
-                    &doh_query,
-                    deadline,
-                    |wire, age| {
-                        let answer = doh_response(wire, query.id(), age);
-                        let correlated = answer.as_ref().is_ok_and(|(response, _)| {
-                            response.is_answer_to(query) && !response.is_truncated()
-                        });
-                        (answer, correlated)
-                    },
-                )
-                .await
-                .map_err(map_io)?;
-        }
-        let (wire, age_seconds) = exchange_doh(
-            trust,
-            self.sources,
-            self.peer,
-            &route.key.name,
-            uri,
-            &doh_query,
-            deadline,
-        )
-        .await
-        .map_err(map_io)?;
-        doh_response(wire, query.id(), age_seconds)
+        // A pool also owns one-shot connection capacity. Only the opt-in flag
+        // permits retaining a correlated session after the exchange.
+        let pool_scope = Namespace {
+            route: 0,
+            ..namespace
+        };
+        self.doh
+            .exchange_with_settings(
+                pool_scope,
+                DohEndpoint {
+                    sources: self.sources,
+                    peer: self.peer,
+                    name: &route.key.name,
+                    uri,
+                    trust,
+                },
+                self.pool_settings,
+                &doh_query,
+                deadline,
+                |wire, age| {
+                    let answer = doh_response(wire, query.id(), age);
+                    let correlated = answer.as_ref().is_ok_and(|(response, _)| {
+                        response.is_answer_to(query) && !response.is_truncated()
+                    });
+                    (answer, self.doh_reuse && correlated)
+                },
+            )
+            .await
+            .map_err(map_io)?
     }
 
     async fn doq_exchange(

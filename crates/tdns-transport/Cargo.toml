@@ -25,13 +25,14 @@ rustls.workspace = true
 sha2.workspace = true
 tokio-rustls.workspace = true
 tokio.workspace = true
+tdns-config = { path = "../tdns-config" }
 
 [dev-dependencies]
 rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs"] }
 hickory-proto.workspace = true
 tdns-wire = { path = "../tdns-wire" }
 tdns-testkit = { path = "../tdns-testkit" }
-tokio = { workspace = true, features = ["sync"] }
+tokio = { workspace = true, features = ["sync", "test-util"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 nix = { version = "0.30.1", features = ["net", "uio"] }

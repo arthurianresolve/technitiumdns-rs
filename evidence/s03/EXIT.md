@@ -12,6 +12,9 @@ remain historical at their recorded builds.
 The [two-interface UDP extension](multi-interface-udp/README.md) adds functional
 evidence for duplicate link-local addresses and reordered replies. Q045 and
 independent structural review remain open.
+The [connection lifecycle extension](POOL-LIFECYCLE.md) adds explicit DoT/DoH
+settings and shared connection ownership. DoQ/native integration and measured
+coverage of the changed runtime remain open.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on

@@ -2166,6 +2166,7 @@ dependencies = [
  "reqwest",
  "rustls",
  "sha2",
+ "tdns-config",
  "tdns-testkit",
  "tdns-wire",
  "tokio",

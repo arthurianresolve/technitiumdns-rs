@@ -1,5 +1,6 @@
 //! Bounded socket ingress for DNS transports.
 
+mod connection_pool;
 mod counters;
 mod crypto;
 mod doh;
@@ -19,18 +20,20 @@ mod quic;
 mod tls;
 mod udp_destination;
 
+pub use connection_pool::{ConnectionBudget, ConnectionPermit, UpstreamBudget};
 pub use counters::{TransportCounters, TransportEvent, record_malformed_dns, transport_counters};
 pub use crypto::TlsKeyExchangePolicy;
 pub use doh::serve_doh2;
 pub use doh_client::exchange_doh;
 pub use doh_pool::{DohEndpoint, DohPool};
 pub use doq_client::{DoqEndpoint, DoqPool, DoqTrust, exchange_doq};
-pub use dot_pool::DotPool;
+pub use dot_pool::{DotEndpoint, DotPool};
 pub use egress::{OutboundSources, TlsTrust, is_tls_certificate_error};
 pub use ingress::{
     ClientRequest, Ingress, IngressLimits, ListenerName, Transport, bind_dns, serve_tcp, serve_udp,
 };
 pub use proxy::{ProxyRule, ProxyTrust, serve_proxy_tcp, serve_proxy_udp};
 pub use quic::{QuicListener, QuicProtocol};
+pub use tdns_config::connection_pool::ConnectionPoolSettings;
 pub use tls::{TlsIdentity, serve_dot};
 pub type DotStream = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;
