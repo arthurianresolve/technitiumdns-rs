@@ -2,9 +2,9 @@
   "binary_sha256": "493e70618f768725985fab6eafdc209490c0b61581245f1352d949c011061324",
   "map_sha256": "1e174e14272f429da9649d6e457ec12b1eefe85cc54a78aa2e53e6c01131d1cf",
   "llvm_profdata_sha256": "4e8da73598941086fa74f1fd6894e4bea6efddd243aac0e799f8f95b832670ca",
-  "collector_sha256": "c702e2398a9c2472705e1a9fe6703fcaadafc1429b2abc97a079c091e97eed09",
-  "profile_count": 710,
-  "profiles_sha256": "892365a433563d86291e2563339bad1a3cba52a2aa3e684695bd55950510398d",
+  "collector_sha256": "fa4792f693fbe640d43abc73cb713ad1001c8565083b324c95ead67698254dd1",
+  "profile_count": 734,
+  "profiles_sha256": "9f3e9e0b6aaf31d674541a0fd5134a71a1e49e3881d2c3862ae8c647004a1cb3",
   "records": [
     {
       "slots": [

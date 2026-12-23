@@ -10,8 +10,9 @@ from verify_current_transport import (
     GROUPS, check_views, derive, destination_pair, doq_pairs, extra_pairs, pressure_pairs, section_pairs,
     validate_map, validate_reports,
 )
+from s03_scope_audit import PATHS, reconcile, selected_spans, validate_audit
 from verify_s03_boundaries import (
-    credit_pairs, edge_pairs, lease_pairs, socket_pairs, validate_counters, validate_ordinary,
+    credit_pairs, deadline_pairs, edge_pairs, lease_pairs, socket_pairs, validate_counters, validate_ordinary,
 )
 from verify_feed_decisions import validate as validate_feed_decisions
 from verify_foundation import verify_probe, verify_decisions, verify_config, verify_rebuild
@@ -104,9 +105,74 @@ class TransportTests(unittest.TestCase):
         for row in missing.values():
             self.assertIsNone(row['per_trial'])
             self.assertNotIn('function_entered', row)
-        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 248, 'masking': 9})
+        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 254, 'masking': 9})
         self.assertIsNone(ledger['release_denominator'])
         self.assertIsNone(ledger['release_coverage_percent'])
+
+    def test_scope_totals_and_open_review_queue_match_the_ledger(self):
+        ledger = read('s03/current/ledger')
+        register = (ROOT / 'technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv').read_text()
+        rows = [line for line in register.splitlines() if line.startswith('S03-')]
+        self.assertEqual(len(rows), len(ledger['paired']))
+        for line in rows:
+            scope = line.split('\t')[0]
+            paired, opened = ledger['paired'][scope], ledger['unpaired'][scope]
+            self.assertIn(f'{paired} candidate pairs pending review and {opened} open slots', line)
+        self.assertEqual(ledger['review_needed'], {
+            'instrumentation': 54, 'dispatcher or input invariant': 38, 'dependent operand': 12,
+            'task or pool lifetime': 10, 'protocol or socket behavior': 13,
+        })
+        for row in ledger['slots']:
+            self.assertEqual('review_needed' in row, 'matrix_gap' in row)
+
+    def test_fresh_range_export_must_include_every_file_and_folded_copy(self):
+        files = {path: [] for path in PATHS}
+        for (path, *span), count in selected_spans(self.base).items():
+            files[path].extend([[*span, 0, 0, 0, 0, 4]] * count)
+        self.assertEqual(reconcile(self.base, files), {})
+        path = 'crates/tdns-resolver/src/backend.rs'
+        self.assertEqual(files.pop(path), [])
+        with self.assertRaisesRegex(ValueError, 'file set'):
+            reconcile(self.base, files)
+        files[path] = []
+        site = next(s for s in self.base['sites'] if 'folded' in s)
+        files[site['path']].remove(site['folded']['branch'])
+        with self.assertRaisesRegex(ValueError, 'spans differ'):
+            reconcile(self.base, files)
+        files[site['path']].append(site['folded']['branch'])
+        files[path].append([488, 19, 488, 30, 0, 0, 0, 0, 4])
+        with self.assertRaisesRegex(ValueError, 'spans differ'):
+            reconcile(self.base, files)
+
+    def test_scope_review_must_retain_source_only_and_outside_sites(self):
+        for mutation in ('source', 'shared', 'outside', 'owner', 'overlap', 'multiplicity'):
+            with self.subTest(mutation=mutation):
+                report = read('s03/current/scopes')
+                path = 'crates/tdns-transport/src/quic.rs'
+                if mutation == 'source':
+                    report['source_review']['crates/tdns-resolver/src/backend.rs']['propagation'].clear()
+                elif mutation == 'shared':
+                    report['memberships']['S03-EARLY']['slots'] -= 2
+                elif mutation == 'outside':
+                    report['outside_ranges'].pop(path)
+                elif mutation == 'owner':
+                    report['proposed_transport_owners'][path] = 'S04-LISTS'
+                elif mutation == 'overlap':
+                    report['outside_ranges'][path] = [[105, 21, 105, 29, 1]]
+                else:
+                    report['outside_ranges'][path][0][-1] = True
+                with self.assertRaises(ValueError):
+                    validate_audit(ROOT, self.base, report)
+
+    def test_expired_retry_must_stop_before_a_second_question(self):
+        for case in ('udp', 'tls', 'https', 'doq', 'tcp', 'handshake'):
+            with self.subTest(proto=case):
+                report = read('s03/current/deadlines')
+                row = report['trials'][0][case + '/expired']
+                for field in ('ordinary', 'outcome'):
+                    row[field]['requests'].append(case + '/plain')
+                with self.assertRaisesRegex(ValueError, 'application outcome'):
+                    deadline_pairs(ROOT, self.base, report)
 
     def test_counter_inventory_is_bound_to_symbols_and_profiles(self):
         reports = [read('s03/current/' + name) for name in GROUPS]
@@ -161,6 +227,12 @@ class TransportTests(unittest.TestCase):
 
     def test_boundary_pairs_require_the_identified_invocation(self):
         for suite, check, case, key, wrong in (
+                ('deadlines', deadline_pairs, 'udp/expired', '95.2', [0, 2, 2]),
+                ('deadlines', deadline_pairs, 'tcp/expired', '95.4', [0, 1, 1]),
+                ('deadlines', deadline_pairs, 'handshake/expired', '95.0', [0, 1, 1]),
+                ('deadlines', deadline_pairs, 'tls/expired', '59.0', [0, 2, 2]),
+                ('deadlines', deadline_pairs, 'https/expired', '38.1', [0, 2, 2]),
+                ('deadlines', deadline_pairs, 'doq/expired', '191.0', [0, 2, 2]),
                 ('faults', socket_pairs, 'native/tcp/release', '110.0', [1, 0, 1]),
                 ('faults', socket_pairs, 'configured/udp/full', '124.0', [128, 1, 129]),
                 ('faults', socket_pairs, 'configured/udp/short', '139.0', [0, 1, 1]),

@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.15 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.16 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
@@ -40,6 +40,8 @@ sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 
 The [follow-up](../evidence/s03/FOLLOWUP-2026-12-22.md) repeated the 12 replies per implementation and checked destination counts with a C# controller and a separate Rust ingress probe. These development-only counters measure handler calls. The daemon comparison uses listener policy to verify the Rust request context. Neither daemon exposes production destination statistics. See the [UDP decision inventory](../evidence/s03/UDP-DEST-SITE-INVENTORY.md) for the limits of the compiled observations.
 
+The [Rust revalidation](../evidence/S00-S04-REVALIDATION.md#s03-transport) repeated all five handler counts in two runs. Socket checks covered scoped IPv6 replies, port collisions and rebinding. The [D04 and D10 controls](../evidence/s03/current/README.md#additional-boundary-cases) used simulated syscall results. Review the observed link-local difference independently of these decision pairs.
+
 ## Q022 · Partial list refresh
 
 **S04.** Exercise the [core refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L606-L678) and [Advanced Blocking refresh](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1210-L1319) separately. Use the distinctions in [Pi-hole list status](https://docs.pi-hole.net/database/domain-database/) and [AdGuard Home update tests](https://github.com/AdguardTeam/AdGuardHome/blob/16b274dc17dddf2219cfb8bf20f5e2be68cc006e/internal/filtering/filter_internal_test.go#L54-L142).
@@ -49,6 +51,7 @@ The [follow-up](../evidence/s03/FOLLOWUP-2026-12-22.md) repeated the 12 replies 
 
 **Controls.** Remove B's attribution while A still blocks the shared marker. Separately change the original to retain B after an empty or invalid 200. Reject both changes. For each backend check the original digest, modification time and B membership before applying the [reviewed Rust retention rule](../evidence/s04/REVIEW-02.md#q022-retention). Carry [Q022-CHECK-TIME](../evidence/s04/REVIEW-02.md#q022-check-time) separately. An HTTP request or file modification time cannot establish an internal check timestamp.
 
+**Rust feed diagnostics.** The [`9e1a641` candidate](../evidence/s04/FEED-STATUS-CANDIDATE.md) tracks fetch attempts separately from confirmed publication. When directory sync fails, it reports pending sync and withholds the publication time. The [daemon runs](../evidence/s04/feed-status/daemon.json) recorded twelve HTTP exchanges across four processes. Feed A retained its second publication on 304. Feed B retained its first through 503 and a comment-only response. Restart restored both publication times and digests with no fetch attempt recorded during the observation window. The [release decision trials](../evidence/S00-S04-REVALIDATION.md#s04-policy) leave the byte-limit guard open. Original per-feed clock parity and independent review of `S04-FEED-STATUS` remain outstanding.
 
 **Planned S09 integration rerun of Q022.** The [Pi-hole release supplement](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026) motivates extending `S04-LISTS-001` when administration can change feeds. Hold a download open, then independently change its URL, enabled state or group assignment, remove it, or start a second refresh. Reconcile publication with the active configuration identity; preserve newer edits and last-valid rules after restart. Observe last fetch attempt separately from last successful publication. These are future integration cases; the reviewed S04 result remains scoped to its recorded build.
 

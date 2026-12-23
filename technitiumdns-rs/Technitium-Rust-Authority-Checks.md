@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.11 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.12 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -75,6 +75,8 @@ Review the [TLS configuration](https://github.com/arthurianresolve/technitiumdns
 
 - `S03-EARLY-001`. Keep 0-RTT application data disabled on DoT, DoH/2, DoH/3 and DoQ listeners. Compare fresh and resumed sessions. Record ticket policy, whether the client actually offered early data, whether it was accepted and when dispatch occurred. Check the observer with an isolated control. A client that sent no early data cannot demonstrate server rejection. Require no application work before handshake completion. Verify a successful request after completion. Repeat in S07 with UPDATE and observe zero early mutations.
 - `S03-EARLY-002`. Hold a response reader, cancel streams and close connections under a fixed resource budget. Observe write deadlines, task and stream counts, CPU, peak and settled resident memory, shutdown time and successful reconnection. Check that permits return and progress resumes within declared bounds. The [Linux release probe](../evidence/s06/LIMITS.md#s03-early-002) records two short runs per transport and checks each group of 16 stalled streams on multiplexed connections. Repeat under sustained load in S15.
+
+The [default Linux daemon trials](../evidence/s03/current/README.md#additional-boundary-cases) extended `S03-EARLY-002`. After a reset, HTTP/2 stream 31 received an answer with 15 earlier requests. With 16 earlier tasks, stream 33 received `REFUSED_STREAM`. The [QUIC controls](../evidence/s03/current/credit.json) stalled DoQ and HTTP/3 replies with zero stream credit to exercise write timeouts. Separately, [outbound DoT and HTTP/2 trials](../evidence/s03/current/leases.json) covered idle renewal, eviction on the seventeenth view and the 60-second age limit. Keep outbound connection lifetime separate from listener admission and the S15 sustained-load rerun.
 
 **Control.** Retain the replies while reporting one unreleased permit. An absent observer cannot establish zero dispatch.
 

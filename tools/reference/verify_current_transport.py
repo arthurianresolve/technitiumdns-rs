@@ -12,14 +12,16 @@ from runtime_source import objects, validate_runtime_source
 import s03_extra_stimuli as supplement
 import s03_doq_stimuli as doq
 import verify_s03_matrix as matrix
+from s03_scope_audit import validate_audit
 from verify_s03_boundaries import (
-    credit_pairs, edge_pairs, lease_pairs, socket_pairs, validate_counters, validate_ordinary,
+    DUAL_BUILD_GROUPS, credit_pairs, deadline_pairs, edge_pairs, lease_pairs, socket_pairs,
+    validate_counters, validate_ordinary,
 )
 
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUPS = ('matrix', 'streams', 'admission', 'upstreams', 'listeners', 'sections', 'pressure', 'cold',
-          'credit', 'leases', 'faults', 'edges', 'doq', 'extra')
+          'credit', 'leases', 'faults', 'edges', 'deadlines', 'doq', 'extra')
 SHA = matrix.sha
 MASKING = {76, 77, 78, 80, 81, 82, 83, 84, 85}
 
@@ -85,7 +87,7 @@ def validate_reports(root, base, reports):
             for row in trial.values():
                 require(row['profile_sha256'] not in profiles, 'S03 profile reused across groups')
                 profiles.add(row['profile_sha256'])
-    require(len(profiles) == 710, 'S03 incomplete profile inventory')
+    require(len(profiles) == 734, 'S03 incomplete profile inventory')
     for report, cases, expected, inputs in zip(reports[:5],
             (matrix.CASES, matrix.STREAMS, matrix.ADMISSION, matrix.UPSTREAMS, matrix.LISTENERS),
             (matrix.expected, matrix.stream_expected, matrix.admission_expected, matrix.upstream_expected, matrix.listener_expected),
@@ -332,9 +334,22 @@ def pressure_pairs(root, base, pressure, cold):
     }
 
 
+# These groups name the evidence needed next. They do not waive conditions
+# or assert that an unobserved branch is impossible in a release.
+REVIEW = {
+    'dispatcher or input invariant': {
+        4, 5, 6, 7, 12, 14, 17, 54, 56, 71, 72, 86, 105, 113, 120, 125,
+        146, 147, 151, 152, 155, 158, 185, 188, 189, 190,
+    },
+    'dependent operand': {23, 27, 60, 61, 92, 96, 104, 106, 195},
+    'protocol or socket behavior': {31, 34, 48, 49, 93, 94, 122, 142},
+    'task or pool lifetime': {30, 44, 46, 66, 127, 128, 129},
+}
+
+
 def obligation(index):
     if index == 61:
-        return 'After renewal, checkout at 12s versus 16s changes liveness. The expired entry skips the socket read, which cannot be inferred.'
+        return 'Checkout at 12s versus 16s changes liveness. The expired entry skips the socket read, which cannot be inferred.'
     if index in (92, 93, 94):
         return 'Negotiated dot and absent ALPN both pass. An unoffered selection would have to survive TLS before this decision can reject it.'
     if index in (104, 105):
@@ -345,27 +360,21 @@ def obligation(index):
         return 'QuicListener disables migration. Review whether an established peer can change IP under the pinned Quinn configuration.'
     if index in (44, 66):
         return 'The dispatcher owns the pool until shutdown. Review whether its last owner can drop while the reaper is still scheduled.'
+    if index == 49:
+        return 'Quinn grants 16 bidirectional streams. Establish whether a seventeenth can arrive before the biased completion poll reclaims a task.'
+    if index == 122:
+        return 'The TLS and Quinn writers must report Ok(0) for nonempty slices. A zero-byte TCP writev result does not establish this wrapper behavior.'
+    if index == 147:
+        return 'The negotiated minimum is 512 bytes. Review whether a validated single DNS question can exceed the remaining question budget.'
     if index == 155:
         return 'The EDE check succeeded. The cloned answer retains that same EDNS value. Review false-path reachability.'
-    if index < 185:
-        return matrix.BY_SITE[index]
     if index == 185:
         return 'The QUIC route constructs QUIC trust. Establish whether a different variant can reach this caller.'
-    if index in (186, 187):
-        return 'Use the same authenticated DoQ upstream with reuse on and off, including invalid data and transport errors.'
     if index in (188, 189, 190):
-        return 'The outbound encoder supplies a bounded question with ID zero. Review reachability before credit.'
-    if index == 191:
-        return 'Attribute an expired deadline to the query check before connecting.'
-    if index in (192, 193):
-        return 'Exercise cold, repeated and full DoQ pool checkout in this compiled caller and verify view isolation.'
+        return 'The daemon encodes a bounded question and clears the ID. Direct API probes use a different executable.'
     if index == 195:
         return 'An empty slot has no connection whose close reason can be held fixed. Review the short-circuit constraint.'
-    if index in (194, 196):
-        return 'Attribute live and closed connection checkout and retry after failed stream opening in this compiled caller.'
-    if index in (197, 198, 199, 200):
-        return 'Vary DoQ response prefix, declared length, payload length and ID separately at this exact stream instance.'
-    raise ValueError(f'no S03 source disposition for site {index}')
+    return matrix.BY_SITE[index]
 
 
 def ledger(root, base, reports, destination, census):
@@ -373,7 +382,7 @@ def ledger(root, base, reports, destination, census):
     validate_reports(root, base, reports)
     missing = validate_counters(root, base, reports, census)
     (main, streams, admission, upstreams, listeners, sections, pressure, cold,
-     credit, leases, faults, edges, quic, extra) = reports
+     credit, leases, faults, edges, deadlines, quic, extra) = reports
     pairs = {}
     controls = (
         ('listener-versions', (133, 134), (
@@ -389,7 +398,8 @@ def ledger(root, base, reports, destination, census):
                   matrix.check_pairs(base, main, controls, 'S03-MATRIX-'), extra_pairs(base, extra), doq_pairs(base, quic),
                   section_pairs(root, base, sections), pressure_pairs(root, base, pressure, cold),
                   credit_pairs(root, base, credit), lease_pairs(root, base, leases), socket_pairs(root, base, faults),
-                  edge_pairs(root, base, edges), destination_pair(root, base, main, destination)):
+                  edge_pairs(root, base, edges), deadline_pairs(root, base, deadlines),
+                  destination_pair(root, base, main, destination)):
         require(not pairs.keys() & group.keys(), 'duplicate S03 slot credit')
         pairs.update(group)
     known = matrix.slots(base)
@@ -397,6 +407,7 @@ def ledger(root, base, reports, destination, census):
     require(pairs.keys() <= known.keys(), 'S03 orphaned pair')
     paired, unpaired, rules, gaps = Counter(), Counter(), Counter(), Counter()
     rows = []
+    reviews = Counter()
     for key, (site, slot) in known.items():
         index = int(key.split('.')[0])
         scope = 'S03-TLS-POLICY' if 'S03-TLS-POLICY' in site['scopes'] else site['scopes'][0]
@@ -409,7 +420,7 @@ def ledger(root, base, reports, destination, census):
             paired[scope] += 1
         elif key in missing:
             gap = 'no profile counter'
-            row.update(matrix_gap=gap, per_trial=None,
+            row.update(matrix_gap=gap, per_trial=None, review_needed='instrumentation',
                        open_obligation='LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition.')
             gaps[gap] += 1
             unpaired[scope] += 1
@@ -426,16 +437,21 @@ def ledger(root, base, reports, destination, census):
                 gap = 'independence or invocation unproven'
             else:
                 gap = 'missing F' if yes else 'missing T'
-            row.update(matrix_gap=gap, per_trial=dict(true=yes, false=no, function_entries=entries),
+            review, = [name for name, sites in REVIEW.items() if index in sites]
+            row.update(matrix_gap=gap, review_needed=review,
+                       per_trial=dict(true=yes, false=no, function_entries=entries),
                        open_obligation=obligation(index))
             gaps[gap] += 1
             unpaired[scope] += 1
+        if 'review_needed' in row:
+            reviews[row['review_needed']] += 1
         rows.append(row)
+    require(sum(reviews.values()) == sum(unpaired.values()), 'incomplete S03 review queue')
     require(len(rows) == base['compiled_branch_records'] == sum(paired.values()) + sum(unpaired.values()),
             'S03 ledger partition differs')
     return dict(schema='technitiumdns-rs.s03-daemon-branch-ledger.v3', review_status='pending independent review',
                 occurrence_sha256=main['map_sha256'], release_coverage_percent=None, release_denominator=None,
-                by_rule=dict(rules), paired=dict(paired), unpaired=dict(unpaired), gaps=dict(gaps), slots=rows)
+                by_rule=dict(rules), paired=dict(paired), unpaired=dict(unpaired), gaps=dict(gaps), review_needed=dict(reviews), slots=rows)
 
 
 def derive(root):
@@ -444,17 +460,20 @@ def derive(root):
     def read(name):
         return json.loads((folder / f'{name}.json').read_bytes())
 
-    check_views(root, read('map'), read('doq-views'))
+    base = read('map')
+    validate_audit(root, base, read('scopes'))
+    check_views(root, base, read('doq-views'))
     reports = {name: read(name) for name in GROUPS}
     validate_ordinary(root, reports, read('ordinary'))
-    return ledger(root, read('map'), list(reports.values()), read('destination'), read('counters'))
+    return ledger(root, base, list(reports.values()), read('destination'), read('counters'))
 
 
 def verify_current_transport(root):
     folder = root / 'evidence/s03/current'
     paths = sorted(folder.glob('*.json'))
-    require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary'}, 'unexpected current S03 files')
-    verify_group(root, paths, 'a8c2aff77157e0774f7e472499b345b3529e756d0237f4de395007024ae02a54', 'S03 refreshed release')
+    require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views', 'counters', 'ordinary', 'scopes'},
+            'unexpected current S03 files')
+    verify_group(root, paths, '282d979f9e43e71628183c9a7140078c72af9377aa3e1f438d720ed71b73426d', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 
