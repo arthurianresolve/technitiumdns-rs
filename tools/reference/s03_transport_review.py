@@ -6,6 +6,7 @@ import re
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from s03_linked_counters import selected
+from s03_http_review import validate as validate_http, pairs as http_pairs
 from verify_s03_matrix import sha, slots
 
 
@@ -140,11 +141,18 @@ def singletons(profiles, reports):
     return pairs
 
 
-def review(root, base, audit, data, reports, linked):
+def review(root, base, audit, data, reports, linked, http=None):
     check_inventory(root, base, audit, data)
     missing = check_profiles(base, data, reports, linked)
     profiles = data['profiles']
     pairs = singletons(profiles, reports)
+    if http is not None:
+        new = validate_http(root, base, data, http, reports, linked)
+        extra = http_pairs(data, http)
+        require(not pairs.keys() & extra.keys(), 'duplicate supplementary HTTP pair')
+        pairs.update(extra)
+        profiles = {**profiles, **new}
+        reports = {**reports, 'http': http}
     rows = {}
     totals = Counter()
     for key, (site, _) in slots(data).items():

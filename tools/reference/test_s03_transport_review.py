@@ -82,7 +82,7 @@ class TransportReviewTests(unittest.TestCase):
                     singletons(profiles, self.reports)
 
     def test_review_is_reproducible_without_prior_verdicts(self):
-        actual = review(ROOT, self.base, self.audit, read('transport-extensions'), self.reports, self.linked)
+        actual = review(ROOT, self.base, self.audit, read('transport-extensions'), self.reports, self.linked, read('http'))
         self.assertEqual(actual, read('transport-review'))
         self.assertEqual(len(actual['slots']), 107)
         for row in actual['slots'].values():

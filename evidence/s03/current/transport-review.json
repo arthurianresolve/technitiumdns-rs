@@ -1,184 +1,364 @@
 {
   "review_status": "pending independent review",
   "totals": {
-    "missing false": 14,
-    "missing true": 45,
-    "not evaluated": 13,
-    "singleton candidate": 7,
-    "both outcomes without a pair": 8,
+    "singleton candidate": 24,
+    "missing true": 35,
+    "missing false": 12,
+    "both outcomes without a pair": 7,
     "no linked counter": 6,
+    "not evaluated": 9,
     "no function entry": 14
   },
   "slots": {
     "0.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP authority port",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
-          88,
-          0,
-          88
+          141,
+          2,
+          143
         ],
         [
-          88,
-          0,
-          88
+          141,
+          2,
+          143
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET-PORT",
+          "S03-HTTP-H3-GET"
+        ],
+        "operands": [
+          "0.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One URI authority. An explicit port versus the implicit HTTPS port."
+      }
     },
     "1.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          68,
-          68
+          1,
+          95,
+          96
         ],
         [
-          0,
-          68,
-          68
+          1,
+          95,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-GET",
+          "S03-HTTP-H2-WRONG-PATH"
+        ],
+        "operands": [
+          "1.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same encoded DNS question. Only the URI path changes."
+      }
     },
     "1.1": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          20,
-          20
+          1,
+          46,
+          47
         ],
         [
-          0,
-          20,
-          20
+          1,
+          46,
+          47
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET",
+          "S03-HTTP-H3-WRONG-PATH"
+        ],
+        "operands": [
+          "1.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same encoded DNS question. Only the URI path changes."
+      }
     },
     "2.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          68
+          1,
+          12,
+          96
         ],
         [
-          0,
-          0,
-          68
+          1,
+          12,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-GET",
+          "S03-HTTP-H2-DUPLICATE"
+        ],
+        "operands": [
+          "2.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One DNS parameter versus two identical DNS parameters."
+      }
     },
     "2.1": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          8,
-          20
+          1,
+          19,
+          47
         ],
         [
-          0,
-          8,
-          20
+          1,
+          19,
+          47
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET",
+          "S03-HTTP-H3-DUPLICATE"
+        ],
+        "operands": [
+          "2.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One DNS parameter versus two identical DNS parameters."
+      }
     },
     "3.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          68
+          1,
+          11,
+          96
         ],
         [
-          0,
-          0,
-          68
+          1,
+          11,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-GET",
+          "S03-HTTP-H2-ENCODED-LIMIT"
+        ],
+        "operands": [
+          "3.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One encoded DNS parameter. Its text crosses the encoded-size limit."
+      }
     },
     "3.1": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          8,
-          20
+          1,
+          18,
+          47
         ],
         [
-          0,
-          8,
-          20
+          1,
+          18,
+          47
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET",
+          "S03-HTTP-H3-ENCODED-LIMIT"
+        ],
+        "operands": [
+          "3.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One encoded DNS parameter. Its text crosses the encoded-size limit."
+      }
     },
     "4.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          68,
-          68
+          2,
+          77,
+          96
         ],
         [
-          0,
-          68,
-          68
+          2,
+          77,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-POST",
+          "S03-HTTP-H2-WRONG-TYPE"
+        ],
+        "operands": [
+          "4.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same complete POST body. Only its media type changes."
+      }
     },
     "4.1": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          12,
-          20
+          2,
+          21,
+          47
         ],
         [
-          0,
-          12,
-          20
+          2,
+          21,
+          47
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-POST",
+          "S03-HTTP-H3-WRONG-TYPE"
+        ],
+        "operands": [
+          "4.1"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same complete POST body. Only its media type changes."
+      }
     },
     "5.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP method, path and DNS body admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          68,
-          68
+          2,
+          75,
+          96
         ],
         [
-          0,
-          68,
-          68
+          2,
+          75,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-POST",
+          "S03-HTTP-H2-POST-DECLARED"
+        ],
+        "operands": [
+          "5.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same complete POST body, with and without its declared length."
+      }
     },
     "5.1": {
       "owner": "S03-EARLY",
@@ -186,14 +366,14 @@
       "status": "singleton candidate",
       "trials": [
         [
-          4,
-          8,
-          20
+          6,
+          15,
+          47
         ],
         [
-          4,
-          8,
-          20
+          6,
+          15,
+          47
         ]
       ],
       "pair": {
@@ -221,14 +401,14 @@
       "status": "singleton candidate",
       "trials": [
         [
-          2,
-          24,
-          26
+          8,
+          55,
+          63
         ],
         [
-          2,
-          24,
-          26
+          8,
+          55,
+          63
         ]
       ],
       "pair": {
@@ -253,87 +433,177 @@
     "7.0": {
       "owner": "S03-EARLY",
       "responsibility": "DNS body size",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          24,
-          26
+          4,
+          51,
+          63
         ],
         [
-          0,
-          24,
-          26
+          4,
+          51,
+          63
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET-MAXIMUM",
+          "S03-HTTP-H3-DECODED-LIMIT"
+        ],
+        "operands": [
+          "7.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One decoded DNS message at the 4096-byte bound versus 4097 bytes."
+      }
     },
     "8.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/2 request framing",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          68
+          2,
+          7,
+          96
         ],
         [
-          0,
-          0,
-          68
+          2,
+          7,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-GET",
+          "S03-HTTP-H2-GET-BODY"
+        ],
+        "operands": [
+          "8.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First GET body poll, absent versus a nonempty chunk."
+      }
     },
     "9.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/2 request framing",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          68
+          1,
+          1,
+          96
         ],
         [
-          0,
-          0,
-          68
+          1,
+          1,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-GET-EMPTY-DATA",
+          "S03-HTTP-H2-GET-BODY"
+        ],
+        "operands": [
+          "9.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One GET body chunk, empty versus nonempty."
+      }
     },
     "10.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/2 request framing",
-      "status": "both outcomes without a pair",
+      "status": "singleton candidate",
       "trials": [
         [
-          10,
-          6,
-          68
+          17,
+          13,
+          96
         ],
         [
-          10,
-          6,
-          68
+          17,
+          13,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-POST-EMPTY",
+          "S03-HTTP-H2-POST-LIMIT"
+        ],
+        "operands": [
+          "10.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First POST body poll. Empty stream versus one oversized chunk, which exits before another poll."
+      }
     },
     "11.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/2 request framing",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          6,
-          68
+          1,
+          12,
+          96
         ],
         [
-          0,
-          6,
-          68
+          1,
+          12,
+          96
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-POST",
+          "S03-HTTP-H2-POST-LIMIT"
+        ],
+        "operands": [
+          "11.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One body chunk, 30 versus 4097 bytes with no Content-Length."
+      }
     },
     "12.0": {
       "owner": "S03-EARLY",
@@ -342,13 +612,13 @@
       "trials": [
         [
           0,
-          6,
-          68
+          13,
+          96
         ],
         [
           0,
-          6,
-          68
+          13,
+          96
         ]
       ]
     },
@@ -358,14 +628,14 @@
       "status": "singleton candidate",
       "trials": [
         [
-          18,
-          12,
-          30
+          39,
+          46,
+          85
         ],
         [
-          18,
-          12,
-          30
+          39,
+          46,
+          85
         ]
       ],
       "pair": {
@@ -390,19 +660,37 @@
     "14.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP response headers",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          30,
-          30
+          2,
+          83,
+          85
         ],
         [
-          0,
-          30,
-          30
+          2,
+          83,
+          85
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H3-GET",
+          "S03-HTTP-H3-METHOD"
+        ],
+        "operands": [
+          "14.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One response, status 200 versus 405. Only 405 adds Allow."
+      }
     },
     "15.0": {
       "owner": "S03-EARLY",
@@ -411,13 +699,13 @@
       "trials": [
         [
           0,
-          18,
-          18
+          39,
+          39
         ],
         [
           0,
-          18,
-          18
+          39,
+          39
         ]
       ]
     },
@@ -427,14 +715,14 @@
       "status": "missing false",
       "trials": [
         [
-          9,
+          30,
           0,
-          9
+          32
         ],
         [
-          9,
+          30,
           0,
-          9
+          32
         ]
       ]
     },
@@ -461,33 +749,51 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          6,
-          4,
-          6
+          17,
+          14,
+          17
         ],
         [
-          6,
-          4,
-          6
+          17,
+          14,
+          17
         ]
       ]
     },
     "18.0": {
       "owner": "S03-EARLY",
       "responsibility": "HTTP/2 write credit and completion",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
-          4,
-          0,
-          6
+          14,
+          1,
+          17
         ],
         [
-          4,
-          0,
-          6
+          14,
+          1,
+          17
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-HTTP-H2-RESET-WRITE",
+          "S03-HTTP-H2-GET"
+        ],
+        "operands": [
+          "18.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First write-capacity result. A zero-window stream is cancelled after headers, then a PING acknowledgment confirms driver progress. The control grants capacity."
+      }
     },
     "19.0": {
       "owner": "S03-EARLY",
@@ -496,13 +802,13 @@
       "trials": [
         [
           0,
-          4,
-          6
+          14,
+          17
         ],
         [
           0,
-          4,
-          6
+          14,
+          17
         ]
       ]
     },
@@ -512,14 +818,14 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          50,
-          66,
-          116
+          114,
+          157,
+          271
         ],
         [
-          50,
-          66,
-          116
+          114,
+          157,
+          271
         ]
       ]
     },
@@ -529,14 +835,14 @@
       "status": "both outcomes without a pair",
       "trials": [
         [
-          78,
-          46,
-          116
+          179,
+          110,
+          271
         ],
         [
-          78,
-          46,
-          116
+          179,
+          110,
+          271
         ]
       ]
     },
@@ -547,13 +853,13 @@
       "trials": [
         [
           0,
-          74,
-          116
+          175,
+          271
         ],
         [
           0,
-          74,
-          116
+          175,
+          271
         ]
       ]
     },
@@ -564,13 +870,13 @@
       "trials": [
         [
           0,
-          48,
-          48
+          112,
+          112
         ],
         [
           0,
-          48,
-          48
+          112,
+          112
         ]
       ]
     },
@@ -1348,13 +1654,13 @@
       "trials": [
         [
           0,
-          546,
-          546
+          601,
+          601
         ],
         [
           0,
-          546,
-          546
+          601,
+          601
         ]
       ]
     },
@@ -1365,13 +1671,13 @@
       "trials": [
         [
           0,
-          546,
-          546
+          601,
+          601
         ],
         [
           0,
-          546,
-          546
+          601,
+          601
         ]
       ]
     },
@@ -1382,13 +1688,13 @@
       "trials": [
         [
           0,
-          546,
-          546
+          601,
+          601
         ],
         [
           0,
-          546,
-          546
+          601,
+          601
         ]
       ]
     },
@@ -1879,13 +2185,13 @@
       "trials": [
         [
           0,
-          49,
-          49
+          76,
+          76
         ],
         [
           0,
-          49,
-          49
+          76,
+          76
         ]
       ]
     }
