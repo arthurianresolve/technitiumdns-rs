@@ -5,7 +5,6 @@ import asyncio
 from contextlib import ExitStack
 import hashlib
 import ipaddress
-import itertools
 import json
 import os
 from pathlib import Path
@@ -32,24 +31,12 @@ from replay_daemon_dnssec import certificates
 from replay_resolver_service import ROOT, require
 from replay_signed_ecs_overlap import Peer as SignedPeer
 from runtime_source import capture_runtime_source
+from zero_coexist_case import INPUT, SOURCES, profiles
 
 
-INPUT = 'evidence/s05/native-zero-coexistence/inputs.json'
-SOURCES = (
-    'tools/reference/replay_zero_coexistence.py', 'tools/reference/replay_signed_ecs_overlap.py',
-    'tools/reference/check_signed_ecs_overlap.py', 'tools/reference/independent_dnssec.py',
-    'tools/reference/replay_daemon_dnssec.py', 'tools/reference/replay_resolver_service.py',
-    'tools/reference/check_bind_ipv6_forwarding.py', 'tools/reference/check_bind_parent_ds.py',
-    'tools/reference/observe_s05_cache.py', str(PROBE), 'tools/reference/policy_report_wire.py', INPUT,
-)
 SOURCE = '2001:db8::22'
 LISTEN = ('127.0.0.1', 15354)
 CERT_NAME = 'peer.lab.example.com'
-
-
-def profiles(spec):
-    return itertools.product(*(spec[key] for key in (
-        'transports', 'families', 'validation', 'publication_orders', 'first_expiry', 'repeats')))
 
 
 class Peer(SignedPeer):
@@ -115,6 +102,7 @@ async def receive(client, request, peer, spec, validating, *, expected_address=N
         subnet = dict(address=option.address, source=option.srclen, scope=0)
     return dict(id=request.id, address=address, kind=to_text(kind), ttl=data.ttl,
                 ad=validating, do=True, signatures=[signature[0].algorithm], ecs=subnet,
+                independently_verified_signature=True,
                 peer_queries=len(peer.queries))
 
 
@@ -256,6 +244,8 @@ async def trial(args):
             require(not peer.errors and peer.pending.empty(), 'zero-cap peer errors or unreleased requests')
             result = dict(transport=args.transport, family=args.family, validating=bool(args.validating),
                           first=args.first, expires=args.expires, repeat=args.repeat, process=process.pid,
+                          namespace=os.readlink('/proc/self/ns/net'), outer_namespace=args.parent_netns,
+                          interfaces=['lo'],
                           authority=authority, replies=replies, queries=peer.queries,
                           anchor_sha256=hashlib.sha256(anchor).hexdigest(),
                           snapshots=[json.loads(line) for line in (root / 'snapshots.jsonl').read_text().splitlines()]
@@ -276,6 +266,11 @@ def capture(args):
                   daemon_sha256=sha(args.daemon), role=args.role,
                   tools=dict(dnspython=dns.__version__, cryptography=cryptography.__version__, h2=h2.__version__),
                   results=[])
+    build = json.loads(args.build_info.read_bytes())
+    require(build['binary_sha256'] == record['daemon_sha256'] and
+            build['runtime_source'] == record['runtime_source'] and build['role'] == args.role,
+            'zero-cap build binding differs from the measured executable')
+    record['build'] = build
     if args.role == 'observer':
         expected = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
         require((args.observer_source / POOL).read_bytes() == expected, 'zero-cap observer overlay differs')
@@ -307,6 +302,7 @@ if __name__ == '__main__':
         if mode == 'capture':
             sub.add_argument('--role', choices=('stock', 'observer'), required=True)
             sub.add_argument('--observer-source', type=Path)
+            sub.add_argument('--build-info', type=Path, required=True)
         else:
             sub.add_argument('--parent-netns', required=True)
             sub.add_argument('--transport', choices=('dot', 'doh'), required=True)
