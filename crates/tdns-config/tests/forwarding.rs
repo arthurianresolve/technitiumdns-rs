@@ -113,7 +113,7 @@ fn rejects_referenced_proxies_without_logging_their_values() {
 #[test]
 fn s03_pool_lifecycle_001_named_upstream_settings_are_validated_without_silent_fallback() {
     use serde_json::json;
-    for protocol in ["tls", "https"] {
+    for protocol in ["tls", "https", "quic"] {
         let input = json!({"networkGroupMap":{},"groups":[],"forwarders":[{
             "name":"configured","forwarderProtocol":protocol,"forwarderAddresses":["192.0.2.1"],
             "connectionPool":{"maxConnections":1,"idleTimeoutMs":50,"maxAgeMs":1000}
@@ -131,7 +131,6 @@ fn s03_pool_lifecycle_001_named_upstream_settings_are_validated_without_silent_f
     for (protocol, settings) in [
         ("udp", json!({})),
         ("tcp", json!({})),
-        ("quic", json!({})),
         ("tls", json!({"maxIdle":65})),
         ("https", json!({"maxConnections":0})),
         ("tls", json!({"maxConnetions":1})),

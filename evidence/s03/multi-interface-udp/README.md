@@ -13,6 +13,27 @@ MSRV 1.99.1, using development optimization and no debug information. Its digest
 is `9af6ed9661b9b80e6f2a8374b9acfe73e8a3b4a47695b983031470a179c180e9`.
 Each running daemon's executable was hashed through `/proc/PID/exe`.
 
+## Requalification after encrypted pool lifecycle changes
+
+The [additional source-pinned report](report-after-doq-lifecycle.json) reran the
+complete schedule at `0929a981e8c0ff6c7cc74953179b7bd8f82dd8f6`. Its runtime
+crates tree is `f9073c42ff6c2e2054decddcbcc436f891c43cd9`, with lockfile SHA-256
+`91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a`.
+The default-feature MSRV 1.99.1 daemon digest is
+`f8342803b592a66720922b6ca6abb348849d16dde8955bc0138c393fad7bb790`.
+The report records the compiler, artifact profile, build environment and the
+executables observed through `/proc/PID/exe`. Raw captures remain in
+`.reference/multi-interface-udp-doq-lifecycle`.
+
+All sixteen prescribed replies passed again across four fresh daemons. Both
+completion orders and interface identities passed, exact UDP counter deltas
+matched, cleanup passed and all seven controls were rejected. Ten verifier unit
+tests now exercise both submitted records, including substituted binaries,
+repeated processes, false approval and invalid packet data. The main verifier
+checks both pinned records, then rejects the stale S05 waiter retry runtime
+snapshot. This refresh grants functional credit for this schedule only. Q045
+independent review, current critical mappings and measured coverage remain open.
+
 ## Observed result
 
 All **16 replies** passed across four fresh daemon processes. Each family and

@@ -122,12 +122,23 @@ async fn s03_pool_lifecycle_001_an_idle_other_view_is_retired_at_capacity() {
 
 #[tokio::test]
 async fn s03_pool_lifecycle_001_global_pressure_retires_idle_in_another_transport_pool() {
-    let budget = Arc::new(ConnectionBudget {
-        total: Arc::new(Semaphore::new(1)),
-        ..ConnectionBudget::default()
-    });
+    let budget = Arc::new(ConnectionBudget::default());
+    let capacity =
+        ConnectionPoolSettings::new(256, 0, Duration::from_secs(10), Duration::from_secs(60))
+            .unwrap();
+    let busy = budget
+        .upstream(Transport::Doq, key(0, 3).peer, capacity)
+        .unwrap();
+    let mut holds = Vec::new();
+    for _ in 1..MAX_CONNECTIONS {
+        holds.push(
+            busy.acquire(Instant::now() + Duration::from_secs(1))
+                .await
+                .unwrap(),
+        );
+    }
     let dot = ExclusivePool::new(Transport::Dot, budget.clone());
-    let doh = ExclusivePool::new(Transport::Doh2, budget);
+    let doh = ExclusivePool::new(Transport::Doh2, budget.clone());
     let dropped = Arc::new(AtomicUsize::new(0));
     let options = settings(10000, 60000);
     dot.recycle(
@@ -140,7 +151,9 @@ async fn s03_pool_lifecycle_001_global_pressure_retires_idle_in_another_transpor
         .await
         .unwrap();
     assert_eq!(dropped.load(Ordering::Relaxed), 1);
-    drop(other);
+    assert_eq!(budget.claimed.load(Ordering::Relaxed), MAX_CONNECTIONS);
+    drop((other, holds));
+    assert_eq!(budget.claimed.load(Ordering::Relaxed), 0);
 }
 
 #[tokio::test]
@@ -319,4 +332,36 @@ async fn s03_pool_lifecycle_001_aggregate_idle_retention_remains_bounded() {
     }
     assert_eq!(pool.idle_count(), 64);
     assert_eq!(dropped.load(Ordering::Relaxed), 17);
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_draining_capacity_does_not_trigger_extra_idle_eviction() {
+    let budget = ConnectionBudget::default();
+    let settings =
+        ConnectionPoolSettings::new(1, 1, Duration::from_secs(10), Duration::from_secs(60))
+            .unwrap();
+    let upstream = budget
+        .upstream(Transport::Doq, "127.0.0.1:853".parse().unwrap(), settings)
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(1);
+    let permit = upstream.acquire(deadline).await.unwrap();
+    let waiting = Waiting::new(&upstream.waiting, &upstream.pressure);
+    assert!(upstream.pressured());
+    let draining = permit.retiring();
+    assert!(!upstream.pressured());
+    assert_eq!(upstream.reserved(), 1);
+    drop(draining);
+    assert_eq!(upstream.reserved(), 0);
+    assert!(!upstream.pressured());
+    drop(waiting);
+    // Quinn/Semaphore may have assigned a released seat to a waiter before
+    // its future resumes. That assigned-but-unpromoted seat is not pressure.
+    let assigned = upstream.slots.clone().acquire_owned().await.unwrap();
+    let waiting = Waiting::new(&upstream.waiting, &upstream.pressure);
+    assert_eq!(upstream.reserved(), 1);
+    assert!(!upstream.pressured());
+    drop((assigned, waiting));
+    assert_eq!(upstream.reserved(), 0);
+    assert_eq!(upstream.claimed.load(Ordering::Relaxed), 0);
+    assert_eq!(budget.claimed.load(Ordering::Relaxed), 0);
 }

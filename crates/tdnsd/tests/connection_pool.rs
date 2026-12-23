@@ -36,6 +36,11 @@ impl Scratch {
     fn config(&self, peer: &Peer, protocol: Protocol, settings: Value) -> PathBuf {
         std::fs::write(self.0.join("ca.pem"), &peer.pem).unwrap();
         let endpoint = match protocol {
+            Protocol::Doq => format!(
+                "quic://localhost:{} ({})",
+                peer.address.port(),
+                peer.address
+            ),
             Protocol::Dot => format!("tls://localhost:{} ({})", peer.address.port(), peer.address),
             _ => format!(
                 "https://localhost:{}/dns-query ({})",
@@ -44,7 +49,7 @@ impl Scratch {
             ),
         };
         let input = json!({"networkGroupMap":{"127.0.0.2":"one","127.0.0.3":"two"},
-            "forwarders":[{"name":"secure","forwarderProtocol":match protocol { Protocol::Dot=>"tls",_=>"https" },
+            "forwarders":[{"name":"secure","forwarderProtocol":match protocol { Protocol::Dot=>"tls",Protocol::Doq=>"quic",_=>"https" },
                 "forwarderAddresses":[endpoint],"dnssecValidation":false,"connectionPool":settings}],
             "groups":[{"name":"one","forwardings":[{"domains":["lab.example.com"],"forwarders":["secure"]}]},
                        {"name":"two","forwardings":[{"domains":["lab.example.com"],"forwarders":["secure"]}]}]});
@@ -81,7 +86,7 @@ impl Daemon {
             .arg("--forwarding-ca")
             .arg(scratch.0.join("ca.pem"));
         if reuse {
-            command.arg("--forwarder-doh-reuse");
+            command.args(["--forwarder-doh-reuse", "--forwarder-doq-reuse"]);
         }
         command
     }
@@ -166,6 +171,8 @@ async fn s03_pool_lifecycle_001_daemon_applies_capacity_and_view_isolation() {
         (Protocol::H2, true, true),
         (Protocol::H2, false, false),
         (Protocol::Http1, true, false),
+        (Protocol::Doq, true, true),
+        (Protocol::Doq, false, false),
     ] {
         let mut peer = Peer::start(protocol, 1, true).await;
         let scratch = Scratch::new();
@@ -215,7 +222,7 @@ async fn s03_pool_lifecycle_001_daemon_applies_capacity_and_view_isolation() {
 
 #[tokio::test]
 async fn s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum_age() {
-    for protocol in [Protocol::Dot, Protocol::H2] {
+    for protocol in [Protocol::Dot, Protocol::H2, Protocol::Doq] {
         for settings in [
             json!({"maxConnections":1,"maxIdle":0,"idleTimeoutMs":10000,"maxAgeMs":60000}),
             json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":30,"maxAgeMs":60000}),
@@ -224,7 +231,7 @@ async fn s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum
             let mut peer = Peer::start(protocol, 1, true).await;
             let scratch = Scratch::new();
             scratch.config(&peer, protocol, settings);
-            let daemon = Daemon::start(&scratch, matches!(protocol, Protocol::H2));
+            let daemon = Daemon::start(&scratch, matches!(protocol, Protocol::H2 | Protocol::Doq));
             let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
             for id in 1..=2 {
                 query(&client, &daemon, &mut peer, id).await;
@@ -240,17 +247,27 @@ async fn s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum
 
 #[tokio::test]
 async fn s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readiness() {
-    for mapped in [false, true] {
-        let mut peer = Peer::start(Protocol::Dot, 1, true).await;
+    for (protocol, mapped) in [
+        (Protocol::Dot, false),
+        (Protocol::Dot, true),
+        (Protocol::Doq, false),
+        (Protocol::Doq, true),
+    ] {
+        let mut peer = Peer::start(protocol, 1, false).await;
         let scratch = Scratch::new();
-        let path = scratch.config(&peer, Protocol::Dot, json!({"maxConnections":1}));
+        let path = scratch.config(&peer, protocol, json!({"maxConnections":1}));
         let mut input: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         let mut alias = input["forwarders"][0].clone();
         alias["name"] = json!("alias");
         alias["connectionPool"] = json!({"maxConnections":2});
         if mapped {
             alias["forwarderAddresses"] = json!([format!(
-                "tls://localhost:{} ([::ffff:127.0.0.1]:{})",
+                "{}://localhost:{} ([::ffff:127.0.0.1]:{})",
+                if matches!(protocol, Protocol::Doq) {
+                    "quic"
+                } else {
+                    "tls"
+                },
                 peer.address.port(),
                 peer.address.port()
             )]);
@@ -296,17 +313,34 @@ async fn s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readine
         assert!(!stdout.contains("DNS listening"));
         // A successful control pumps the socket observer after the child has
         // exited. Any earlier connection would precede these two events.
-        let trust = tdns_transport::TlsTrust::from_pem(&peer.pem).unwrap();
-        let control = trust
-            .connect(
-                tdns_transport::OutboundSources::default(),
-                peer.address,
-                "localhost",
-                tokio::time::Instant::now() + WINDOW,
-            )
-            .await
-            .unwrap();
-        drop(control);
+        if matches!(protocol, Protocol::Doq) {
+            let trust = tdns_transport::DoqTrust::from_pem(&peer.pem).unwrap();
+            assert_eq!(
+                tdns_transport::exchange_doq(
+                    &trust,
+                    tdns_transport::OutboundSources::default(),
+                    peer.address,
+                    "localhost",
+                    &[0; 12],
+                    tokio::time::Instant::now() + WINDOW
+                )
+                .await
+                .unwrap(),
+                [0; 12]
+            );
+        } else {
+            let trust = tdns_transport::TlsTrust::from_pem(&peer.pem).unwrap();
+            let control = trust
+                .connect(
+                    tdns_transport::OutboundSources::default(),
+                    peer.address,
+                    "localhost",
+                    tokio::time::Instant::now() + WINDOW,
+                )
+                .await
+                .unwrap();
+            drop(control);
+        }
         peer.event(Event::Accepted(1)).await;
         peer.event(Event::Closed(1)).await;
         assert!(peer.events.try_recv().is_err());

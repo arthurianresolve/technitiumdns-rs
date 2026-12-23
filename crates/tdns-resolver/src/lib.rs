@@ -17,7 +17,7 @@ use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_cache::{CacheKey, CacheLimits, Namespace, ScopedCache};
 use tdns_transport::{
     ConnectionBudget, ConnectionPoolSettings, DohEndpoint, DohPool, DoqEndpoint, DoqPool, DoqTrust,
-    DotEndpoint, OutboundSources, TlsTrust, exchange_doq,
+    DotEndpoint, OutboundSources, TlsTrust,
 };
 use tdns_wire::datagram::{Datagram, EcsOption, ResponseCode, WireError};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -290,7 +290,8 @@ pub struct PeerForwarder {
     doh_reuse: bool,
     connections: Arc<ConnectionBudget>,
     pool_settings: ConnectionPoolSettings,
-    doq: Option<Arc<DoqPool<Namespace>>>,
+    doq: Arc<DoqPool<Namespace>>,
+    doq_reuse: bool,
     edns_padding: bool,
     health: Option<Arc<health::Health>>,
     question_backoff: Option<Arc<health::QuestionBackoff>>,
@@ -732,9 +733,10 @@ impl PeerForwarder {
             dot: Arc::new(tdns_transport::DotPool::with_budget(connections.clone())),
             doh: Arc::new(DohPool::with_budget(connections.clone())),
             doh_reuse: false,
+            doq: Arc::new(DoqPool::with_budget(connections.clone())),
+            doq_reuse: false,
             connections,
             pool_settings: ConnectionPoolSettings::default(),
-            doq: None,
             edns_padding: false,
             health: None,
             question_backoff: None,
@@ -766,7 +768,7 @@ impl PeerForwarder {
         self
     }
 
-    /// Configure an explicit DoT/DoH endpoint before publishing its forwarder.
+    /// Configure an explicit encrypted endpoint before publishing its forwarder.
     /// Conflicting policies for aliases of the same physical endpoint are rejected.
     pub fn with_connection_pool_settings(
         mut self,
@@ -775,6 +777,7 @@ impl PeerForwarder {
         let transport = match self.protocol {
             PeerProtocol::Tls => tdns_transport::Transport::Dot,
             PeerProtocol::Https => tdns_transport::Transport::Doh2,
+            PeerProtocol::Quic => tdns_transport::Transport::Doq,
             _ => return Err(ResolveError::Unsupported),
         };
         self.connections
@@ -786,7 +789,10 @@ impl PeerForwarder {
 
     /// Reuse QUIC connections for requests with the same view and transport policy.
     pub fn with_doq_reuse(mut self, enabled: bool) -> Self {
-        self.doq = enabled.then(Arc::default);
+        if self.doq_reuse != enabled {
+            self.doq = Arc::new(DoqPool::with_budget(self.connections.clone()));
+            self.doq_reuse = enabled;
+        }
         self
     }
 
@@ -1951,8 +1957,9 @@ impl PeerForwarder {
         let mut doq_query = query_bytes.to_vec();
         let client_id = [doq_query[0], doq_query[1]];
         doq_query[..2].copy_from_slice(&0u16.to_be_bytes());
-        let mut wire = if let Some(pool) = &self.doq {
-            pool.exchange(
+        let mut wire = self
+            .doq
+            .exchange_with_settings(
                 Namespace {
                     route: 0,
                     ..namespace
@@ -1963,28 +1970,19 @@ impl PeerForwarder {
                     name: &route.key.name,
                     trust,
                 },
+                self.pool_settings,
                 &doq_query,
                 deadline,
+                self.doq_reuse,
             )
             .await
-        } else {
-            exchange_doq(
-                trust,
-                self.sources,
-                self.peer,
-                &route.key.name,
-                &doq_query,
-                deadline,
-            )
-            .await
-        }
-        .map_err(|error| {
-            if error.kind() == io::ErrorKind::InvalidData {
-                ResolveError::InvalidResponse
-            } else {
-                map_io(error)
-            }
-        })?;
+            .map_err(|error| {
+                if error.kind() == io::ErrorKind::InvalidData {
+                    ResolveError::InvalidResponse
+                } else {
+                    map_io(error)
+                }
+            })?;
         wire[..2].copy_from_slice(&client_id);
         let length = wire.len();
         let response = Datagram::decode(&wire)?;

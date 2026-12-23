@@ -23,7 +23,9 @@ pub struct ConnectionBudget {
     upstreams: Mutex<VecDeque<Arc<UpstreamBudget>>>,
     total: Arc<Semaphore>,
     waiting: Arc<AtomicUsize>,
-    pressure: Arc<Notify>,
+    retiring: Arc<AtomicUsize>,
+    claimed: Arc<AtomicUsize>,
+    pub(crate) pressure: Arc<Notify>,
 }
 
 impl Default for ConnectionBudget {
@@ -32,12 +34,20 @@ impl Default for ConnectionBudget {
             upstreams: Mutex::default(),
             total: Arc::new(Semaphore::new(MAX_CONNECTIONS)),
             waiting: Arc::default(),
+            retiring: Arc::default(),
+            claimed: Arc::default(),
             pressure: Arc::default(),
         }
     }
 }
 
 impl ConnectionBudget {
+    pub(crate) fn pressured(&self) -> bool {
+        self.waiting.load(Ordering::Relaxed) > 0
+            && self.claimed.load(Ordering::Relaxed) == MAX_CONNECTIONS
+            && self.retiring.load(Ordering::Relaxed) == 0
+    }
+
     /// Register immutable policy before use. Source, view, SNI and trust changes
     /// keep the same capacity domain; they never make connections interchangeable.
     pub fn upstream(
@@ -78,9 +88,13 @@ impl ConnectionBudget {
             peer,
             settings,
             slots: Arc::new(Semaphore::new(settings.max_connections())),
+            claimed: Arc::default(),
+            global_claimed: self.claimed.clone(),
             total: self.total.clone(),
             waiting: AtomicUsize::new(0),
             global_waiting: self.waiting.clone(),
+            retiring: AtomicUsize::new(0),
+            global_retiring: self.retiring.clone(),
             pressure: self.pressure.clone(),
         });
         entries.push_back(entry.clone());
@@ -94,13 +108,23 @@ pub struct UpstreamBudget {
     peer: SocketAddr,
     settings: ConnectionPoolSettings,
     slots: Arc<Semaphore>,
+    claimed: Arc<AtomicUsize>,
+    global_claimed: Arc<AtomicUsize>,
     total: Arc<Semaphore>,
     waiting: AtomicUsize,
     global_waiting: Arc<AtomicUsize>,
+    retiring: AtomicUsize,
+    global_retiring: Arc<AtomicUsize>,
     pressure: Arc<Notify>,
 }
 
 impl UpstreamBudget {
+    pub(crate) fn pressured(&self) -> bool {
+        self.waiting.load(Ordering::Relaxed) > 0
+            && self.claimed.load(Ordering::Relaxed) == self.settings.max_connections()
+            && self.retiring.load(Ordering::Relaxed) == 0
+    }
+
     pub fn settings(&self) -> ConnectionPoolSettings {
         self.settings
     }
@@ -122,9 +146,12 @@ impl UpstreamBudget {
                 let waiting = Waiting::new(&self.waiting, &self.pressure);
                 let peer = self.slots.clone().acquire_owned().await.map_err(|_| io::ErrorKind::BrokenPipe)?;
                 drop(waiting);
+                let peer = ClaimedPermit::new(peer, self.claimed.clone());
                 let waiting = Waiting::new(&self.global_waiting, &self.pressure);
                 let total = self.total.clone().acquire_owned().await.map_err(|_| io::ErrorKind::BrokenPipe)?;
                 drop(waiting);
+                let total = ClaimedPermit::new(total, self.global_claimed.clone());
+                self.pressure.notify_waiters();
                 Ok::<_, io::Error>((peer, total))
             } => {
                 let (peer, total) = permits?;
@@ -167,11 +194,44 @@ pub struct ConnectionPermit {
 }
 
 struct Seats {
-    _peer: OwnedSemaphorePermit,
-    _total: OwnedSemaphorePermit,
+    _peer: ClaimedPermit,
+    _total: ClaimedPermit,
+}
+
+// Semaphore capacity can already belong to an awakened waiter which has not
+// resumed. Count promoted owners separately so that pressure does not evict an
+// extra connection while the waiter is about to claim newly returned capacity.
+struct ClaimedPermit {
+    _permit: OwnedSemaphorePermit,
+    claimed: Arc<AtomicUsize>,
+}
+impl ClaimedPermit {
+    fn new(permit: OwnedSemaphorePermit, claimed: Arc<AtomicUsize>) -> Self {
+        claimed.fetch_add(1, Ordering::Relaxed);
+        Self {
+            _permit: permit,
+            claimed,
+        }
+    }
+}
+impl Drop for ClaimedPermit {
+    fn drop(&mut self) {
+        self.claimed.fetch_sub(1, Ordering::Relaxed);
+    }
 }
 
 impl ConnectionPermit {
+    pub(crate) fn retiring(self) -> RetiringPermit {
+        self.upstream.retiring.fetch_add(1, Ordering::Relaxed);
+        self.upstream
+            .global_retiring
+            .fetch_add(1, Ordering::Relaxed);
+        RetiringPermit {
+            upstream: self.upstream.clone(),
+            permit: Some(self),
+        }
+    }
+
     /// Keep a background socket driver within the same connection reservation.
     /// The operation is destroyed before capacity is returned, including when
     /// a task is aborted before its first poll.
@@ -186,12 +246,40 @@ impl ConnectionPermit {
     }
 }
 
-struct Held<F> {
-    operation: F,
-    _permit: ConnectionPermit,
+pub(crate) struct RetiringPermit {
+    upstream: Arc<UpstreamBudget>,
+    permit: Option<ConnectionPermit>,
 }
 
-impl<F: Future + Unpin> Future for Held<F> {
+impl RetiringPermit {
+    pub(crate) fn hold_while<F: Future + Unpin>(
+        self,
+        operation: F,
+    ) -> impl Future<Output = F::Output> + Unpin {
+        Held {
+            operation,
+            _permit: self,
+        }
+    }
+}
+
+impl Drop for RetiringPermit {
+    fn drop(&mut self) {
+        drop(self.permit.take());
+        self.upstream.retiring.fetch_sub(1, Ordering::Relaxed);
+        self.upstream
+            .global_retiring
+            .fetch_sub(1, Ordering::Relaxed);
+        self.upstream.pressure.notify_waiters();
+    }
+}
+
+struct Held<F, P> {
+    operation: F,
+    _permit: P,
+}
+
+impl<F: Future + Unpin, P: Unpin> Future for Held<F, P> {
     type Output = F::Output;
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         Pin::new(&mut self.get_mut().operation).poll(cx)

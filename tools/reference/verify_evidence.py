@@ -266,8 +266,9 @@ from replay_native_ecs_v6_cap import (
     validate_report as validate_native_ecs_v6_cap_report,
 )
 
-subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
-                'verify', str(ROOT / 'evidence/s03/multi-interface-udp/report.json')], check=True)
+for report in ('report.json', 'report-after-doq-lifecycle.json'):
+    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
+                    'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
 print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
 

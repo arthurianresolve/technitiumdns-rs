@@ -48,6 +48,7 @@ pub(crate) enum Protocol {
     Dot,
     H2,
     Http1,
+    Doq,
 }
 
 async fn serve_peer(
@@ -57,6 +58,7 @@ async fn serve_peer(
     requests_seen: mpsc::UnboundedSender<Vec<u8>>,
 ) {
     match protocol {
+        Protocol::Doq => unreachable!("QUIC uses its own authenticated listener"),
         Protocol::H2 => {
             let mut connection = h2::server::handshake(stream).await.unwrap();
             let mut requests = JoinSet::new();
@@ -180,7 +182,11 @@ impl Peer {
             Protocol::H2 => b"h2".to_vec(),
             Protocol::Dot => b"dot".to_vec(),
             Protocol::Http1 => b"http/1.1".to_vec(),
+            Protocol::Doq => b"doq".to_vec(),
         }];
+        if matches!(protocol, Protocol::Doq) {
+            return Self::quic(config, capacity, dns, pem).await;
+        }
         let acceptor = TlsAcceptor::from(Arc::new(config));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -221,6 +227,75 @@ impl Peer {
             pem,
         }
     }
+    async fn quic(config: ServerConfig, capacity: usize, dns: bool, pem: Vec<u8>) -> Self {
+        let crypto = quinn::crypto::rustls::QuicServerConfig::try_from(config).unwrap();
+        let endpoint = quinn::Endpoint::server(
+            quinn::ServerConfig::with_crypto(Arc::new(crypto)),
+            "127.0.0.1:0".parse().unwrap(),
+        )
+        .unwrap();
+        let address = endpoint.local_addr().unwrap();
+        let (stop, mut stopped) = oneshot::channel();
+        let (events, rx) = mpsc::unbounded_channel();
+        let (requests_seen, requests) = mpsc::unbounded_channel();
+        let task = tokio::spawn(async move {
+            let mut sessions = JoinSet::new();
+            let mut accepted = 0;
+            loop {
+                tokio::select! {
+                    biased;
+                    _ = &mut stopped => break,
+                    Some(result) = sessions.join_next(), if !sessions.is_empty() => { result.unwrap(); },
+                    incoming = endpoint.accept() => {
+                        let incoming = incoming.unwrap();
+                        // Deliberately refuse excess connections rather than queue
+                        // their handshakes: retirement must precede replacement.
+                        if sessions.len() == capacity { incoming.refuse(); continue; }
+                        accepted += 1;
+                        events.send(Event::Accepted(accepted)).unwrap();
+                        let finished = Closed(events.clone(), accepted);
+                        let requests_seen = requests_seen.clone();
+                        sessions.spawn(async move {
+                            let _finished = finished;
+                            let connection = incoming.await.unwrap();
+                            let mut streams = JoinSet::new();
+                            loop {
+                                tokio::select! {
+                                    Some(done) = streams.join_next(), if !streams.is_empty() => { done.unwrap(); },
+                                    next = connection.accept_bi() => {
+                                        let Ok((mut send, mut receive)) = next else { break };
+                                        let requests_seen = requests_seen.clone();
+                                        streams.spawn(async move {
+                                            let frame = receive.read_to_end(4098).await.unwrap();
+                                            assert_eq!(frame.len() - 2, usize::from(u16::from_be_bytes(frame[..2].try_into().unwrap())));
+                                            let body = frame[2..].to_vec();
+                                            requests_seen.send(body.clone()).unwrap();
+                                            let body = reply(body, dns);
+                                            send.write_all(&(body.len() as u16).to_be_bytes()).await.unwrap();
+                                            send.write_all(&body).await.unwrap();
+                                            send.finish().unwrap();
+                                        });
+                                    }
+                                }
+                            }
+                            streams.shutdown().await;
+                        });
+                    }
+                }
+            }
+            sessions.shutdown().await;
+            endpoint.close(0u32.into(), b"fixture stopped");
+        });
+        Self {
+            address,
+            events: rx,
+            requests,
+            stop: Some(stop),
+            task: Some(task),
+            pem,
+        }
+    }
+
     pub(crate) async fn event(&mut self, expected: Event) {
         assert_eq!(
             timeout(WINDOW, self.events.recv()).await.unwrap(),

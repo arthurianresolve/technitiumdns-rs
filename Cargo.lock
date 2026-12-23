@@ -2194,6 +2194,7 @@ dependencies = [
  "http",
  "httparse",
  "ipnet",
+ "quinn",
  "rcgen",
  "reqwest",
  "rustls",

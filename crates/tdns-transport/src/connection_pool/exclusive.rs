@@ -10,7 +10,6 @@ use tokio::time::{Instant, sleep_until};
 
 use super::{ConnectionBudget, ConnectionPermit};
 use crate::{ConnectionPoolSettings, OutboundSources, Transport, TransportEvent, counters::record};
-use std::sync::atomic::Ordering;
 
 const DEFAULT_IDLE: usize = 16;
 
@@ -217,10 +216,8 @@ impl<K: Eq + Send + 'static, C: Send + 'static> ExclusivePool<K, C> {
         let now = Instant::now();
         state.idle.retain(|entry| {
             let upstream = &entry.permit.upstream;
-            let peer_pressure = upstream.waiting.load(Ordering::Relaxed) > 0
-                && upstream.slots.available_permits() == 0;
-            let global_pressure = self.budget.waiting.load(Ordering::Relaxed) > 0
-                && self.budget.total.available_permits() == 0;
+            let peer_pressure = upstream.pressured();
+            let global_pressure = self.budget.pressured();
             entry.expiry().is_some_and(|expiry| now < expiry) && !peer_pressure && !global_pressure
         });
     }

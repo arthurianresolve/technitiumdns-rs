@@ -51,5 +51,11 @@ class MultiInterfaceEvidence(unittest.TestCase):
             PROBE.answer(valid + b'\0', query, 1, '192.0.2.50')
 
 
+class MultiInterfaceAfterDoqLifecycleEvidence(MultiInterfaceEvidence):
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads((ROOT / 'evidence/s03/multi-interface-udp/report-after-doq-lifecycle.json').read_text())
+
+
 if __name__ == '__main__':
     unittest.main()
