@@ -121,6 +121,14 @@ keys/certificates and configuration remain outside Git. Ten offline tests
 check matrix completeness, parent boundaries, AD/DO inputs and replies,
 proof visibility, actual selection, source-key separation, work and charges.
 
+All **1,170 trials passed raw auditing** of client/peer RRsets, independent
+chains and signatures, actual AD/DO inputs, peer work, loaded/compiled
+identities, trust XML, native configuration and direct cache state. At merge
+`26dc1619`, the full offline verifier passed **811 tests**, including the newer
+S03 caller-attribution controls. The API-plan check passed against the pinned
+upstream with `--server`; all 13 synthetic JSON documents parsed and privacy
+patterns and linked-file checks passed. No deviation was approved.
+
 ```sh
 python3 -B tools/reference/verify_exact_overlap.py
 python3 -B -m unittest discover -s tools/reference -p test_exact_overlap.py
