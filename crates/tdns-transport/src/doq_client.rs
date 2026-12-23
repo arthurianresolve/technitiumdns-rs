@@ -1,24 +1,23 @@
 //! Authenticated one-shot and multiplexed DNS-over-QUIC exchanges.
 
-use std::collections::VecDeque;
 use std::io;
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::Arc;
 
 use quinn::crypto::rustls::QuicClientConfig;
-use quinn::{ClientConfig, Connection, Endpoint, ReadToEndError};
+use quinn::{ClientConfig, Endpoint, ReadToEndError};
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
 use rustls::{RootCertStore, version};
-use tokio::time::{Instant, timeout_at};
+use tokio::time::Instant;
 
-use crate::OutboundSources;
+use crate::{ConnectionPermit, ConnectionPoolSettings, OutboundSources};
+
+mod pool;
 use crate::TlsKeyExchangePolicy;
 use crate::crypto::{aws_lc_provider, trust_digest};
+pub use pool::DoqPool;
 
-const SESSION_LIMIT: usize = 16;
-const MAX_SESSION_AGE: Duration = Duration::from_secs(60);
 const MAX_DNS_MESSAGE: usize = u16::MAX as usize;
 
 /// A fixed certificate set for DoQ. The digest partitions resolver cache work.
@@ -83,7 +82,7 @@ pub struct DoqEndpoint<'a> {
 }
 
 impl DoqEndpoint<'_> {
-    async fn connect(self) -> io::Result<Connection> {
+    async fn connect(self, permit: ConnectionPermit) -> io::Result<pool::Session> {
         let (peer, local) = self.sources.datagram_binding(self.peer);
         let endpoint = Endpoint::client(local).inspect_err(|_| {
             crate::counters::record(
@@ -91,23 +90,16 @@ impl DoqEndpoint<'_> {
                 crate::TransportEvent::UpstreamSourceFailure,
             );
         })?;
-        endpoint
+        let lifetime = pool::EndpointLifetime::new(endpoint, permit);
+        let connection = lifetime
+            .endpoint()
             .connect_with(self.trust.client.clone(), peer, self.name)
             .map_err(io::Error::other)
-            .inspect_err(|_| {
-                crate::counters::record(
-                    crate::Transport::Doq,
-                    crate::TransportEvent::UpstreamConnectFailure,
-                );
-            })?
+            .inspect_err(|_| connection_failed())?
             .await
             .map_err(io::Error::other)
-            .inspect_err(|_| {
-                crate::counters::record(
-                    crate::Transport::Doq,
-                    crate::TransportEvent::UpstreamConnectFailure,
-                );
-            })
+            .inspect_err(|_| connection_failed())?;
+        Ok(pool::Session::new(connection, lifetime))
     }
 }
 
@@ -120,20 +112,21 @@ pub async fn exchange_doq(
     query: &[u8],
     deadline: Instant,
 ) -> io::Result<Vec<u8>> {
-    check_query(query, deadline)?;
-    timeout_at(deadline, async {
-        let connection = DoqEndpoint {
-            trust,
-            sources,
-            peer,
-            name,
-        }
-        .connect()
-        .await?;
-        let streams = connection.open_bi().await.map_err(io::Error::other)?;
-        exchange(streams, query).await
-    })
-    .await?
+    DoqPool::default()
+        .exchange_with_settings(
+            (),
+            DoqEndpoint {
+                trust,
+                sources,
+                peer,
+                name,
+            },
+            ConnectionPoolSettings::default(),
+            query,
+            deadline,
+            false,
+        )
+        .await
 }
 
 fn check_query(query: &[u8], deadline: Instant) -> io::Result<()> {
@@ -144,100 +137,6 @@ fn check_query(query: &[u8], deadline: Instant) -> io::Result<()> {
         return Err(io::ErrorKind::TimedOut.into());
     }
     Ok(())
-}
-
-#[derive(PartialEq, Eq)]
-struct Key<K> {
-    scope: K,
-    sources: OutboundSources,
-    peer: SocketAddr,
-    name: Box<str>,
-    trust: [u8; 32],
-}
-
-type Slot = Arc<tokio::sync::Mutex<Option<Connection>>>;
-
-struct Entry<K> {
-    key: Key<K>,
-    slot: Slot,
-    created: Instant,
-}
-
-/// A bounded set of authenticated multiplexed connections. Eviction releases only
-/// the pool's handle. Queries already on that connection keep their own handle.
-pub struct DoqPool<K>(Mutex<VecDeque<Entry<K>>>);
-
-impl<K> Default for DoqPool<K> {
-    fn default() -> Self {
-        Self(Mutex::new(VecDeque::new()))
-    }
-}
-
-impl<K: Eq> DoqPool<K> {
-    fn slot(&self, key: Key<K>) -> Slot {
-        let mut entries = self.0.lock().unwrap();
-        let now = Instant::now();
-        entries.retain(|entry| now - entry.created < MAX_SESSION_AGE);
-        let entry = if let Some(i) = entries.iter().position(|entry| entry.key == key) {
-            entries.remove(i).unwrap()
-        } else {
-            if entries.len() == SESSION_LIMIT {
-                entries.pop_front();
-            }
-            Entry {
-                key,
-                slot: Slot::default(),
-                created: now,
-            }
-        };
-        let slot = entry.slot.clone();
-        entries.push_back(entry);
-        slot
-    }
-
-    pub async fn exchange(
-        &self,
-        scope: K,
-        endpoint: DoqEndpoint<'_>,
-        query: &[u8],
-        deadline: Instant,
-    ) -> io::Result<Vec<u8>> {
-        check_query(query, deadline)?;
-        let slot = self.slot(Key {
-            scope,
-            sources: endpoint.sources,
-            peer: endpoint.peer,
-            name: endpoint.name.into(),
-            trust: endpoint.trust.digest(),
-        });
-        timeout_at(deadline, async {
-            let (connection, reused) = acquire(&slot, endpoint).await?;
-            let streams = match connection.open_bi().await {
-                Ok(streams) => streams,
-                Err(_) if reused => {
-                    // Nothing was written. Replace only this closed generation;
-                    // a concurrent caller may have already reconnected.
-                    let (replacement, _) = acquire(&slot, endpoint).await?;
-                    replacement.open_bi().await.map_err(io::Error::other)?
-                }
-                Err(error) => return Err(io::Error::other(error)),
-            };
-            exchange(streams, query).await
-        })
-        .await?
-    }
-}
-
-async fn acquire(slot: &Slot, endpoint: DoqEndpoint<'_>) -> io::Result<(Connection, bool)> {
-    let mut slot = slot.lock().await;
-    if let Some(connection) = slot.as_ref()
-        && connection.close_reason().is_none()
-    {
-        return Ok((connection.clone(), true));
-    }
-    let connection = endpoint.connect().await?;
-    *slot = Some(connection.clone());
-    Ok((connection, false))
 }
 
 async fn exchange(
@@ -269,6 +168,13 @@ async fn exchange(
     Ok(payload.to_vec())
 }
 
+fn connection_failed() {
+    crate::counters::record(
+        crate::Transport::Doq,
+        crate::TransportEvent::UpstreamConnectFailure,
+    );
+}
+
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
@@ -279,67 +185,9 @@ mod tests {
     use crate::TlsIdentity;
     use base64::Engine as _;
     use quinn::crypto::rustls::QuicServerConfig;
+    use std::time::Duration;
     use tokio::sync::oneshot;
-
-    #[test]
-    fn checkout_partitions_tls_and_source_identity_and_expires_hot_slots() {
-        let pool = DoqPool::default();
-        let key = |scope| Key {
-            scope,
-            sources: OutboundSources::default(),
-            peer: "127.0.0.1:853".parse().unwrap(),
-            name: "primary.example".into(),
-            trust: [1; 32],
-        };
-        let original = pool.slot(key(0));
-        for other in [
-            Key {
-                name: "other.example".into(),
-                ..key(0)
-            },
-            Key {
-                peer: "127.0.0.2:853".parse().unwrap(),
-                ..key(0)
-            },
-            Key {
-                trust: [2; 32],
-                ..key(0)
-            },
-            Key {
-                sources: OutboundSources::new(Some([127, 0, 0, 2].into()), None).unwrap(),
-                ..key(0)
-            },
-            key(1),
-        ] {
-            assert!(!Arc::ptr_eq(&original, &pool.slot(other)));
-        }
-        assert!(Arc::ptr_eq(&original, &pool.slot(key(0))));
-        // A checkout moves this slot to the LRU tail without extending its lifetime.
-        pool.0.lock().unwrap().back_mut().unwrap().created -= MAX_SESSION_AGE;
-        let replacement = pool.slot(key(0));
-        assert!(!Arc::ptr_eq(&original, &replacement));
-        assert!(Arc::ptr_eq(&replacement, &pool.slot(key(0))));
-    }
-
-    #[test]
-    fn checkout_evicts_the_least_recently_used_slot_at_capacity() {
-        let pool = DoqPool::default();
-        let key = |scope| Key {
-            scope,
-            sources: OutboundSources::default(),
-            peer: "127.0.0.1:853".parse().unwrap(),
-            name: "peer.example".into(),
-            trust: [1; 32],
-        };
-        let slots: Vec<_> = (0..SESSION_LIMIT)
-            .map(|scope| pool.slot(key(scope)))
-            .collect();
-        assert!(Arc::ptr_eq(&slots[0], &pool.slot(key(0))));
-        pool.slot(key(SESSION_LIMIT));
-        assert!(Arc::ptr_eq(&slots[0], &pool.slot(key(0))));
-        assert!(!Arc::ptr_eq(&slots[1], &pool.slot(key(1))));
-        assert_eq!(pool.0.lock().unwrap().len(), SESSION_LIMIT);
-    }
+    use tokio::time::timeout_at;
 
     #[tokio::test]
     async fn concurrent_doq_streams_survive_sibling_cancellation_and_peer_restart() {
@@ -366,7 +214,14 @@ mod tests {
             peer: peer.local_addr().unwrap(),
             name: "localhost",
         };
-        let pool = DoqPool::default();
+        let budget = Arc::new(crate::ConnectionBudget::default());
+        let settings =
+            ConnectionPoolSettings::new(1, 1, Duration::from_secs(10), Duration::from_millis(500))
+                .unwrap();
+        let upstream = budget
+            .upstream(crate::Transport::Doq, target.peer, settings)
+            .unwrap();
+        let pool = DoqPool::with_budget(budget);
         let deadline = Instant::now() + Duration::from_secs(5);
         let (seen, both_seen) = oneshot::channel();
         let (close, may_close) = oneshot::channel();
@@ -406,24 +261,50 @@ mod tests {
             send.finish().unwrap();
             finished.await.unwrap();
         };
-        let client = async {
-            let mut one = Box::pin(pool.exchange((), target, &first, deadline));
-            let mut two = Box::pin(pool.exchange((), target, &second, deadline));
+        let client = async move {
+            let mut one =
+                Box::pin(pool.exchange_with_settings(0, target, settings, &first, deadline, true));
+            let mut two =
+                Box::pin(pool.exchange_with_settings(0, target, settings, &second, deadline, true));
             tokio::select! {
                 value = &mut one => panic!("premature first result {value:?}"),
                 value = &mut two => panic!("premature second result {value:?}"),
                 _ = both_seen => {}
             }
+            let old = pool.connection_for_test().await;
+            // A second view cannot borrow this session or replace it while
+            // sibling streams are active, even after its maximum age expires.
+            let blocked = make_query(4);
+            let blocked_deadline = Instant::now() + Duration::from_millis(600);
+            assert_eq!(
+                pool.exchange_with_settings(1, target, settings, &blocked, blocked_deadline, true)
+                    .await
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::TimedOut
+            );
+            assert_eq!(upstream.reserved(), 1);
             drop(one);
             assert_eq!(two.await.unwrap(), second);
-            let slot = pool.0.lock().unwrap()[0].slot.clone();
-            let old = slot.lock().await.as_ref().unwrap().clone();
             close.send(()).unwrap();
             old.closed().await;
             assert_eq!(
-                pool.exchange((), target, &third, deadline).await.unwrap(),
+                pool.exchange_with_settings(0, target, settings, &third, deadline, true)
+                    .await
+                    .unwrap(),
                 third
             );
+            let last = pool.connection_for_test().await;
+            drop(pool);
+            last.closed().await;
+            assert_eq!(
+                upstream.reserved(),
+                1,
+                "closed() is earlier than QUIC draining"
+            );
+            while upstream.reserved() != 0 {
+                tokio::task::yield_now().await;
+            }
             finish.send(()).unwrap();
         };
         timeout_at(deadline, async {

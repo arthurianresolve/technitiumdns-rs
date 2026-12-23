@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use http::Uri;
 use tdns_transport::{
-    ConnectionBudget, ConnectionPoolSettings, DohEndpoint, DohPool, DotEndpoint, DotPool,
-    DotStream, OutboundSources, TlsTrust,
+    ConnectionBudget, ConnectionPoolSettings, DohEndpoint, DohPool, DoqEndpoint, DoqPool, DoqTrust,
+    DotEndpoint, DotPool, DotStream, OutboundSources, TlsTrust,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{Instant, timeout};
@@ -432,5 +432,107 @@ async fn s03_pool_lifecycle_001_doh_retains_two_correlated_connections_in_one_vi
         (first, second),
         (Event::Closed(1), Event::Closed(2)) | (Event::Closed(2), Event::Closed(1))
     ));
+    peer.finish().await;
+}
+
+fn doq_settings(connections: usize, idle: usize) -> ConnectionPoolSettings {
+    policy(connections, idle, 10000, 60000)
+}
+async fn doq_echo(
+    pool: &DoqPool<u8>,
+    scope: u8,
+    endpoint: DoqEndpoint<'_>,
+    settings: ConnectionPoolSettings,
+    marker: u8,
+) {
+    let mut query = [0; 12];
+    query[2] = marker;
+    assert_eq!(
+        pool.exchange_with_settings(scope, endpoint, settings, &query, deadline(), true)
+            .await
+            .unwrap(),
+        query
+    );
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_doq_idle_limits_retire_only_the_oldest_private_session() {
+    let mut peer = Peer::start(Protocol::Doq, 3, false).await;
+    let trust = DoqTrust::from_pem(&peer.pem).unwrap();
+    let endpoint = DoqEndpoint {
+        trust: &trust,
+        sources: OutboundSources::default(),
+        peer: peer.address,
+        name: "localhost",
+    };
+    let pool = DoqPool::default();
+    let options = doq_settings(3, 2);
+    for scope in 1..=3 {
+        doq_echo(&pool, scope, endpoint, options, scope).await;
+        peer.event(Event::Accepted(scope.into())).await;
+    }
+    peer.event(Event::Closed(1)).await;
+    doq_echo(&pool, 2, endpoint, options, 4).await;
+    assert!(peer.events.try_recv().is_err());
+    doq_echo(&pool, 1, endpoint, options, 5).await;
+    peer.event(Event::Accepted(4)).await;
+    peer.event(Event::Closed(3)).await;
+    for marker in 1..=5 {
+        let observed = timeout(Duration::from_secs(3), peer.requests.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(observed[2], marker);
+    }
+    drop(pool);
+    let mut closed = vec![];
+    for _ in 0..2 {
+        let Event::Closed(id) = timeout(Duration::from_secs(3), peer.events.recv())
+            .await
+            .unwrap()
+            .unwrap()
+        else {
+            panic!("unexpected new connection")
+        };
+        closed.push(id);
+    }
+    closed.sort();
+    assert_eq!(closed, [2, 4]);
+    assert!(peer.requests.try_recv().is_err());
+    peer.finish().await;
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_001_doq_shared_budget_retires_idle_sessions_in_another_pool() {
+    let mut peer = Peer::start(Protocol::Doq, 1, false).await;
+    let trust = DoqTrust::from_pem(&peer.pem).unwrap();
+    let endpoint = DoqEndpoint {
+        trust: &trust,
+        sources: OutboundSources::default(),
+        peer: peer.address,
+        name: "localhost",
+    };
+    let budget = Arc::new(ConnectionBudget::default());
+    let one = DoqPool::with_budget(budget.clone());
+    let two = DoqPool::with_budget(budget.clone());
+    let options = doq_settings(1, 1);
+    doq_echo(&one, 0, endpoint, options, 1).await;
+    peer.event(Event::Accepted(1)).await;
+    doq_echo(&two, 0, endpoint, options, 2).await;
+    peer.event(Event::Closed(1)).await;
+    peer.event(Event::Accepted(2)).await;
+    let mapped = DoqEndpoint {
+        peer: format!("[::ffff:127.0.0.1]:{}", peer.address.port())
+            .parse()
+            .unwrap(),
+        ..endpoint
+    };
+    doq_echo(&one, 1, mapped, options, 3).await;
+    peer.event(Event::Closed(2)).await;
+    peer.event(Event::Accepted(3)).await;
+    assert!(peer.events.try_recv().is_err());
+    drop(one);
+    drop(two);
+    peer.event(Event::Closed(3)).await;
     peer.finish().await;
 }

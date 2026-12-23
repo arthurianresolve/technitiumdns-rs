@@ -216,10 +216,11 @@ impl RawConfig {
                 .map(parse_protocol)
                 .transpose()?
                 .unwrap_or_default();
-            if raw.connection_pool.is_some() && !matches!(protocol, Protocol::Tls | Protocol::Https)
+            if raw.connection_pool.is_some()
+                && !matches!(protocol, Protocol::Tls | Protocol::Https | Protocol::Quic)
             {
                 return Err(ImportError::InvalidConfig(
-                    "connectionPool currently requires a TLS or HTTPS forwarder",
+                    "connectionPool requires a TLS, HTTPS or QUIC forwarder",
                 ));
             }
             let entry = ForwarderRef {
