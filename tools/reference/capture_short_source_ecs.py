@@ -4,6 +4,7 @@ import argparse
 import asyncio
 from contextlib import AsyncExitStack, ExitStack
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -122,9 +123,9 @@ async def receive(client, query, family):
     return reply, wire
 
 
-async def control(peer, family, name, ident, authority=False):
+async def control(peer, family, name, ident, authority=False, source=None):
     with ExitStack() as stack:
-        client = channel(stack, family)
+        client = channel(stack, family, source)
         query = dns.message.make_query(name, A, payload=1232, want_dnssec=not authority)
         query.id = ident
         before = len(peer.queries)
@@ -136,10 +137,14 @@ async def control(peer, family, name, ident, authority=False):
                 not reply.authority and not reply.additional and reply.answer[0].ttl == (60 if authority else 0) and
                 len(peer.queries) == before + (0 if authority else 1), 'short-source live route/authority control differs')
         base.record_raw(peer.args.output, 'authority-client' if authority else 'fallback-client', name=name,
-                        query_hex=query.to_wire().hex(), response_hex=wire.hex())
-        return dict(name=name, rcode=0, aa=authority, ad=False, do=bool(reply.ednsflags & dns.flags.DO), address=expected,
+                        query_hex=query.to_wire().hex(), response_hex=wire.hex(),
+                        **({'client_source': client.getsockname()[0]} if source is not None else {}))
+        result = dict(name=name, rcode=0, aa=authority, ad=False, do=bool(reply.ednsflags & dns.flags.DO), address=expected,
                     ttl=reply.answer[0].ttl, peer_queries=0 if authority else 1,
                     query_sha256=hashlib.sha256(query.to_wire()).hexdigest(), reply_sha256=hashlib.sha256(wire).hexdigest())
+        if source is not None:
+            result['client_source'] = client.getsockname()[0]
+        return result
 
 
 def reply_row(peer, args, step, query, reply, wire):
@@ -226,9 +231,17 @@ async def trial(args, case):
             'short-source capture requires a fresh loopback-only namespace')
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True, capture_output=True)
     spec = case.workload(case.load_spec(), args.family, args.kind, args.position == 'legacy')
-    for address in {step['client_bind'] for step in spec['steps']}:
-        subprocess.run(['ip', '-4' if args.family == 4 else '-6', 'address', 'add',
-                        address + ('/32' if args.family == 4 else '/128'), 'dev', 'lo'], check=True, capture_output=True)
+    primary = spec.get('upstream', {}).get('primary', PRIMARY)
+    fallback_address = spec.get('upstream', {}).get('fallback', FALLBACK)
+    primary_port = spec.get('upstream', {}).get('primary_port', PORT)
+    fallback_port = spec.get('upstream', {}).get('fallback_port', PORT)
+    addresses = {step['client_bind'] for step in spec['steps']}
+    addresses.update(address for address in (primary, fallback_address)
+                     if ipaddress.ip_address(address).version == 6 and address != '::1')
+    for address in addresses:
+        family = ipaddress.ip_address(address).version
+        subprocess.run(['ip', '-4' if family == 4 else '-6', 'address', 'add',
+                        address + ('/32' if family == 4 else '/128'), 'dev', 'lo'], check=True, capture_output=True)
     anchor, common, variants = case.generate(spec, int(time.time()))
     public = []
     for (name, kind), records in common.items():
@@ -250,23 +263,31 @@ async def trial(args, case):
     peer, fallback = (case.Peer(spec, args, common, variants, fallback=value) for value in (False, True))
     controls, header = [], None
     async with AsyncExitStack() as servers:
-        for address, instance in ((PRIMARY, peer), (FALLBACK, fallback)):
+        for address, port, instance in ((primary, primary_port, peer), (fallback_address, fallback_port, fallback)):
             if args.transport == 'udp':
                 transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(lambda: instance,
-                                                                                       local_addr=(address, PORT))
+                                                                                       local_addr=(address, port))
                 servers.callback(transport.close)
+                bound = transport.get_extra_info('sockname')
+                socket_family = transport.get_extra_info('socket').family
             else:
-                server = await asyncio.start_server(getattr(instance, args.transport), address, PORT, ssl=context)
+                server = await asyncio.start_server(getattr(instance, args.transport), address, port, ssl=context)
                 await servers.enter_async_context(server)
+                bound = server.sockets[0].getsockname()
+                socket_family = server.sockets[0].family
+            if 'upstream' in spec:
+                base.record_raw(args.output, 'listener-ready', peer='selected' if instance is peer else 'fallback',
+                                address=bound[0], port=bound[1], socket_family=int(socket_family), protocol=args.transport)
         if args.role == 'original':
             adapted = spec | dict(names={args.kind: spec['name']})
             settings = getattr(case, 'original_settings', base.original_settings)
             baseline, command, original_env = settings(args, adapted, common, copy_function=copy_reference_file)
             inputs = json.loads((args.output / 'inputs.json').read_bytes())
+            endpoint = f'[{primary}]:{primary_port}' if ipaddress.ip_address(primary).version == 6 else f'{primary}:{primary_port}'
             inputs.update(transport=dict(udp='udp', tcp='tcp', dot='tls', doh='https')[args.transport],
-                          peer=(f'https://{spec["tls_name"]}:{PORT}/dns-query ({PRIMARY}:{PORT})' if args.transport == 'doh'
-                                else f'{spec["tls_name"]}:{PORT} ({PRIMARY}:{PORT})' if args.transport == 'dot'
-                                else f'{PRIMARY}:{PORT}'))
+                          peer=(f'https://{spec["tls_name"]}:{PORT}/dns-query ({endpoint})' if args.transport == 'doh'
+                                else f'{spec["tls_name"]}:{PORT} ({endpoint})' if args.transport == 'dot'
+                                else endpoint))
             (args.output / 'inputs.json').write_text(json.dumps(inputs, indent=2) + '\n')
             original_env.update({key: env[key] for key in ('SSL_CERT_FILE', 'SSL_CERT_DIR') if key in env})
             with (args.output / 'original.stderr').open('wb') as error:
@@ -299,7 +320,9 @@ async def trial(args, case):
                 else:
                     raise ValueError('short-source daemon readiness timed out')
                 require(Path(f'/proc/{process.pid}/exe').samefile(args.daemon), 'short-source native executable differs')
-                if args.position != 'default':
+                if hasattr(case, 'native_controls'):
+                    controls = await case.native_controls(fallback, args, spec)
+                elif args.position != 'default':
                     controls.append(await control(fallback, args.family, spec['fallback']['name'], 30998))
                     if args.position == 'native':
                         controls.append(await control(fallback, args.family, spec['fallback']['rule_name'], 30999))
