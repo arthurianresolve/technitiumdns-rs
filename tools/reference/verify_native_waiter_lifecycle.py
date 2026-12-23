@@ -1,0 +1,96 @@
+"""Verify native caller receivers, independent deadlines and exact cleanup."""
+
+import hashlib
+import json
+import re
+import subprocess
+
+import native_waiter_lifecycle as case
+from compare_policy_lists import require
+from runtime_source import validate_runtime_source
+
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle'
+GROUP_SHA = None  # Set only after reviewing the qualified capture.
+
+
+def validate_rows(row):
+    mode, pid, rows = row['mode'], row['process']['pid'], row['observations']
+    if mode.startswith('capacity-'):
+        limit = int(mode.split('-')[1]); name = case.spec()['held_name']
+        expected = [('attach', i, i + 1, False) for i in range(limit)]
+        expected += [('waiter-rejected', None, limit, False), ('cancel', limit - 1, limit - 1, False),
+                     ('worker-rejected', None, limit - 1, False), ('replacement', limit, limit, False)]
+        expected += [('cancel-all', i, limit - i - 1, False) for i in range(limit)]
+        expected += [('warm-after-all-cancelled', None, 0, True)]
+    elif mode == 'deadlines':
+        limit, name = 2, case.spec()['deadline_name']
+        expected = [('short-attached', 0, 1, False), ('long-attached', 1, 2, False),
+                    ('short-expired', 0, 1, False), ('replacement-attached', 2, 2, False),
+                    ('survivors-completed', None, 0, True), ('warm-after-deadline', None, 0, True)]
+    else:
+        require(rows == [], 'existing control substituted for direct receiver probe')
+        return
+    require(len(rows) == len(expected), 'native waiter lifecycle phase missing')
+    charge = None
+    for snapshot, (phase, caller, waiting, complete) in zip(rows, expected, strict=True):
+        charges = snapshot['charges']
+        require(all(type(v) is int and v > 0 for v in charges) and
+                len(charges) == int(complete) and snapshot['bytes'] == sum(charges),
+                'native waiter cache byte reservation differs')
+        if complete:
+            if charge is None:
+                charge = charges[0]
+            require(charges == [charge], 'native waiter warm reservation churned')
+        expected_row = dict(pid=pid, phase=phase, caller=caller, name=name, waiters=waiting,
+                            workers=int(not complete), flights=int(not complete),
+                            receivers=None if complete else waiting + 1,
+                            task_finished=None if complete else False, entries=int(complete), order=int(complete),
+                            bytes=sum(charges), charges=charges, failures=0,
+                            limits=dict(workers=1, queue=0, waiters=limit, client_ms=2500, worker_ms=case.spec()['worker_ms']))
+        require(snapshot == expected_row, 'native waiter attachment, task, deadline or retained state differs')
+
+
+def validate(record):
+    frozen = case.spec()
+    require((record['schema'], record['case'], record['schedule']) == (1, frozen['case'], frozen['schedule']),
+            'native waiter campaign identity differs')
+    build = record['build']; commit = build['source_commit']
+    require(re.fullmatch('[a-f0-9]{40}', commit) is not None, 'native waiter source revision invalid')
+    require(build['source_sha256'] == case.source(commit, require_current=False), 'native waiter source binding differs')
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
+    original = subprocess.check_output(['git', 'show', f'{commit}:{case.TESTS}'], cwd=case.ROOT)
+    probe = subprocess.check_output(['git', 'show', f'{commit}:{case.PROBE}'], cwd=case.ROOT)
+    require(build['test_source_sha256'] == hashlib.sha256(original + b'\n' + probe).hexdigest(),
+            'native waiter test overlay changed production inputs')
+    for key in ('binary_sha256', 'build_log_sha256', 'build_artifacts_sha256'):
+        require(re.fullmatch('[a-f0-9]{64}', build[key]) is not None, 'native waiter build digest missing')
+    require(build['rustc'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 ') and
+            build['profile'] == 'test' and build['features'] == [] and
+            build['command'] == ['cargo', '+1.99.1', 'test', '-p', 'tdns-resolver', '--lib', '--locked', '--offline',
+                                 '--no-run', '--message-format=json'] and
+            build['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='4'),
+            'native waiter toolchain, configuration or build command differs')
+    require([(r['mode'], r['repeat']) for r in record['results']] == case.profiles(), 'native waiter profile missing')
+    ids = set()
+    for row in record['results']:
+        process = row['process']; pid = process['pid']
+        require(type(pid) is int and pid > 0 and pid not in ids, 'native waiter process reused')
+        ids.add(pid)
+        require(process == dict(pid=pid, isolated_loopback=True, mode=row['mode']) and
+                row['exit_code'] == 0 and row['tests_passed'] == 1 and
+                re.fullmatch('[a-f0-9]{64}', row['log_sha256']) is not None, 'native waiter execution identity differs')
+        validate_rows(row)
+    require(record['scope'] == 'default Linux library test configuration; synthetic loopback peers; no daemon socket or release coverage credit',
+            'native waiter scope differs')
+    return len(ids)
+
+
+def verify(folder=FOLDER):
+    from reviewed_evidence import verify_group
+    require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'native waiter lifecycle')
+    return validate(json.loads((folder / 'report.json').read_bytes()))
+
+
+if __name__ == '__main__':
+    print(verify(), 'native waiter test processes, actual receiver attachment and cleanup verified.')
