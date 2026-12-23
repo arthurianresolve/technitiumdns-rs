@@ -184,10 +184,15 @@ certificates, warm cache behavior and absence of plain fallback.
 `S03-POOL-LIFECYCLE-002` ages native opt-in DoH record TTLs using HTTP `Age`,
 including saturating subtraction. The shared DoH parser validates the header;
 correlation still checks response ID, opcode and questions. Candidate unit
-regressions cover aging and rejected correlation. A matched original HTTP-Age
-capture and native socket-Age schedule remain explicit evidence gaps. Native
+regressions cover aging and rejected correlation. Six fresh daemon/socket
+cases additionally check HTTP/2 and HTTP/1.1 at prescribed ages 0, 10 and 60
+seconds against an A-record TTL of 30: observed TTLs are 30, 20 and 0. Each
+case requires one upstream query and checks complete DNS data and connection
+closure. A matched original HTTP-Age capture remains an explicit evidence gap. Native
 HTTP/1.1 fallback also has candidate socket tests and a pending original
 comparison. These extensions receive no independent acceptance credit.
+
+Native implementation commit: `fceaca8f`.
 
 Native-inclusive validation on Rust 1.99.1 passed with locked offline
 dependencies and the same no-debug/no-incremental settings:
@@ -207,6 +212,15 @@ schedules are in `.reference/native-pool-targeted-final.log`. The transient
 failing adapter tree was uncommitted, so an independently frozen failing-source
 reproduction remains a gap. These candidate results do not grant MC/DC or
 independent approval, and do not refresh the earlier source-pinned S05 captures.
+
+The HTTP-Age socket follow-up passed all six pool daemon tests with default
+and DNSCrypt-enabled builds, all eight shared transport pool socket cases,
+formatting and strict all-target/all-feature Clippy. Production runtime inputs
+remain those of `fceaca8f`; this follow-up changes the synthetic peer and daemon
+tests only. The earlier complete workspace result remains 1,025 tests; it does
+not include the added HTTP-Age daemon test. The age follow-up's six daemon probes
+are separate from the 66-reply lifecycle schedule above. Logs remain local in
+`.reference/native-pool-http-age.log` and `.reference/native-http-age-*.log`.
 
 ## Verification and remaining proof
 
