@@ -17,36 +17,52 @@ annotation. Folded records receive no credit.
 | Primary scope | Paired | Open |
 | --- | ---: | ---: |
 | Recursion | 20 | 4 |
-| UDP | 22 | 15 |
-| UDP destination | 8 | 4 |
-| Egress | 52 | 79 |
-| Early data and admission | 72 | 90 |
+| UDP | 24 | 13 |
+| UDP destination | 10 | 2 |
+| Egress | 58 | 73 |
+| Early data and admission | 125 | 37 |
 | TLS policy | 20 | 4 |
-| Total | 194 | 196 |
+| Total | 257 | 133 |
 
-Of the 194 paired slots, 185 have unique-cause-compatible evidence and
-nine have masking evidence. Among the open slots, 66 were never evaluated,
-69 lack true, 55 lack false and six lack an independence or invocation
-proof. For example, an empty DoQ connection slot has no connection whose
-close reason could be held fixed. The ledger records this separately from
-the measured live-versus-closed second checkout. [Source-only obligations](../SOURCE-ONLY-OBLIGATIONS.md)
-and any unselected conditions remain outside these counts. The release
-denominator and percentage remain unset. Independent review is pending.
+Of 257 candidate pairs, 248 use the unique-cause-compatible rule and nine
+use masking. Independent review is pending. [Source-only obligations](../SOURCE-ONLY-OBLIGATIONS.md)
+and unselected conditions remain outside these counts. The release
+denominator and percentage remain unset.
 
-The verifier compares all branch and function counts between trials for
-each case, including unpaired slots. Each open row reports the sum across
-one trial of all cases in `per_trial`. Of the 66 unevaluated slots, 54 had
-no function entries. The other 12 were inside functions that ran. For
-example, `4.0` through `7.0` are referral checks in the dispatcher using
-[`Unconfigured`](../../../crates/tdnsd/src/dns.rs#L366). Its lookup returns
+The [counter inventory](counters.json) checks the selected symbols in all
+710 raw profiles with `llvm-profdata show --all-functions`. It compares
+the symbol, control-flow hash, counter count and record multiplicity across
+profiles, then checks the sum of function entries against each recorded
+slot. Of 140 symbols, 100 have one record, 13 have two and two have three.
+The other 25 have no matching raw record in any trial. Their 54 slots
+(51 egress, two TLS policy and one UDP) have `per_trial: null`. A mapped
+branch alone cannot establish a measured zero or a folded record.
+
+Of the 79 other open slots, 40 lack true, 24 lack false, ten lack an
+independence or invocation proof and five were never evaluated inside
+functions that ran. For example, an empty DoQ slot has no connection
+whose close reason could be held fixed. The ledger records the separately
+measured live-versus-closed second checkout. For each measured open slot,
+`per_trial` sums one run of every case after both runs agree on every
+case's counts. Slots `4.0` through `7.0` are referral checks in the
+dispatcher using [`Unconfigured`](../../../crates/tdnsd/src/dns.rs#L366). Its lookup returns
 `None` and the [default route](../../../crates/tdns-engine/src/lib.rs#L27)
 selects `Miss`. Native referral tests exercise a different compiled copy.
 These observations do not exclude any slot.
 
 ## Evidence and controls
 
-Each of 243 cases ran twice with one fresh process and one isolated
-profile per trial. [Matrix](matrix.json), [streams](streams.json),
+Each of 355 cases ran twice with one fresh process and one isolated
+profile per trial. Each also ran twice on the packaged Rust 1.99.1
+daemon. The verifier compares application results in [ordinary.json](ordinary.json)
+and [faults.json](faults.json) against the corresponding instrumented runs
+and each suite's independent expectations. These checks do not establish
+parity with the original server. An initial packaged DoQ control used the
+wrong certificate profile and returned SERVFAIL before any handshake.
+The replay now uses the upstream suite's end-entity certificate setup.
+Only the complete reruns contribute to these results.
+
+[Matrix](matrix.json), [streams](streams.json),
 [admission](admission.json), [upstreams](upstreams.json) and
 [listeners](listeners.json) reuse the historical synthetic stimuli.
 Their `inputs` entries retain the original coordinate map as the stable
@@ -86,9 +102,40 @@ stale runtime inputs, unknown slots, profile reuse, missing cases, altered
 peer results, inconsistent function counts, reassigned source identifiers
 and duplicate credits. The archived release checks run separately.
 
+### Additional boundary cases
+
+* The [74 socket cases](faults.json) isolate 47 more pairs. Across eight
+  TCP listener instances, the controls vary accepted-socket address lookup,
+  TCP_NODELAY, temporary versus fatal accept errors, and task completion
+  between a denial and its retry. The release case frees the first client
+  during a delayed accept. The verifier identifies the first completion
+  poll separately from the terminal empty poll. A second peer with no
+  active requests probes global capacity with 127 or 128 requests held.
+* Linux `strace` injects results only into the isolated daemon. D04 compares
+  a successful UDP send with a synthetic one-byte result. D10 compares
+  EIO with EAGAIN. The latter takes the retry path, with no second send
+  during observation. These are simulated syscall results. D07 remains
+  open because a wildcard bind still receives a concrete destination.
+  The other open destination slot, `106.0`, lacks a fixed IPv6 operand
+  on the IPv4 path.
+* The [16 QUIC cases](credit.json) isolate eight pairs across native and
+  configured listeners. They vary HTTP/3 setup credit and request
+  completeness, then stall HTTP/3 and DoQ replies with a zero stream
+  window. Empty HTTP/3 DATA skips the chunk predicate at site 34.
+* The [ten lease cases](leases.json) isolate six pairs across DoT and
+  HTTP/2. They check the first ten-second idle deadline with and without
+  renewal, eviction on the seventeenth view and the ninth successful
+  answer crossing a connection age of sixty seconds.
+* The [12 edge cases](edges.json) isolate two HTTP/2 admission pairs.
+  After one reset, stream 31 receives a DNS answer with 15 earlier
+  requests. With 16 earlier tasks, stream 33 receives REFUSED_STREAM.
+  A QR=1 UDP packet skips reply length, a stale DoT entry skips the
+  socket read, and absent and negotiated DoT ALPN both pass. These
+  controls add no independence credit.
+
 ## Capture and replay
 
-Use Linux with unprivileged user and network namespaces, OpenSSL, iproute2,
+Use Linux with unprivileged user and network namespaces, OpenSSL, iproute2, strace 6.13,
 the pinned nightly with llvm-tools, and a capture-only Python environment
 with aioquic 1.3.0 and h2 4.3.0. No optional peer package is needed by the
 offline verifier. From the repository root, use a fresh working directory.
@@ -124,6 +171,28 @@ python3 -B "$tools/s03_udp_sections.py" "$binary" "$work" --replay
 python3 -B "$tools/s03_doq_cases.py" "$binary" "$work" --replay
 python3 -B "$tools/s03_doq_pressure.py" "$binary" "$peer" "$work" --replay
 python3 -B "$tools/s03_doq_cold.py" "$binary" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_socket_faults.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_socket_faults.py" "$binary" "$peer" "$work" --replay
+for suite in credit edges
+do
+    unshare -Urn python3 -B "$tools/s03_$suite.py" "$binary" "$work"
+    python3 -B "$tools/s03_$suite.py" "$binary" "$work" --replay
+done
+for proto in tls https
+do
+    for kind in idle renew full evict age
+    do
+        unshare -Urn python3 -B "$tools/s03_leases.py" "$binary" "$work" "$proto/$kind"
+        python3 -B "$tools/s03_leases.py" "$binary" "$work" "$proto/$kind" --replay
+    done
+done
+python3 -B "$tools/s03_counter_inventory.py" "$binary" "$work"
+python3 -B "$tools/s03_counter_inventory.py" "$binary" "$work" --replay
+for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
+do
+    unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
+done
+python3 -B "$tools/s03_ordinary.py" "$peer" "$work" assemble
 python3 -B tools/reference/verify_current_transport.py
 ```
 

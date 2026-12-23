@@ -78,8 +78,9 @@ the wildcard socket. D07 is false in both cases. D08 changes from false to
 true, and only unicast receives a reply. D09 records one retry in each case.
 Its only false result comes from the multicast rejection. The verifier
 checks the matching invalid-data exit in `serve_datagrams` and compares
-that invocation with the sole unicast retry. D04, D07 and D10 remain open
-in the ten-site adapter map.
+that invocation with the sole unicast retry. D04, D07 and D10 were open
+in that build. The [current daemon trials](current/README.md#additional-boundary-cases)
+isolate D04 and D10 with synthetic syscall results. D07 remains open.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.
