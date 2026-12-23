@@ -117,6 +117,8 @@ def reply(wire, ident, validating, explicit, public):
     answers, _, _ = sections(wire)
     require([row[0] for row in answers] == [1, 46] and answers[0][2] == bytes([192, 0, 2, 1]),
             'private ECS signed answer differs')
+    require(len(answers[1][2]) >= 18 and answers[1][2][:3] == bytes([0, 1, 15]),
+            'private ECS signature algorithm or covered type differs')
     additional = [row for row in record_sections(wire)[2] if row.kind == 41]
     require(len(additional) == 1 and additional[0].ttl & 0x8000, 'private ECS response DO missing')
     actual = parse_ecs_option(additional[0].data)
@@ -126,7 +128,7 @@ def reply(wire, ident, validating, explicit, public):
                         source=explicit[1], scope=(24 if ':' not in explicit[0] else 56) if public else 0,
                         address=explicit[0])
     require(actual == expected, 'private ECS client echo differs')
-    return dict(address='192.0.2.1', signatures=[15], ad=validating, do=True, ecs=actual)
+    return dict(address='192.0.2.1', signatures=[answers[1][2][2]], ad=validating, do=True, ecs=actual)
 
 
 def capture(args):
