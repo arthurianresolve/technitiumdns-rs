@@ -71,6 +71,11 @@ source-crosswalk replay reproduced the report. The primary ledger and all
 1,132 application profiles remained unchanged; no production Rust source or
 root build input changed.
 
+After integrating the newer S05 shared ECS evidence, the combined tree at
+`beadc2df68c5d00f8cb91ff3deb9a38c9d41a878` passed all 801 offline evidence
+tests. The incoming changes added no production Rust source changes and
+preserved the S03 primary and shared observations.
+
 ```sh
 PYTHONPATH=tools/reference python3 -B -m unittest \
   test_s03_correlation_pair test_s03_shared_pairs test_s03_source_crosswalk
