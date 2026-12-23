@@ -1,6 +1,6 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.25** · 22 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
+**Revision 0.26** · 23 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
 
 **S03, S05 and S06 remain open.** The [S03 acceptance](../evidence/s03/EXIT.md) covers the original transport scope. Q045 awaits independent review of the [link-local UDP reply source](../evidence/s03/FOLLOWUP-2026-12-22.md). The [S05 handoff](#s05-verification-and-s06-handoff) separates completed resolver replays from the remaining stale-answer, indexed-forwarding, ECS and validation checks. Repeat the [S06 integration checks](../evidence/s06/EXIT.md#reproduction-and-handoff) before advancing to S07. Q040 tracks independent signed-denial review in S10.
 
@@ -398,11 +398,13 @@ Each S06 pass matched 21 authority cases, 23 publication snapshots, 126 delegati
 | Fixture-root daemon | `285c8afaf26e86dd519523a554ac00abecec714220f3de8b867bde595eb92295` |
 | Signed peer | `11e85ce46cbc4aa433c5f919de37c10d1a390a51617cfb782c9929982c5039eb` |
 
-The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and Q022 retention checks; internal per-feed check times remain unobserved. For every deliberate improved-behavior difference, implement the intended Rust result and a regression that exercises it. Record the exact field, independent original observation or explicit evidence gap, intended result, reason, case ID, implementation, regression and review status in the [compatibility deviation register](Technitium-Rust-Compatibility-Deviations.tsv). Keep the entry pending until the integrated candidate comparison and independent review are complete. The offline evidence verifier checks linked files, not behavioral coverage or approval. [Q038](Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is the next S07 authority gate after S05/S06 integration review.
+The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and Q022 retention checks; the original server’s internal per-feed check times remain unobserved. For every deliberate improved-behavior difference, implement the intended Rust result and a regression that exercises it. Record the exact field, independent original observation or explicit evidence gap, intended result, reason, case ID, implementation, regression and review status in the [compatibility deviation register](Technitium-Rust-Compatibility-Deviations.tsv). Keep the entry pending until the integrated candidate comparison and independent review are complete. The offline evidence verifier checks linked files, not behavioral coverage or approval. [Q038](Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is the next S07 authority gate after S05/S06 integration review.
 
 Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
 
-See the [23 December S00–S04 revalidation](../evidence/S00-S04-REVALIDATION.md) for updated measurements, remaining gaps and reproduction commands.
+The [23 December S00–S04 revalidation](../evidence/S00-S04-REVALIDATION.md) reproduced the 24 frozen TTL results, the Linux package and the codec checks. On the default Linux daemon built from `b83dc4c1`, all 355 transport cases ran twice under instrumentation and twice on the packaged MSRV build. The [S03 ledger](../evidence/s03/current/README.md) at `ad842be5` records 257 candidate pairs and 133 open slots. Independent review and the release denominator remain open.
+
+The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduced 13 test-build pairs. Four of five mapped release feed decisions had complementary outcomes. The daemon restored publication times and digests on restart. The [Q022 checks](Technitium-Rust-DNS-Checks.md#q022--partial-list-refresh) keep original clock evidence and concurrent S09 edits separate from those results.
 
 | Slice | Status | Deliverable | Exit gate |
 |---|---|---|---|
@@ -539,7 +541,7 @@ The [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) cover Q021–
 
 ### Operational resilience
 
-Run the [11 registered resilience cases](Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Track the supplemental `S05-SOURCE-ADMISSION` check under Q031 and the optional `S05-FORWARD-004` padding trial under Q033 separately. The first gate checks its own component. Preserve each later integration result separately under the same case ID with the backend, build and run identified. The new cases exercise existing behaviours and leave the API inventory unchanged.
+Run the [12 registered resilience cases](Technitium-Rust-Operational-Resilience.md) for Q029–Q033, including [DoQ reuse across views](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md#s05-forward-005) (`S05-FORWARD-005`). Track the supplemental `S05-SOURCE-ADMISSION` check under Q031 and the optional `S05-FORWARD-004` padding trial under Q033 separately. The first gate checks its own component. Preserve each later integration result separately under the same case ID with the backend, build and run identified. The new cases exercise existing behaviours and leave the API inventory unchanged.
 
 | Question | First gate | Integration evidence |
 |---|---|---|
