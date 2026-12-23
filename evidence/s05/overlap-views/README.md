@@ -102,6 +102,12 @@ check passed against the pinned upstream with `--server`; all 16 synthetic
 JSON documents parsed, 635 local Markdown links resolved and packet/key/
 private-path checks passed. No compatibility deviation was approved.
 
+Remote reconciliation merged the S03-only update `4f67620d` into `8a4dd1be`
+without conflicts or S05 runtime changes. The merged S03 evidence verifier,
+all **268 S03 tests**, this campaign's 2,320-process verifier and the three
+deviation-ledger tests passed. The full 858-test result above precedes that
+merge; these focused checks qualify its changed inputs.
+
 Original pins remain DnsServer `9c16176002f17d88a255180d2668169411dc39e7`
 and TechnitiumLibrary `e977ca5c56e0eda080b17fcd6eb4291c108be7db`, with the
 recorded Advanced Forwarding assembly, .NET SDK 10.0.405/runtime 10.0.16.
