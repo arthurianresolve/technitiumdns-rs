@@ -21,7 +21,7 @@ INPUTS = (TOOL + '/Cargo.toml', TOOL + '/Cargo.lock', TOOL + '/src/main.rs',
 DECISIONS = {'if_condition', 'while_condition', 'match_guard', 'boolean_return', 'boolean_value'}
 KINDS = DECISIONS | {'function', 'closure', 'async_block', 'conditional_method', 'macro', 'attribute',
                      'propagation', 'for_loop', 'match', 'match_pattern', 'let_else', 'loop', 'break',
-                     'unparsed_expression', 'unparsed_item', 'negation'}
+                     'unparsed_expression', 'unparsed_item', 'negation', 'condition_pattern'}
 SUPPORT = {
     'function': 'types, cfg and callable ownership require resolution',
     'closure': 'inferred closure types are unresolved',
@@ -33,6 +33,7 @@ SUPPORT = {
     'for_loop': 'iterator progress and exit unresolved',
     'match': 'pattern arms and discriminant require qualification',
     'match_pattern': 'pattern observation requires qualification',
+    'condition_pattern': 'pattern observation requires qualification',
     'let_else': 'pattern observation requires qualification',
     'unparsed_expression': 'unparsed syntax',
     'unparsed_item': 'unparsed syntax',

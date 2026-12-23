@@ -2,10 +2,14 @@
 
 The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
 all 157 project Rust files, including source-only Booleans and unresolved
-patterns, closures, macros and exits. Its 17,877 records are review inputs;
+patterns, closures, macros and exits. Its 18,413 records are review inputs;
 they grant no coverage or exclusion credit. Retained dep-info names 70 source
 inputs, including five without an LLVM file record, with build reproduction
 still open.
+The [source crosswalk](SOURCE-CROSSWALK.md) reconciles all 2,108 LLVM source
+spans with exact Boolean nodes, exact unsupported condition patterns or opaque
+macros. It preserves 1,380 pre-cfg leaves without an exact Boolean-node relation
+and grants no additional runtime or independence credit.
 
 The [release inventory](RELEASE-INVENTORY.md) now reconciles all 3,003 LLVM
 file records in 65 emitted project files, extending the earlier 24-file

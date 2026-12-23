@@ -99,6 +99,14 @@ impl<'a> Inventory<'a> {
         self.add("function", signature.span(), json!({"name": signature.ident.to_string(),
             "explicit_bool_output": is_bool(&signature.output), "support": "types, cfg and callable ownership require resolution"}));
     }
+
+    fn condition_pattern(&mut self, pattern: &syn::Pat) {
+        self.add(
+            "condition_pattern",
+            pattern.span(),
+            json!({"support": "pattern observation requires qualification"}),
+        );
+    }
 }
 
 impl<'ast> Visit<'ast> for Inventory<'_> {
@@ -159,6 +167,7 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
         if let Some(init) = &node.init
             && init.diverge.is_some()
         {
+            self.condition_pattern(&node.pat);
             self.add(
                 "let_else",
                 node.span(),
@@ -166,6 +175,11 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
             );
         }
         visit::visit_local(self, node);
+    }
+
+    fn visit_expr_let(&mut self, node: &'ast syn::ExprLet) {
+        self.condition_pattern(&node.pat);
+        visit::visit_expr_let(self, node);
     }
 
     fn visit_expr_return(&mut self, node: &'ast syn::ExprReturn) {
@@ -461,7 +475,8 @@ mod tests {
 
     #[test]
     fn let_chains_while_patterns_and_let_else_are_retained() {
-        let rows = inventory("fn f(n: Option<u32>) { if let Some(x) = n && x > 0 {} while let Some(x) = n {} let Some(x) = n else { return }; }").unwrap();
+        let source = "fn f(n: Option<u32>) { if let Some(x) = n && x > 0 {} while let Some(x) = n {} let Some(x) = n else { return }; }";
+        let rows = inventory(source).unwrap();
         assert_eq!(
             kind(&rows, "if_condition")[0]["detail"]["node"]["children"][0]["node"]["op"],
             "pattern"
@@ -471,6 +486,11 @@ mod tests {
             "pattern"
         );
         assert_eq!(kind(&rows, "let_else").len(), 1);
+        let patterns = kind(&rows, "condition_pattern");
+        assert_eq!(patterns.len(), 3);
+        assert!(patterns.iter().all(|row| text(source, row) == "Some(x)"));
+        assert_ne!(patterns[0]["location"], patterns[1]["location"]);
+        assert_ne!(patterns[1]["location"], patterns[2]["location"]);
     }
 
     #[test]

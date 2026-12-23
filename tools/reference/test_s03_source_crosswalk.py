@@ -1,0 +1,159 @@
+"""Controls for source identity, opaque boundaries and complete LLVM accounting."""
+
+import copy
+import json
+import unittest
+
+from s03_source_crosswalk import MAPS, file_relations, validate
+from verify_current_transport import ROOT
+
+
+def tree(span, op='atom', children=()):
+    node = dict(op=op)
+    if children:
+        node['children'] = list(children)
+    return dict(location=dict(span=span), node=node)
+
+
+def fact(identity, kind, span, detail=None):
+    return dict(id=identity, kind=kind, location=dict(span=span), detail=detail)
+
+
+class SourceRelationControls(unittest.TestCase):
+    def test_repeated_operands_are_linked_by_occurrence_not_text(self):
+        left, right = [1, 4, 1, 5], [1, 9, 1, 10]
+        row = fact('decision', 'if_condition', [1, 4, 1, 10], tree([1, 4, 1, 10], 'and',
+                   (tree(left), tree(right))))
+        sites, leaves = file_relations('a.rs', [row], [left+[1], right+[1]])
+        self.assertEqual(len(sites), 2)
+        self.assertEqual([leaf['node_path'] for leaf in leaves], [[0], [1]])
+        self.assertNotEqual(leaves[0]['exact_node_relations'], leaves[1]['exact_node_relations'])
+
+    def test_negation_keeps_both_the_leaf_and_exact_compiler_node(self):
+        outer, inner = [1, 4, 1, 12], [1, 5, 1, 12]
+        row = fact('decision', 'if_condition', outer, tree(outer, 'not', (tree(inner),)))
+        sites, leaves = file_relations('a.rs', [row], [outer+[1]])
+        self.assertEqual(sites[0]['boolean_nodes'][0]['operator'], 'not')
+        self.assertEqual(leaves[0]['node_path'], [0])
+        self.assertEqual(leaves[0]['exact_node_relations'][0]['matched_node_path'], [])
+        self.assertNotIn('polarity', sites[0])
+
+    def test_a_compound_negation_branch_cannot_substitute_for_its_leaves(self):
+        span = [1, 4, 1, 16]
+        expr = tree(span, 'not', (tree([1, 5, 1, 16], 'group', (
+            tree([1, 6, 1, 15], 'and', (tree([1, 6, 1, 7]), tree([1, 12, 1, 15]))),)),))
+        sites, leaves = file_relations('a.rs', [fact('decision', 'if_condition', span, expr)], [span+[1]])
+        self.assertEqual(sites[0]['relation'], 'exact Boolean syntax node')
+        self.assertEqual(len(leaves), 2)
+        self.assertTrue(all(not leaf['exact_node_relations'] for leaf in leaves))
+
+    def test_pattern_identity_remains_explicitly_unsupported(self):
+        span = [2, 8, 2, 15]
+        sites, leaves = file_relations('a.rs', [fact('pattern', 'condition_pattern', span)], [span+[1]])
+        self.assertEqual(sites[0]['relation'], 'exact unsupported condition pattern')
+        self.assertEqual(sites[0]['condition_patterns'], ['pattern'])
+        self.assertFalse(sites[0]['boolean_nodes'])
+        self.assertFalse(leaves)
+
+    def test_macro_containment_does_not_invent_boolean_syntax(self):
+        macro = fact('macro', 'macro', [1, 1, 5, 2])
+        sites, leaves = file_relations('a.rs', [macro], [[2, 4, 2, 15, 1]])
+        self.assertEqual(sites[0]['opaque_macros'], ['macro'])
+        self.assertEqual(sites[0]['relation'], 'inside opaque macro; condition syntax unresolved')
+        self.assertFalse(sites[0]['boolean_nodes'])
+        self.assertFalse(leaves)
+
+    def test_macro_opacity_survives_an_exact_outer_boolean_node(self):
+        span = [1, 4, 1, 15]
+        records = [fact('decision', 'if_condition', span, tree(span)), fact('macro', 'macro', span)]
+        sites, _ = file_relations('a.rs', records, [span+[1]])
+        self.assertEqual(sites[0]['relation'], 'exact Boolean syntax node')
+        self.assertEqual(sites[0]['opaque_macros'], ['macro'])
+
+    def test_unmatched_and_ambiguous_spans_remain_visible(self):
+        span = [1, 4, 1, 5]
+        rows = [fact(name, 'boolean_return', span, tree(span)) for name in ('a', 'b')]
+        sites, leaves = file_relations('a.rs', rows, [span+[1], [1, 6, 1, 7, 1]])
+        self.assertEqual(sites[0]['relation'], 'ambiguous exact Boolean syntax nodes')
+        self.assertEqual(len(sites[0]['boolean_nodes']), 2)
+        self.assertEqual(sites[1]['relation'], 'no syntax relation; source review required')
+        self.assertEqual(len(leaves), 2)
+
+
+class SourceCrosswalkEvidenceControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = ROOT / 'evidence/s03/current'
+        read = lambda name: json.loads((folder / f'{name}.json').read_bytes())
+        cls.maps = {name: read(name) for name in MAPS}
+        cls.source, cls.data = read('source-syntax'), read('source-crosswalk')
+
+    def check(self, data):
+        validate(ROOT, self.source, self.maps['release-inventory'], self.maps, data)
+
+    def test_complete_reconciliation_has_no_runtime_or_approval_credit(self):
+        self.check(self.data)
+        totals = self.data['totals']
+        self.assertEqual((totals['source_files'], totals['llvm_spans'], totals['compiled_slots'],
+                          totals['folded_records']), (157, 2108, 2651, 352))
+        self.assertEqual(totals['span_relations'], {'exact Boolean syntax node': 1760,
+                         'exact unsupported condition pattern': 311,
+                         'inside opaque macro; condition syntax unresolved': 37})
+        self.assertEqual(totals['leaves_without_exact_node_relations'], 1380)
+        self.assertEqual(totals['exact_boolean_spans_without_leaf_relation'], 1)
+        self.assertIsNone(self.data['release_critical_denominator'])
+        self.assertIsNone(self.data['release_coverage_percent'])
+
+    def test_missing_reassigned_and_miscounted_compiled_spans_fail(self):
+        for mutation in ('omit', 'identity', 'partition', 'count', 'fold'):
+            data = copy.deepcopy(self.data)
+            row = data['sites'][0]
+            if mutation == 'omit':
+                data['sites'].pop()
+            elif mutation == 'identity':
+                row['id'] = data['sites'][1]['id']
+            elif mutation == 'partition':
+                row['partition'] = 'another'
+            elif mutation == 'count':
+                row['compiled_slots'] += 1
+            else:
+                row['folded_records'] += 1
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'crosswalk differs'):
+                self.check(data)
+
+    def test_source_only_leaves_and_exact_node_paths_cannot_be_dropped_or_reassigned(self):
+        for mutation in ('omit-unmapped', 'node', 'branch'):
+            data = copy.deepcopy(self.data)
+            if mutation == 'omit-unmapped':
+                data['source_leaves'] = [row for row in data['source_leaves'] if row['exact_node_relations']]
+            else:
+                row = next(row for row in data['source_leaves'] if row['exact_node_relations'])
+                if mutation == 'node':
+                    row['node_path'].append(0)
+                else:
+                    row['exact_node_relations'][0]['branch'] = data['sites'][-1]['id']
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'crosswalk differs'):
+                self.check(data)
+
+    def test_unsupported_patterns_and_macros_cannot_be_promoted(self):
+        for relation in ('exact unsupported condition pattern', 'inside opaque macro; condition syntax unresolved'):
+            data = copy.deepcopy(self.data)
+            row = next(row for row in data['sites'] if row['relation'] == relation)
+            row['relation'] = 'covered'
+            with self.subTest(relation=relation), self.assertRaisesRegex(ValueError, 'crosswalk differs'):
+                self.check(data)
+
+    def test_changed_inputs_or_premature_acceptance_are_rejected(self):
+        for key, value in (('review_status', 'approved'), ('scope_status', 'closed'),
+                           ('measurement_status', 'full MC/DC'), ('release_critical_denominator', 0),
+                           ('release_coverage_percent', 100), ('binary_sha256', '0'*64)):
+            data = copy.deepcopy(self.data)
+            data[key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'crosswalk differs'):
+                self.check(data)
+
+    def test_duplicate_compiled_occurrences_are_rejected_before_derivation(self):
+        maps = copy.deepcopy(self.maps)
+        maps['map']['sites'].append(copy.deepcopy(maps['map']['sites'][0]))
+        with self.assertRaisesRegex(ValueError, 'compiled slot duplicated'):
+            validate(ROOT, self.source, maps['release-inventory'], maps, self.data)

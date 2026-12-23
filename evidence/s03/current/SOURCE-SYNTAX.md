@@ -7,10 +7,10 @@ commit `b83dc4c1d5e3988b8b2f29c58f5455eb5e065b52`. The isolated
 run on Rust 1.99.1. No daemon source, dependency, compiler option or measured
 runtime executable changed.
 
-The report retains 17,877 source facts, including 2,010 function signatures,
+The report retains 18,413 source facts, including 2,010 function signatures,
 1,489 if conditions, 84 while conditions, 146 match guards, 124 explicit
 Boolean returns, 356 standalone Boolean computations, 44 unresolved negations,
-1,136 propagation tokens, 1,489 closures and 5,933 opaque macros. These counts
+1,136 propagation tokens, 1,489 closures, 536 condition patterns and 5,933 opaque macros. These counts
 include test and cfg-controlled syntax. They are not critical decisions,
 condition occurrences, active build counts or a coverage denominator.
 
@@ -56,11 +56,13 @@ operand order, file-universe completeness, and the emitted-file/input boundary.
 It rejects promotion of unresolved constructs to supported/covered status.
 Independent tool review and source responsibility classification remain open.
 
-Validation on `c37941f815852da8c4c5acfcfcde5c68c82f6d78` with this evidence
-increment passed 14 Rust parser controls, 12 Python verifier controls and all
-620 offline evidence tests. A second capture reproduced the report byte for
-byte. The isolated parser also passed locked, offline Clippy with warnings
-denied and its formatting check on Rust 1.99.1.
+The initial source inventory passed all 620 offline evidence tests on
+`c37941f815852da8c4c5acfcfcde5c68c82f6d78` plus that increment. The subsequent
+pattern-range and [source crosswalk](SOURCE-CROSSWALK.md) increment passed 14
+Rust parser controls and 25 Python source-inventory/crosswalk controls.
+Capture/replay reproduces both reports byte for byte. The isolated parser
+also passes locked, offline Clippy with warnings denied and its formatting
+check on Rust 1.99.1.
 
 ```sh
 python3 -B tools/decision-coverage/s03_source_syntax.py \
@@ -75,8 +77,9 @@ The last command checks committed evidence offline without the parser or
 nightly compiler. Keep raw dep-info, build logs, tool binaries and target
 directories outside Git.
 
-Next, reconcile these facts with cfg/build participation, the 2,108 LLVM source
-spans and their compiled occurrences, and the responsibility reviews. Inspect
+The [source crosswalk](SOURCE-CROSSWALK.md) now relates all 2,108 LLVM source
+spans to exact syntax nodes, exact unsupported patterns or opaque macros.
+Next, reconcile cfg/build participation and the responsibility reviews. Inspect
 macro-generated and typed Boolean decisions separately. Classify unmatched
 sites explicitly, then obtain actual per-case observations and independence
 proofs. This source report grants no runtime observation, condition pair,

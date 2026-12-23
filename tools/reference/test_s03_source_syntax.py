@@ -25,8 +25,9 @@ class SourceSyntaxTests(unittest.TestCase):
     def test_all_project_sources_remain_visible_without_a_coverage_denominator(self):
         totals = self.check(self.data)
         self.assertEqual(totals['files'], 157)
-        self.assertEqual(totals['records'], 17877)
+        self.assertEqual(totals['records'], 18413)
         self.assertEqual(totals['by_kind']['function'], 2010)
+        self.assertEqual(totals['by_kind']['condition_pattern'], 536)
         self.assertEqual(len(self.data['retained_compiler_inputs']), 70)
         self.assertIsNone(self.data['release_critical_denominator'])
         self.assertIsNone(self.data['release_coverage_percent'])
@@ -68,7 +69,7 @@ class SourceSyntaxTests(unittest.TestCase):
                 self.check(data)
 
     def test_opaque_constructs_cannot_gain_supported_status(self):
-        for kind in ('macro', 'attribute', 'closure', 'conditional_method'):
+        for kind in ('macro', 'attribute', 'closure', 'conditional_method', 'condition_pattern'):
             row = next(row for file in self.data['files'].values() for row in file['records'] if row['kind'] == kind)
             detail = dict(row['detail'], support='fully measured')
             with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, 'resolved support'):
