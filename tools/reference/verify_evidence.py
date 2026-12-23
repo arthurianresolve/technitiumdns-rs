@@ -227,6 +227,7 @@ from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
 from verify_s05_gap_evidence import verify as verify_s05_gap_evidence
 from verify_private_ecs_routes import verify as verify_private_ecs_routes
+from verify_iterative_cache_boundary import verify as verify_iterative_cache_boundary
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4444,6 +4445,7 @@ print(verify_s05_gap_evidence(), 'paired S05 cache schedules and both signed aut
 print(verify_private_ecs_routes(), 'private ECS route/source cases matched twice per executable.')
 print(verify_private_ecs_routes(ROOT / 'evidence/s05/private-tcp-routes'),
       'private ECS TCP route/source cases matched twice per executable.')
+print(verify_iterative_cache_boundary(), 'iterative daemons matched across stock and observer pairs.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
