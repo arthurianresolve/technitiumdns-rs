@@ -1,0 +1,1 @@
+{"schema":1,"case":"S05-ECS-001","schedule":"live-narrow-after-broad-expiry-v1","compared_profiles":96,"compared_replies":384,"differences":{"address":192,"do":192,"ecs":192,"peer_queries":240,"ttl":192},"original_peer_queries":624,"rust_peer_queries":864,"approval":"pending independent review"}
