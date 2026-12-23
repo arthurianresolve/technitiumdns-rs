@@ -13,7 +13,7 @@ mod lifecycle_campaign {
                 "name": name, "waiters": pool.limits.waiters - pool.waiters.available_permits(),
                 "workers": pool.limits.workers - pool.workers.available_permits(),
                 "flights": state.flights.len(),
-                "receivers": flight.map(|f| f.result.receiver_count()),
+                "receivers": flight.map(|f| f.lifecycle_sender.receiver_count()),
                 "task_finished": flight.map(|f| f.task.is_finished()),
                 "entries": state.cache.len(), "order": state.order.len(), "bytes": state.bytes,
                 "charges": state.cache.values().map(|e| e.charge).collect::<Vec<_>>(),
@@ -30,7 +30,7 @@ mod lifecycle_campaign {
         let state = pool.state.lock().unwrap();
         let flight = &state.flights[&key(name)];
         // The flight retains one receiver; each waiting future retains another.
-        assert_eq!(flight.result.receiver_count(), count + 1);
+        assert_eq!(flight.lifecycle_sender.receiver_count(), count + 1);
         assert!(!flight.task.is_finished());
         assert!(state.cache.is_empty());
         assert!(state.order.is_empty());

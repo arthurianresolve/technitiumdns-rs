@@ -33,6 +33,11 @@ def validate_rows(row):
     require(len(rows) == len(expected), 'native waiter lifecycle phase missing')
     charge = None
     for snapshot, (phase, caller, waiting, complete) in zip(rows, expected, strict=True):
+        require(all(type(snapshot[key]) is int for key in ('pid', 'waiters', 'workers', 'flights', 'entries', 'order', 'bytes', 'failures')) and
+                (snapshot['caller'] is None or type(snapshot['caller']) is int) and
+                (snapshot['receivers'] is None or type(snapshot['receivers']) is int) and
+                (snapshot['task_finished'] is None or type(snapshot['task_finished']) is bool),
+                'native waiter count missing or mistyped')
         charges = snapshot['charges']
         require(all(type(v) is int and v > 0 for v in charges) and
                 len(charges) == int(complete) and snapshot['bytes'] == sum(charges),
@@ -60,17 +65,23 @@ def validate(record):
     validate_runtime_source(build['runtime_source'], case.ROOT, commit)
     original = subprocess.check_output(['git', 'show', f'{commit}:{case.TESTS}'], cwd=case.ROOT)
     probe = subprocess.check_output(['git', 'show', f'{commit}:{case.PROBE}'], cwd=case.ROOT)
-    require(build['test_source_sha256'] == hashlib.sha256(original + b'\n' + probe).hexdigest(),
-            'native waiter test overlay changed production inputs')
-    for key in ('binary_sha256', 'build_log_sha256', 'build_artifacts_sha256'):
-        require(re.fullmatch('[a-f0-9]{64}', build[key]) is not None, 'native waiter build digest missing')
+    pool = subprocess.check_output(['git', 'show', f'{commit}:{case.POOL}'], cwd=case.ROOT)
+    require(set(build['variants']) == {'stock', 'observer'}, 'native waiter build variant missing')
+    for role, variant in build['variants'].items():
+        require(variant['test_source_sha256'] == hashlib.sha256(original + (b'\n' + probe if role == 'observer' else b'')).hexdigest() and
+                variant['pool_source_sha256'] == hashlib.sha256(case.overlay_pool(pool.decode()).encode() if role == 'observer' else pool).hexdigest(),
+                'native waiter overlay source differs')
+        for key in ('binary_sha256', 'build_log_sha256', 'build_artifacts_sha256'):
+            require(re.fullmatch('[a-f0-9]{64}', variant[key]) is not None, 'native waiter build digest missing')
+    require(build['variants']['stock']['binary_sha256'] != build['variants']['observer']['binary_sha256'],
+            'native waiter stock substituted for observer')
     require(build['rustc'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 ') and
             build['profile'] == 'test' and build['features'] == [] and
             build['command'] == ['cargo', '+1.99.1', 'test', '-p', 'tdns-resolver', '--lib', '--locked', '--offline',
                                  '--no-run', '--message-format=json'] and
             build['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='4'),
             'native waiter toolchain, configuration or build command differs')
-    require([(r['mode'], r['repeat']) for r in record['results']] == case.profiles(), 'native waiter profile missing')
+    require([(r['role'], r['mode'], r['repeat']) for r in record['results']] == case.profiles(), 'native waiter profile missing')
     ids = set()
     for row in record['results']:
         process = row['process']; pid = process['pid']
