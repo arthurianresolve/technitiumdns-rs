@@ -46,9 +46,9 @@ of ECS, changed peer work in either case/trial, changed client replies or
 capture inputs, and a missing trial. Existing compound controls reject changed
 non-targets, fabricated skips, multiple entries and reassigned compiled copies.
 
-The shared ledger now contains 100 candidates and 672 open slots after the separate
-[caller attribution](CORRELATION-CALLER.md), including
-other slice owners. Eight have both outcomes without a demonstrated pair.
+The [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+includes this retry pair, the later [caller attribution](CORRELATION-CALLER.md)
+and the [ECS absence pair](ECS-OPTIONS.md) under their respective owners.
 The primary ledger retains 265 candidates / 125 open; the separate S03 transport
 supplement retains 66 / 28. Slot `294.1` still lacks a false presence outcome;
 this completion supplies no pair or exemption for that separate occurrence.

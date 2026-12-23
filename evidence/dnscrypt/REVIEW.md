@@ -234,9 +234,22 @@ or release acceptance.
 
 ### Source refresh at `63c8e81`
 
-The [current refresh](SOURCE-REFRESH-63C8E81.md) follows the algorithm-19
+The [refresh at `63c8e81`](SOURCE-REFRESH-63C8E81.md) follows the algorithm-19
 implementation and excludes generated vendored build artifacts from source
 digests. A full release capture and independent replay preserve all 75 site
 maps and event digests. Source freshness and the seven boundary controls pass.
 Workspace provenance remains attributed to the primary capture. No new
 MC/DC credit or acceptance is assigned.
+
+### Decision record after forwarding and cache changes
+
+The [policy refresh](SOURCE-REFRESH-1D1E804.md) and
+[wildcard UDP refresh](SOURCE-REFRESH-OXIDNS.md) followed `63c8e81`.
+The forwarding trials at `1a2b87c8` and the DoQ and cache trials at
+`0486d568` subsequently updated the [decision record](decisions.json).
+
+Compared with the wildcard UDP record at `e0529e3c`, both workspace
+digests changed. The administration section also has new input and
+instrumented and plain executable digests. The 57 protocol and 18
+administration site maps and event digests are unchanged. Independent
+review of the candidate pairs remains open.

@@ -111,8 +111,9 @@ python3 -B tools/reference/verify_evidence.py
 For code changes, regenerate the source crosswalk before the shared pair
 ledger: the latter now pins both source reports and the evaluator. Then
 refresh the aggregate evidence pin. Raw replay is required when the measured
-inputs or observer change. The expanded suite has 108 CLI profiles; the
-shared measurement report replays all 1,132 retained profiles.
+inputs or observer change. The 108 CLI profiles brought the corpus to
+1,132 at this revision. The [ECS option trials](ECS-OPTIONS.md) subsequently
+added eight profiles to the shared replay.
 
 Two coupled CLI conditions remain visible. Slot `613.0` asks whether a CA
 path is present after the earlier CA/forwarding dependency check has passed.
@@ -133,9 +134,7 @@ retain their measured gap classifications.
 Source-only decisions, cfg/build participation, macro expansion, callee/type
 ownership, pattern observers and the complete critical denominator retain
 their existing review gaps. This evaluator supplies no exclusion or approval.
-The shared ledger has 100 candidates and 672 open slots after the separate
-[invocation-attribution increment](INVOCATION-ATTRIBUTION.md) and
-[ordered listener proof](LISTENER-ITERATION.md) and [ECS retry pair](ECS-RETRY-PAIR.md), followed by the
-[caller attribution](CORRELATION-CALLER.md). The primary ledger
-still has 125 open slots; the S03 transport supplement has 28. S03 acceptance
-remains open.
+The [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+tracks subsequent invocation proofs and ECS measurements separately from
+these CLI results. The primary ledger still has 125 open slots and the
+S03 transport supplement has 28. S03 acceptance remains open.

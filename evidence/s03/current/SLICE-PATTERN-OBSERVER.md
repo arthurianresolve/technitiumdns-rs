@@ -45,17 +45,12 @@ The daemon's `334.0` guard has the same source pattern category, but the control
 does not reconstruct that daemon's implicit compiled conditions. The report
 keeps both daemon subcondition mapping and daemon coverage credit absent.
 The earlier single-Option demonstration cannot qualify this compound shape.
-The existing 100 shared candidates and 672 open slots are unchanged, including
-all eight shared sites with both outcomes without a pair. Slot `334.0` is the
-only one of those eight with S03 ownership. Full critical coverage stays open.
-
-To advance this obligation, retain the pattern's structural parts in the
-source inventory, establish their actual daemon mapping or an independently
-qualified observer, then measure distinct condition pairs. Vary length with
-a valid first variant preserved and vary the variant at a fixed valid length.
-If the latter cannot arise through the daemon's typed decoding and construction
-paths, retain the constraint and supporting source review for independent
-disposition. Do not infer infeasibility from this synthetic enum.
+At the time of this control, `334.0` was the only S03 slot among eight
+shared slots with both outcomes and no pair. The [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+now also identifies `373.0`. A false constructor outcome at a fixed valid
+length still needs a measurement or an independently reviewed explanation
+of why the typed construction paths preclude it. The synthetic enum alone
+cannot establish infeasibility.
 
 The following ordinary source guards are separate obligations: `335.0`
 distinguishes an empty options list after pattern failure, and `336.0`
@@ -64,8 +59,9 @@ the first lacked false and the second had no evaluation. The later
 [ECS option campaign](ECS-OPTIONS.md) measures those paths. The subsequent
 [hardware observer](ECS-PATTERN-HARDWARE.md) separately maps the daemon's
 actual length/tag comparisons and supplies a length-condition candidate.
-Constructor false, typed construction constraints and independent observer
-review remain open. These records retain separate observer and build scopes.
+The [construction review](ECS-CONSTRUCTION.md) proposes why constructor
+false may be infeasible through the safe wrapper API. Independent review
+of the constraint and observer remains open.
 
 ## Verification
 

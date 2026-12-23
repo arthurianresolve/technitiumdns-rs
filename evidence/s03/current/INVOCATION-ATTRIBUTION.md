@@ -1,8 +1,8 @@
 # Repeated helper calls and bounded invocation attribution
 
 Four shared helper sites now have source-bound candidate pairs in the
-[shared ledger](shared-pairs.json). The same pinned `b83dc4c1` daemon and
-1,132 retained application profiles supply the observations. No daemon
+[shared ledger](shared-pairs.json). The observations came from the pinned
+`b83dc4c1` daemon and the 1,132 profiles retained at this step. No daemon
 source, build input, application expectation or raw observation changed.
 Three sites affect S03; the cache-address helper retains S05 ownership.
 Independent review of the method and pairs remains pending.
@@ -86,10 +86,10 @@ node and JSON booleans substituted for integer process exit codes. They
 also reject a mismatched `llvm-profdata` artifact, aliased ordinary and
 instrumented builds, and substitution of a caller's function-entry counter.
 
-The shared ledger now has 100 candidates and 672 open slots after the separate
-[ordered listener proof](LISTENER-ITERATION.md) and [ECS retry pair](ECS-RETRY-PAIR.md), followed by the
-[caller attribution](CORRELATION-CALLER.md). Eight slots have
-both outcomes without a demonstrated pair; 92 have no linked counter.
+The [shared ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+also includes the [ordered listener proof](LISTENER-ITERATION.md),
+[ECS retry pair](ECS-RETRY-PAIR.md), [caller attribution](CORRELATION-CALLER.md)
+and [ECS absence pair](ECS-OPTIONS.md). Each uses its own invocation proof.
 The primary ledger retains 125 open slots and the separate S03 transport
 supplement retains 28. Slice and nested patterns, source-only decisions,
 unresolved build participation, the critical denominator and independent

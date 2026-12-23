@@ -880,6 +880,10 @@ unshare -Urn python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_dot_live.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_dot_live.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_cli.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_cli.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_ecs_options.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_ecs_options.py" "$binary" "$peer" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -888,9 +892,14 @@ python3 -B "$tools/s03_ordinary.py" "$peer" "$work" assemble
 python3 -B tools/reference/verify_current_transport.py
 ```
 
-After all primary and supplementary reports are present, collect and replay
-the shared observations against the same executable. This pinned replay needs
-byte-identical copies of the committed map, scopes, counters, shared inventory,
+Keep the [CLI](CLI.md) and [ECS option](ECS-OPTIONS.md) reports and raw
+profiles in the same `$work` directory as the other suites. The shared
+collector reads `cli.json` and `ecs-options.json` and scans `cli/` and
+`ecs-options/` for their profiles. The separate [hardware observer](ECS-PATTERN-HARDWARE.md)
+has its own replay procedure.
+
+Collect and replay the shared observations against the same executable.
+This pinned replay needs byte-identical copies of the committed map, scopes, counters, shared inventory,
 transport map and case reports alongside their raw profiles. The collector
 rejects differing source reports:
 

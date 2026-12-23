@@ -124,7 +124,7 @@ without an exported file record from two emitted files with zero branches.
 It also retains 113 emitted vendor files as a pending patch-ownership boundary.
 Added responsibilities and source-only decisions remain open, with no new
 pair or exclusion credit.
-The [pre-cfg source census](s03/current/SOURCE-SYNTAX.md) retains 18,413 syntax
+The [pre-cfg source census](s03/current/SOURCE-SYNTAX.md) retains 21,357 syntax
 facts across all 157 project Rust files. It keeps returned Booleans, nested
 operands, patterns, macros, callbacks and propagated exits visible before
 responsibility and build/cfg review. Retained compiler input metadata names
@@ -135,15 +135,24 @@ the 2,108 LLVM source spans to exact Boolean syntax (1,760), exact unsupported
 condition patterns (311) or opaque macros (37). It retains all 1,380 pre-cfg
 syntax leaves without an exact Boolean-node relation for build and source
 review. These structural relations grant no new condition pair or exclusion.
-The separate [shared measurements and pair ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
-replay all 1,132 retained profiles against these shared occurrences. The 97
-candidates comprise 39 singleton and 58 compound condition pairs. Of these,
-88 require one actual function entry and one target evaluation per endpoint
-in both trials; three identify source-ordered synchronous constructors and
-two identify source-ordered while-let evaluations with separate controls.
-Four [repeated-helper candidates](s03/current/INVOCATION-ATTRIBUTION.md)
-identify first entries using complete synchronous source regions and
-homogeneous counters in both trials.
+
+The [shared measurement report](s03/current/shared-measurements.json) covers
+1,140 isolated profiles across 772 compiled slots. The
+[shared ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
+records 101 candidates (41 singleton and 60 compound) and 671 open slots.
+Ten open slots have both outcomes without a demonstrated pair. Two of
+those involve S03, the ECS option shape (`334.0`) and the non-EDE code
+guard (`373.0`). Eight belong to S05 alone.
+
+The [ECS option trials](s03/current/ECS-OPTIONS.md) added eight profiles
+and the absence pair at `335.0`. The separate
+[hardware observer](s03/current/ECS-PATTERN-HARDWARE.md) recorded 62 complete
+helper invocations in 16 additional profiles. Its length-condition candidate
+overlaps `334.0` and earns no extra shared pair. The constructor false
+outcome remains unobserved. The [construction review](s03/current/ECS-CONSTRUCTION.md)
+proposes a constraint on `334.0` and `336.0`. Both remain open pending
+independent review.
+
 Compound pairs preserve short-circuit traces and fixed non-target values.
 The verifier now binds every shared candidate to its actual source shape;
 compound operands must match one ordered source tree. The three added policy

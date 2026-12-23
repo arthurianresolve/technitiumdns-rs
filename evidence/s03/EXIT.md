@@ -1,5 +1,9 @@
 # S03 functional acceptance
 
+**S03 is open.** The original acceptance below covers the tested transport
+and dispatcher scope. [Q045](FOLLOWUP-2026-12-22.md) still requires independent
+review of the link-local IPv6 reply source on wildcard UDP listeners.
+
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on
 Linux x86_64 with Rust 1.99.1 and default workspace features. The Cargo lockfile
@@ -10,11 +14,12 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 ## Current structural coverage follow-up
 
 The [default Linux release evidence](current/README.md) supersedes this
-record's early decision observations. Its primary ledger has 265 candidate
-pairs and 125 open slots; the separate S03 transport supplement has 66
-candidates and 28 open slots. The shared-file ledger has 97 candidates and
-675 open slots, including responsibilities owned by other slices. These
-ledgers contain distinct compiled occurrences and await independent review.
+record's early decision observations. The primary ledger has 265 candidate
+pairs and 125 open slots. The S03 transport supplement has 66 candidates
+and 28 open slots. The [shared ledger](current/README.md#shared-slot-measurements-and-isolated-pairs)
+has 101 candidates and 671 open slots across multiple slices. All three
+ledgers await independent review. The [ECS length candidate](current/ECS-PATTERN-HARDWARE.md)
+overlaps shared slot `334.0` and leaves it open.
 
 The [nested CLI proofs](current/NESTED-DECISIONS.md) account for all 21
 primitive slots in native/legacy isolation, resolver-limit dependencies and
