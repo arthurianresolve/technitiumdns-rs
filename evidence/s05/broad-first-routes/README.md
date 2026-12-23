@@ -116,6 +116,14 @@ DoT. Each process runs in a fresh loopback-only namespace on VM108, with IPv4
 upstreams and the declared IPv4/IPv6 client/ECS family. Raw packets, generated
 keys/certificates and configuration stay outside Git.
 
+All **580 qualified trials passed full raw auditing**, including packet
+correlation, independent signatures, fixture values, configuration, compiled
+identities and publication order. All ten offline controls passed. At
+`9697e84f`, the full offline verifier passed **830 tests** with exit zero. The
+API-plan check passed against the pinned upstream with `--server`; all 14
+synthetic JSON documents parsed and packet/privacy-pattern and linked-file
+checks passed. No compatibility deviation was approved.
+
 ```sh
 python3 -B tools/reference/verify_broad_first.py
 python3 -B -m unittest discover -s tools/reference -p test_broad_first.py
