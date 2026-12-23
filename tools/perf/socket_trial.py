@@ -32,7 +32,7 @@ def usage(pid):
                 peak_kib=memory["VmHWM"])
 
 
-def verify(wire, request, kind):
+def verify(wire, request, kind, max_ttl=60):
     ident, flags, count = struct.unpack_from("!3H", wire)
     name, end = read_name(wire, 12)
     expected_flags = 0x8580 if kind == "authority" else (0x8183 if kind == "negative" else 0x8180)
@@ -57,12 +57,12 @@ def verify(wire, request, kind):
     require(len(answers) == 1 and not authority, f"unexpected sections for {name}")
     answer = answers[0]
     require((answer.owner, answer.kind, answer.dns_class, answer.data) ==
-            (name, 1, 1, socket.inet_aton(ADDRESSES[kind])) and 0 < answer.ttl <= 60,
+            (name, 1, 1, socket.inet_aton(ADDRESSES[kind])) and 0 < answer.ttl <= max_ttl,
             f"incorrect {kind} A answer for {name}")
 
 
 
-def batch(peer, clients, first, kinds, expected, hold=False):
+def batch(peer, clients, first, kinds, expected, hold=False, peer_ttl=60):
     pending, allowed, seen, replied = {}, set(), set(), {}
     start = time.monotonic_ns()
     for i, kind in enumerate(kinds, first):
@@ -91,7 +91,7 @@ def batch(peer, clients, first, kinds, expected, hold=False):
                     if hold:
                         require(not select.select(inputs, [], [], 0.05)[0], "extra work while ingress occupied")
                     for request in held:
-                        release(peer, request, ADDRESSES["cold"], 60)
+                        release(peer, request, ADDRESSES["cold"], peer_ttl)
                     held.clear()
             else:
                 wire = sock.recv(4096)
@@ -100,7 +100,7 @@ def batch(peer, clients, first, kinds, expected, hold=False):
                 require(ident in pending and ident not in replied, f"unexpected or duplicate reply {ident}")
                 client, kind, request, sent = pending[ident]
                 require(sock is client, f"reply reached wrong client for {ident}")
-                verify(wire, request, kind)
+                verify(wire, request, kind, peer_ttl if kind == "cold" else 60)
                 replied[ident] = (arrived - sent) // 1000
     elapsed = time.monotonic_ns() - start
     require(not held and not select.select(inputs, [], [], 0.05 if hold else 0)[0], "extra traffic after batch")

@@ -10,27 +10,32 @@ from profile_forwarding_tls import percentile, read_ready, sha256
 from socket_trial import batch, channel, daemon, target, usage
 
 
+def doq_peer(stack, upstream, peer_binary, root, config, *peer_options):
+    path = root / 'peer.json'
+    path.write_text(json.dumps({'views': [{'clients': '127.0.0.1/32',
+                                           'default': target(upstream)}]}))
+    server = stack.enter_context(daemon(peer_binary, '--doq-listen', '127.0.0.1:0',
+                                        '--tls-cert', root / 'cert.pem', '--tls-key',
+                                        root / 'key.pem', '--resolver-config', path, *peer_options))
+    host, port = read_ready(server, b'DoQ')
+    endpoint = f'quic://localhost:{port} ({host}:{port})'
+    config.write_text(json.dumps({
+        'networkGroupMap': {'127.0.0.1/32': 'lab'},
+        'forwarders': [{'name': 'peer', 'forwarderProtocol': 'Quic',
+                        'dnssecValidation': False, 'forwarderAddresses': [endpoint]}],
+        'groups': [{'name': 'lab', 'forwardings': [{'domains': ['*.forward.example.com'],
+                                                   'forwarders': ['peer']}]}],
+    }))
+    flags = ['--forwarding-config', config, '--forwarding-ca', root / 'cert.pem']
+    return flags, port
+
+
 def sample(binary, peer_binary, scenario, root):
     with ExitStack() as stack:
         upstream = stack.enter_context(channel())
         config = root / 'profile.json'
         if scenario.startswith('doq'):
-            path = root / 'peer.json'
-            path.write_text(json.dumps({'views': [{'clients': '127.0.0.1/32',
-                                                   'default': target(upstream)}]}))
-            server = stack.enter_context(daemon(peer_binary, '--doq-listen', '127.0.0.1:0',
-                                                '--tls-cert', root / 'cert.pem', '--tls-key',
-                                                root / 'key.pem', '--resolver-config', path))
-            host, port = read_ready(server, b'DoQ')
-            endpoint = f'quic://localhost:{port} ({host}:{port})'
-            config.write_text(json.dumps({
-                'networkGroupMap': {'127.0.0.1/32': 'lab'},
-                'forwarders': [{'name': 'peer', 'forwarderProtocol': 'Quic',
-                                'dnssecValidation': False, 'forwarderAddresses': [endpoint]}],
-                'groups': [{'name': 'lab', 'forwardings': [{'domains': ['*.forward.example.com'],
-                                                           'forwarders': ['peer']}]}],
-            }))
-            flags = ['--forwarding-config', config, '--forwarding-ca', root / 'cert.pem']
+            flags, _ = doq_peer(stack, upstream, peer_binary, root, config)
             if scenario == 'doq-reuse':
                 flags.append('--forwarder-doq-reuse')
         else:
@@ -58,6 +63,15 @@ def sample(binary, peer_binary, scenario, root):
                     peak_kib=after['peak_kib'], p99_us=percentile(latency, .99), latency_us=latency)
 
 
+def certificates(root):
+    subprocess.run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt',
+                    'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
+                    '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
+                    '-addext', 'basicConstraints=critical,CA:FALSE', '-addext', 'extendedKeyUsage=serverAuth',
+                    '-keyout', root / 'key.pem', '-out', root / 'cert.pem'], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
@@ -66,12 +80,7 @@ def main():
     base, candidate = args.baseline.resolve(), args.candidate.resolve()
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
-        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt',
-                        'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-                        '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
-                        '-addext', 'basicConstraints=critical,CA:FALSE', '-addext', 'extendedKeyUsage=serverAuth',
-                        '-keyout', root / 'key.pem', '-out', root / 'cert.pem'], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        certificates(root)
         for a, b in [(('doq-default', candidate), ('doq-reuse', candidate)),
                      (('cache-before', base), ('cache-after', candidate))]:
             for pair in ((a, b), (b, a), (a, b), (b, a)):
