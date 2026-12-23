@@ -204,6 +204,9 @@ def validate_record(record):
     validate_runtime_source(record['runtime_source'], ROOT, commit)
     def historical(path):
         return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
+    replay = Path('tools/reference/replay_native_' + suite + '.py')
+    require(sha(ROOT / replay) == hashlib.sha256(historical(replay)).hexdigest(),
+            'cache replay implementation changed since capture')
     expected = overlay(historical(POOL).decode(), historical(PROBE).decode()).encode()
     require(record['observer_source_sha256'] == hashlib.sha256(expected).hexdigest() and
             record['probe_sha256'] == hashlib.sha256(historical(PROBE)).hexdigest() and
