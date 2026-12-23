@@ -44,8 +44,11 @@ def runner_source(source, position):
     source = checked_runner(source, position)
     before = 'var endpoint = new IPEndPoint(IPAddress.Loopback, 15354);'
     require(source.count(before) == 1, 'short-source original listener anchor changed')
-    return source.replace(before, '''var endpoint = new IPEndPoint(
+    source = source.replace(before, '''var endpoint = new IPEndPoint(
     spec.GetProperty("ecs_family").GetInt32() == 6 ? IPAddress.IPv6Loopback : IPAddress.Loopback, 15354);''')
+    before = 'using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));'
+    require(source.count(before) == 1, 'short-source original client socket anchor changed')
+    return source.replace(before, 'using var client = new UdpClient(new IPEndPoint(endpoint.Address, 0));')
 
 
 def workload(spec, family, kind, legacy=False):
