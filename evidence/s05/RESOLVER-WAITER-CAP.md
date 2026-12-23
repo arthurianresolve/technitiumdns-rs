@@ -85,7 +85,8 @@ supplies actual receiver attachment, task/cache state, configured limits
 1/2/4/512, cancellation and separate deadlines in 26 fresh test processes.
 The [counter-runtime refresh](native-waiter-lifecycle-counter-refresh/README.md)
 repeats all 26 at `7f9d550e`, matching every one of the 2,128 snapshots after
-excluding process IDs. This restores the library source-freshness requirement.
+excluding process IDs. This requalifies library source freshness for that
+recorded runtime.
 Its stock/observer controls repeat queue joining, worker timeout and authority
 publication. The [original continuation campaign](original-waiter-lifecycle/README.md)
 then observes 1/2/3/4/512/513 actual pending callers on unchanged reference
@@ -107,6 +108,14 @@ UDP/TCP caller pairings. Default-worker trials omit `worker_ms` and directly
 observe 4,000 ms. Fifty-six paired replies match byte-for-byte; the survivor
 and warm lookup retain the plain answer. Broader expiry and cancellation,
 daemon saturation, load and independent acceptance remain open.
+
+The subsequent [library](native-waiter-lifecycle-pool-refresh/README.md) and
+[paired deadline](waiter-deadlines-pool-refresh/README.md) replays at `451cb1b8`
+include the `d66c0185` connection-pool runtime. The [default-worker replay](waiter-retry-deadlines-pool-refresh/README.md)
+at `5525917f` pins those native builds and adds 56 qualified processes.
+The `0929a981` DoQ lifecycle changes invalidate current-source credit for all
+three; their recorded observations remain historical evidence. Freshness,
+remaining schedules and independent approval stay open.
 
 Reproduce in the isolated development environment:
 

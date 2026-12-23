@@ -1,5 +1,10 @@
 # Paired caller deadlines after connection-pool changes
 
+**Freshness:** this campaign qualifies its recorded `d66c0185` runtime only.
+The later `0929a981` DoQ lifecycle change requires a new current-source replay.
+The default verifier rejects that source mismatch; historical observations
+remain valid within the scope below. See the [adjudication freshness record](../COMPATIBILITY-ADJUDICATION.md#current-source-freshness).
+
 `S05-WAITER-CAP`, Q025/Q026. Producer/runtime source: **`451cb1b8`**, including
 the `d66c0185` connection-pool implementation and updated lockfile. All **32
 fresh processes** passed on VM108 in separate loopback-only namespaces.

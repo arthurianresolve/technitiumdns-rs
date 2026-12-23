@@ -137,7 +137,7 @@ repeats this schedule against runtime `bd76b9df` in 32 fresh processes. All 104
 client reply records match the historical campaign exactly. Its verifier keeps
 historical source validation separate from the mandatory current-runtime check.
 The [native-library refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
-separately supplies current-source waiter-limit and library-cancellation replay:
+supplies waiter-limit and library-cancellation replay for its recorded runtime:
 26 processes and 2,128 matching direct snapshots at `7f9d550e`. Other affected
 source-bound comparisons and physical socket cancellation remain open.
 
@@ -148,6 +148,15 @@ all four UDP/TCP caller pairings. Deadline trials use 2,000 ms callers and omit
 native `worker_ms`; direct state observes the 4,000 ms default. All 56 paired
 client replies match byte-for-byte. Other expiry and cancellation schedules,
 representative load and structural coverage remain separate requirements.
+
+The later [library](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md),
+[paired deadline](../evidence/s05/waiter-deadlines-pool-refresh/README.md) and
+[default-worker retry](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
+replays qualify the `d66c0185` runtime in 26, 32 and 56 processes respectively.
+The native builds are pinned to `451cb1b8`; the retry producer is `5525917f`.
+After the `0929a981` DoQ lifecycle changes, all three current-source checks
+require fresh replay. Earlier results retain only their recorded scope;
+Q025/Q026 answers and independent acceptance remain separate.
 
 ## S05 minimized NS negative results
 

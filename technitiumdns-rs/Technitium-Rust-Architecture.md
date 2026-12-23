@@ -252,9 +252,9 @@ load, structural coverage and independent approval remain separate.
 
 The [native-library counter refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
 repeats all 26 processes at `7f9d550e`. Its 2,128 snapshots match the archived
-campaign after excluding process IDs. This restores current-runtime library
-limit, cancellation and deadline evidence; daemon socket and load scope remain
-separate. Historical validation retains its recorded source without current credit.
+campaign after excluding process IDs. This requalifies library limit,
+cancellation and deadline evidence for that runtime; daemon socket and load
+scope remain separate. Historical validation retains its recorded source without current credit.
 
 The [original caller continuation campaign](../evidence/s05/original-waiter-lifecycle/README.md)
 adds 14 fresh processes on the unchanged pinned assemblies. Actual task
@@ -283,6 +283,16 @@ common controls. With 2,000 ms callers, the actual native 4,000 ms worker defaul
 and both late-EDNS response orders, all 56 paired client replies match exactly.
 Actual retry endpoints, surviving caller state and warm selection are recorded.
 Other expiry/cancellation schedules, load and structural coverage remain open.
+
+The [connection-pool library replay](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md)
+and [paired deadline replay](../evidence/s05/waiter-deadlines-pool-refresh/README.md)
+repeat 26 and 32 processes at `451cb1b8`, including the `d66c0185` runtime.
+The [default-worker replay](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
+adds 56 processes at `5525917f` using those pinned native builds. All declared
+caller/cache observations pass within their recorded scope. Subsequent DoQ
+lifecycle changes at `0929a981` reopen current-source replay for all three
+families. The [adjudication freshness record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+separates these historical results from current runtime and acceptance gaps.
 
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight

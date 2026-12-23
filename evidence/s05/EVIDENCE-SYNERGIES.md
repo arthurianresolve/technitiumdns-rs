@@ -200,10 +200,21 @@ representative load and structural coverage retain their own gaps.
 
 The [native-library refresh](native-waiter-lifecycle-counter-refresh/README.md)
 repeats all 26 processes against the counter runtime. Its 2,128 snapshots match
-the archived campaign after excluding process IDs. This restores current-source
-waiter-limit and future-cancellation cells without transferring daemon socket
-or load credit. The verifier retains the old report at its recorded source and
+the archived campaign after excluding process IDs. This requalifies waiter-limit
+and future-cancellation cells for that runtime without transferring daemon
+socket or load credit. The verifier retains the old report at its recorded source and
 requires current-runtime identity for the refresh.
+
+The [pool-runtime library](native-waiter-lifecycle-pool-refresh/README.md),
+[paired deadline](waiter-deadlines-pool-refresh/README.md) and
+[default-worker retry](waiter-retry-deadlines-pool-refresh/README.md) refreshes
+reuse the frozen inputs and audited observers on the `d66c0185` runtime.
+Their 26/32/56 processes retain separate results and scope. The native builds
+are at `451cb1b8`; the retry recipe at `5525917f` pins the new paired report as
+its build parent without replacing the original baseline. The subsequent
+`0929a981` runtime change reopens source freshness for all three. Reuse can
+reduce setup work, but cannot transfer current-source credit or close the
+remaining 39 row-specific gaps without their own observations.
 
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy

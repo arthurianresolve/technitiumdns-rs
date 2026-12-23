@@ -13,7 +13,7 @@ import waiter_retry_case as case
 ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
 ARCHIVE_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
 FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-pool-refresh'
-GROUP_SHA = None
+GROUP_SHA = '0b951d00452edc2a74f05cc74cb06cd1102b92df9880f464e7e5a4937ec2f321'
 
 
 def finite(value):
