@@ -151,7 +151,7 @@ impl Daemon {
     }
 }
 
-async fn query(client: &UdpSocket, daemon: &Daemon, peer: &mut Peer, id: u16) {
+async fn query(client: &UdpSocket, daemon: &Daemon, peer: &mut Peer, id: u16) -> Message {
     let name = format!("n{id}.pool.lab.example.com");
     let mut bytes = Vec::from(id.to_be_bytes());
     bytes.extend_from_slice(&[1, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
@@ -179,6 +179,7 @@ async fn query(client: &UdpSocket, daemon: &Daemon, peer: &mut Peer, id: u16) {
         .unwrap();
     let observed = Message::from_vec(&observed).unwrap();
     assert_eq!(observed.queries[0].name().to_ascii(), name + ".");
+    answer
 }
 
 #[tokio::test]
@@ -451,6 +452,26 @@ async fn s03_pool_lifecycle_001_native_zero_idle_and_independent_expiry_reach_th
                 peer.event(Event::Closed(id as usize)).await;
             }
             daemon.stop();
+            peer.finish().await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn s03_pool_lifecycle_002_native_http_age_reaches_the_dns_response() {
+    for protocol in [Protocol::H2, Protocol::Http1] {
+        for (age, ttl) in [(0, 30), (10, 20), (60, 0)] {
+            let mut peer = Peer::start_with_age(protocol, 1, true, Some(age)).await;
+            let scratch = Scratch::new();
+            scratch.native_config(&peer, protocol, json!({"maxConnections":1,"maxIdle":1}));
+            let daemon = Daemon::start(&scratch, false);
+            let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+            let response = query(&client, &daemon, &mut peer, 1).await;
+            assert_eq!(response.answers[0].ttl, ttl, "HTTP Age {age}");
+            peer.event(Event::Accepted(1)).await;
+            daemon.stop();
+            peer.event(Event::Closed(1)).await;
+            assert!(peer.requests.try_recv().is_err());
             peer.finish().await;
         }
     }

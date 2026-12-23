@@ -56,6 +56,7 @@ async fn serve_peer(
     protocol: Protocol,
     dns: bool,
     requests_seen: mpsc::UnboundedSender<Vec<u8>>,
+    http_age: Option<u64>,
 ) {
     match protocol {
         Protocol::Doq => unreachable!("QUIC uses its own authenticated listener"),
@@ -78,8 +79,10 @@ async fn serve_peer(
                             }
                             requests_seen.send(body.clone()).unwrap();
                             let body = reply(body, dns);
-                            let response = Response::builder().header("content-type", "application/dns-message")
-                                .header("content-length", body.len()).body(()).unwrap();
+                            let mut response = Response::builder().header("content-type", "application/dns-message")
+                                .header("content-length", body.len());
+                            if let Some(age) = http_age { response = response.header("age",age.to_string()); }
+                            let response = response.body(()).unwrap();
                             respond.send_response(response, false).unwrap().send_data(Bytes::from(body), true).unwrap();
                         });
                     }
@@ -125,7 +128,10 @@ async fn serve_peer(
             requests_seen.send(body.clone()).unwrap();
             let body = reply(body, dns);
             let stream = reader.get_mut();
-            stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",body.len()).as_bytes()).await.unwrap();
+            let age = http_age
+                .map(|age| format!("Age: {age}\r\n"))
+                .unwrap_or_default();
+            stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: {}\r\n{age}Connection: close\r\n\r\n",body.len()).as_bytes()).await.unwrap();
             stream.write_all(&body).await.unwrap();
             stream.flush().await.unwrap();
         }
@@ -161,6 +167,16 @@ impl Drop for Peer {
 
 impl Peer {
     pub(crate) async fn start(protocol: Protocol, capacity: usize, dns: bool) -> Self {
+        Self::start_with_age(protocol, capacity, dns, None).await
+    }
+
+    pub(crate) async fn start_with_age(
+        protocol: Protocol,
+        capacity: usize,
+        dns: bool,
+        http_age: Option<u64>,
+    ) -> Self {
+        assert!(http_age.is_none() || matches!(protocol, Protocol::H2 | Protocol::Http1));
         let identity = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
         let pem = format!(
             "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
@@ -211,7 +227,7 @@ impl Peer {
                         sessions.spawn(async move {
                             let _finished=finished;
                             let stream = timeout(WINDOW, acceptor.accept(stream)).await.unwrap().unwrap();
-                            serve_peer(stream, protocol, dns, requests_seen).await;
+                            serve_peer(stream, protocol, dns, requests_seen, http_age).await;
                         });
                     }
                 }
