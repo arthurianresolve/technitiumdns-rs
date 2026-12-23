@@ -113,5 +113,9 @@ across the declared routes and validation settings. The
 [outside-client expiry extension](../expired-short-source/README.md) now repeats
 that control at all 12 positions. The [covered-client expiry extension](../expired-inside-source/README.md)
 adds stale selection during refresh and a fresh warm read at the same positions.
-Cross-view transitions, IPv6 upstream sockets and other Q043 schedules retain separate obligations. These functional observations
+IPv6 upstream sockets and other Q043 schedules retain separate obligations. These functional observations
 provide no load, timing, structural-coverage or compatibility-approval credit.
+
+The [alternating-view extension](../short-source-views/README.md) now covers live and expired
+shorter-source reads across static views at all 12 supported native positions.
+Other Q043 schedules and independent compatibility decisions remain open.

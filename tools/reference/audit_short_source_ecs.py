@@ -56,9 +56,11 @@ def audit_trial(row, folder, role, position, *, spec=None, parent_record=None, s
         require(dns.dnssec.make_ds(child, common[child, DNSKEY][0][0], 'SHA256') in common[child, DS][0],
                 'short-source authenticated child key differs')
     peer_pairs = []
-    if parent_record is None:
-        _, parent_record = parent_for(load_spec(), row['family'], row['kind'])
-    frozen_peers = [step['peer'] for step in parent_record['trial']['rows'] if step['peer']]
+    frozen_peers = []
+    if position == 'legacy':
+        if parent_record is None:
+            _, parent_record = parent_for(load_spec(), row['family'], row['kind'])
+        frozen_peers = [step['peer'] for step in parent_record['trial']['rows'] if step['peer']]
     for label, queries, exchanges in (('peer-exchange', row['queries'], row['encrypted_exchanges']),
                                      ('fallback-exchange', row['fallback_queries'], row['fallback_exchanges'])):
         observed = [event for event in events if event['event'] == label]

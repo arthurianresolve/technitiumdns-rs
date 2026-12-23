@@ -938,5 +938,9 @@ retained stale eligibility and exclusion during a held refresh across all
 12 positions. The [covered-client expiry matrix](expired-inside-source/README.md)
 adds actual stale selection with a refresh in flight and fresh global warm
 selection afterward at all 12 positions. Original waits for fresh data;
-Rust returns stale TTL 30 with EDE 3. Cross-view transitions, IPv6 upstream
-sockets and compatibility approval remain separate obligations.
+Rust returns stale TTL 30 with EDE 3. IPv6 upstream sockets and compatibility
+approval remain separate obligations; the static-view extension is linked below.
+
+The [alternating-view extension](short-source-views/README.md) now covers live and expired
+shorter-source reads across static views at all 12 supported native positions.
+Other Q043 schedules and independent compatibility decisions remain open.

@@ -4,7 +4,7 @@ This `S05-ECS-001` matrix complements the [outside-client expiry
 comparison](../expired-short-source/README.md). It covers all 12 supported
 native route positions: UDP, TCP, DoT and DoH/2 with default, conditional
 and named forwarding, both client/ECS families and validation settings,
-twice in fresh processes. Cross-view transitions remain open.
+twice in fresh processes. The later alternating-view extension is linked below.
 
 [Inputs](inputs.json) · [Comparison](comparison.json) ·
 [Collector](../../../tools/reference/capture_expired_inside.py) ·
@@ -118,5 +118,8 @@ python -B tools/reference/audit_expired_inside.py LOCAL_RAW_ROOT
 ```
 
 These observations provide no deployment load, service-limit or structural
-coverage qualification. Other Q043 schedules, IPv6 upstream sockets and
-cross-view transitions retain their separate obligations.
+coverage qualification. Other Q043 schedules and IPv6 upstream sockets retain their separate obligations.
+
+The [alternating-view extension](../short-source-views/README.md) now covers live and expired
+shorter-source reads across static views at all 12 supported native positions.
+Other Q043 schedules and independent compatibility decisions remain open.

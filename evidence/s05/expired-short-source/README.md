@@ -5,7 +5,7 @@ both validation settings and all 12 supported native route positions:
 UDP, TCP, DoT and DoH/2 with default, conditional and named forwarding.
 It checks outside clients after TTL expiry. The [covered-client extension](../expired-inside-source/README.md)
 now measures inside stale delivery and completed refresh at all 12 positions.
-Cross-view transitions remain a separate obligation.
+The alternating-view extension below covers that static-view obligation.
 
 [Inputs](inputs.json) · [Comparison](comparison.json) ·
 [Collector](../../../tools/reference/capture_expired_short_source.py) ·
@@ -118,3 +118,7 @@ python -B tools/reference/audit_expired_short_source.py LOCAL_RAW_ROOT
 
 These are bounded no-early-reply checks. They do not qualify deployment
 latency, throughput, structural coverage or compatibility approval.
+
+The [alternating-view extension](../short-source-views/README.md) now covers live and expired
+shorter-source reads across static views at all 12 supported native positions.
+Other Q043 schedules and independent compatibility decisions remain open.
