@@ -83,6 +83,9 @@ waiter saturation threshold.
 The later [native library lifecycle campaign](native-waiter-lifecycle/README.md)
 supplies actual receiver attachment, task/cache state, configured limits
 1/2/4/512, cancellation and separate deadlines in 26 fresh test processes.
+The [counter-runtime refresh](native-waiter-lifecycle-counter-refresh/README.md)
+repeats all 26 at `7f9d550e`, matching every one of the 2,128 snapshots after
+excluding process IDs. This restores the library source-freshness requirement.
 Its stock/observer controls repeat queue joining, worker timeout and authority
 publication. The [original continuation campaign](original-waiter-lifecycle/README.md)
 then observes 1/2/3/4/512/513 actual pending callers on unchanged reference
@@ -95,15 +98,15 @@ representative mixed load and independent approval remain open.
 
 The [transport-counter refresh](waiter-deadlines-counter-refresh/README.md)
 repeats the deadline matrix at `bd76b9df`: 32 fresh processes and 104 client
-reply records matching the frozen campaign exactly. Current-runtime waiter-limit
-and library-cancellation replay remain separate from this daemon deadline result.
+reply records matching the frozen campaign exactly. Library waiter-limit and
+cancellation evidence is supplied separately by the counter-runtime refresh.
 
 The [default-worker retry matrix](waiter-retry-deadlines/README.md) adds 56 fresh
 processes at `3db346c4`, including both late-EDNS response orders and all four
 UDP/TCP caller pairings. Default-worker trials omit `worker_ms` and directly
 observe 4,000 ms. Fifty-six paired replies match byte-for-byte; the survivor
 and warm lookup retain the plain answer. Broader expiry and cancellation,
-current-runtime waiter limits, load and independent acceptance remain open.
+daemon saturation, load and independent acceptance remain open.
 
 Reproduce in the isolated development environment:
 

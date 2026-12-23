@@ -76,9 +76,10 @@ python3 -B tools/reference/audit_waiter_deadlines.py LOCAL_CAPTURE_DIRECTORY
 
 The [default-worker comparison](../waiter-retry-deadlines/README.md) now measures
 the 2,000 ms caller/EDNS-retry schedule in both late-response orders. Other
-caller/worker expiry schedules, current-runtime waiter-limit and
-library-cancellation replays, original capacity beyond 513, daemon socket
+caller/worker expiry schedules, original capacity beyond 513, daemon socket
 cancellation, representative mixed load and structural coverage remain open.
 Other affected S03/S05 campaigns retain their own source-freshness obligations.
 Independent review and integrated acceptance remain open; the 80-row queue
 still has 41 complete row-specific campaign cells and 39 row-specific gaps.
+The [native-library refresh](../native-waiter-lifecycle-counter-refresh/README.md)
+supplies the separate current-source waiter-limit and future-cancellation cells.

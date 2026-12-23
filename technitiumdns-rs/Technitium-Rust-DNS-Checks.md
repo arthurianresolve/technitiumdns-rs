@@ -136,7 +136,10 @@ The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh
 repeats this schedule against runtime `bd76b9df` in 32 fresh processes. All 104
 client reply records match the historical campaign exactly. Its verifier keeps
 historical source validation separate from the mandatory current-runtime check.
-Waiter-limit/library-cancellation and other affected source-bound replays remain open.
+The [native-library refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
+separately supplies current-source waiter-limit and library-cancellation replay:
+26 processes and 2,128 matching direct snapshots at `7f9d550e`. Other affected
+source-bound comparisons and physical socket cancellation remain open.
 
 The [default-worker retry matrix](../evidence/s05/waiter-retry-deadlines/README.md)
 adds 56 processes with a frozen original-first recipe at `3db346c4`. It records

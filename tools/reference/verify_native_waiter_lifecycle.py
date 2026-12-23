@@ -9,8 +9,10 @@ import native_waiter_lifecycle as case
 from compare_policy_lists import require
 from runtime_source import validate_runtime_source
 
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle'
-GROUP_SHA = '86f17fade39c7072107f98c55cc1f6d4510ab7ae9e8095c3ec1e479feff9fc1f'
+ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle'
+ARCHIVE_SHA = '86f17fade39c7072107f98c55cc1f6d4510ab7ae9e8095c3ec1e479feff9fc1f'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-counter-refresh'
+GROUP_SHA = '2338ec695b69259b9a5a038e019ff23ba9b545864748cc393705ee2b0e9e8293'
 
 
 def validate_rows(row):
@@ -33,6 +35,9 @@ def validate_rows(row):
     require(len(rows) == len(expected), 'native waiter lifecycle phase missing')
     charge = None
     for snapshot, (phase, caller, waiting, complete) in zip(rows, expected, strict=True):
+        limits = snapshot.get('limits')
+        require(type(limits) is dict and set(limits) == {'workers', 'queue', 'waiters', 'client_ms', 'worker_ms'} and
+                all(type(value) is int for value in limits.values()), 'native waiter limits missing or mistyped')
         require(all(type(snapshot[key]) is int for key in ('pid', 'waiters', 'workers', 'flights', 'entries', 'order', 'bytes', 'failures')) and
                 (snapshot['caller'] is None or type(snapshot['caller']) is int) and
                 (snapshot['receivers'] is None or type(snapshot['receivers']) is int) and
@@ -55,14 +60,14 @@ def validate_rows(row):
         require(snapshot == expected_row, 'native waiter attachment, task, deadline or retained state differs')
 
 
-def validate(record):
+def validate(record, *, require_current=True):
     frozen = case.spec()
     require((record['schema'], record['case'], record['schedule']) == (1, frozen['case'], frozen['schedule']),
             'native waiter campaign identity differs')
     build = record['build']; commit = build['source_commit']
     require(re.fullmatch('[a-f0-9]{40}', commit) is not None, 'native waiter source revision invalid')
     require(build['source_sha256'] == case.source(commit, require_current=False), 'native waiter source binding differs')
-    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
     original = subprocess.check_output(['git', 'show', f'{commit}:{case.TESTS}'], cwd=case.ROOT)
     probe = subprocess.check_output(['git', 'show', f'{commit}:{case.PROBE}'], cwd=case.ROOT)
     pool = subprocess.check_output(['git', 'show', f'{commit}:{case.POOL}'], cwd=case.ROOT)
@@ -87,7 +92,7 @@ def validate(record):
         process = row['process']; pid = process['pid']
         require(type(pid) is int and pid > 0 and pid not in ids, 'native waiter process reused')
         ids.add(pid)
-        require(process == dict(pid=pid, isolated_loopback=True, mode=row['mode']) and
+        require(process == dict(pid=pid, isolated_loopback=True, mode=row['mode']) and process['isolated_loopback'] is True and
                 type(row['exit_code']) is int and row['exit_code'] == 0 and
                 type(row['tests_passed']) is int and row['tests_passed'] == 1 and
                 re.fullmatch('[a-f0-9]{64}', row['log_sha256']) is not None, 'native waiter execution identity differs')
@@ -97,12 +102,22 @@ def validate(record):
     return len(ids)
 
 
+def verify_archive():
+    from reviewed_evidence import verify_group
+    verify_group(case.ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'],
+                 ARCHIVE_SHA, 'historical native waiter lifecycle')
+    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+
+
 def verify(folder=FOLDER):
     from reviewed_evidence import verify_group
+    require(verify_archive() == 26, 'historical native waiter matrix incomplete')
     require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'native waiter lifecycle')
+    require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
+            'native waiter refresh changed the frozen inputs')
     return validate(json.loads((folder / 'report.json').read_bytes()))
 
 
 if __name__ == '__main__':
-    print(verify(), 'native waiter test processes, actual receiver attachment and cleanup verified.')
+    print(verify(), 'current-source native waiter processes and the frozen prior matrix verified.')

@@ -269,6 +269,7 @@ from replay_native_ecs_v6_cap import (
 subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                 'verify', str(ROOT / 'evidence/s03/multi-interface-udp/report.json')], check=True)
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
+print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):
@@ -4507,7 +4508,6 @@ print(verify_broad_first(), 'held broad-first publications, event order and actu
 print(verify_overlap_views(), 'two-group/view overlap, upstream socket families and independent original controls verified.')
 print(verify_ipv6_encrypted_zero_denial(), 'native IPv6 encrypted denials, fresh original controls and cache state verified.')
 print(verify_source_zero_views(), 'source-zero view coexistence, independent expiry, exact cleanup and original controls verified.')
-print(verify_native_waiter_lifecycle(), 'native library caller receivers, limits, deadlines and task/cache cleanup verified.')
 print(verify_original_waiter_lifecycle(), 'original caller continuations, bounded admission and unchanged common-input controls verified.')
 print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
 count = check_compat_deviations(ROOT)

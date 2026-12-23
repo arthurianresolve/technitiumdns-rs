@@ -12,12 +12,15 @@ independent review, required integration and slice acceptance remain separate.
 
 ## Current-source freshness
 
-Reviewed against `dev` at `cf07ce14`. The [transport-counter change](../s03/TRANSPORT-COUNTERS.md#evidence-freshness)
+Reviewed against `dev` at `7f9d550e`. The [transport-counter change](../s03/TRANSPORT-COUNTERS.md#evidence-freshness)
 at `33296bb2` changes ingress, egress, transport clients, DNS decoding and daemon
 dispatch. The [paired-deadline refresh](waiter-deadlines-counter-refresh/README.md)
 requalifies its 32 processes against that runtime at `bd76b9df`. The
 [default-worker comparison](waiter-retry-deadlines/README.md) adds 56 processes
 at `3db346c4`, observing both retry attempts and both late-response orders.
+The [native-library refresh](native-waiter-lifecycle-counter-refresh/README.md)
+adds 26 processes and 2,128 matching snapshots at `7f9d550e`, restoring its
+declared waiter-limit, future-cancellation and library-deadline cells.
 Other affected Rust comparisons and structural coverage need fresh runs before
 current-source review. This common requirement also applies to affected rows
 with an em dash below.
@@ -29,7 +32,7 @@ records the integrated daemon at `68700e9`; later targeted campaigns supplement
 that run. Each result applies to the build and schedule in its report.
 Integrated S05/S06 acceptance remains open.
 
-- **Q025/Q026, caller capacity and deadlines.** [Native waiter state](native-waiter-lifecycle/README.md)
+- **Q025/Q026, caller capacity and deadlines.** [Current native waiter state](native-waiter-lifecycle-counter-refresh/README.md)
   and [original continuations](original-waiter-lifecycle/README.md) establish attachment,
   including 513 original callers. The [6,000 ms worker matrix](waiter-deadlines/README.md)
   and [counter refresh](waiter-deadlines-counter-refresh/README.md) preserve shared
@@ -164,7 +167,7 @@ Report deliberate differences separately from compatibility matches.
 | S05-STALE-SCOPE | Rust preserves [disjoint entries](resolver-ecs-stale-zero-ttl-daemon-candidate-a.json) and invalidates contradictory overlaps after TTL-zero refresh. It [refetched `192.0.2.9`](resolver-stale-broad-fallback-native-current-a.json) after a broad refresh. For a changed CNAME, [Technitium](resolver-stale-cname-scope-reference.json) served the old answer `192.0.2.16` while [corrected Rust](resolver-stale-cname-scope-native-post-fix-a.json) waited for `192.0.2.99`. Both used `[1,2,1]` peer requests. [Broad-refresh](cache-state/stale_broad_fallback.json) and [changed-CNAME](cache-state/stale_cname_scope.json) snapshots confirmed removal before fresh publication.  [Pinned source review](cache-state/SOURCE-SELECTION.md) explains shortest-prefix selection before freshness and CNAME lookup within one scope bucket. | — | Should overlapping stale data be invalidated even when that delays the changed CNAME answer? |
 | S05-STALE-ZERO-DENIAL | The [UDP](signed-zero-denial/README.md) and [288-process encrypted comparisons](encrypted-zero-denial/README.md) cover both denials, ECS families and validation settings. Rust preserves TTL 0 and the caller prefix and removes overlapping broad state. Technitium returns TTL 30, echoes the capped prefix and retains expired broad and negative records. Both refetch covered data and keep the disjoint answer warm. | — | Which of TTL 0, the client prefix and overlapping-entry invalidation should Rust retain? |
 | S05-STALE-ZERO-DENIAL-DO | Across the [signed UDP and encrypted routes](encrypted-zero-denial/README.md#results), nonvalidating original peer requests clear DO while Rust sets it and retains supplied proofs. Validating routes set DO and AD on both servers. Including DNSKEY warm-up, nonvalidating processes make five requests each; validating processes make 12 original versus 27 Rust requests. | — | Does shared signature storage justify setting DO on nonvalidating refreshes? |
-| S05-WAITER-CAP | [Native](native-waiter-lifecycle/README.md) and [original](original-waiter-lifecycle/README.md) observers establish actual attachment, including 513 original callers. The [paired matrix](waiter-deadlines/README.md) and [refresh](waiter-deadlines-counter-refresh/README.md) cover the 6,000 ms worker schedule. The [default-worker matrix](waiter-retry-deadlines/README.md) adds 48 deadline processes (2,000 ms callers, actual 4,000 ms native default), eight common controls and 56 matching paired replies across all caller transport pairings and both late-EDNS orders. The survivor keeps shared work; warm reads add no peer request. | Current-runtime waiter-limit/library-cancellation replay; original capacity beyond 513; other caller/worker expiry and all-callers-expired retry; daemon socket cancellation; representative mixed TCP/UDP load and structural coverage. | Should Rust enforce a bounded waiter count under overload? |
+| S05-WAITER-CAP | The [current native library matrix](native-waiter-lifecycle-counter-refresh/README.md) requalifies limits 1/2/4/512, future cancellation and deadlines in 26 processes and 2,128 matching snapshots. The [original](original-waiter-lifecycle/README.md) reaches 513 attached callers. The [paired matrix](waiter-deadlines/README.md) and [refresh](waiter-deadlines-counter-refresh/README.md) cover the 6,000 ms worker schedule. The [default-worker matrix](waiter-retry-deadlines/README.md) adds 48 deadline trials, eight controls and 56 matching paired replies across all caller transport pairings and both late-EDNS orders. Shared work serves the survivor and warm reads add no peer request. | original capacity beyond 513; other caller/worker expiry and all-callers-expired retry; daemon socket cancellation; representative mixed TCP/UDP load and structural coverage. | Should Rust enforce a bounded waiter count under overload? |
 | S05-INGRESS-PEER-CAP | Rust drops the seventeenth concurrent request from one source by default and allows a configured limit up to 128. Technitium admitted 51 tasks from one address in the one-worker trial. | — | Is the configurable default of 16 appropriate for high-concurrency sources? |
 | S05-MULTI-CAP | Rust accepts up to 64 concurrent targets per route and rejects 65 before readiness. Technitium queried all targets at both sizes. | Dedicated-host load measurements. | Should the ceiling stay at 64 despite the original’s 65-target behavior? |
 | S05-MULTI-STALE | Rust caches only the selected peer’s answer and partitions stale data by target set and unsigned query. Six schedules replayed. | Other schedules, exact-query cache partition and integrated comparison. | Should the selected answer and retry window be shared at route level? |

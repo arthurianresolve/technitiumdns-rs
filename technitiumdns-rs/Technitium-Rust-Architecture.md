@@ -250,6 +250,12 @@ survival are observed. Stock/observer controls repeat queue, worker-timeout
 and authority-publication tests. Original saturation, daemon socket lifecycle,
 load, structural coverage and independent approval remain separate.
 
+The [native-library counter refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
+repeats all 26 processes at `7f9d550e`. Its 2,128 snapshots match the archived
+campaign after excluding process IDs. This restores current-runtime library
+limit, cancellation and deadline evidence; daemon socket and load scope remain
+separate. Historical validation retains its recorded source without current credit.
+
 The [original caller continuation campaign](../evidence/s05/original-waiter-lifecycle/README.md)
 adds 14 fresh processes on the unchanged pinned assemblies. Actual task
 continuations prove attachment through 513 same-key callers; all receive

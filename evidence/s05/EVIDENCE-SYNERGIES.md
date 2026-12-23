@@ -198,6 +198,13 @@ paired client replies match byte-for-byte. This closes the declared 2,000 ms
 caller/default-worker retry schedule; other expiry and cancellation schedules,
 representative load and structural coverage retain their own gaps.
 
+The [native-library refresh](native-waiter-lifecycle-counter-refresh/README.md)
+repeats all 26 processes against the counter runtime. Its 2,128 snapshots match
+the archived campaign after excluding process IDs. This restores current-source
+waiter-limit and future-cancellation cells without transferring daemon socket
+or load credit. The verifier retains the old report at its recorded source and
+requires current-runtime identity for the refresh.
+
 The next lifecycle campaign can share explicit peer-arrival, held-reply,
 caller-attachment, cancellation and flight-release events across proxy
 waiters, waiter saturation and DoT/DoH disconnect schedules. A peer query or

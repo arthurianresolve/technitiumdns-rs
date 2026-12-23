@@ -19,6 +19,29 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
         self.assertEqual(evidence.verify(), 26)
         self.assertEqual(sum(len(row['observations']) for row in self.record['results']), 2128)
 
+    def test_historical_evidence_does_not_grant_current_runtime_credit(self):
+        archived = json.loads((evidence.ARCHIVE_FOLDER / 'report.json').read_bytes())
+        self.assertEqual(evidence.verify_archive(), 26)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            evidence.validate(archived)
+        archived['build']['runtime_source']['objects']['crates'] = '0' * 40
+        with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
+            evidence.validate(archived, require_current=False)
+
+    def test_limit_counts_require_integers_and_complete_fields(self):
+        for field, altered in (('queue', False), ('workers', True), ('queue', None)):
+            row = self.row(); row['observations'][0]['limits'][field] = altered
+            with self.subTest(field=field, altered=altered), self.assertRaises(ValueError):
+                evidence.validate_rows(row)
+        row = self.row(); row['observations'][0]['limits'].pop('queue')
+        with self.assertRaises(ValueError):
+            evidence.validate_rows(row)
+
+    def test_namespace_witness_requires_a_boolean(self):
+        record = copy.deepcopy(self.record); record['results'][0]['process']['isolated_loopback'] = 1
+        with self.assertRaisesRegex(ValueError, 'native waiter execution identity differs'):
+            evidence.validate(record)
+
     def test_each_attachment_needs_its_actual_receiver(self):
         row = self.row(); row['observations'][1]['receivers'] -= 1
         with self.assertRaises(ValueError):
