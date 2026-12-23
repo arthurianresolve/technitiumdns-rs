@@ -11,6 +11,7 @@ use quinn::{Connection, VarInt};
 use tokio::task::JoinSet;
 use tokio::time::{timeout, timeout_at};
 
+use crate::counters::{TransportEvent as Event, record};
 use crate::doh::{
     MAX_STREAMS, WireBody, dns_reply, dns_request, dns_response, listener_name, max_headers,
     validate_dns_size,
@@ -29,13 +30,21 @@ pub(crate) async fn serve_connection<F, Reply>(
 {
     let mut builder = h3::server::builder();
     builder.max_field_section_size(u64::from(max_headers(limits)));
-    let Ok(Ok(mut connection)) = timeout(
+    let mut connection = match timeout(
         limits.frame_timeout,
         builder.build::<_, Bytes>(quinn_adapter::Connection::new(quic.clone())),
     )
     .await
-    else {
-        return;
+    {
+        Ok(Ok(connection)) => connection,
+        Ok(Err(_)) => {
+            record(Transport::Doh3, Event::ReceiveFailure);
+            return;
+        }
+        Err(_) => {
+            record(Transport::Doh3, Event::FrameTimeout);
+            return;
+        }
     };
     let mut streams = JoinSet::new();
     loop {
@@ -44,6 +53,7 @@ pub(crate) async fn serve_connection<F, Reply>(
             _ = quic.closed() => break,
             Some(done) = streams.join_next(), if !streams.is_empty() => {
                 if done.is_err() {
+                    record(Transport::Doh3, Event::TaskFailure);
                     quic.close(VarInt::from_u32(Code::H3_INTERNAL_ERROR.value() as u32), b"stream handler failed");
                     break;
                 }
@@ -60,7 +70,9 @@ pub(crate) async fn serve_connection<F, Reply>(
                     Err(_) => break,
                 };
                 let remote = quic.remote_address();
+                record(Transport::Doh3, Event::Received);
                 if remote.ip() != peer.ip() {
+                    record(Transport::Doh3, Event::Malformed);
                     quic.close(VarInt::from_u32(Code::H3_GENERAL_PROTOCOL_ERROR.value() as u32), b"peer address changed");
                     break;
                 }
@@ -70,7 +82,7 @@ pub(crate) async fn serve_connection<F, Reply>(
                 streams.spawn(async move {
                     tokio::select! {
                         biased;
-                        _ = stopped => {}
+                        _ = stopped => { record(Transport::Doh3, Event::Cancelled); }
                         _ = handle_request(resolver, remote, listener, limits, handler) => {}
                     }
                 });
@@ -90,11 +102,18 @@ async fn handle_request<F, Reply>(
     F: Fn(ClientRequest) -> Reply,
     Reply: Future<Output = Option<Vec<u8>>>,
 {
-    let Ok(Ok((request, mut stream))) =
-        timeout(limits.frame_timeout, resolver.resolve_request()).await
-    else {
-        return;
-    };
+    let (request, mut stream) =
+        match timeout(limits.frame_timeout, resolver.resolve_request()).await {
+            Ok(Ok(request)) => request,
+            Ok(Err(_)) => {
+                record(Transport::Doh3, Event::HttpRejected);
+                return;
+            }
+            Err(_) => {
+                record(Transport::Doh3, Event::FrameTimeout);
+                return;
+            }
+        };
     let maximum = usize::from(limits.max_request_bytes);
     let name = listener_name(request.uri());
     let reading = async {
@@ -144,10 +163,17 @@ async fn handle_request<F, Reply>(
             )
             .await
         }
-        Ok(Err(status)) => Err(status),
-        Err(_) => Err(StatusCode::REQUEST_TIMEOUT),
+        Ok(Err(status)) => {
+            record(Transport::Doh3, Event::HttpRejected);
+            Err(status)
+        }
+        Err(_) => {
+            record(Transport::Doh3, Event::FrameTimeout);
+            Err(StatusCode::REQUEST_TIMEOUT)
+        }
     };
     let deadline = response.as_ref().ok().map(|(_, deadline)| *deadline);
+    let dns_response_sent = response.is_ok();
     let writing = async {
         match response {
             Ok((bytes, _)) => {
@@ -162,12 +188,18 @@ async fn handle_request<F, Reply>(
         }
         stream.finish().await
     };
-    let expired = match deadline {
-        Some(deadline) => timeout_at(deadline, writing).await.is_err(),
+    let result = match deadline {
+        Some(deadline) => timeout_at(deadline, writing).await,
         // HTTP errors carry no DNS reply and can precede dispatch.
-        None => timeout(limits.frame_timeout, writing).await.is_err(),
+        None => timeout(limits.frame_timeout, writing).await,
     };
-    if expired {
-        stream.stop_stream(Code::H3_REQUEST_CANCELLED);
+    match result {
+        Ok(Ok(())) if dns_response_sent => record(Transport::Doh3, Event::Replied),
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => record(Transport::Doh3, Event::SendFailure),
+        Err(_) => {
+            record(Transport::Doh3, Event::WriteTimeout);
+            stream.stop_stream(Code::H3_REQUEST_CANCELLED);
+        }
     }
 }

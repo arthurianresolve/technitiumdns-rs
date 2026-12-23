@@ -14,6 +14,7 @@ use tokio::task::JoinSet;
 use tokio::time::{Instant, timeout, timeout_at};
 use tokio_rustls::{TlsAcceptor, server::TlsStream};
 
+use crate::counters::{TransportEvent as Event, record};
 use crate::ingress::{
     ClientRequest, DNS_HEADER, Ingress, IngressLimits, ListenerName, Transport, serve_connections,
 };
@@ -39,14 +40,27 @@ where
     serve_connections(
         listener,
         limits,
+        Transport::Doh2,
         move |stream, peer, listener| {
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
             Some(async move {
-                if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await
-                    && stream.get_ref().1.alpn_protocol() == Some(b"h2")
+                let stream = match timeout(limits.frame_timeout, acceptor.accept(stream)).await {
+                    Ok(Ok(stream)) if stream.get_ref().1.alpn_protocol() == Some(b"h2") => stream,
+                    Ok(_) => {
+                        record(Transport::Doh2, Event::HandshakeFailure);
+                        return;
+                    }
+                    Err(_) => {
+                        record(Transport::Doh2, Event::FrameTimeout);
+                        return;
+                    }
+                };
+                if serve_h2(stream, peer, listener, limits, handler)
+                    .await
+                    .is_err()
                 {
-                    let _ = serve_h2(stream, peer, listener, limits, handler).await;
+                    record(Transport::Doh2, Event::ReceiveFailure);
                 }
             })
         },
@@ -72,18 +86,21 @@ where
         .max_header_list_size(max_headers(limits))
         .max_send_buffer_size(usize::from(u16::MAX));
     let mut connection = timeout(limits.frame_timeout, builder.handshake::<_, Bytes>(stream))
-        .await?
+        .await
+        .inspect_err(|_| record(Transport::Doh2, Event::FrameTimeout))?
         .map_err(io::Error::other)?;
     let mut streams = JoinSet::new();
     loop {
         tokio::select! {
             biased;
-            Some(done) = streams.join_next(), if !streams.is_empty() => done.map_err(io::Error::other)?,
+            Some(done) = streams.join_next(), if !streams.is_empty() => done.inspect_err(|_| record(Transport::Doh2, Event::TaskFailure)).map_err(io::Error::other)?,
             _ = tokio::time::sleep(limits.frame_timeout), if streams.is_empty() => break,
             incoming = connection.accept() => {
                 let Some(stream) = incoming else { break };
                 let (request, mut respond) = stream.map_err(io::Error::other)?;
+                record(Transport::Doh2, Event::Received);
                 if streams.len() >= MAX_STREAMS as usize {
+                    record(Transport::Doh2, Event::StreamLimit);
                     respond.send_reset(h2::Reason::REFUSED_STREAM);
                     continue;
                 }
@@ -264,29 +281,45 @@ where
     };
     let mut request = ClientRequest::new(ingress, payload);
     request.listener_name = listener_name;
+    record(transport, Event::Dispatched);
     match timeout_at(deadline, handler(request)).await {
         Ok(Some(bytes)) if (DNS_HEADER..=usize::from(u16::MAX)).contains(&bytes.len()) => {
-            let until = write_deadline(Instant::now(), deadline, limits.frame_timeout)?;
+            let until = write_deadline(Instant::now(), deadline, limits.frame_timeout)
+                .inspect_err(|_| {
+                    record(transport, Event::RequestTimeout);
+                })?;
             Ok((bytes, until))
         }
-        Ok(_) => Err(StatusCode::SERVICE_UNAVAILABLE),
-        Err(_) => Err(StatusCode::GATEWAY_TIMEOUT),
+        Ok(Some(_)) => {
+            record(transport, Event::InvalidReply);
+            Err(StatusCode::SERVICE_UNAVAILABLE)
+        }
+        Ok(None) => {
+            record(transport, Event::NoReply);
+            Err(StatusCode::SERVICE_UNAVAILABLE)
+        }
+        Err(_) => {
+            record(transport, Event::RequestTimeout);
+            Err(StatusCode::GATEWAY_TIMEOUT)
+        }
     }
 }
 
-async fn write_h2(stream: &mut h2::SendStream<Bytes>, mut bytes: Bytes) {
+async fn write_h2(stream: &mut h2::SendStream<Bytes>, mut bytes: Bytes) -> io::Result<()> {
     // send_data can queue a whole response without any flow control credit.
     // Reserve once and submit only the capacity granted on each wakeup.
     stream.reserve_capacity(bytes.len());
     while !bytes.is_empty() {
-        let Some(Ok(credit)) = poll_fn(|cx| stream.poll_capacity(cx)).await else {
-            return;
-        };
+        let credit = poll_fn(|cx| stream.poll_capacity(cx))
+            .await
+            .ok_or(io::ErrorKind::BrokenPipe)?
+            .map_err(io::Error::other)?;
         let chunk = bytes.split_to(credit.min(bytes.len()));
-        if stream.send_data(chunk, bytes.is_empty()).is_err() {
-            return;
-        }
+        stream
+            .send_data(chunk, bytes.is_empty())
+            .map_err(io::Error::other)?;
     }
+    Ok(())
 }
 
 async fn handle_h2<F, Reply>(
@@ -305,25 +338,44 @@ async fn handle_h2<F, Reply>(
     let response = match timeout(limits.frame_timeout, read_h2(request, maximum)).await {
         Ok(Ok(payload)) => tokio::select! {
             biased;
-            _ = poll_fn(|cx| respond.poll_reset(cx)) => return,
+            _ = poll_fn(|cx| respond.poll_reset(cx)) => { record(Transport::Doh2, Event::Cancelled); return; }
             reply = dns_reply(payload, peer, listener, name, Transport::Doh2, limits, &*handler) => reply,
         },
-        Ok(Err(status)) => Err(status),
-        Err(_) => Err(StatusCode::REQUEST_TIMEOUT),
+        Ok(Err(status)) => {
+            record(Transport::Doh2, Event::HttpRejected);
+            Err(status)
+        }
+        Err(_) => {
+            record(Transport::Doh2, Event::FrameTimeout);
+            Err(StatusCode::REQUEST_TIMEOUT)
+        }
     };
     match response {
         Ok((bytes, deadline)) => {
-            if let Ok(mut stream) =
-                respond.send_response(dns_response(StatusCode::OK, bytes.len()), false)
-                && timeout_at(deadline, write_h2(&mut stream, Bytes::from(bytes)))
-                    .await
-                    .is_err()
-            {
-                stream.send_reset(h2::Reason::CANCEL);
+            let mut stream =
+                match respond.send_response(dns_response(StatusCode::OK, bytes.len()), false) {
+                    Ok(stream) => stream,
+                    Err(_) => {
+                        record(Transport::Doh2, Event::SendFailure);
+                        return;
+                    }
+                };
+            match timeout_at(deadline, write_h2(&mut stream, Bytes::from(bytes))).await {
+                Ok(Ok(())) => record(Transport::Doh2, Event::Replied),
+                Ok(Err(_)) => record(Transport::Doh2, Event::SendFailure),
+                Err(_) => {
+                    record(Transport::Doh2, Event::WriteTimeout);
+                    stream.send_reset(h2::Reason::CANCEL);
+                }
             }
         }
         Err(status) => {
-            let _ = respond.send_response(dns_response(status, 0), true);
+            if respond
+                .send_response(dns_response(status, 0), true)
+                .is_err()
+            {
+                record(Transport::Doh2, Event::SendFailure);
+            }
         }
     }
 }

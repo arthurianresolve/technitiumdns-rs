@@ -245,6 +245,7 @@ where
         let query = match Datagram::decode(&payload) {
             Ok(query) => query,
             Err(_) => {
+                tdns_transport::record_malformed_dns(ingress.transport);
                 return Datagram::format_error(&payload, recursion_available)?
                     .encode_public()
                     .ok();

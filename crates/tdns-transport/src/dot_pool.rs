@@ -94,7 +94,7 @@ impl<K: Eq + Send + 'static> DotPool<K> {
             && live(now, entry.opened, entry.last)
             && quiet(&mut entry.stream)
         {
-            sources.check_tcp_source(peer)?;
+            sources.check_tcp_source(peer, crate::Transport::Dot)?;
             return Ok(Lease {
                 entry,
                 pool: Arc::clone(self),

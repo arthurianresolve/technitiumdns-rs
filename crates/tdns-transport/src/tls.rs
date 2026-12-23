@@ -12,6 +12,7 @@ use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 
 use crate::TlsKeyExchangePolicy;
+use crate::counters::{TransportEvent as Event, record};
 use crate::crypto::aws_lc_provider;
 use crate::ingress::{
     ClientRequest, IngressLimits, ListenerName, Transport, serve_connections, serve_stream,
@@ -110,32 +111,41 @@ where
     serve_connections(
         listener,
         limits,
+        Transport::Dot,
         move |stream, peer, listener| {
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
             Some(async move {
-                if let Ok(Ok(stream)) = timeout(limits.frame_timeout, acceptor.accept(stream)).await
-                {
-                    let name = stream
-                        .get_ref()
-                        .1
-                        .server_name()
-                        .map(|name| ListenerName::Tls(name.into()));
-                    let handle = |mut request: ClientRequest| {
-                        request.listener_name = name.clone();
-                        handler(request)
-                    };
-                    let _ = serve_stream(
-                        stream,
-                        peer,
-                        listener,
-                        None,
-                        Transport::Dot,
-                        limits,
-                        &handle,
-                    )
-                    .await;
-                }
+                let stream = match timeout(limits.frame_timeout, acceptor.accept(stream)).await {
+                    Ok(Ok(stream)) => stream,
+                    Ok(Err(_)) => {
+                        record(Transport::Dot, Event::HandshakeFailure);
+                        return;
+                    }
+                    Err(_) => {
+                        record(Transport::Dot, Event::FrameTimeout);
+                        return;
+                    }
+                };
+                let name = stream
+                    .get_ref()
+                    .1
+                    .server_name()
+                    .map(|name| ListenerName::Tls(name.into()));
+                let handle = |mut request: ClientRequest| {
+                    request.listener_name = name.clone();
+                    handler(request)
+                };
+                let _ = serve_stream(
+                    stream,
+                    peer,
+                    listener,
+                    None,
+                    Transport::Dot,
+                    limits,
+                    &handle,
+                )
+                .await;
             })
         },
         shutdown,

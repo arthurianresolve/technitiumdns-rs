@@ -10,6 +10,7 @@ use tokio::time::timeout;
 use crate::doh::MAX_STREAMS;
 use crate::ingress::{ClientRequest, IngressLimits, Tasks};
 use crate::tls::TlsIdentity;
+use crate::{Transport, TransportEvent as Event, counters::record};
 use crate::{doh3, doq};
 
 /// The application protocol advertised by a QUIC DNS listener.
@@ -93,7 +94,11 @@ impl QuicListener {
         let listener = self.local_addr()?;
         let limits = self.limits;
         let protocol = self.protocol;
-        let mut active = Tasks::new(limits);
+        let transport = match protocol {
+            QuicProtocol::Doq => Transport::Doq,
+            QuicProtocol::Doh3 => Transport::Doh3,
+        };
+        let mut active = Tasks::new(limits, transport);
         let handler = Arc::new(handler);
         tokio::pin!(shutdown);
         loop {
@@ -103,18 +108,23 @@ impl QuicListener {
                 Some(done) = active.pending.join_next_with_id(), if !active.pending.is_empty() => active.finish(done)?,
                 incoming = self.endpoint.accept() => {
                     let Some(incoming) = incoming else { break };
+                    record(transport, Event::ConnectionAccepted);
                     let peer = incoming.remote_address();
-                    if !active.has_slot(peer.ip()) {
+                    if let Some(reason) = active.rejection(peer.ip()) {
+                        record(transport, reason);
                         incoming.refuse();
                         continue;
                     }
                     let handler = Arc::clone(&handler);
                     active.start(peer.ip(), async move {
-                        if let Ok(Ok(connection)) = timeout(limits.frame_timeout, incoming.into_future()).await {
-                            match protocol {
-                                QuicProtocol::Doq => doq::serve_connection(connection, peer, listener, limits, handler).await,
-                                QuicProtocol::Doh3 => doh3::serve_connection(connection, peer, listener, limits, handler).await,
-                            }
+                        let connection = match timeout(limits.frame_timeout, incoming.into_future()).await {
+                            Ok(Ok(connection)) => connection,
+                            Ok(Err(_)) => { record(transport, Event::HandshakeFailure); return; }
+                            Err(_) => { record(transport, Event::FrameTimeout); return; }
+                        };
+                        match protocol {
+                            QuicProtocol::Doq => doq::serve_connection(connection, peer, listener, limits, handler).await,
+                            QuicProtocol::Doh3 => doh3::serve_connection(connection, peer, listener, limits, handler).await,
                         }
                     });
                 }

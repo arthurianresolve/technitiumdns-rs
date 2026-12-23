@@ -6,6 +6,9 @@ review of the link-local IPv6 reply source on wildcard UDP listeners.
 
 The [operational improvement plan](OPERATIONAL-IMPROVEMENTS.md) orders the six
 material transport recommendations and identifies shared verification work.
+The [transport counter implementation](TRANSPORT-COUNTERS.md) reopens affected
+source-bound evidence for the current candidate. The existing release ledgers
+remain historical at their recorded builds.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on

@@ -146,27 +146,42 @@ where
     serve_connections(
         listener,
         limits,
+        Transport::Tcp,
         move |stream, proxy, listener| {
             if !trust.allows(proxy) {
+                crate::counters::record(Transport::Tcp, crate::TransportEvent::ProxyRejected);
                 return None;
             }
             let handler = Arc::clone(&handler);
             Some(async move {
                 let mut stream = BufReader::with_capacity(MAX_HEADER_BYTES, stream);
-                if let Ok(Ok(client)) =
-                    timeout(limits.frame_timeout, read_header(&mut stream)).await
-                {
-                    let _ = serve_stream(
-                        stream,
-                        client.unwrap_or(proxy),
-                        listener,
-                        Some(proxy),
-                        Transport::Tcp,
-                        limits,
-                        &*handler,
-                    )
-                    .await;
-                }
+                let client = match timeout(limits.frame_timeout, read_header(&mut stream)).await {
+                    Ok(Ok(client)) => client,
+                    Ok(Err(_)) => {
+                        crate::counters::record(
+                            Transport::Tcp,
+                            crate::TransportEvent::ProxyRejected,
+                        );
+                        return;
+                    }
+                    Err(_) => {
+                        crate::counters::record(
+                            Transport::Tcp,
+                            crate::TransportEvent::FrameTimeout,
+                        );
+                        return;
+                    }
+                };
+                let _ = serve_stream(
+                    stream,
+                    client.unwrap_or(proxy),
+                    listener,
+                    Some(proxy),
+                    Transport::Tcp,
+                    limits,
+                    &*handler,
+                )
+                .await;
             })
         },
         shutdown,

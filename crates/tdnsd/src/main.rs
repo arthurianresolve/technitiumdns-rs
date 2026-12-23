@@ -684,6 +684,7 @@ async fn run(config: Args) -> io::Result<()> {
     // Register the handlers before binding so readiness implies a working shutdown path.
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
+    let mut transport_stats = signal(SignalKind::user_defined1())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
     let native_mode =
         config.resolver.is_some() || config.authority.is_some() || config.state.is_some();
@@ -822,12 +823,17 @@ async fn run(config: Args) -> io::Result<()> {
         )?;
     }
     io::stdout().lock().write_all(&readiness)?;
-    let first = tokio::select! {
-        _ = interrupt.recv() => Ok(()),
-        _ = terminate.recv() => Ok(()),
-        Some(result) = services.join_next() => result.map_err(io::Error::other).and_then(|result| {
-            result.and(Err(io::Error::other("listener exited before shutdown")))
-        }),
+    let first = loop {
+        tokio::select! {
+            _ = transport_stats.recv() => {
+                let _ = tdns_transport::transport_counters().write(&mut io::stderr().lock());
+            }
+            _ = interrupt.recv() => break Ok(()),
+            _ = terminate.recv() => break Ok(()),
+            Some(result) = services.join_next() => break result.map_err(io::Error::other).and_then(|result| {
+                result.and(Err(io::Error::other("listener exited before shutdown")))
+            }),
+        }
     };
     stop.send_replace(true);
     let mut result = first;

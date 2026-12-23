@@ -13,6 +13,7 @@ use tokio_rustls::{TlsConnector, client::TlsStream};
 
 use crate::TlsKeyExchangePolicy;
 use crate::crypto::{aws_lc_provider, trust_digest};
+use crate::{Transport, TransportEvent as Event, counters::record};
 
 /// Distinguish a verified TLS certificate rejection from unrelated socket or
 /// HTTP failures without matching implementation-specific error text.
@@ -162,7 +163,7 @@ pub struct OutboundSources {
 }
 
 impl OutboundSources {
-    pub(crate) fn check_tcp_source(self, peer: SocketAddr) -> io::Result<()> {
+    pub(crate) fn check_tcp_source(self, peer: SocketAddr, transport: Transport) -> io::Result<()> {
         let (_, local) = self.datagram_binding(peer);
         if local.ip().is_unspecified() {
             return Ok(());
@@ -172,7 +173,9 @@ impl OutboundSources {
         } else {
             TcpSocket::new_v6()?
         };
-        socket.bind(local)
+        socket
+            .bind(local)
+            .inspect_err(|_| record(transport, Event::UpstreamSourceFailure))
     }
 
     /// An IPv6 address may include a scope ID. Local port selection is left to the kernel.
@@ -226,11 +229,14 @@ impl OutboundSources {
     ) -> io::Result<UdpSocket> {
         let (upstream, local) = self.datagram_binding(upstream);
         connect_before(deadline, async {
-            let socket = UdpSocket::bind(local).await?;
+            let socket = UdpSocket::bind(local)
+                .await
+                .inspect_err(|_| record(Transport::Udp, Event::UpstreamSourceFailure))?;
             socket.connect(upstream).await?;
             Ok(socket)
         })
         .await
+        .inspect_err(|error| upstream_failure(Transport::Udp, error))
     }
 
     /// Open a stream from the configured source. A failed explicit bind is returned to the caller.
@@ -238,6 +244,16 @@ impl OutboundSources {
         self,
         upstream: SocketAddr,
         deadline: Instant,
+    ) -> io::Result<TcpStream> {
+        self.connect_tcp_for(upstream, deadline, Transport::Tcp)
+            .await
+    }
+
+    async fn connect_tcp_for(
+        self,
+        upstream: SocketAddr,
+        deadline: Instant,
+        transport: Transport,
     ) -> io::Result<TcpStream> {
         let upstream = canonical_upstream(upstream);
         connect_before(deadline, async {
@@ -247,12 +263,15 @@ impl OutboundSources {
                 TcpSocket::new_v6()?
             };
             if let Some(local) = self.source(upstream) {
-                socket.bind(local)?;
+                socket
+                    .bind(local)
+                    .inspect_err(|_| record(transport, Event::UpstreamSourceFailure))?;
             }
             socket.set_nodelay(true)?;
             socket.connect(upstream).await
         })
         .await
+        .inspect_err(|error| upstream_failure(transport, error))
     }
 
     /// Authenticate an upstream DNS-over-TLS peer within the same connection deadline.
@@ -275,8 +294,15 @@ impl OutboundSources {
         alpn: &[u8],
         deadline: Instant,
     ) -> io::Result<TlsStream<TcpStream>> {
-        let stream = self.connect_tcp(upstream, deadline).await?;
-        let stream = connect_before(deadline, tls.connect(name, stream)).await?;
+        let transport = if alpn == b"h2" {
+            Transport::Doh2
+        } else {
+            Transport::Dot
+        };
+        let stream = self.connect_tcp_for(upstream, deadline, transport).await?;
+        let stream = connect_before(deadline, tls.connect(name, stream))
+            .await
+            .inspect_err(|error| upstream_failure(transport, error))?;
         let negotiated = stream.get_ref().1.alpn_protocol();
         let accepted = if alpn == b"h2" {
             matches!(negotiated, Some(b"h2") | Some(b"http/1.1") | None)
@@ -284,6 +310,7 @@ impl OutboundSources {
             negotiated == Some(alpn) || negotiated.is_none()
         };
         if !accepted {
+            record(transport, Event::UpstreamConnectFailure);
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "unexpected upstream DNS TLS ALPN",
@@ -291,6 +318,15 @@ impl OutboundSources {
         }
         Ok(stream)
     }
+}
+
+fn upstream_failure(transport: Transport, error: &io::Error) {
+    let event = if error.kind() == io::ErrorKind::TimedOut {
+        Event::UpstreamTimeout
+    } else {
+        Event::UpstreamConnectFailure
+    };
+    record(transport, event);
 }
 
 // An expired attempt must not initiate I/O, even if the operation could complete

@@ -95,7 +95,9 @@ impl<K: Eq + Send + 'static> DohPool<K> {
         };
         let (mut connection, opened) = match cached {
             Some(entry) => {
-                endpoint.sources.check_tcp_source(endpoint.peer)?;
+                endpoint
+                    .sources
+                    .check_tcp_source(endpoint.peer, crate::Transport::Doh2)?;
                 (entry.connection, entry.opened)
             }
             _ => {

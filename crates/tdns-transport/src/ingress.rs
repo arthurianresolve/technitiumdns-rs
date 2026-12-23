@@ -11,8 +11,9 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::task::{Id, JoinError, JoinSet};
 use tokio::time::{Instant, timeout, timeout_at};
 
+use crate::counters::{TransportEvent as Event, record};
 use crate::proxy::{MAX_HEADER_BYTES, ProxyTrust};
-use crate::udp_destination::Destination;
+use crate::udp_destination::{Destination, ReceiveRejection};
 
 pub(crate) const DNS_HEADER: usize = 12;
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
@@ -166,7 +167,7 @@ where
     let maximum = usize::from(limits.max_request_bytes);
     let allowance = if proxy.is_some() { MAX_HEADER_BYTES } else { 0 };
     let mut buffer = vec![0; maximum + allowance + 1];
-    let mut active = Tasks::new(limits);
+    let mut active = Tasks::new(limits, Transport::Udp);
     tokio::pin!(shutdown);
     loop {
         tokio::select! {
@@ -176,21 +177,41 @@ where
             incoming = destination.receive(&socket, &mut buffer) => {
                 let (length, kernel_peer, listener) = match incoming {
                     Ok(packet) => packet,
-                    Err(error) if error.kind() == io::ErrorKind::InvalidData => continue,
-                    Err(error) => return Err(error),
+                    Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                        record(Transport::Udp, Event::Received);
+                        record(Transport::Udp, Event::ReceiveFailure);
+                        if let Some(reason) = error.get_ref().and_then(|cause| cause.downcast_ref::<ReceiveRejection>()) {
+                            let event = match reason {
+                                ReceiveRejection::TruncatedPacket => Event::Malformed,
+                                _ => Event::SourceSelectionFailure,
+                            };
+                            record(Transport::Udp, event);
+                        }
+                        continue;
+                    }
+                    Err(error) => {
+                        record(Transport::Udp, Event::ReceiveFailure);
+                        return Err(error);
+                    }
                 };
+                record(Transport::Udp, Event::Received);
                 let client_peer = canonical_peer(kernel_peer);
-                if !active.has_slot(client_peer.ip()) {
+                if let Some(reason) = active.rejection(client_peer.ip()) {
+                    record(Transport::Udp, reason);
                     continue;
                 }
                 let datagram = &buffer[..length];
                 let (peer, payload) = if let Some(trust) = &proxy {
-                    let Some(datagram) = trust.datagram(client_peer, datagram) else { continue };
+                    let Some(datagram) = trust.datagram(client_peer, datagram) else {
+                        record(Transport::Udp, Event::ProxyRejected);
+                        continue;
+                    };
                     datagram
                 } else {
                     (client_peer, datagram)
                 };
                 if !(DNS_HEADER..=maximum).contains(&payload.len()) {
+                    record(Transport::Udp, Event::Malformed);
                     continue;
                 }
                 let socket = Arc::clone(&socket);
@@ -204,13 +225,21 @@ where
                 };
                 let payload = payload.to_vec();
                 active.start(client_peer.ip(), async move {
-                    let _ = timeout_at(ingress.deadline, async {
-                        if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await
-                            && reply.len() >= DNS_HEADER
-                        {
-                            let _ = destination.send(&socket, &reply, kernel_peer, listener).await;
-                        }
-                    }).await;
+                    record(Transport::Udp, Event::Dispatched);
+                    let reply = match timeout_at(ingress.deadline, handler(ClientRequest::new(ingress, payload))).await {
+                        Ok(Some(reply)) => reply,
+                        Ok(None) => { record(Transport::Udp, Event::NoReply); return; }
+                        Err(_) => { record(Transport::Udp, Event::RequestTimeout); return; }
+                    };
+                    if reply.len() < DNS_HEADER {
+                        record(Transport::Udp, Event::InvalidReply);
+                        return;
+                    }
+                    match timeout_at(ingress.deadline, destination.send(&socket, &reply, kernel_peer, listener)).await {
+                        Ok(Ok(())) => record(Transport::Udp, Event::Replied),
+                        Ok(Err(_)) => record(Transport::Udp, Event::SendFailure),
+                        Err(_) => record(Transport::Udp, Event::WriteTimeout),
+                    }
                 });
             }
         }
@@ -244,6 +273,7 @@ where
     serve_connections(
         listener,
         limits,
+        Transport::Tcp,
         move |stream, peer, listener| {
             let handler = Arc::clone(&handler);
             Some(async move {
@@ -267,6 +297,7 @@ where
 pub(crate) async fn serve_connections<C, Session>(
     listener: TcpListener,
     limits: IngressLimits,
+    transport: Transport,
     serve: C,
     shutdown: impl Future<Output = ()>,
 ) -> io::Result<()>
@@ -275,7 +306,7 @@ where
     Session: Future<Output = ()> + Send + 'static,
 {
     limits.validate()?;
-    let mut active = Tasks::new(limits);
+    let mut active = Tasks::new(limits, transport);
     let mut retry_at = Instant::now();
     let mut accept_backoffs = 0u64;
     tokio::pin!(shutdown);
@@ -289,8 +320,12 @@ where
                 listener.accept().await
             }, if active.pending.len() < limits.slots.get() => match incoming {
                 Ok((stream, peer)) => {
+                    record(transport, Event::ConnectionAccepted);
                     accept_backoffs = 0;
-                    let Ok(listener) = stream.local_addr() else { continue };
+                    let Ok(listener) = stream.local_addr() else {
+                        record(transport, Event::SourceSelectionFailure);
+                        continue;
+                    };
                     let peer = canonical_peer(peer);
                     let listener = canonical_peer(listener);
                     if !active.has_slot(peer.ip()) {
@@ -299,11 +334,13 @@ where
                         while let Some(done) = active.pending.try_join_next_with_id() {
                             active.finish(done)?;
                         }
-                        if !active.has_slot(peer.ip()) {
+                        if let Some(reason) = active.rejection(peer.ip()) {
+                            record(transport, reason);
                             continue;
                         }
                     }
                     if stream.set_nodelay(true).is_err() {
+                        record(transport, Event::ReceiveFailure);
                         continue;
                     }
                     if let Some(session) = serve(stream, peer, listener) {
@@ -311,13 +348,17 @@ where
                     }
                 }
                 Err(error) if temporary_accept_error(&error) => {
+                    record(transport, Event::AcceptBackoff);
                     accept_backoffs = accept_backoffs.saturating_add(1);
                     if accept_backoffs.is_power_of_two() {
                         eprintln!("DNS TCP accept backoff {accept_backoffs}: {error}");
                     }
                     retry_at = Instant::now() + ACCEPT_BACKOFF;
                 }
-                Err(error) => return Err(error),
+                Err(error) => {
+                    record(transport, Event::ReceiveFailure);
+                    return Err(error);
+                }
             },
         }
     }
@@ -359,12 +400,33 @@ where
     F: Fn(ClientRequest) -> Reply,
     Reply: Future<Output = Option<Vec<u8>>>,
 {
-    while let Some(payload) = timeout(
-        limits.frame_timeout,
-        read_frame(&mut stream, limits.max_request_bytes),
-    )
-    .await??
-    {
+    loop {
+        let payload = match timeout(
+            limits.frame_timeout,
+            read_frame(&mut stream, limits.max_request_bytes),
+        )
+        .await
+        {
+            Ok(Ok(Some(payload))) => payload,
+            Ok(Ok(None)) => return Ok(()),
+            Ok(Err(error)) => {
+                let event = if matches!(
+                    error.kind(),
+                    io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof
+                ) {
+                    Event::Malformed
+                } else {
+                    Event::ReceiveFailure
+                };
+                record(transport, event);
+                return Err(error);
+            }
+            Err(error) => {
+                record(transport, Event::FrameTimeout);
+                return Err(error.into());
+            }
+        };
+        record(transport, Event::Received);
         let ingress = Ingress {
             peer,
             proxy_peer,
@@ -372,15 +434,39 @@ where
             transport,
             deadline: limits.deadline()?,
         };
-        timeout_at(ingress.deadline, async {
-            if let Some(reply) = handler(ClientRequest::new(ingress, payload)).await {
-                write_frame(&mut stream, &reply).await?;
+        record(transport, Event::Dispatched);
+        let reply = match timeout_at(
+            ingress.deadline,
+            handler(ClientRequest::new(ingress, payload)),
+        )
+        .await
+        {
+            Ok(Some(reply)) => reply,
+            Ok(None) => {
+                record(transport, Event::NoReply);
+                continue;
             }
-            Ok::<_, io::Error>(())
-        })
-        .await??;
+            Err(error) => {
+                record(transport, Event::RequestTimeout);
+                return Err(error.into());
+            }
+        };
+        if !(DNS_HEADER..=usize::from(u16::MAX)).contains(&reply.len()) {
+            record(transport, Event::InvalidReply);
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        match timeout_at(ingress.deadline, write_frame(&mut stream, &reply)).await {
+            Ok(Ok(())) => record(transport, Event::Replied),
+            Ok(Err(error)) => {
+                record(transport, Event::SendFailure);
+                return Err(error);
+            }
+            Err(error) => {
+                record(transport, Event::WriteTimeout);
+                return Err(error.into());
+            }
+        }
     }
-    Ok(())
 }
 
 pub(crate) async fn read_frame(
@@ -433,21 +519,34 @@ pub(crate) struct Tasks {
     owners: HashMap<Id, IpAddr>,
     peers: HashMap<IpAddr, usize>,
     limits: IngressLimits,
+    transport: Transport,
 }
 
 impl Tasks {
-    pub(crate) fn new(limits: IngressLimits) -> Self {
+    pub(crate) fn new(limits: IngressLimits, transport: Transport) -> Self {
         Self {
             pending: JoinSet::new(),
             owners: HashMap::new(),
             peers: HashMap::new(),
             limits,
+            transport,
         }
     }
 
     pub(crate) fn has_slot(&self, ip: IpAddr) -> bool {
-        self.pending.len() < self.limits.slots.get()
-            && self.peers.get(&ip).copied().unwrap_or_default() < self.limits.slots_per_peer.get()
+        self.rejection(ip).is_none()
+    }
+
+    pub(crate) fn rejection(&self, ip: IpAddr) -> Option<Event> {
+        if self.pending.len() >= self.limits.slots.get() {
+            Some(Event::GlobalLimit)
+        } else if self.peers.get(&ip).copied().unwrap_or_default()
+            >= self.limits.slots_per_peer.get()
+        {
+            Some(Event::PeerLimit)
+        } else {
+            None
+        }
     }
 
     pub(crate) fn start(&mut self, ip: IpAddr, task: impl Future<Output = ()> + Send + 'static) {
@@ -476,11 +575,12 @@ impl Tasks {
             *active.get_mut() -= 1;
         }
         if let Err(error) = finished {
-            let kind = if error.is_panic() {
-                "panicked"
+            let (kind, event) = if error.is_panic() {
+                ("panicked", Event::TaskFailure)
             } else {
-                "was cancelled"
+                ("was cancelled", Event::Cancelled)
             };
+            record(self.transport, event);
             eprintln!("DNS ingress task {id:?} {kind}");
         }
         Ok(())
@@ -510,7 +610,7 @@ mod tests {
             ..IngressLimits::default()
         };
         let peer = IpAddr::from([127, 0, 0, 1]);
-        let mut tasks = Tasks::new(limits);
+        let mut tasks = Tasks::new(limits, Transport::Udp);
         tasks.start(peer, std::future::pending());
         assert!(!tasks.has_slot(peer));
         tasks.pending.abort_all();
@@ -518,5 +618,73 @@ mod tests {
         assert!(done.as_ref().is_err_and(JoinError::is_cancelled));
         tasks.finish(done).unwrap();
         assert!(tasks.has_slot(peer));
+    }
+
+    #[tokio::test]
+    async fn s03_transport_counters_001_stream_failures_keep_distinct_reasons() {
+        use crate::{TransportEvent as Event, transport_counters};
+        // This synthetic transport tag isolates the process-wide counter checks
+        // from the real-socket unit tests running concurrently in this binary.
+        let transport = Transport::DnsCryptTcp;
+        let baseline = transport_counters();
+        let addr = "127.0.0.1:53".parse().unwrap();
+        let limits = IngressLimits {
+            frame_timeout: Duration::from_millis(20),
+            request_timeout: Duration::from_millis(20),
+            ..IngressLimits::default()
+        };
+        let get =
+            |event| transport_counters().get(transport, event) - baseline.get(transport, event);
+
+        let (_client, server) = tokio::io::duplex(64);
+        let reply = |request: ClientRequest| std::future::ready(Some(request.payload));
+        let error = serve_stream(server, addr, addr, None, transport, limits, &reply)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert_eq!(get(Event::FrameTimeout), 1);
+        assert_eq!(get(Event::Dispatched), 0);
+
+        let (mut client, server) = tokio::io::duplex(64);
+        client.write_all(&[0, 11]).await.unwrap();
+        let error = serve_stream(server, addr, addr, None, transport, limits, &reply)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(get(Event::Malformed), 1);
+        assert_eq!(get(Event::Dispatched), 0);
+
+        let (mut client, server) = tokio::io::duplex(64);
+        client.write_all(&[0, 12]).await.unwrap();
+        client.write_all(&[0; 12]).await.unwrap();
+        let hold = |_: ClientRequest| std::future::pending();
+        let error = serve_stream(server, addr, addr, None, transport, limits, &hold)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert_eq!(get(Event::RequestTimeout), 1);
+        assert_eq!(get(Event::WriteTimeout), 0);
+
+        let (mut client, server) = tokio::io::duplex(16);
+        client.write_all(&[0, 12]).await.unwrap();
+        client.write_all(&[0; 12]).await.unwrap();
+        let large = |_: ClientRequest| std::future::ready(Some(vec![0; 64]));
+        let error = serve_stream(server, addr, addr, None, transport, limits, &large)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert_eq!(get(Event::WriteTimeout), 1);
+        assert_eq!(get(Event::RequestTimeout), 1);
+
+        let (mut client, server) = tokio::io::duplex(64);
+        client.write_all(&[0, 12]).await.unwrap();
+        client.write_all(&[0; 12]).await.unwrap();
+        drop(client);
+        let error = serve_stream(server, addr, addr, None, transport, limits, &reply)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+        assert_eq!(get(Event::SendFailure), 1);
+        assert_eq!(get(Event::Replied), 0);
     }
 }

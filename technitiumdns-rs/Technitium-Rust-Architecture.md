@@ -509,6 +509,10 @@ The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduce
 | S14 | planned | Linux/ARM64 packaging, Windows parity if in scope, migrations/rollback | Exercise the Linux test archive with [S14-PACKAGE-001](../packaging/linux/README.md). Repeat the [installed systemd lifecycle](../packaging/linux/README.md#installed-service-checks) on disposable x86-64 and ARM64 hosts. Test clean install, upgrade, restore and interrupted migration with least privilege. Replay S09-API-006 for selective restore. Repeat Q029 and Q030 under the installed service. Verify rollback and disclose platform gaps. Repeat Q041 with backups. Record the tested operating system and CPU support matrix for Q042. |
 | S15 | planned | Release hardening, independent conformance, differential and performance reports | Reconcile all mandatory cases, unresolved questions and reviewed differences against the release build. Rebuild decision totals for each release configuration and review every open gap. Repeat the [load and recovery checks](Technitium-Rust-DNS-Checks.md#performance-and-release-replay). Reconcile the [operational resilience cases](Technitium-Rust-Operational-Resilience.md) and required integrated reruns. Verify upstream drift, resource limits, independent security review, SBOM, signed artefacts and rehearsed rollback. Repeat Q037 under sustained load. Resolve [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) on ordinary sockets. Record the case for adopting or deferring acceleration. |
 
+The [transport counters](../evidence/s03/TRANSPORT-COUNTERS.md) add operational
+observations and reopen source-bound coverage for the changed implementation.
+The S03 release counts above remain historical at their recorded build.
+
 ### Slice acceptance record
 
 Link the status cell to a reviewed, versioned record when accepting a slice. Use a short Markdown record or an equivalent machine-readable record with the following fields.

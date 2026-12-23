@@ -1,5 +1,6 @@
 //! Bounded socket ingress for DNS transports.
 
+mod counters;
 mod crypto;
 mod doh;
 mod doh3;
@@ -18,6 +19,7 @@ mod quic;
 mod tls;
 mod udp_destination;
 
+pub use counters::{TransportCounters, TransportEvent, record_malformed_dns, transport_counters};
 pub use crypto::TlsKeyExchangePolicy;
 pub use doh::serve_doh2;
 pub use doh_client::exchange_doh;

@@ -7,6 +7,29 @@ use std::net::{IpAddr, SocketAddrV6};
 
 use tokio::net::UdpSocket;
 
+/// Preserve the rejection reason for the serving loop without requiring the
+/// socket adapter (also used by standalone probes) to own telemetry.
+#[derive(Debug)]
+pub(crate) enum ReceiveRejection {
+    TruncatedPacket,
+    TruncatedInfo,
+    MissingDestination,
+    InvalidDestination,
+}
+
+impl std::fmt::Display for ReceiveRejection {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(match self {
+            Self::TruncatedPacket => "truncated UDP query",
+            Self::TruncatedInfo => "truncated UDP packet information",
+            Self::MissingDestination => "missing UDP destination",
+            Self::InvalidDestination => "invalid UDP destination",
+        })
+    }
+}
+
+impl std::error::Error for ReceiveRejection {}
+
 #[derive(Clone, Copy)]
 pub(crate) struct Destination {
     bound: SocketAddr,
@@ -98,7 +121,7 @@ async fn receive_with_destination(
             if message.flags.contains(MsgFlags::MSG_TRUNC) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    "truncated UDP query",
+                    ReceiveRejection::TruncatedPacket,
                 ));
             }
             let peer = message
@@ -117,10 +140,7 @@ async fn receive_with_destination(
                 .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing UDP peer"))?;
             let mut local = None;
             let controls = message.cmsgs().map_err(|_| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "truncated UDP packet information",
-                )
+                io::Error::new(io::ErrorKind::InvalidData, ReceiveRejection::TruncatedInfo)
             })?;
             for control in controls {
                 match control {
@@ -143,12 +163,15 @@ async fn receive_with_destination(
                 }
             }
             let local = local.ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "missing UDP destination")
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    ReceiveRejection::MissingDestination,
+                )
             })?;
             if local.ip().is_unspecified() || local.ip().is_multicast() {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    "invalid UDP destination",
+                    ReceiveRejection::InvalidDestination,
                 ));
             }
             Ok((message.bytes, peer, local))

@@ -85,12 +85,29 @@ pub struct DoqEndpoint<'a> {
 impl DoqEndpoint<'_> {
     async fn connect(self) -> io::Result<Connection> {
         let (peer, local) = self.sources.datagram_binding(self.peer);
-        let endpoint = Endpoint::client(local)?;
+        let endpoint = Endpoint::client(local).inspect_err(|_| {
+            crate::counters::record(
+                crate::Transport::Doq,
+                crate::TransportEvent::UpstreamSourceFailure,
+            );
+        })?;
         endpoint
             .connect_with(self.trust.client.clone(), peer, self.name)
-            .map_err(io::Error::other)?
+            .map_err(io::Error::other)
+            .inspect_err(|_| {
+                crate::counters::record(
+                    crate::Transport::Doq,
+                    crate::TransportEvent::UpstreamConnectFailure,
+                );
+            })?
             .await
             .map_err(io::Error::other)
+            .inspect_err(|_| {
+                crate::counters::record(
+                    crate::Transport::Doq,
+                    crate::TransportEvent::UpstreamConnectFailure,
+                );
+            })
     }
 }
 

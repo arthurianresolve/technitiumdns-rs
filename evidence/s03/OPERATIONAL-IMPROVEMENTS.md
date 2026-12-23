@@ -41,6 +41,8 @@ claiming acceptance.
 
 ## Execution status
 
-The six improvements above are planned and unverified at this baseline.
+The [transport counters](TRANSPORT-COUNTERS.md) implement the first P0 item;
+its runtime regressions and evidence freshness obligations are recorded there.
+The other five improvements remain planned and unverified at this baseline.
 Implementation records will name the tested source, configuration, commands,
 actual observations and remaining gaps. S03 remains open.
