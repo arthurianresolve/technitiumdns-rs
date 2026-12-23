@@ -57,6 +57,8 @@ def same_outcomes(a, b, path=''):
 
 def run(suite, binary, log, snapshots, temp):
     snapshots.unlink(missing_ok=True)
+    (ROOT / '.reference' / ('native-' + suite.replace('_', '-') + '-runs')).mkdir(
+        parents=True, exist_ok=True)
     environment = dict(os.environ, TMPDIR=str(temp),
                        TDNS_SYNTHETIC_CACHE_OBSERVATIONS=str(snapshots),
                        TDNS_STALE_CNAME_PHASE='post_fix')
