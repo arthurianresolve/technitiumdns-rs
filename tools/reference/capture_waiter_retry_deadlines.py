@@ -1,0 +1,210 @@
+"""Capture original-first default-worker retry deadlines with controlled late replies."""
+
+import argparse
+import contextlib
+import json
+import os
+from pathlib import Path
+import select
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+from capture_process import run_trial
+from compare_policy_lists import require
+from runtime_source import capture_runtime_source
+import waiter_retry_case as case
+
+parent = case.parent
+ROOT = case.ROOT
+
+
+def prepare(work, reference, native_parent):
+    from audit_waiter_deadlines import audit
+    import verify_waiter_deadlines as previous
+    require(audit(native_parent) == previous.verify() == 32, 'retry native parent is not qualified')
+    baseline = json.loads((native_parent / 'build-record.json').read_bytes())
+    published = json.loads((ROOT / case.spec()['parents']['deadline_refresh']['path']).read_bytes())
+    require(baseline == published['build'], 'retry native parent build substituted')
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    sources = case.source(commit, current=True)
+    runtime = capture_runtime_source(ROOT, commit)
+    project = work / 'original-project'; project.mkdir()
+    (project / 'Program.cs').write_text(case.original_source())
+    for path, name in ((parent.case.original.PROBE, 'WaiterInspector.cs'),
+                       (parent.case.CS_CLIENTS, 'DeadlineClient.cs'),
+                       (parent.case.original.PROJECT, 'WaiterRetryDeadlines.csproj')):
+        shutil.copyfile(ROOT / path, project / name)
+    command = ['dotnet', 'build', str(project / 'WaiterRetryDeadlines.csproj'), '-c', 'Release',
+               '-p:RestoreLockedMode=true', '-p:Deterministic=true', '-p:EnableSourceLink=false',
+               '-p:IncludeSourceRevisionInInformationalVersion=false', '-p:ReferenceBin=' + str(reference),
+               '-o', str(work / 'original-bin')]
+    with (work / 'original-build.log').open('w') as stream:
+        subprocess.run(command, env=parent.case.original.environment(), stdout=stream, stderr=subprocess.STDOUT, check=True)
+    require(not (work / 'original-bin/Microsoft.Bcl.Cryptography.dll').exists(), 'excluded reference dependency copied')
+    binaries = parent.binaries(native_parent)
+    shutil.copy2(binaries['stock'], work / 'stock-daemon')
+    shutil.copy2(binaries['observer'], work / 'observer-daemon')
+    (work / 'stock.path').write_text(str(work / 'stock-daemon') + '\n')
+    (work / 'legacy.path').write_text(str(binaries['legacy']) + '\n')
+    (work / 'native-parent.path').write_text(str(native_parent) + '\n')
+    record = dict(schema=1, source_commit=commit, source_sha256=sources, runtime_source=runtime,
+                  native_parent_sha256=case.spec()['parents']['deadline_refresh']['sha256'],
+                  stock=baseline['stock'], observer=baseline['observer'], legacy=baseline['legacy'],
+                  original=dict(binary_sha256=parent.sha(work / 'original-bin/WaiterRetryDeadlines.dll'),
+                                program_sha256=parent.sha(project / 'Program.cs'),
+                                build_log_sha256=parent.sha(work / 'original-build.log'),
+                                sdk=subprocess.check_output(['dotnet', '--version'], env=parent.case.original.environment(), text=True).strip()))
+    (work / 'build-record.json').write_text(json.dumps(record, indent=2) + '\n')
+
+
+def binaries(work):
+    return dict(legacy=Path((work / 'legacy.path').read_text().strip()),
+                original=work / 'original-bin/WaiterRetryDeadlines.dll',
+                stock=work / 'stock-daemon', observer=work / 'observer-daemon')
+
+
+def check_binaries(work, build):
+    for role, path in binaries(work).items():
+        require(parent.sha(path) == build[role]['binary_sha256'], 'retry executable changed: ' + role)
+
+
+def native_trial(trial, role, pair, order, binary):
+    spec = case.spec(); listener = ('127.0.0.1', 54073)
+    path = trial / 'resolver.json'; path.write_text(json.dumps(case.native_config()))
+    def record(event, **values):
+        with (trial / 'raw.jsonl').open('a') as stream:
+            stream.write(json.dumps(dict(event=event, **values)) + '\n')
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as peer:
+        peer.bind(('127.0.0.12', 8854)); peer.settimeout(4)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control:
+            control.bind(('127.0.0.1', 0)); control.sendto(b'retry-peer-control', peer.getsockname())
+            marker, endpoint = peer.recvfrom(1024)
+            require(marker == b'retry-peer-control' and endpoint == control.getsockname(), 'retry peer observer failed')
+        command = ['taskset', '-c', str(min(os.sched_getaffinity(0))), str(binary), '--admin-listen', '127.0.0.1:0',
+                   '--dns-listen', '127.0.0.1:54073', '--resolver-config', str(path),
+                   '--dns-request-timeout-ms', str(spec['ingress_ms'])]
+        with (trial / 'daemon.stderr').open('w') as errors, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors, bufsize=0) as process:
+            try:
+                until = time.monotonic() + 6
+                while True:
+                    require(time.monotonic() < until and process.poll() is None, 'retry daemon not ready')
+                    if not select.select([process.stdout], [], [], .1)[0]: continue
+                    line = process.stdout.readline().decode().strip()
+                    if line.startswith('DNS listening on '):
+                        require(line == 'DNS listening on 127.0.0.1:54073', 'retry listener differs'); break
+                record('ready', pid=process.pid, role=role, peer_observer_control=True,
+                       netns=os.readlink('/proc/self/ns/net'), parent_netns=os.environ['TDNS_DEADLINE_PARENT_NETNS'])
+                with contextlib.ExitStack() as stack:
+                    clients = []
+                    for protocol, source in zip([*pair, 'udp'], spec['clients'], strict=True):
+                        client = parent.Client(protocol, source, listener); stack.callback(client.close); clients.append(client)
+                    witnesses = [c.witness() for c in clients]
+                    start = time.monotonic()
+                    def elapsed(): return (time.monotonic() - start) * 1000
+                    def send_response(kind, wire, endpoint):
+                        sent = peer.sendto(wire, endpoint)
+                        record('peer-response', kind=kind, wire_hex=wire.hex(), endpoint=list(endpoint),
+                               elapsed_ms=elapsed(), sent_bytes=sent)
+                    clients[0].send(parent.query_wire(0)); record('client-send', index=0, wire_hex=parent.query_wire(0).hex())
+                    first, first_endpoint = peer.recvfrom(4096)
+                    record('peer-query', kind='edns', wire_hex=first.hex(), endpoint=list(first_endpoint), elapsed_ms=elapsed())
+                    time.sleep(spec['second_delay_ms'] / 1000)
+                    second_sent = elapsed(); clients[1].send(parent.query_wire(1))
+                    record('client-send', index=1, wire_hex=parent.query_wire(1).hex())
+                    retry, retry_endpoint = peer.recvfrom(4096)
+                    record('peer-query', kind='plain', wire_hex=retry.hex(), endpoint=list(retry_endpoint), elapsed_ms=elapsed())
+                    early = clients[0].receive(); first_reply = elapsed()
+                    record('client-reply-before-release', index=0, wire_hex=early.hex())
+                    time.sleep(spec['release_after_timeout_ms'] / 1000)
+                    def send_late():
+                        send_response('late-edns', case.response(first, spec['late_answer'], edns=True), first_endpoint)
+                        time.sleep(spec['late_delay_ms'] / 1000)
+                        require(not select.select([peer, clients[1].socket], [], [], 0)[0], 'late reply changed pending or completed native caller')
+                        record('after-late', elapsed_ms=elapsed(), no_unread_client_reply=True, no_extra_peer=True)
+                    if order == 'edns-before-plain': send_late()
+                    require(not select.select([peer], [], [], 0)[0], 'retry unexpected additional peer request')
+                    released = elapsed(); send_response('plain', case.response(retry, spec['answer'], edns=False), retry_endpoint)
+                    later = clients[1].receive(); second_reply = elapsed()
+                    record('client-reply', index=1, wire_hex=later.hex())
+                    if order == 'edns-after-plain': send_late()
+                    clients[2].send(parent.query_wire(2)); warm = clients[2].receive()
+                    record('warm', query_hex=parent.query_wire(2).hex(), reply_hex=warm.hex())
+                    require(not select.select([peer, *(c.socket for c in clients)], [], [], spec['quiet_ms'] / 1000)[0], 'retry late peer/client work')
+                    record('complete', clocks=dict(second_sent_ms=second_sent, first_reply_ms=first_reply,
+                           release_ms=released, second_reply_ms=second_reply), clients=witnesses)
+            finally:
+                process.terminate()
+                try: process.wait(timeout=4)
+                except subprocess.TimeoutExpired: process.kill(); process.wait()
+                record('stopped', pid=process.pid, exit_code=process.returncode)
+                require(process.returncode == 0, 'retry daemon failed graceful shutdown')
+
+
+def worker(work, role, mode, order, token, repeat):
+    build = json.loads((work / 'build-record.json').read_bytes()); check_binaries(work, build)
+    require(os.readlink('/proc/self/ns/net') != os.environ['TDNS_DEADLINE_PARENT_NETNS'], 'retry worker not isolated')
+    require([r['ifname'] for r in json.loads(subprocess.check_output(['ip', '-j', 'link'], text=True))] == ['lo'], 'retry external link')
+    for family in ('-4', '-6'):
+        require(not json.loads(subprocess.check_output(['ip', '-j', family, 'route'], text=True)), 'retry external route')
+    subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
+    trial = work / f'{role}-{mode}-{order}-{token}-{repeat}'; trial.mkdir(); pair = token.split('-')
+    if role in ('legacy', 'original'):
+        spec = json.loads((ROOT / case.spec()['parents']['inputs']['path']).read_bytes())
+        if mode == 'deadline': spec.update(same_key_callers=2, client_timeout_ms=case.spec()['caller_ms'], forwarder_timeout_ms=case.spec()['original_peer_ms'])
+        if role == 'original':
+            spec.update(mode=mode, transports=pair, response_order=order, **{k: case.spec()[k] for k in (
+                'second_delay_ms', 'attachment_observation_ms', 'release_after_timeout_ms', 'late_answer', 'late_delay_ms')})
+        path = trial / 'inputs.json'; path.write_text(json.dumps(spec)); (trial / 'config').mkdir()
+        command = ['taskset', '-c', str(min(os.sched_getaffinity(0))), os.environ['TDNS_REFERENCE_DOTNET'], str(binaries(work)[role]),
+                   os.environ['TDNS_DEADLINE_PARENT_NETNS'], str(ROOT / 'evidence/s00/review-2026-12-15/reproduction.json'),
+                   str(ROOT / 'evidence/s04/core-wire-reference.json'), str(path), str(trial / 'config')]
+        os.execvpe(command[0], command, parent.case.original.environment())
+    elif mode == 'common':
+        parent.native_trial(work, trial, role, mode, pair, binaries(work)[role])
+    else:
+        native_trial(trial, role, pair, order, binaries(work)[role])
+    check_binaries(work, build)
+
+
+def collect(work):
+    import verify_waiter_retry_deadlines as verify
+    build = json.loads((work / 'build-record.json').read_bytes())
+    require(case.source(build['source_commit'], current=True) == build['source_sha256'], 'retry producer changed')
+    previous = os.environ.get('TDNS_DEADLINE_PARENT_NETNS'); os.environ['TDNS_DEADLINE_PARENT_NETNS'] = os.readlink('/proc/self/ns/net')
+    rows = []
+    try:
+        for role, mode, order, pair, repeat in case.profiles():
+            token = '-'.join(pair); name = f'{role}-{mode}-{order}-{token}-{repeat}'; log = work / f'{name}.log'
+            require(not log.exists(), 'retry trial already exists')
+            run_trial(['unshare', '-Urn', sys.executable, '-B', str(ROOT / case.SELF), '--worker', str(work), role, mode, order, token, repeat], cwd=ROOT, log=log, timeout=25)
+            check_binaries(work, build)
+            observation = verify.normalize_original(log, mode, pair, order) if role in ('legacy', 'original') else verify.normalize_native(work / name, mode, pair, order)
+            row = dict(role=role, mode=mode, order=order, transports=pair, repeat=repeat, log_sha256=parent.sha(log), observation=observation)
+            verify.validate_observation(row, build); rows.append(row)
+            if len(rows) == 20:
+                (work / 'original-results.json').write_text(json.dumps(rows, separators=(',', ':')) + '\n')
+    finally:
+        if previous is None: os.environ.pop('TDNS_DEADLINE_PARENT_NETNS', None)
+        else: os.environ['TDNS_DEADLINE_PARENT_NETNS'] = previous
+    report = dict(schema=1, case=case.spec()['case'], schedule=case.spec()['schedule'], build=build, results=rows)
+    report['comparison'] = verify.comparison(rows); verify.validate(report)
+    (work / 'report.json').write_text(json.dumps(report, separators=(',', ':')) + '\n')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--prepare', type=Path); parser.add_argument('--reference', type=Path)
+    parser.add_argument('--native-parent', type=Path); parser.add_argument('--collect', type=Path)
+    parser.add_argument('--worker', nargs=6)
+    args = parser.parse_args()
+    if args.worker: worker(Path(args.worker[0]), *args.worker[1:])
+    elif args.prepare:
+        require(args.reference is not None and args.native_parent is not None, 'retry build inputs missing')
+        args.prepare.mkdir(parents=True, exist_ok=True)
+        prepare(args.prepare.resolve(), args.reference.resolve(), args.native_parent.resolve())
+    else:
+        require(args.collect is not None, 'select retry preparation or capture')
+        collect(args.collect.resolve())

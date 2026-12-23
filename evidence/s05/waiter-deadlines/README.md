@@ -1,5 +1,11 @@
 # Paired daemon caller deadlines over UDP and TCP
 
+This report remains frozen at `30c21bae`. The [transport-counter refresh](../waiter-deadlines-counter-refresh/README.md)
+repeats the schedule against the changed runtime. The verifier checks this
+historical record at its recorded source and requires current-source identity
+for the refresh. Audit this report's private raw captures from its frozen recipe
+checkout; the raw auditor retains its default current-runtime check.
+
 `S05-WAITER-CAP`, admission/shared-work cases under Q025/Q026. Recipe source
 **`30c21bae`**. All **32 qualified processes** passed on the designated VM108
 host, each in a fresh loopback-only namespace. The matrix has eight common
@@ -61,8 +67,10 @@ A development pilot at the native **default 4,000 ms worker limit** detected
 an additional peer datagram before release. A separate retained diagnostic
 decoded the EDNS request followed by a plain request, consistent with the
 source's 1,875 ms first-attempt budget. The qualified 6,000 ms schedule isolates
-caller expiry from that established retry. Default-budget/EDNS-retry deadline
-edges remain an explicit gap; this report gives them no inherited credit.
+caller expiry from that established retry. That pilot did not qualify the
+default-worker deadline edges. The [separate default-worker matrix](../waiter-retry-deadlines/README.md)
+now measures its 2,000 ms caller schedule and both late-response orders;
+this earlier report gives those schedules no inherited credit.
 
 Socket witnesses come from the actual client socket type, protocol and bound
 source/destination addresses. TCP replies are read as exact length-prefixed

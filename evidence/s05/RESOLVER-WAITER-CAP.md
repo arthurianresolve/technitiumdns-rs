@@ -90,8 +90,20 @@ assemblies, with fourteen fresh processes and matching legacy/observer controls.
 The later [paired daemon deadline matrix](waiter-deadlines/README.md) aligns
 2,000 ms client limits across all four UDP/TCP pairings with a 6,000 ms native
 worker budget and matches 32 original/stock reply bytes. Original capacity
-beyond 513, default-budget EDNS-retry deadline edges, daemon socket cancellation,
+beyond 513, other caller/worker expiry schedules, daemon socket cancellation,
 representative mixed load and independent approval remain open.
+
+The [transport-counter refresh](waiter-deadlines-counter-refresh/README.md)
+repeats the deadline matrix at `bd76b9df`: 32 fresh processes and 104 client
+reply records matching the frozen campaign exactly. Current-runtime waiter-limit
+and library-cancellation replay remain separate from this daemon deadline result.
+
+The [default-worker retry matrix](waiter-retry-deadlines/README.md) adds 56 fresh
+processes at `3db346c4`, including both late-EDNS response orders and all four
+UDP/TCP caller pairings. Default-worker trials omit `worker_ms` and directly
+observe 4,000 ms. Fifty-six paired replies match byte-for-byte; the survivor
+and warm lookup retain the plain answer. Broader expiry and cancellation,
+current-runtime waiter limits, load and independent acceptance remain open.
 
 Reproduce in the isolated development environment:
 

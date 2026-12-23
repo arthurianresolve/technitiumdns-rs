@@ -11,8 +11,10 @@ from compare_policy_lists import read_capture, require
 from runtime_source import validate_runtime_source
 import waiter_deadline_case as case
 
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
-GROUP_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
+ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
+ARCHIVE_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-counter-refresh'
+GROUP_SHA = 'ba434ef4a9c31862d7d3daf939227398efd69a0557ed93c23eb7a993afbd2c5b'
 MARKER = 'synthetic-deadline-state '
 
 
@@ -167,7 +169,8 @@ def validate_original_state(observation, pair):
             'deadline original shared task identity or queue differs')
 
 
-def validate_native_state(observation, mode, role):
+def validate_native_state(observation, mode, role, *, worker_ms=None):
+    worker_ms = case.spec()['worker_ms'] if worker_ms is None else worker_ms
     rows = observation['native_states']
     if role == 'stock':
         require(rows == [], 'deadline stock substituted observer state'); return
@@ -186,7 +189,7 @@ def validate_native_state(observation, mode, role):
                 (row['receivers'] is None or type(row['receivers']) is int), 'deadline native count missing/mistyped')
         require(row['phase'] == phase and row['client'] == client and row['pid'] == observation['pid'] and
                 row['name'] == 'held.waiter.example.' and row['route'] == row['generation'] == 0 and
-                row['client_ms'] == 2000 and row['worker_ms'] == case.spec()['worker_ms'] and
+                row['client_ms'] == 2000 and row['worker_ms'] == worker_ms and
                 row['waiters'] == waiters and row['receivers'] == receivers and row['flights'] == int(not complete) and
                 row['task_finished'] is (None if complete else False) and row['failures'] == 0 and
                 row['entries'] == row['order'] == int(complete) and
@@ -228,7 +231,7 @@ def comparison(rows):
                 approval='pending independent review')
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     import capture_waiter_deadlines as capture
     build = report['build']; commit = build['source_commit']
     require((report['schema'], report['case'], report['schedule']) == (1, case.spec()['case'], case.spec()['schedule']), 'deadline campaign identity differs')
@@ -244,8 +247,9 @@ def validate(report):
                                          'tdns-resolver/fixture-roots', '--message-format=json'] and
             build['observer']['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='4'),
             'deadline compiler, feature, observer or build configuration differs')
-    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
-    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'])
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
+    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'],
+                            require_current=require_current)
     for path, key, modifier in ((case.POOL, 'pool_sha256', case.pool_source), (case.NATIVE, 'native_sha256', case.native_source)):
         original = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=case.ROOT, text=True)
         require(hashlib.sha256(modifier(original).encode()).hexdigest() == build['observer'][key], 'deadline native overlay differs')
@@ -272,23 +276,36 @@ def validate(report):
                         header['client_timeout_ms'] == (case.spec()['caller_ms'] if row['mode'] == 'deadline' else 3000) and
                         header['forwarder_timeout_ms'] == (case.spec()['original_peer_ms'] if row['mode'] == 'deadline' else 1000),
                         'deadline original observation calibration/settings/runner differ')
-            require(observation['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1), 'deadline original cleanup differs')
+            require(observation['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1) and
+                    all(type(v) is int for v in observation['cleanup'].values()), 'deadline original cleanup differs')
             if row['mode'] == 'deadline': validate_original_state(observation, row['transports'])
             else: require(observation['common_parent_equal'] is True, 'deadline original common input changed')
         else:
-            require(observation['cleanup'] == dict(exit_code=0, no_late_work=True), 'deadline native cleanup differs')
+            require(observation['cleanup'] == dict(exit_code=0, no_late_work=True) and
+                    type(observation['cleanup']['exit_code']) is int and observation['cleanup']['no_late_work'] is True,
+                    'deadline native cleanup differs')
             if row['mode'] == 'deadline': validate_clock(observation['held']['clocks']); validate_clients(observation['held']['clients'], row['transports'])
             validate_native_state(observation, row['mode'], row['role'])
     require(report['comparison'] == comparison(report['results']), 'deadline measured comparison differs')
     return len(ids)
 
 
+def verify_archive():
+    from reviewed_evidence import verify_group
+    verify_group(case.ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'],
+                 ARCHIVE_SHA, 'historical paired caller deadlines')
+    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+
+
 def verify(folder=FOLDER):
     from reviewed_evidence import verify_group
+    require(verify_archive() == 32, 'deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'deadline campaign not qualified')
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'paired caller deadlines')
+    require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
+            'deadline refresh changed the frozen input schedule')
     return validate(json.loads((folder / 'report.json').read_bytes()))
 
 
 if __name__ == '__main__':
-    print(verify(), 'paired caller deadline processes, actual transports and surviving shared work verified.')
+    print(verify(), 'current-source paired caller deadline processes and the frozen prior matrix verified.')

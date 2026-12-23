@@ -132,6 +132,20 @@ selection are explicit. This schedule uses a 6,000 ms native worker budget
 to keep its first EDNS attempt live; default-budget plain-retry transitions,
 socket cancellation and representative mixed load remain open.
 
+The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh/README.md)
+repeats this schedule against runtime `bd76b9df` in 32 fresh processes. All 104
+client reply records match the historical campaign exactly. Its verifier keeps
+historical source validation separate from the mandatory current-runtime check.
+Waiter-limit/library-cancellation and other affected source-bound replays remain open.
+
+The [default-worker retry matrix](../evidence/s05/waiter-retry-deadlines/README.md)
+adds 56 processes with a frozen original-first recipe at `3db346c4`. It records
+the real EDNS and plain-retry IDs/endpoints and both late-response orders across
+all four UDP/TCP caller pairings. Deadline trials use 2,000 ms callers and omit
+native `worker_ms`; direct state observes the 4,000 ms default. All 56 paired
+client replies match byte-for-byte. Other expiry and cancellation schedules,
+representative load and structural coverage remain separate requirements.
+
 ## S05 minimized NS negative results
 
 - `S05-NEG-MINIMIZED-001` (Q044). Preserve same-owner, same-class NS NXDOMAIN for the original question during QNAME minimization. Keep NS NODATA, different owners and different classes distinct. Cover both recursor negative-result variants, valid and invalid signatures and denials, validation off/on, cold/warm reads, CD, checked after CD and DO clear. Require a terminal NS lookup without a terminal A lookup, retained SOA/proofs and bounded warm peer work. The [original failure and fix](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md) were checked again at `68700e9`. The [pre-fix daemon](../evidence/s05/resolver-iterative-nxdomain-before-eca6ffa-peer-68700e9.json) reproduced SERVFAIL. The [first run](../evidence/s05/resolver-iterative-nxdomain-68700e9-a.json) and [repeat](../evidence/s05/resolver-iterative-nxdomain-68700e9-b.json) passed 36 scenarios each, with 360 replies in total. Functional evidence grants no MC/DC credit.

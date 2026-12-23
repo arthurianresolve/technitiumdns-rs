@@ -266,6 +266,18 @@ state preserves shared work after the first timeout, and the survivor and
 warm cache read succeed. Default-budget EDNS retry, socket cancellation,
 representative load and independent acceptance remain separate.
 
+The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh/README.md)
+repeats the 32-process deadline matrix on runtime `bd76b9df`, matching all 104
+client reply records. It preserves the frozen report and enforces current-source
+identity for both new Rust binaries. Other affected campaigns still need replay.
+
+The [default-worker retry matrix](../evidence/s05/waiter-retry-deadlines/README.md)
+adds 56 fresh processes at `3db346c4`: 48 deadline trials and eight unchanged
+common controls. With 2,000 ms callers, the actual native 4,000 ms worker default
+and both late-EDNS response orders, all 56 paired client replies match exactly.
+Actual retry endpoints, surviving caller state and warm selection are recorded.
+Other expiry/cancellation schedules, load and structural coverage remain open.
+
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
 snapshots show no retained answer or invalid-response entries or bytes and

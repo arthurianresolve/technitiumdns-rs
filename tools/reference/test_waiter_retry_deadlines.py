@@ -1,0 +1,133 @@
+"""Reject hidden retries, endpoint substitution and expired caller budgets."""
+
+import copy
+import json
+import unittest
+
+import verify_waiter_retry_deadlines as evidence
+
+
+class WaiterRetryDeadlineControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads((evidence.FOLDER / 'report.json').read_bytes())
+
+    def row(self, role='observer', order='edns-before-plain'):
+        return copy.deepcopy(next(r for r in self.report['results'] if r['role'] == role and
+                                  r['mode'] == 'deadline' and r['order'] == order and r['transports'] == ['tcp', 'tcp']))
+
+    def test_complete_source_bound_default_worker_matrix(self):
+        self.assertEqual(evidence.verify(), 56)
+        self.assertEqual(self.report['comparison']['paired_replies'], 56)
+        self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
+
+    def test_first_edns_and_plain_retry_are_both_required(self):
+        for change in (lambda v: v['peer']['requests'].pop(),
+                       lambda v: v['peer']['requests'].reverse()):
+            value = self.row()['observation']; change(value)
+            with self.assertRaises(ValueError): evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_retry_must_arrive_before_first_caller_timeout(self):
+        value = self.row()['observation']
+        value['peer']['requests'][1]['elapsed_ms'] = value['held']['clocks']['first_reply_ms'] + 1
+        with self.assertRaisesRegex(ValueError, 'retry did not occur before first caller timeout'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_plain_reply_uses_the_actual_retry_endpoint(self):
+        value = self.row()['observation']
+        value['peer']['responses'][1]['endpoint'] = value['peer']['requests'][0]['endpoint']
+        with self.assertRaisesRegex(ValueError, 'response correlation'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_wire_identity_cannot_be_substituted(self):
+        for field in ('id', 'query_sha256'):
+            value = self.row()['observation']
+            value['peer']['requests'][1][field] = -1 if field == 'id' else '0' * 64
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_plain_and_late_reply_order_is_not_inferred(self):
+        value = self.row()['observation']; value['peer']['responses'].reverse()
+        with self.assertRaisesRegex(ValueError, 'response order changed'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_peer_cannot_release_before_the_actual_first_timeout(self):
+        value = self.row()['observation']
+        value['peer']['responses'][0]['elapsed_ms'] = value['held']['clocks']['first_reply_ms'] - 1
+        with self.assertRaisesRegex(ValueError, 'release or late observation window'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_late_reply_observation_window_must_complete(self):
+        value = self.row()['observation']
+        value['held']['after_late_observed_ms'] = value['peer']['responses'][0]['elapsed_ms'] + 1
+        with self.assertRaisesRegex(ValueError, 'release or late observation window'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_after_plain_variant_requires_survivor_completion_first(self):
+        value = self.row(order='edns-after-plain')['observation']
+        value['peer']['responses'][1]['elapsed_ms'] = value['held']['clocks']['second_reply_ms'] - 1
+        with self.assertRaisesRegex(ValueError, 'before plain completion'):
+            evidence.validate_retry(value, 'edns-after-plain', True)
+
+    def test_a_survivor_does_not_get_a_restarted_deadline(self):
+        value = self.row()['observation']
+        clock = value['held']['clocks']; clock['second_reply_ms'] = clock['second_sent_ms'] + 2001
+        with self.assertRaisesRegex(ValueError, 'independent caller window'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_late_answer_cannot_replace_the_plain_answer(self):
+        row = self.row(); row['observation']['replies'][-1]['address'] = evidence.case.spec()['late_answer']
+        with self.assertRaises(ValueError): evidence.validate_observation(row, self.report['build'])
+
+    def test_default_worker_is_not_the_previous_longer_budget(self):
+        row = self.row(); row['observation']['native_states'][0]['worker_ms'] = 6000
+        with self.assertRaises(ValueError): evidence.validate_observation(row, self.report['build'])
+
+    def test_warm_object_selection_and_accounting_are_actual(self):
+        for field, altered in (('selected_entries', 0), ('bytes', 0), ('cached', False)):
+            row = self.row(); row['observation']['native_states'][-1][field] = altered
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                evidence.validate_observation(row, self.report['build'])
+
+    def test_original_late_reply_does_not_change_pending_cache_state(self):
+        for field, altered in (('after_late_cache_entries', 1), ('after_late_root_completed', True)):
+            value = self.row('original')['observation']; value['held'][field] = altered
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'original late reply changed cache'):
+                evidence.validate_retry(value, 'edns-before-plain', False)
+
+    def test_missing_and_boolean_measurements_are_rejected(self):
+        for altered in (None, float('nan'), False):
+            value = self.row()['observation']; value['peer']['requests'][1]['elapsed_ms'] = altered
+            with self.subTest(altered=altered), self.assertRaises(ValueError):
+                evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_cleanup_false_is_not_an_observed_zero(self):
+        for role, field in (('original', 'tasks_after'), ('stock', 'exit_code')):
+            row = self.row(role); row['observation']['cleanup'][field] = False
+            with self.subTest(role=role), self.assertRaisesRegex(ValueError, 'cleanup differs'):
+                evidence.validate_observation(row, self.report['build'])
+
+    def test_comparison_keeps_both_response_orders_distinct(self):
+        rows = copy.deepcopy(self.report['results'])
+        original = next(r for r in rows if r['role'] == 'original' and r['mode'] == 'deadline' and r['order'] == 'edns-before-plain')
+        original['observation']['replies'][1]['address'] = evidence.case.spec()['late_answer']
+        compared = evidence.comparison(rows)
+        self.assertEqual(compared['paired_replies'], 56)
+        self.assertEqual(compared['differences'], dict(flags=0, rcode=0, address=1, errors=0))
+
+    def test_native_parent_binary_and_producer_manifest_are_bound(self):
+        for change in (lambda r: r['build']['stock'].update(binary_sha256='0' * 64),
+                       lambda r: r['build']['source_sha256'].pop(evidence.case.BODY)):
+            report = copy.deepcopy(self.report); change(report)
+            with self.assertRaises(ValueError): evidence.validate(report)
+
+    def test_missing_profiles_reused_processes_and_fabricated_approval_fail(self):
+        for change in (lambda r: r['results'].pop(),
+                       lambda r: r['results'][1]['observation'].update(pid=r['results'][0]['observation']['pid']),
+                       lambda r: r['comparison'].update(approval='approved')):
+            report = copy.deepcopy(self.report); change(report)
+            with self.assertRaises(ValueError): evidence.validate(report)
+
+
+if __name__ == '__main__':
+    unittest.main()

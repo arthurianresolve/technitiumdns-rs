@@ -1,0 +1,227 @@
+"""Verify actual retry endpoints, reply ordering and independent caller deadlines."""
+
+import hashlib
+import json
+import math
+import struct
+
+from compare_policy_lists import read_capture, require
+from runtime_source import validate_runtime_source
+import verify_waiter_deadlines as previous
+import waiter_retry_case as case
+
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
+GROUP_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
+
+
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def endpoint(value):
+    address, port = value.rsplit(':', 1) if type(value) is str else value
+    port = int(port) if type(port) is str else port
+    require(address == '127.0.0.1' and type(port) is int and 0 < port < 65536, 'retry physical endpoint differs')
+    return dict(address=address, port=port)
+
+
+def question():
+    return b''.join(bytes([len(label)]) + label.encode('ascii') for label in 'held.waiter.example'.split('.')) + b'\0\0\1\0\1'
+
+
+def query_wire(ident, edns, native):
+    option = struct.pack('!BHHIH', 0, 41, 1232, 0x8000 if native else 0, 0) if edns else b''
+    return struct.pack('!6H', ident, 0x0100, 1, 0, 0, int(edns)) + question() + option
+
+
+def request(value, native):
+    wire = bytes.fromhex(value['wire_hex']); ident = int.from_bytes(wire[:2], 'big')
+    edns = value['kind'] == 'edns'
+    require(value['kind'] in ('edns', 'plain') and wire == query_wire(ident, edns, native), 'retry peer query changed')
+    return dict(kind=value['kind'], id=ident, endpoint=endpoint(value['endpoint']), elapsed_ms=value['elapsed_ms'],
+                query_sha256=hashlib.sha256(wire).hexdigest(), do=edns and native)
+
+
+def response(value, requests):
+    late = value['kind'] == 'late-edns'; original = requests[0 if late else 1]
+    require(value['kind'] in ('late-edns', 'plain'), 'retry peer response kind differs')
+    expected = case.response(original['id'].to_bytes(2, 'big'), case.spec()['late_answer'] if late else case.spec()['answer'], edns=late)
+    wire = bytes.fromhex(value['wire_hex'])
+    require(wire == expected and value['sent_bytes'] == len(wire) and type(value['sent_bytes']) is int,
+            'retry independent response or UDP send differs')
+    return dict(kind=value['kind'], id=original['id'], endpoint=endpoint(value['endpoint']), elapsed_ms=value['elapsed_ms'],
+                reply_sha256=hashlib.sha256(wire).hexdigest(), sent_bytes=value['sent_bytes'])
+
+
+def normalize_original(path, mode, pair, order):
+    if mode == 'common': return previous.normalize_original(path, mode, pair)
+    header, rows = read_capture(path); row, = rows; held = row['held']
+    require(header['netns'] != header['parent_netns'], 'retry original namespace differs')
+    requests = [request(value, False) for value in held['peer_events']]
+    responses = [response(value, requests) for value in held['response_events']]
+    require(held['response_order'] == order and endpoint(held['response_endpoint']) == requests[1]['endpoint'], 'retry original response endpoint/order differs')
+    for index, value in enumerate([*row['client_queries'], row['warm_query_hex']]):
+        require(hashlib.sha256(bytes.fromhex(value)).hexdigest() == previous.query_sha(index), 'retry original client query differs')
+    keep = ('both_attached', 'after_first_timeout', 'before_release', 'root_identity_stable', 'task_map_before_release',
+            'queue_before_release', 'clocks', 'clients', 'after_late_cache_entries', 'after_late_root_completed',
+            'after_late_waiters', 'after_late_observed_ms')
+    return dict(pid=header['process'], isolated_loopback=True,
+                header={k: v for k, v in header.items() if k not in ('netns', 'parent_netns')},
+                replies=[previous.reply(bytes.fromhex(v['wire_hex']), i) for i, v in enumerate([*row['replies'], row['warm_reply']])],
+                peer=dict(exchanges=2, source='127.0.0.1', do=False, requests=requests, responses=responses),
+                held={k: held[k] for k in keep}, native_states=[], common_parent_equal=None,
+                cleanup={k: row[k] for k in ('late_peer_datagrams', 'tasks_after', 'queue_after', 'cache_entries')})
+
+
+def normalize_native(trial, mode, pair, order):
+    if mode == 'common': return previous.normalize_native(trial, mode, pair)
+    events = [json.loads(line) for line in (trial / 'raw.jsonl').read_text().splitlines()]
+    ready, = [v for v in events if v['event'] == 'ready']; stopped, = [v for v in events if v['event'] == 'stopped']
+    require(ready['netns'] != ready['parent_netns'] and stopped == dict(event='stopped', pid=ready['pid'], exit_code=0), 'retry native namespace/shutdown differs')
+    sequence = ['ready', 'client-send', 'peer-query', 'client-send', 'peer-query', 'client-reply-before-release']
+    sequence += (['peer-response', 'after-late', 'peer-response', 'client-reply'] if order == 'edns-before-plain'
+                 else ['peer-response', 'client-reply', 'peer-response', 'after-late'])
+    require([v['event'] for v in events] == sequence + ['warm', 'complete', 'stopped'], 'retry native phase order differs')
+    for index, value in enumerate(v for v in events if v['event'] == 'client-send'):
+        require(value['index'] == index and bytes.fromhex(value['wire_hex']) == case.parent.query_wire(index), 'retry native client query differs')
+    warm, = [v for v in events if v['event'] == 'warm']; complete, = [v for v in events if v['event'] == 'complete']
+    late, = [v for v in events if v['event'] == 'after-late']
+    require(bytes.fromhex(warm['query_hex']) == case.parent.query_wire(2) and
+            late['no_unread_client_reply'] is True and late['no_extra_peer'] is True, 'retry native late/warm control differs')
+    requests = [request(v, True) for v in events if v['event'] == 'peer-query']
+    responses = [response(v, requests) for v in events if v['event'] == 'peer-response']
+    states = [json.loads(line[len(previous.MARKER):]) for line in (trial / 'daemon.stderr').read_text().splitlines() if line.startswith(previous.MARKER)]
+    require(json.loads((trial / 'resolver.json').read_bytes()) == case.native_config(), 'retry default-worker configuration changed')
+    return dict(pid=ready['pid'], isolated_loopback=True, header=dict(peer_observer_control=ready['peer_observer_control']),
+                replies=[previous.reply(bytes.fromhex(v['wire_hex']), v['index']) for v in events if v['event'] in ('client-reply-before-release', 'client-reply')]
+                        + [previous.reply(bytes.fromhex(warm['reply_hex']), 2)],
+                peer=dict(exchanges=2, source='127.0.0.1', do=True, requests=requests, responses=responses),
+                held=dict(clocks=complete['clocks'], clients=complete['clients'], after_late_observed_ms=late['elapsed_ms']),
+                native_states=states, common_parent_equal=None, cleanup=dict(exit_code=stopped['exit_code'], no_late_work=True),
+                raw_sha256=case.parent.sha(trial / 'raw.jsonl'), trace_sha256=case.parent.sha(trial / 'daemon.stderr'))
+
+
+def validate_retry(value, order, native):
+    spec = case.spec(); held = value['held']; clock = held['clocks']; peers = value['peer']
+    previous.validate_clock(clock)
+    require(clock['second_sent_ms'] >= spec['second_delay_ms'] and peers['exchanges'] == 2 and
+            peers['source'] == '127.0.0.1' and peers['do'] is native, 'retry schedule or peer work differs')
+    first, retry = peers['requests']
+    for entry, kind, edns in ((first, 'edns', True), (retry, 'plain', False)):
+        require(entry['kind'] == kind and type(entry['id']) is int and 0 <= entry['id'] <= 65535 and
+                endpoint([entry['endpoint']['address'], entry['endpoint']['port']]) == entry['endpoint'] and finite(entry['elapsed_ms']) and
+                entry['do'] is (edns and native) and entry['query_sha256'] == hashlib.sha256(query_wire(entry['id'], edns, native)).hexdigest(),
+                'retry request identity, endpoint or wire digest differs')
+    require(0 <= first['elapsed_ms'] < clock['second_sent_ms'] < retry['elapsed_ms'] < clock['first_reply_ms'] and
+            1800 <= retry['elapsed_ms'] - first['elapsed_ms'] <= 2100, 'retry did not occur before first caller timeout')
+    require(native or first['id'] == retry['id'], 'original retry ID contract changed')
+    kinds = ['late-edns', 'plain'] if order == 'edns-before-plain' else ['plain', 'late-edns']
+    require([r['kind'] for r in peers['responses']] == kinds, 'retry response order changed')
+    by_kind = {r['kind']: r for r in peers['responses']}
+    for kind, requested in (('late-edns', first), ('plain', retry)):
+        entry = by_kind[kind]; late = kind == 'late-edns'
+        wire = case.response(requested['id'].to_bytes(2, 'big'), spec['late_answer'] if late else spec['answer'], edns=late)
+        require(entry['id'] == requested['id'] and entry['endpoint'] == requested['endpoint'] and finite(entry['elapsed_ms']) and
+                entry['reply_sha256'] == hashlib.sha256(wire).hexdigest() and type(entry['sent_bytes']) is int and entry['sent_bytes'] == len(wire),
+                'retry response correlation, payload or endpoint changed')
+    earliest = peers['responses'][0]['elapsed_ms']; plain = by_kind['plain']['elapsed_ms']; late = by_kind['late-edns']['elapsed_ms']
+    require(earliest >= clock['first_reply_ms'] + spec['release_after_timeout_ms'] and
+            0 <= plain - clock['release_ms'] < 50 and plain <= clock['second_reply_ms'] and
+            finite(held['after_late_observed_ms']) and held['after_late_observed_ms'] >= late + spec['late_delay_ms'],
+            'retry response release or late observation window changed')
+    if order == 'edns-before-plain':
+        require(held['after_late_observed_ms'] <= clock['release_ms'], 'plain response released during late-EDNS control')
+    else:
+        require(late >= clock['second_reply_ms'], 'late EDNS response sent before plain completion')
+    if not native:
+        before = order == 'edns-before-plain'
+        require(type(held['after_late_cache_entries']) is int and held['after_late_cache_entries'] == (0 if before else 1) and
+                held['after_late_root_completed'] is (not before) and
+                held['after_late_waiters'] == (held['before_release'] if before else None), 'original late reply changed cache or shared-task state')
+
+
+def validate_observation(row, build):
+    value = row['observation']; role = row['role']; mode = row['mode']
+    require(type(value['pid']) is int and value['pid'] > 0 and value['isolated_loopback'] is True and previous.digest(row['log_sha256']), 'retry process provenance missing')
+    previous.validate_wire(value, mode)
+    if mode == 'common':
+        require(value['peer']['exchanges'] == 1 and value['peer']['source'] == '127.0.0.1' and
+                value['peer']['do'] is (role in ('stock', 'observer')), 'retry common peer work differs')
+    if role in ('legacy', 'original'):
+        baseline = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())['process_headers'][0]
+        header = value['header']
+        require(header['assemblies'] == baseline['assemblies'] and header['runtime'] == '10.0.16' and header['processors'] == header['active_limit'] == 1 and
+                header['peer_observer_control'] is True and value['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1) and
+                all(type(v) is int for v in value['cleanup'].values()),
+                'retry original runtime, loaded assemblies or cleanup differs')
+        if role == 'original':
+            from verify_original_waiter_lifecycle import CALIBRATION
+            require(header['runner_sha256'] == build['original']['binary_sha256'] and header['waiter_calibration'] == CALIBRATION and
+                    previous.digest(header['corelib']['sha256']) and header['corelib']['identity'].startswith('System.Private.CoreLib, Version=10.0.0.0,') and
+                    header['client_timeout_ms'] == (case.spec()['caller_ms'] if mode == 'deadline' else 3000) and
+                    header['forwarder_timeout_ms'] == (case.spec()['original_peer_ms'] if mode == 'deadline' else 1000), 'retry original settings/observer differ')
+        if mode == 'deadline': previous.validate_original_state(value, row['transports'])
+        else: require(value['common_parent_equal'] is True, 'retry original common input changed')
+    else:
+        require(value['cleanup'] == dict(exit_code=0, no_late_work=True) and type(value['cleanup']['exit_code']) is int and
+                value['cleanup']['no_late_work'] is True, 'retry native cleanup differs')
+        previous.validate_native_state(value, mode, role, worker_ms=case.spec()['worker_ms'])
+    if mode == 'deadline':
+        previous.validate_clients(value['held']['clients'], row['transports'])
+        validate_retry(value, row['order'], role in ('stock', 'observer'))
+
+
+def identity(row):
+    return row['mode'], row['order'], tuple(row['transports']), row['repeat']
+
+
+def comparison(rows):
+    originals = {identity(r): r['observation'] for r in rows if r['role'] == 'original'}
+    observers = {identity(r): r['observation'] for r in rows if r['role'] == 'observer'}
+    differences = dict(flags=0, rcode=0, address=0, errors=0); count = matches = ttl_delta = do_difference = 0
+    for row in rows:
+        if row['role'] != 'stock': continue
+        original, stock, observed = originals[identity(row)], row['observation'], observers[identity(row)]
+        do_difference += original['peer']['do'] != stock['peer']['do']
+        for a, b, c in zip(original['replies'], stock['replies'], observed['replies'], strict=True):
+            require(a['query_sha256'] == b['query_sha256'] == c['query_sha256'], 'retry comparison inputs differ')
+            require({k: v for k, v in b.items() if k not in ('reply_sha256', 'ttl')} == {k: v for k, v in c.items() if k not in ('reply_sha256', 'ttl')} and
+                    (b['reply_sha256'] == c['reply_sha256'] or b['ttl'] != c['ttl']), 'retry observer changed client outcome')
+            count += 1; matches += a['reply_sha256'] == b['reply_sha256']
+            for key in differences: differences[key] += a[key] != b[key]
+            if a['ttl'] is not None: ttl_delta = max(ttl_delta, abs(a['ttl'] - b['ttl']), abs(b['ttl'] - c['ttl']))
+    return dict(paired_replies=count, differences=differences, matching_reply_hashes=matches,
+                maximum_ttl_delta=ttl_delta, upstream_do_differences=do_difference, approval='pending independent review')
+
+
+def validate(report):
+    build = report['build']; commit = build['source_commit']; spec = case.spec()
+    require((report['schema'], report['case'], report['schedule']) == (1, spec['case'], spec['schedule']) and
+            build['source_sha256'] == case.source(commit), 'retry campaign/source identity differs')
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
+    baseline = json.loads((case.ROOT / spec['parents']['deadline_refresh']['path']).read_bytes())['build']
+    require(build['native_parent_sha256'] == spec['parents']['deadline_refresh']['sha256'] and
+            all(build[k] == baseline[k] for k in ('legacy', 'stock', 'observer')), 'retry native/legacy binaries substituted')
+    validate_runtime_source(baseline['runtime_source'], case.ROOT, baseline['source_commit'])
+    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'])
+    require(build['original']['sdk'] == '10.0.405' and previous.digest(build['original']['binary_sha256']) and
+            build['original']['program_sha256'] == hashlib.sha256(case.original_source().encode()).hexdigest() and
+            previous.digest(build['original']['build_log_sha256']), 'retry original build/observer source differs')
+    require([(r['role'], r['mode'], r['order'], r['transports'], r['repeat']) for r in report['results']] == case.profiles(), 'retry matrix incomplete/reordered')
+    seen = set()
+    for row in report['results']:
+        validate_observation(row, build)
+        require(row['observation']['pid'] not in seen, 'retry process reused'); seen.add(row['observation']['pid'])
+    require(report['comparison'] == comparison(report['results']), 'retry measured comparison changed')
+    return len(seen)
+
+
+def verify():
+    from reviewed_evidence import verify_group
+    require(GROUP_SHA is not None, 'retry deadline campaign not qualified')
+    verify_group(case.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'default-worker caller retry deadlines')
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+
+
+if __name__ == '__main__':
+    print(verify(), 'default-worker retry deadline processes verified; independent review remains open.')
