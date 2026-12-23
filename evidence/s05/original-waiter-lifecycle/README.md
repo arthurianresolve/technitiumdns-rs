@@ -94,6 +94,11 @@ The full offline evidence verifier passed before reconciliation with the
 remote S03 EDE extension; its unittest suite ran **938 tests** in 187.152 s.
 The pinned-server API-plan check, three deviation-ledger tests, privacy checks
 for both JSON artifacts, 676 local Markdown links and `git diff --check` passed.
+Remote S03 EDE work through `b6329e98` was then reconciled in candidate
+`272fe92f`. The S03 transport verifier and all **308 S03 tests** passed on that
+merge, as did the original waiter verifier, full raw audit and three ledger
+tests. The merge changes no production Rust, vendor or root build inputs
+used by these waiter observations. No S03 coverage credit transfers here.
 
 Development calibration/live pilots and an earlier 14-process development
 batch are retained separately and excluded. All fourteen final qualified
