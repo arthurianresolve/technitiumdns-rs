@@ -1,13 +1,13 @@
 {
   "review_status": "pending independent review",
   "totals": {
-    "singleton candidate": 24,
-    "missing true": 35,
-    "missing false": 12,
-    "both outcomes without a pair": 7,
+    "singleton candidate": 41,
+    "missing true": 24,
+    "missing false": 9,
+    "both outcomes without a pair": 9,
     "no linked counter": 6,
-    "not evaluated": 9,
-    "no function entry": 14
+    "not evaluated": 5,
+    "no function entry": 13
   },
   "slots": {
     "0.0": {
@@ -1654,13 +1654,13 @@
       "trials": [
         [
           0,
-          601,
-          601
+          639,
+          639
         ],
         [
           0,
-          601,
-          601
+          639,
+          639
         ]
       ]
     },
@@ -1671,13 +1671,13 @@
       "trials": [
         [
           0,
-          601,
-          601
+          639,
+          639
         ],
         [
           0,
-          601,
-          601
+          639,
+          639
         ]
       ]
     },
@@ -1688,151 +1688,283 @@
       "trials": [
         [
           0,
-          601,
-          601
+          639,
+          639
         ],
         [
           0,
-          601,
-          601
+          639,
+          639
         ]
       ]
     },
     "70.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
-          40,
-          0,
-          40
+          586,
+          4,
+          590
         ],
         [
-          40,
-          0,
-          40
+          586,
+          4,
+          590
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-RULE-CIDR",
+          "S03-PROXY-TCP-V2"
+        ],
+        "operands": [
+          "70.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One trust rule. An IPv4 CIDR versus its single-host IP form."
+      }
     },
     "71.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "not evaluated",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          0,
-          40
+          3,
+          1,
+          590
         ],
         [
-          0,
-          0,
-          40
+          3,
+          1,
+          590
         ]
       ]
     },
     "72.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          40
+          2,
+          1,
+          590
         ],
         [
-          0,
-          0,
-          40
+          2,
+          1,
+          590
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-RULE-WIDE-MAPPED",
+          "S03-PROXY-RULE-MAPPED"
+        ],
+        "operands": [
+          "71.0",
+          "72.0",
+          "73.0"
+        ],
+        "traces": [
+          "TF-",
+          "TTT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both rules keep the same IPv4-mapped IPv6 address. Only the prefix length crosses 96 bits. The skipped to_ipv4_mapped result is a pure function of that unchanged address."
+      }
     },
     "73.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          40
+          1,
+          1,
+          590
         ],
         [
-          0,
-          0,
-          40
+          1,
+          1,
+          590
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-RULE-V6",
+          "S03-PROXY-RULE-MAPPED"
+        ],
+        "operands": [
+          "71.0",
+          "72.0",
+          "73.0"
+        ],
+        "traces": [
+          "TTF",
+          "TTT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both IPv6 prefixes are 128 bits. Only the address changes from ordinary IPv6 to IPv4-mapped IPv6."
+      }
     },
     "74.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          40,
-          40
+          1,
+          585,
+          586
         ],
         [
-          0,
-          40,
-          40
+          1,
+          585,
+          586
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-RULE-UNSPECIFIED"
+        ],
+        "operands": [
+          "74.0",
+          "75.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both host rules are outside IPv4 multicast 224/4. Only 0.0.0.0 is unspecified."
+      }
     },
     "75.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          40,
-          40
+          1,
+          584,
+          586
         ],
         [
-          0,
-          40,
-          40
+          1,
+          584,
+          586
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-RULE-MULTICAST"
+        ],
+        "operands": [
+          "74.0",
+          "75.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both host rules are specified IPv4 addresses. Only 224.0.0.1 is multicast."
+      }
     },
     "76.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY trust rule normalization and bounds",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          40,
-          40
+          1,
+          78,
+          79
         ],
         [
-          0,
-          40,
-          40
+          1,
+          78,
+          79
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-RULE-LIMIT",
+          "S03-PROXY-RULE-MANY"
+        ],
+        "operands": [
+          "76.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "255 versus 256 valid trust rules. from_rules runs once in each process."
+      }
     },
     "77.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY immediate peer and header admission",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          4,
-          4
+          1,
+          17,
+          18
         ],
         [
-          0,
-          4,
-          4
+          1,
+          17,
+          18
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-UDP-V2",
+          "S03-PROXY-UDP-UNTRUSTED"
+        ],
+        "operands": [
+          "77.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One datagram from 127.0.0.1. Only the trust rule changes to 127.0.0.2."
+      }
     },
     "78.0": {
       "owner": "S03-EARLY",
@@ -1840,14 +1972,14 @@
       "status": "singleton candidate",
       "trials": [
         [
-          1,
-          15,
-          16
+          3,
+          37,
+          40
         ],
         [
-          1,
-          15,
-          16
+          3,
+          37,
+          40
         ]
       ],
       "pair": {
@@ -1910,14 +2042,14 @@
       "status": "singleton candidate",
       "trials": [
         [
-          4,
-          11,
-          15
+          14,
+          23,
+          37
         ],
         [
-          4,
-          11,
-          15
+          14,
+          23,
+          37
         ]
       ],
       "pair": {
@@ -1977,206 +2109,396 @@
     "80.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY version and text address families",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
-          10,
-          0,
-          32
+          16,
+          16,
+          54
         ],
         [
-          10,
-          0,
-          32
+          16,
+          16,
+          54
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-V1"
+        ],
+        "operands": [
+          "80.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One complete PROXY header. Only v1 starts with the PROXY text signature."
+      }
     },
     "81.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY version and text address families",
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          10,
-          10
+          1,
+          13,
+          16
         ],
         [
-          0,
-          10,
-          10
+          1,
+          13,
+          16
         ]
       ]
     },
     "82.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY version and text address families",
-      "status": "missing true",
+      "status": "both outcomes without a pair",
       "trials": [
         [
-          0,
-          10,
-          10
+          1,
+          12,
+          16
         ],
         [
-          0,
-          10,
-          10
+          1,
+          12,
+          16
         ]
       ]
     },
     "83.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY version and text address families",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          10,
-          10
+          1,
+          11,
+          16
         ],
         [
-          0,
-          10,
-          10
+          1,
+          11,
+          16
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V1",
+          "S03-PROXY-TCP-V1-EXTRA"
+        ],
+        "operands": [
+          "81.0",
+          "82.0",
+          "83.0"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both source and destination remain valid IPv4 addresses for TCP4. Only one extra field is appended."
+      }
     },
     "84.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY binary header and protocol",
-      "status": "both outcomes without a pair",
+      "status": "singleton candidate",
       "trials": [
         [
-          2,
-          2,
-          4
+          4,
+          29,
+          33
         ],
         [
-          2,
-          2,
-          4
+          4,
+          29,
+          33
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-SIGNATURE"
+        ],
+        "operands": [
+          "84.0",
+          "85.0",
+          "86.0"
+        ],
+        "traces": [
+          "FFF",
+          "T--"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Only the first signature byte changes. Command 0x21 and length 12 stay fixed."
+      }
     },
     "85.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY binary header and protocol",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
           2,
-          4
+          27,
+          33
         ],
         [
-          0,
           2,
-          4
+          27,
+          33
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-COMMAND"
+        ],
+        "operands": [
+          "84.0",
+          "85.0",
+          "86.0"
+        ],
+        "traces": [
+          "FFF",
+          "FT-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Signature and length 12 stay fixed. Only command 0x21 changes to 0x22."
+      }
     },
     "86.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY binary header and protocol",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
           2,
-          4
+          25,
+          33
         ],
         [
-          0,
           2,
-          4
+          25,
+          33
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-LENGTH"
+        ],
+        "operands": [
+          "84.0",
+          "85.0",
+          "86.0"
+        ],
+        "traces": [
+          "FFF",
+          "FFT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Signature and command 0x21 stay fixed. Only the declared length changes from 12 to 241."
+      }
     },
     "87.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY binary header and protocol",
-      "status": "missing false",
+      "status": "singleton candidate",
       "trials": [
         [
-          2,
-          0,
-          2
+          4,
+          21,
+          25
         ],
         [
-          2,
-          0,
-          2
+          4,
+          21,
+          25
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-LOCAL"
+        ],
+        "operands": [
+          "87.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Same binary address bytes. Only command PROXY changes to LOCAL."
+      }
     },
     "88.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY binary header and protocol",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          2
+          2,
+          19,
+          25
         ],
         [
-          0,
-          0,
-          2
+          2,
+          19,
+          25
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-PROTOCOL"
+        ],
+        "operands": [
+          "88.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "TCP source parser expects protocol 1. Only the header nibble changes to 2."
+      }
     },
     "89.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY source address and extensions",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          10,
-          10
+          2,
+          24,
+          26
         ],
         [
-          0,
-          10,
-          10
+          2,
+          24,
+          26
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-UNSPECIFIED"
+        ],
+        "operands": [
+          "89.0",
+          "90.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both advertised IPv4 client addresses are outside multicast 224/4. Only 0.0.0.0 is unspecified."
+      }
     },
     "90.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY source address and extensions",
-      "status": "missing true",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          10,
-          10
+          2,
+          22,
+          26
         ],
         [
-          0,
-          10,
-          10
+          2,
+          22,
+          26
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-MULTICAST"
+        ],
+        "operands": [
+          "89.0",
+          "90.0"
+        ],
+        "traces": [
+          "FF",
+          "FT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Both advertised clients are specified addresses. Only 224.0.0.1 is multicast."
+      }
     },
     "91.0": {
       "owner": "S03-EARLY",
       "responsibility": "PROXY source address and extensions",
-      "status": "no function entry",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          0
+          6,
+          15,
+          19
         ],
         [
-          0,
-          0,
-          0
+          6,
+          15,
+          19
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-PROXY-TCP-V2",
+          "S03-PROXY-TCP-TLV-SHORT"
+        ],
+        "operands": [
+          "91.0"
+        ],
+        "traces": [
+          "F",
+          "T"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First TLV poll. Empty TLVs versus a two-byte tail, which fails the three-byte header check before another poll."
+      }
     },
     "92.0": {
       "owner": "S03-EARLY",

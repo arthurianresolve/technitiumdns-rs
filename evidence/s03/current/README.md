@@ -147,8 +147,9 @@ These 17 additional singleton candidates join the earlier seven in this
 supplementary map. At each credited endpoint, the target has exactly one
 evaluation and the enclosing function has one entry. For the first POST
 body poll at `10.0`, the oversized chunk exits before another poll.
-The 24 candidates leave 70 proposed S03 slots open. The 13 feed slots
-remain separately assigned to S04.
+Together with the earlier seven, the HTTP trials provide 24 candidates.
+The PROXY trials below add further candidates. The 13 feed slots remain
+separately assigned to S04.
 
 The cancellation case advertises zero stream credit. After status 200 and
 all response headers arrive, it sends RST_STREAM with CANCEL and a PING.
@@ -175,13 +176,62 @@ case also omitted its body and received an HTTP/2 protocol reset before
 the project guard. The final case sends all 4,097 declared bytes, then
 receives status 413 on both protocols.
 
-Unsupported or unpaired paths retain their observations. For example, the
-DoT idle check at `49.0` skips the age check on expiry. An observation at
-the scheduled ten-second wakeup supplies no measured age for that skip.
-At `84.0` a plain DNS packet changes both the PROXY signature and the
-bytes used as the binary command. The rejected signature skips the command
-check. Neither case establishes a fixed non-target. No feed function in
-the supplement recorded an entry in these transport trials.
+### PROXY trust and header boundaries
+
+The [PROXY suite](proxy.json) adds 42 cases, each run twice on both daemon
+builds. Its 84 isolated profiles check TCP framing, v1 and v2 headers,
+LOCAL handling, IPv4, IPv6 and mapped client addresses, immediate peer
+trust, trust-rule parsing and bounds, and opaque TLVs. Successful cases
+return the exact DNS REFUSED reply. Invalid TCP headers close the
+connection. Invalid or untrusted UDP packets remain silent for the
+300 ms observation window. Startup failures record the exact exit code,
+diagnostic and absence of readiness output.
+
+The shared [trial verifier](../../../tools/reference/s03_transport_trials.py)
+checks profile uniqueness across the original, HTTP and PROXY suites,
+matching function entries between maps, available counters, repeated
+counts and independent application expectations for both builds.
+
+| Additional supplementary slots | Isolated change |
+| --- | --- |
+| `70.0` | Host address versus equivalent IPv4 CIDR trust rule |
+| `72.0`, `73.0` | Mapped IPv6 prefix length and mapped-address recognition |
+| `74.0`, `75.0` | Unspecified and multicast trust host rejection |
+| `76.0` | 255 valid trust rules versus 256 |
+| `77.0` | Trusted versus untrusted immediate UDP peer |
+| `80.0` | Complete v1 versus v2 TCP header |
+| `83.0` | An extra v1 field with both address families held valid |
+| `84.0`, `85.0`, `86.0` | Binary signature, command and declared length, one field at a time |
+| `87.0`, `88.0` | LOCAL versus PROXY and the expected transport protocol |
+| `89.0`, `90.0` | Unspecified and multicast advertised client rejection |
+| `91.0` | First TLV check, empty tail versus an incomplete TLV header |
+
+These 17 candidates bring the supplementary total to 41, leaving 53 of
+the 94 proposed S03 slots open. The 13 feed slots remain separately assigned
+to S04. Each credited condition has exactly one evaluation and its
+function has one entry at each endpoint. The two-byte TLV tail exits
+before a second loop evaluation.
+
+The binary guard controls preserve the signature, command and length
+fields except for the target byte. The rejected signature keeps command
+0x21 and length 12. The invalid command keeps the same signature and
+length. The excessive declared length is 241 bytes against a 240-byte
+payload bound. The mapped-prefix controls keep the same IPv6 address
+while changing its prefix from 128 to 80 bits. Its mapped-address result
+is pure and fixed even when the subtraction guard skips it.
+
+The zero-rule CLI case fails before `from_rules` runs. It receives no
+credit for the lower bound inside that function. The IPv6 variant at
+`71.0` also remains unpaired because the IPv4 path has no IPv6 binding.
+Both wrong-family v1 cases exercise `81.0` or `82.0`, then skip the
+stateful field iterator. Their observed directions receive no pair credit.
+The separate extra-field case reaches all three operands and isolates
+`83.0`.
+
+Other unpaired paths retain their observations. For example, the DoT idle
+check at `49.0` skips the age check on expiry. An observation at the
+scheduled ten-second wakeup supplies no measured age for that skip.
+No feed function in the supplement recorded an entry in these trials.
 
 The other 670 spans belong to shared engine, resolver, wire and daemon
 files. Neither file membership nor proximity to a mapped condition proves
@@ -200,8 +250,8 @@ remain visible even though no LLVM branch starts in that range.
 
 ## Evidence and controls
 
-Each of 373 cases ran twice with one fresh process and one isolated
-profile per trial. Each also ran twice on the packaged Rust 1.99.1
+For the primary ledger, each of 373 cases ran twice with a fresh process
+and one isolated profile per trial. Each also ran twice on the packaged Rust 1.99.1
 daemon. The verifier compares application results in [ordinary.json](ordinary.json),
 [faults.json](faults.json), [deadlines.json](deadlines.json),
 [public.json](public.json) and [pktinfo.json](pktinfo.json) against the instrumented runs
@@ -398,6 +448,8 @@ python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work"
 python3 -B "$tools/s03_transport_extensions.py" "$binary" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_proxy.py" "$binary" "$peer" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -418,7 +470,7 @@ folder = ROOT / 'evidence/s03/current'
 def read(name):
     return json.loads((folder / f'{name}.json').read_bytes())
 result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
-                           {name: read(name) for name in GROUPS}, read('linked'), read('http'))
+                           {name: read(name) for name in GROUPS}, read('linked'), read('http'), read('proxy'))
 if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
     raise SystemExit('supplementary transport review differs')
 PYTHON

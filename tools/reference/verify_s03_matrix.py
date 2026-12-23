@@ -59,8 +59,9 @@ def validate_trials(root, report, base, cases, check, sources):
     validate_profile_counts(report, base, cases, check)
 
 
-def validate_profile_counts(report, base, cases, check):
+def validate_profile_counts(report, base, cases, check, empty_cases=()):
     require(len(report['trials']) == 2, 'S03 requires two trials')
+    require(set(empty_cases) <= set(cases), 'unknown empty S03 case')
     profiles = set()
     known = slots(base)
     for trial in report['trials']:
@@ -71,7 +72,7 @@ def validate_profile_counts(report, base, cases, check):
                     'S03 duplicate or invalid profile')
             profiles.add(digest)
             require(json.dumps(row['outcome'], sort_keys=True) == json.dumps(check(case), sort_keys=True), f'S03 {case} application outcome differs')
-            require(row['counts'] and row['counts'].keys() <= known.keys()
+            require((row['counts'] or case in empty_cases) and row['counts'].keys() <= known.keys()
                     and all(len(counts) == 3 and any(counts)
                             and all(type(n) is int and n >= 0 for n in counts)
                             for counts in row['counts'].values()), 'S03 invalid branch slot')

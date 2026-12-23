@@ -7,6 +7,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from s03_linked_counters import selected
 from s03_http_review import validate as validate_http, pairs as http_pairs
+from s03_proxy_review import validate as validate_proxy, pairs as proxy_pairs
 from verify_s03_matrix import sha, slots
 
 
@@ -141,7 +142,7 @@ def singletons(profiles, reports):
     return pairs
 
 
-def review(root, base, audit, data, reports, linked, http=None):
+def review(root, base, audit, data, reports, linked, http=None, proxy=None):
     check_inventory(root, base, audit, data)
     missing = check_profiles(base, data, reports, linked)
     profiles = data['profiles']
@@ -153,6 +154,13 @@ def review(root, base, audit, data, reports, linked, http=None):
         pairs.update(extra)
         profiles = {**profiles, **new}
         reports = {**reports, 'http': http}
+    if proxy is not None:
+        new = validate_proxy(root, base, data, proxy, reports, linked)
+        extra = proxy_pairs(data, proxy)
+        require(not pairs.keys() & extra.keys(), 'duplicate supplementary PROXY pair')
+        pairs.update(extra)
+        profiles = {**profiles, **new}
+        reports = {**reports, 'proxy': proxy}
     rows = {}
     totals = Counter()
     for key, (site, _) in slots(data).items():
