@@ -6,11 +6,15 @@ import ipaddress
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 
 from compare_resolver_validation import same_record
 from observe_s05_cache import validate_snapshots
+from policy_report_wire import record_sections, read_name
+from replay_native_ecs_private import parse_ecs_option
 from replay_resolver_service import require
+from reviewed_evidence import verify_group
 from runtime_source import validate_runtime_source
 from signed_zero_denial_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from verify_zero_coexistence import CHAIN, validate_build
@@ -122,7 +126,9 @@ def validate_cache(row, spec):
     disjoint = network(config['disjoint'], config['maximum'])
     expected_scopes = [set(), {broad}, {broad, disjoint}, {disjoint}, {covered, disjoint}, {covered, disjoint}]
     for index, (snapshot, scopes) in enumerate(zip(rows, expected_scopes, strict=True)):
-        require(snapshot['pid'] == row['process'] and snapshot['route'] == snapshot['generation'] == 0 and
+        counters = ('pid', 'route', 'generation', 'entry_count', 'scope_count', 'failure_count', 'flight_count', 'bytes')
+        require(all(type(snapshot[key]) is int for key in counters) and
+                snapshot['pid'] == row['process'] and snapshot['route'] == snapshot['generation'] == 0 and
                 snapshot['name'] == (spec['zone'] if index == 0 else spec['names'][row['kind']]) and
                 snapshot['entry_count'] == 1 + len(scopes) and snapshot['scope_count'] == len(scopes) and
                 snapshot['failure_count'] == snapshot['flight_count'] == 0 and
@@ -160,7 +166,9 @@ def validate_original_cache(row, spec):
             label = expected[record['scope']]
             negative = label is None
             expired = negative or label == 'broad' and index >= 3
-            require(record['type'] == 'A' and record['address'] == (None if negative else spec['answers'][label]) and
+            require(type(record['ttl']) is type(record['original_ttl']) is int and
+                    (not negative or type(record['soa_ttl']) is type(record['soa_minimum']) is int) and
+                    record['type'] == 'A' and record['address'] == (None if negative else spec['answers'][label]) and
                     record['expired'] is record['stale'] is expired and
                     record['proof'] == ('Unknown' if negative else 'Secure' if row['validating'] else 'Disabled') and
                     record['original_ttl'] == (0 if negative else 1 if label == 'broad' else 60),
@@ -268,7 +276,80 @@ def comparison(original, stock):
                 approval='pending independent review')
 
 
-def verify(folder=FOLDER):
+def verify_raw_trial(row, folder, role):
+    raw = folder / 'raw.jsonl'
+    require(hashlib.sha256(raw.read_bytes()).hexdigest() == row['raw_capture_sha256'],
+            'signed zero-denial raw capture digest differs')
+    events = [json.loads(line) for line in raw.read_text().splitlines()]
+    clients = [event for event in events if event['event'] == 'client-exchange']
+    peers = [event for event in events if event['event'] == 'peer-exchange']
+    require(len(clients) == len(row['replies']) == 6 and len(peers) == len(row['queries']),
+            'signed zero-denial retained raw exchange coverage differs')
+    numbers = dict(A=1, SOA=6, RRSIG=46, NSEC=47, DNSKEY=48)
+    for event, reply in zip(clients, row['replies'], strict=True):
+        query, wire = (bytes.fromhex(event[key]) for key in ('query_hex', 'response_hex'))
+        require(event['phase'] == reply['phase'] and
+                all(hashlib.sha256(value).hexdigest() == reply['wire_sha256'][key]
+                    for key, value in (('query', query), ('reply', wire))),
+                'signed zero-denial normalized client differs from retained raw bytes')
+        _, _, query_extra = record_sections(query)
+        ident, flags, questions, answers, authority, extra = struct.unpack_from('!6H', wire)
+        require(struct.unpack_from('!6H', query) == (reply['id'], 0x100, 1, 0, 0, 1) and
+                ident == reply['id'] and flags == (0x81a0 if row['validating'] else 0x8180) | reply['rcode'] and
+                questions == 1 and answers == len(reply['answers']) and authority == len(reply['authority']) and
+                extra == len(query_extra) == 1 and query_extra[0].ttl == 0x8000,
+                'signed zero-denial raw query or response header differs')
+        raw_answers, raw_authority, raw_extra = record_sections(wire)
+        require(len(raw_extra) == 1 and raw_extra[0].kind == 41 and raw_extra[0].dns_class == 1232 and
+                raw_extra[0].ttl == (0x8000 if reply['do'] else 0), 'signed zero-denial raw response DO differs')
+        ecs = parse_ecs_option(raw_extra[0].data)
+        if ecs is not None:
+            ecs.pop('family')
+        require(ecs == reply['ecs'], 'signed zero-denial raw ECS differs')
+        for observed, normalized in zip(raw_answers + raw_authority,
+                                        reply['answers'] + reply['authority'], strict=True):
+            require(observed.owner == normalized['name'].rstrip('.') and observed.dns_class == 1 and
+                    observed.kind == numbers[normalized['type']] and observed.ttl == normalized['ttl'],
+                    'signed zero-denial normalized RRset identity or TTL differs from raw data')
+            if observed.kind == 1:
+                require(str(ipaddress.IPv4Address(observed.data)) == normalized['address'],
+                        'signed zero-denial raw address differs')
+            elif observed.kind == 48:
+                require(observed.data[3] == normalized['algorithm'], 'signed zero-denial raw DNSKEY algorithm differs')
+            elif observed.kind == 46:
+                require(struct.unpack_from('!HB', observed.data) ==
+                        (numbers[normalized['covered']], normalized['algorithm']),
+                        'signed zero-denial raw signature identity differs')
+            elif observed.kind == 6:
+                require(int.from_bytes(observed.data[-4:], 'big') == normalized['minimum'],
+                        'signed zero-denial raw SOA minimum differs')
+    for event, query in zip(peers, row['queries'], strict=True):
+        request, response = (bytes.fromhex(event[key]) for key in ('query_hex', 'response_hex'))
+        require(request[:2] == response[:2] and
+                hashlib.sha256(request).hexdigest() == query['query_sha256'] and
+                hashlib.sha256(response).hexdigest() == query['reply_sha256'],
+                'signed zero-denial retained peer exchange differs')
+        name, end = read_name(request, 12)
+        expected_type = 1 if query['type'] == 'A' else 48 if query['type'] == 'DNSKEY' else 43
+        require(name == query['name'].rstrip('.') and request[end:end + 4] == struct.pack('!HH', expected_type, 1),
+                'signed zero-denial raw peer question differs')
+    if role == 'original':
+        identity, = [event['value'] for event in events if event['event'] == 'identity']
+        require(identity['process'] == row['process'] and
+                {entry['identity'].split(', ', 1)[0]: entry['sha256'] for entry in identity['assemblies']} ==
+                row['loaded_assemblies'] and
+                [event['value'] for event in events if event['event'] == 'cache-snapshot'] == row['retained'],
+                'signed zero-denial original raw identity or snapshots differ')
+    else:
+        path = folder / 'snapshots.jsonl'
+        require(([json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []) ==
+                row['snapshots'], 'signed zero-denial native raw snapshots differ')
+
+
+def verify(folder=FOLDER, raw_root=None):
+    verify_group(ROOT, [folder / name for name in ('inputs.json', 'original.json', 'stock.json', 'observer.json', 'comparison.json')],
+                 '9f7d447b61420536b340e39c2a6053f734eb9219da3c36ae99923d041b9501d7',
+                 'signed scoped zero-denial comparison')
     ids, records = set(), {}
     for role in ('original', 'stock', 'observer'):
         record = json.loads((folder / (role + '.json')).read_bytes())
@@ -276,6 +357,22 @@ def verify(folder=FOLDER):
         require(ids.isdisjoint(observed), 'signed zero-denial process reused across executables')
         ids.update(observed)
         records[role] = record
+        if raw_root is not None:
+            source = raw_root / ('signed-zero-denial-' + role)
+            for row in record['results']:
+                name = f"v{row['family']}-{int(row['validating'])}-{row['kind']}-{row['repeat']}"
+                verify_raw_trial(row, source / name, role)
+            if role == 'original':
+                prefix = 'tools/reference/ResolverValidation/'
+                expected = {path.removeprefix(prefix): checksum for path, checksum in record['source_sha256'].items()
+                            if path.startswith(prefix)}
+                expected['Program.cs'] = record['runner_overlay_sha256']
+                expected['ResolverSignedEcsScopes.cs'] = record['observer_sha256']
+                compiled = source / 'source'
+                actual = {path.relative_to(compiled).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                          for path in compiled.rglob('*') if path.is_file() and
+                          not any(part in ('bin', 'obj') for part in path.relative_to(compiled).parts)}
+                require(actual == expected, 'signed zero-denial compiled original source differs')
     require(records['stock']['daemon_sha256'] != records['observer']['daemon_sha256'],
             'signed zero-denial observer substituted for stock')
     for stock, observer in zip(records['stock']['results'], records['observer']['results'], strict=True):
@@ -293,4 +390,8 @@ def verify(folder=FOLDER):
 
 
 if __name__ == '__main__':
-    print(verify(), 'signed scoped zero-denial processes verified; independent review remains open.')
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--raw-root', type=Path)
+    args = parser.parse_args()
+    print(verify(raw_root=args.raw_root), 'signed scoped zero-denial processes verified; independent review remains open.')

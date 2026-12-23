@@ -276,6 +276,15 @@ original comparison now records distinct source-zero answers, cold ECS
 echo and nonvalidating DO/RRSIG fields. Broader Q043 gates, field-level
 compatibility decisions and integrated acceptance remain open.
 
+The [signed scoped TTL-zero denial comparison](../evidence/s05/signed-zero-denial/README.md)
+adds 48 original/stock/observer processes over UDP, both ECS families and
+validation settings. It verifies 288 resolver replies, 48 local-authority
+controls and 96 cache snapshots from each server's observer. Original TTL 30,
+capped client ECS and retained expired state differ from Rust TTL 0, caller
+ECS and broad-scope removal. Both preserve the live sibling and refetch the
+covered answer. Signature visibility, peer work and compatibility decisions
+remain separately pending review; other Q043 routes and views remain open.
+
 <details>
 <summary>Earlier resolver fixes, comparisons and replay limits by revision</summary>
 

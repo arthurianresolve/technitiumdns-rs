@@ -236,6 +236,7 @@ from verify_plain_retry import verify as verify_plain_retry
 from verify_zero_coexistence import verify as verify_zero_coexistence
 from verify_original_zero_coexistence import verify as verify_original_zero_coexistence
 from observe_multi_ede_cache import verify as verify_multi_ede_cache
+from verify_signed_zero_denial import verify as verify_signed_zero_denial
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4464,6 +4465,7 @@ print(verify_plain_retry(), 'original/stock/observer sequential plain-retry proc
 print(verify_zero_coexistence(), 'native zero-cap coexistence, independent expiry and authority controls verified.')
 print(verify_original_zero_coexistence(), 'pinned original zero-cap lifecycle and separate Rust differences verified.')
 print(verify_multi_ede_cache(), 'explicit-peer bounded multi-EDE stock/observer processes and cache state verified.')
+print(verify_signed_zero_denial(), 'signed scoped zero-denial original/stock/observer processes verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

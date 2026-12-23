@@ -12,8 +12,10 @@ for each scenario.
 
 Two [cache observers](resolver-ecs-zero-denial-native-current-68700e9/cache.json)
 checked 16 publications in total. Both denials removed the covering /16 A
-without caching the denial. The disjoint /24 stayed warm. Signed scoped
-denials and independent review of both deviations remain open.
+without caching the denial. The disjoint /24 stayed warm. The
+[later signed scoped comparison](signed-zero-denial/README.md) repeats both
+denial types, ECS families and validation settings. Independent review of
+both deviations remains open.
 
 ## Integrated replay at `bee5a1e`
 
