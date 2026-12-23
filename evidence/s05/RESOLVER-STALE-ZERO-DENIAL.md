@@ -1,5 +1,20 @@
 # S05-STALE-002: TTL-zero scoped denial during stale refresh
 
+## Integrated replay at `68700e9`
+
+The [first run](resolver-ecs-zero-denial-native-current-68700e9/candidate-a.json)
+and [repeat](resolver-ecs-zero-denial-native-current-68700e9/candidate-b.json)
+replayed unsigned UDP NXDOMAIN and NODATA against the [pinned observations](resolver-ecs-zero-denial-reference.json).
+The [comparison](resolver-ecs-zero-denial-native-current-68700e9/comparison.json)
+rejected nine controls. Each run reproduced the 18 differences in the table
+[below](#integrated-replay-at-bee5a1e). Peer counts stayed `[1, 1, 1, 1, 0]`
+for each scenario.
+
+Two [cache observers](resolver-ecs-zero-denial-native-current-68700e9/cache.json)
+checked 16 publications in total. Both denials removed the covering /16 A
+without caching the denial. The disjoint /24 stayed warm. Signed scoped
+denials and independent review of both deviations remain open.
+
 ## Integrated replay at `bee5a1e`
 
 For Q027 and Q043, two stock daemons and two disposable instrumented daemons

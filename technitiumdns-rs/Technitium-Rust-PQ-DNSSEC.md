@@ -10,17 +10,17 @@ algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDA
 implements draft-07 verification with bounded, resolver-owned ladder caches
 and response-wide ladder selection. Rust deduplicates authenticated ladders in outgoing responses. A downstream MTL-Unbound resolver accepted both denial reads and a standalone A. [Live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication)
 
-The integrated daemon at `f81a7e3` passed the
-[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-726bd27.json)
-twice with the replay peer at `726bd27`. The [peer lockfile update](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review)
+The integrated daemon at `68700e9` passed the
+[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-68700e9.json)
+twice. The [earlier peer lockfile update](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review) at `726bd27`
 left the daemon sources unchanged. The suite covers algorithms 14–19, valid
 and bogus chains, DNSKEY and leaf expiry, signed denial, mixed classical/PQ
 signatures and large-answer TCP fallback.
 
-The same daemon completed [64 encrypted BIND trials](../evidence/s05/pq-dnssec-bind-ipv6-f81a7e3.json)
-and [14 iterative trials](../evidence/s05/pq-dnssec-bind-live-parent-ds-f81a7e3.json).
-[PowerDNS Authoritative](../evidence/s05/pq-dnssec-powerdns-authority-f81a7e3.json)
-served online and presigned zones in 18 trials. The [MTL fork replay](../evidence/s05/pq-dnssec-mtl-forks-f81a7e3.json)
+The same daemon completed [64 encrypted BIND trials](../evidence/s05/pq-dnssec-bind-ipv6-68700e9.json)
+and [14 iterative trials](../evidence/s05/pq-dnssec-bind-live-parent-ds-68700e9.json).
+[PowerDNS Authoritative](../evidence/s05/pq-dnssec-powerdns-authority-68700e9.json)
+served online and presigned zones in 18 trials. The [MTL fork replay](../evidence/s05/pq-dnssec-mtl-forks-68700e9.json)
 verified 60 direct and 24 downstream replies. [S05 review](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff),
 authoritative PQ signing and production acceptance remain open.
 
@@ -48,8 +48,8 @@ ordinary behavior. The policy does not assert PQ protection above the
 triggering delegation. Default any-valid validation remains unchanged;
 explicit CD permits unchecked data without AD for failed validation.
 
-The [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-726bd27.json)
-with the peer at `726bd27` passed twice across forwarding, conditional forwarding,
+The [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-68700e9.json)
+passed twice at `68700e9` across forwarding, conditional forwarding,
 iteration, DoT and conditional DoT. It includes ordinary and strict cold/warm
 views, CD, hybrid TLS and capped ECS. Both repetitions produced identical typed summaries. The [request-local DS signal reuse](../evidence/s05/PQ-DNSSEC-DS-SIGNAL-999407E.md) preserved earlier client outcomes and reduced cold peer queries in all 55 scenarios.
 The adapter tests cover algorithms 18 and 19 below authenticated DS suffixes
@@ -58,11 +58,11 @@ behavior. An isolated named anchor validates locally. A trusted enclosing
 parent keeps the authenticated DS lookup and advertised PQ requirement in
 scope. [Named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 
-At `f81a7e3` the [algorithm-19 ZSK replay](../evidence/s05/pq-dnssec-mtl-rollover-f81a7e3.json) covered five phases. The [KSK and parent-DS replay](../evidence/s05/pq-dnssec-mtl-ksk-f81a7e3.json) checked 144 replies across six publications, including dual DS, cutover, restart during overlap, retirement and recovery.
+At `68700e9` the [algorithm-19 ZSK replay](../evidence/s05/pq-dnssec-mtl-rollover-68700e9.json) covered five phases. The [KSK and parent-DS replay](../evidence/s05/pq-dnssec-mtl-ksk-68700e9.json) checked 144 replies across six publications, including dual DS, cutover, restart during overlap, retirement and recovery.
 
 The [BIND algorithm-18 KSK replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-CB3C5CC.md) verified overlapping DS records, cutover, retired-signature rejection and recovery after failure backoff through a persistent native TCP daemon. The [hybrid DoT and HTTP/2 DoH follow-up](../evidence/s05/PQ-DNSSEC-BIND-KSK-ENCRYPTED-5FE8C5F.md) verified signed NSEC NXDOMAIN and NODATA through the same rollover, including failure caching and recovery. The [NSEC3 replay](../evidence/s05/PQ-DNSSEC-BIND-KSK-NSEC3-0EAD5A3.md) verified the same rollover on both transports. The [mixed-view rollover](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md) verified route attribution and warm reuse in both priming orders.
 
-The [PowerDNS Recursor replay](../evidence/s05/pq-dnssec-powerdns-recursor-f81a7e3.json) checked 444 replies across two repetitions, with 148 each from the Recursor, ordinary Rust view and strict Rust view. Two sequential cross-zone runs matched 120 replies in total and reproduced peer counts across ordinary and strict Rust views. Simultaneous runs had differed by one background root NS query. [First run](../evidence/s05/pq-dnssec-cross-zone-f81a7e3-a.json) · [Repeat](../evidence/s05/pq-dnssec-cross-zone-f81a7e3-b.json) · [Reproduction notes](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review)
+The [PowerDNS Recursor replay](../evidence/s05/pq-dnssec-powerdns-recursor-68700e9.json) checked 444 replies across two repetitions, with 148 each from the Recursor, ordinary Rust view and strict Rust view. Two cross-zone runs at `68700e9` matched 120 replies in total and reproduced peer counts across ordinary and strict Rust views. Earlier concurrent runs at `f81a7e3` differed by one background root NS query. [First run](../evidence/s05/pq-dnssec-cross-zone-68700e9-a.json) · [Repeat](../evidence/s05/pq-dnssec-cross-zone-68700e9-b.json) · [Reproduction notes](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review)
 
 Rollover with divergent policy verdicts, cross-zone policy changes, resource qualification, applicable pinned-original comparisons and independent review remain open.
 

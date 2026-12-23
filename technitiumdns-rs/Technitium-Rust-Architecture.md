@@ -218,7 +218,7 @@ independent require-PQ policy review in S05, negotiated-group telemetry in S08,
 certificate rotation in S09/S14, signing and rollover in S10, and measured
 cross-product interoperability and resource budgets in S15.
 
-The opt-in advertised-PQ policy connects view configuration to forwarding and recursor validation. Two [55-scenario daemon runs](../evidence/s05/pq-dnssec-policy-726bd27.json) at `726bd27` cover default, conditional, iterative, DoT and conditional DoT routes, cold and warm views, CD, hybrid TLS and capped ECS. The adapter checks distinguish isolated named anchors from cases with a trusted enclosing parent. Mixed-zone transitions, rollover and independent review remain open. [Policy and named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
+The opt-in advertised-PQ policy connects view configuration to forwarding and recursor validation. Two [55-scenario daemon runs](../evidence/s05/pq-dnssec-policy-68700e9.json) at `68700e9` cover default, conditional, iterative, DoT and conditional DoT routes, cold and warm views, CD, hybrid TLS and capped ECS. The adapter checks distinguish isolated named anchors from cases with a trusted enclosing parent. Mixed-zone transitions, rollover and independent review remain open. [Policy and named-anchor evidence](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 
 ### Resolver component decision
 
@@ -232,17 +232,26 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-The [DoQ reuse and native cache pressure comparisons](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
-cover S03 QUIC stream lifecycle, S05 forwarding and admission, and S06 local authority during pressure.
-The [S15 loopback profile](../evidence/s15/DOQ-CACHE-PROFILE.md) records the observed latency and lock costs.
-Integrated acceptance and release decision coverage remain open. Earlier comparisons below apply to their recorded binaries.
+At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
+covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.
+[Release trials](../evidence/s03/DOQ-CACHE-RELEASE.md) covered peer refusal and recovery.
+The [S15 loopback profile](../evidence/s15/DOQ-CACHE-PROFILE.md) and [loss and pressure trials](../evidence/s15/doq-cache-qualification/README.md)
+record costs on the test host. Target qualification, release decision coverage and integrated acceptance remain open.
 
-The [integrated daemon at `f81a7e3`](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review) includes the Linux wildcard UDP listener, the Advanced Forwarding index and the explicit-peer changes. The [replay peer lockfile](../tools/resolver-spike/Cargo.lock) changed at `726bd27`. Between those two earlier revisions the daemon sources and workspace lockfile stayed the same. The [offline verifier](../tools/reference/verify_evidence.py) checks those inputs against the recorded runs.
-
-The daemon repeated admission, stale recovery, six signed ECS schedules and the BIND, PowerDNS and MTL comparisons. With the updated peer, all 360 replies matched expectations across two runs of [minimized NS negatives](Technitium-Rust-DNS-Checks.md#s05-minimized-ns-negative-results). The [42-workload algorithm and 55-scenario policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status) each passed twice. Independent review and integrated S05/S06 acceptance remain open.
+The same daemon repeated [admission](../evidence/s05/resolver-admission-cache-68700e9.json),
+[unsigned TTL-zero denials](../evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md#integrated-replay-at-68700e9),
+[signed ECS](Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection),
+[minimized NS negatives](Technitium-Rust-DNS-Checks.md#s05-minimized-ns-negative-results)
+and [DNSSEC interoperability](Technitium-Rust-PQ-DNSSEC.md#current-status).
+At `b270ae2`, [stale recovery](../evidence/s05/resolver-stale-referral-recovery-b270ae2.json)
+cleared retry on replacement in both deadline orders.
 
 <details>
 <summary>Earlier resolver fixes, comparisons and replay limits by revision</summary>
+
+The [integrated daemon at `f81a7e3`](../evidence/s05/ETCHDNS-FORWARDING.md#reproduction-and-review) includes the Linux wildcard UDP listener, the Advanced Forwarding index and the explicit-peer changes. The [replay peer lockfile](../tools/resolver-spike/Cargo.lock) changed at `726bd27`. Between those two earlier revisions the daemon sources and workspace lockfile stayed the same. The [offline verifier](../tools/reference/verify_evidence.py) checks those inputs against the recorded runs.
+
+The earlier daemon repeated admission, recovery, signed ECS and the BIND, PowerDNS and MTL comparisons. With the updated peer, 360 minimized NS replies matched across two runs. The 42-workload algorithm and 55-scenario policy suites each passed twice.
 
 The [wildcard listener](../evidence/s03/WILDCARD-UDP.md) and [forwarding index](../evidence/s05/FORWARDING-INDEX.md) changed the runtime at `e244d3d`. The [workspace run](../evidence/s15/WARM-CACHE-PEER.md) and [DNSCrypt refresh](../evidence/dnscrypt/SOURCE-REFRESH-OXIDNS.md) cover that candidate. The earlier [minimized NS correction and companion runs at `a3d859a`](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md#refreshed-evidence) retain their original scope.
 
@@ -330,10 +339,10 @@ The [signed encrypted ECS matrix at `3db1b1a`](../evidence/s05/RESOLVER-SIGNED-E
 | Q010 | resolved | [Concurrent view isolation](../evidence/s05/RESOLVER-VIEWS.md#dispatcher-review) | Repeat with native authority and verify each selected peer even when answers match. |
 | Q025 | resolved | [Admission, queuing and memory](../evidence/s05/EXIT.md#q025-admission) | [S06 native admission](../evidence/s06/EXIT.md#q025-admission) covers local answers and publication. Size production workloads in S15. |
 | Q026 | resolved | [Caller deadlines and retained work](../evidence/s05/EXIT.md#q026-shared-work) and [mixed-case sharing](../evidence/s05/ETCHDNS-FORWARDING.md#s05-sharing-001) | Retest when worker ownership, timeouts or cancellation change. |
-| Q027 | open | [Signed stale answers and retry intervals](../evidence/s05/RESOLVER-SIGNED-STALE.md), [TTL-zero refresh](../evidence/s05/CACHE-ADMISSION-REVIEW.md#pinned-ttl-zero-stale-refresh), [scoped denials](../evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md), [failure reuse](../evidence/s05/FAILURE-CACHE-REVIEW.md#pinned-original-comparison) and [both referral recovery deadline orders](../evidence/s05/resolver-stale-referral-recovery-f81a7e3.json) | Compare [per-question backoff](../evidence/s05/ETCHDNS-FORWARDING.md#s05-failure-001-and-s05-forward-002) with the pinned server after a confirmed post-send timeout. Review differences in expired signatures, stale A versus empty NOERROR, TTL, ECS and DO. |
-| Q033 | open | [Earlier forwarding review](../evidence/s05/EXIT.md#q033-forwarding-and-validation), [S06 overlays](../evidence/s06/EXIT.md#q024-and-q033-routing), [DoT SNI](../evidence/s05/DOT-SNI.md) and [1,200 indexed selections](../evidence/s05/FORWARDING-INDEX.md) | Repeat `S05-FORWARD-001` through the daemon with the new index. Check rule precedence, target peer, validation, answer, cache view and warm peer count against the pinned server and prior scan. Repeat with native authority in S06. |
-| Q043 | open | [Six signed schedules and native replays](Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection), [private sources](../evidence/s05/RESOLVER-ECS-PRIVATE-CACHE-OBSERVATION.md), [signed upstream families](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families) and [zero-cap entries](../evidence/s05/RESOLVER-ECS-ZERO-BOUNDARIES.md#native-cache-publication-and-warm-selection) | Cover the remaining route, view and validation combinations, including scoped denials. Verify selected entries and review the pinned server’s broader-scope choice, cold echo and source-zero refetch. |
-| Q044 | open | [Algorithm and policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status), [BIND mixed-view rollover](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md), [PowerDNS comparison](../evidence/s05/pq-dnssec-powerdns-recursor-f81a7e3.json) and [algorithm-19 KSK rollover](../evidence/s05/pq-dnssec-mtl-ksk-f81a7e3.json) | Exercise invalid cross-zone proofs and divergent policy decisions during rollover. Complete applicable original comparisons, decision mapping and independent review. |
+| Q027 | open | [Signed stale answers and retry intervals](../evidence/s05/RESOLVER-SIGNED-STALE.md), [TTL-zero refresh](../evidence/s05/CACHE-ADMISSION-REVIEW.md#pinned-ttl-zero-stale-refresh), [scoped denials](../evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md), [failure reuse](../evidence/s05/FAILURE-CACHE-REVIEW.md#pinned-original-comparison) and [both referral recovery deadline orders](../evidence/s05/resolver-stale-referral-recovery-b270ae2.json) | Compare [per-question backoff](../evidence/s05/ETCHDNS-FORWARDING.md#s05-failure-001-and-s05-forward-002) with the pinned server after a confirmed post-send timeout. Review differences in expired signatures, stale A versus empty NOERROR, TTL, ECS and DO. |
+| Q033 | open | [Earlier forwarding review](../evidence/s05/EXIT.md#q033-forwarding-and-validation), [S06 overlays](../evidence/s06/EXIT.md#q024-and-q033-routing), [DoT SNI](../evidence/s05/DOT-SNI.md), [1,200 indexed selections](../evidence/s05/FORWARDING-INDEX.md) and [DoQ reuse across two views](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md) | Review view isolation and peer capacity. Repeat `S05-FORWARD-001` through the daemon with the new index. Check rule precedence, target peer, validation, answer, cache view and warm peer count against the pinned server and prior scan. Repeat with native authority in S06. |
+| Q043 | open | [Six signed schedules and native replays](Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection), [private sources](../evidence/s05/RESOLVER-ECS-PRIVATE-CACHE-OBSERVATION.md), [signed upstream families](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families) and [zero-cap entries](../evidence/s05/RESOLVER-ECS-ZERO-BOUNDARIES.md#native-cache-publication-and-warm-selection) | Cover the remaining route, view and validation combinations, including signed scoped denials. Verify selected entries and review the pinned server’s broader-scope choice, cold echo and source-zero refetch. |
+| Q044 | open | [Algorithm and policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status), [BIND mixed-view rollover](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md), [PowerDNS comparison](../evidence/s05/pq-dnssec-powerdns-recursor-68700e9.json) and [algorithm-19 KSK rollover](../evidence/s05/pq-dnssec-mtl-ksk-68700e9.json) | Exercise invalid cross-zone proofs and divergent policy decisions during rollover. Complete applicable original comparisons, decision mapping and independent review. |
 
 Q009, Q010 and Q031 have [resolver reruns](../evidence/s05/EXIT.md#integration-reruns-and-discrepancies). The [S06 native reruns](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) exercise the authority and view boundaries. Repeat settings activation in S09. For Q011 reruns, start with a cold RD-enabled query, then add a complete native answer. Require the authoritative RRset and AA flag, zero remote work and a working peer control.
 

@@ -4,8 +4,8 @@
 
 The integrated resolver uses the patched Hickory 0.26.4 validator for
 algorithm 18 (ML-DSA-44) and the [draft-07 verifier](PQ-DNSSEC-MTL-CANDIDATE.md)
-for algorithm 19. At `726bd27` the [42 algorithm workloads](pq-dnssec-algorithms-726bd27.json)
-and [55 advertised-PQ policy scenarios](pq-dnssec-policy-726bd27.json)
+for algorithm 19. At `68700e9` the [42 algorithm workloads](pq-dnssec-algorithms-68700e9.json)
+and [55 advertised-PQ policy scenarios](pq-dnssec-policy-68700e9.json)
 each passed twice. These are candidate results for `S05-PQ-DNSSEC-001` and
 `S05-PQ-DNSSEC-002`. See the [Q044 status](../../technitiumdns-rs/Technitium-Rust-PQ-DNSSEC.md#current-status)
 for interoperability evidence and remaining gates.
