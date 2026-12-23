@@ -6,7 +6,11 @@ import unittest
 
 from compare import ROOT
 from observe_feed_status import validate as validate_feed
-from verify_current_transport import GROUPS, check_views, destination_pair, doq_pairs, extra_pairs, validate_map, validate_reports
+from verify_current_transport import (
+    GROUPS, check_views, derive, destination_pair, doq_pairs, extra_pairs, pressure_pairs, section_pairs,
+    validate_map, validate_reports,
+)
+from verify_feed_decisions import validate as validate_feed_decisions
 from verify_foundation import verify_probe, verify_decisions, verify_config, verify_rebuild
 from verify_policy_decisions import validate as validate_policy
 
@@ -76,6 +80,20 @@ class TransportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'profile reused'):
             validate_reports(ROOT, self.base, reports)
 
+    def test_unpaired_counts_must_also_repeat(self):
+        reports = [read('s03/current/' + name) for name in GROUPS]
+        row = reports[GROUPS.index('matrix')]['trials'][1]['plain']
+        row['counts']['4.0'] = [0, 1, 1]
+        with self.assertRaisesRegex(ValueError, 'matrix/plain repeated branch'):
+            validate_reports(ROOT, self.base, reports)
+
+    def test_unevaluated_is_distinct_from_an_uncalled_function(self):
+        rows = {r['slot']: r for r in derive(ROOT)['slots'] if r.get('matrix_gap') == 'not evaluated'}
+        self.assertEqual(len(rows), 66)
+        self.assertEqual(sum(r['function_entered'] for r in rows.values()), 12)
+        self.assertGreater(rows['4.0']['per_trial']['function_entries'], 0)
+        self.assertEqual(rows['3.0']['per_trial'], dict(true=0, false=0, function_entries=0))
+
     def test_callsite_counts_cannot_be_merged(self):
         calls = read('s03/current/destination')
         for row, count in zip(calls['observations'][0]['calls'], (2, 0), strict=True):
@@ -83,11 +101,41 @@ class TransportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'attribution'):
             destination_pair(ROOT, self.base, read('s03/current/matrix'), calls)
 
+    def test_authority_count_mismatch_must_skip_additionals(self):
+        report = read('s03/current/sections')
+        report['trials'][0]['authority']['counts']['150.0'] = [0, 7, 7]
+        with self.assertRaisesRegex(ValueError, 'authority loss'):
+            section_pairs(ROOT, self.base, report)
+
+    def test_diagnostic_retry_must_recheck_size_and_preserve_fitting_answer(self):
+        for mutation in ('skipped-retry', 'lost-answer'):
+            with self.subTest(mutation=mutation):
+                report = read('s03/current/sections')
+                trial = report['trials'][1]
+                if mutation == 'skipped-retry':
+                    trial['diagnostic']['counts']['154.0'] = [1, 0, 2]
+                else:
+                    trial['diagnostic-only']['outcome']['reply'] = trial['diagnostic']['outcome']['reply']
+                with self.assertRaises(ValueError):
+                    section_pairs(ROOT, self.base, report)
+
     def test_doq_checkout_must_be_attributable(self):
         report = read('s03/current/doq')
         report['trials'][1]['pool/reopen']['counts']['196.0'] = [1, 0, 2]
         with self.assertRaisesRegex(ValueError, 'checkout attribution'):
             doq_pairs(self.base, report)
+
+    def test_doq_capacity_requires_one_eviction(self):
+        pressure = read('s03/current/pressure')
+        pressure['trials'][1]['doq-capacity']['counts']['193.0'] = [0, 17, 17]
+        with self.assertRaisesRegex(ValueError, 'capacity or expiry attribution'):
+            pressure_pairs(ROOT, self.base, pressure, read('s03/current/cold'))
+
+    def test_doq_cold_caller_must_evaluate_retry_guard(self):
+        cold = read('s03/current/cold')
+        cold['trials'][0]['stream-cold']['counts']['194.0'] = [0, 0, 1]
+        with self.assertRaisesRegex(ValueError, 'stream retry attribution'):
+            pressure_pairs(ROOT, self.base, read('s03/current/pressure'), cold)
 
     def test_doq_view_must_have_a_distinct_connection(self):
         report = read('s03/current/doq-views')
@@ -135,6 +183,18 @@ class PolicyTests(unittest.TestCase):
         record['observations'][0]['ede_gate']['invocations'] = False
         with self.assertRaisesRegex(ValueError, 'invocation'):
             validate_policy(record, read('s04/report-mode-decisions'))
+
+    def test_feed_validator_does_not_count_as_changed_content(self):
+        report = read('s04/feed-status/decisions')
+        report['trials'][0]['validator']['counts'][2] = [0, 1]
+        with self.assertRaisesRegex(ValueError, 'refresh path'):
+            validate_feed_decisions(ROOT, report)
+
+    def test_reject_304_without_a_cache_claiming_publication(self):
+        report = read('s04/feed-status/decisions')
+        report['trials'][1]['cold-304']['outcome']['published'] = True
+        with self.assertRaisesRegex(ValueError, 'publication'):
+            validate_feed_decisions(ROOT, report)
 
     def test_feed_clocks_cannot_move_on_failure_or_restart(self):
         for position, field, value in [(2, 1, 123), (3, 3, '0' * 64), (4, 0, 0), (1, 0, -1)]:

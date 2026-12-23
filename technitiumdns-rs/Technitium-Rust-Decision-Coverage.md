@@ -90,7 +90,7 @@ For Q045, the [Linux UDP destination inventory](../evidence/s03/UDP-DEST-SITE-IN
 
 The [release mapping at `a7dd593`](../evidence/s03/release-instrumentation-a7dd593.json) found the same ten locations with nightly. The MSRV export emitted no branch records. The `--help` run never entered the adapter.
 
-The [current S03 map and ledger](../evidence/s03/current/README.md) reconcile 489 file records to 390 compiled slots and 99 folded records. The 464 isolated profiles support 181 unique-cause-compatible and nine masking pairs. Another 200 slots remain open.
+The [current S03 map and ledger](../evidence/s03/current/README.md) reconcile 489 file records to 390 compiled slots and 99 folded records. The 486 isolated profiles support 185 unique-cause-compatible and nine masking pairs. Another 196 slots remain open.
 
 The historical [S03 release reconciliation](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) matches all 449 file records to 355 compiled function branches and 94 explicitly folded records. The [daemon ledger](../evidence/s03/daemon-branch-ledger.json) tracks each occurrence, including the native and configured dispatchers. The [six-scope status](../evidence/s03/critical-coverage-status.json) keeps the release denominator open pending source-only decisions, outstanding pairs and independent review. Keep masking and unique-cause results separate.
 

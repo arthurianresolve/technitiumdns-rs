@@ -15,7 +15,7 @@ import verify_s03_matrix as matrix
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUPS = ('matrix', 'streams', 'admission', 'upstreams', 'listeners', 'doq', 'extra')
+GROUPS = ('matrix', 'streams', 'admission', 'upstreams', 'listeners', 'sections', 'pressure', 'cold', 'doq', 'extra')
 SHA = matrix.sha
 MASKING = {76, 77, 78, 80, 81, 82, 83, 84, 85}
 
@@ -70,14 +70,19 @@ def validate_reports(root, base, reports):
     directory = root / 'tools/decision-coverage'
     expected_map = SHA(root / 'evidence/s03/current/map.json')
     profiles = set()
-    for report in reports:
+    for group, report in zip(GROUPS, reports, strict=True):
         require(report['map_sha256'] == expected_map, 'S03 different map')
+        first, second = report['trials']
+        require(first.keys() == second.keys(), f'S03 {group} trial case set changed')
+        for case, row in first.items():
+            require(same_record(row['counts'], second[case]['counts']),
+                    f'S03 {group}/{case} repeated branch or invocation counts differ')
         for trial in report['trials']:
             for row in trial.values():
                 require(row['profile_sha256'] not in profiles, 'S03 profile reused across groups')
                 profiles.add(row['profile_sha256'])
-    require(len(profiles) == 464, 'S03 incomplete profile inventory')
-    for report, cases, expected, inputs in zip(reports[:-2],
+    require(len(profiles) == 486, 'S03 incomplete profile inventory')
+    for report, cases, expected, inputs in zip(reports[:5],
             (matrix.CASES, matrix.STREAMS, matrix.ADMISSION, matrix.UPSTREAMS, matrix.LISTENERS),
             (matrix.expected, matrix.stream_expected, matrix.admission_expected, matrix.upstream_expected, matrix.listener_expected),
             (matrix.inputs, matrix.stream_inputs, matrix.admission_inputs, matrix.upstream_inputs, matrix.listener_inputs),
@@ -225,7 +230,107 @@ def check_views(root, base, record):
                                       peer_connections_by_step=expected)), 'DoQ view partition changed')
 
 
+def section_pairs(root, base, report):
+    require(report['binary_sha256'] == base['binary_sha256']
+            and report['collector_sha256'] == SHA(root / 'tools/decision-coverage/s03_udp_sections.py'),
+            'UDP section capture changed')
+    # The 512-byte client receives its original question. A truncated EDNS reply
+    # advertises the daemon limit and has no EDE. Only the diagnostic-only case
+    # retains the A answer after stripping the option.
+    question = '076578616d706c6504746573740000010001'
+    answer = 'c00c000100010000003c0004c0000235'
+    opt = '00002904d0000000000000'
+    replies = {
+        'small': '530181800001000100000000' + question + answer,
+        'authority': '530183800001000000000000' + question,
+        'answers': '530183800001000000000001' + question + opt,
+        'diagnostic': '530183800001000000000001' + question + opt,
+        'diagnostic-only': '530183800001000100000001' + question + answer + opt,
+    }
+
+    def expected(case):
+        return dict(reply=replies[case], peer_requests=1, answers=32 if case in ('answers', 'diagnostic') else 1,
+                    authorities=32 if case == 'authority' else 0, ede=case.startswith('diagnostic'))
+
+    matrix.validate_profile_counts(report, base, replies, expected)
+    for trial in report['trials']:
+        small, authority = trial['small']['counts'], trial['authority']['counts']
+        # All other encodes have four equal section counts. The only mismatch
+        # on the capped retry is the authority count. Neither packet has OPT
+        # or additional records, so the fourth condition would be false.
+        require([small[f'{i}.0'] for i in range(147, 151)] == [[0, 5, 5]] * 4
+                and [authority[f'{i}.0'] for i in range(147, 151)] == [
+                    [0, 7, 7], [0, 7, 7], [1, 6, 7], [0, 6, 7]]
+                and small['153.0'] == [1, 0, 1] and authority['153.0'] == [0, 1, 1],
+                'UDP authority loss or short circuit differs')
+        # After EDE removal the recursive retry cannot find another EDE.
+        # When only the option caused overflow, the retry fits immediately.
+        for case, fits, diagnostic, cloned, glue in (
+                ('answers', [0, 1], [0, 1], [0, 0], [0, 1]),
+                ('diagnostic', [0, 2], [1, 1], [1, 0], [0, 1]),
+                ('diagnostic-only', [1, 1], [1, 0], [1, 0], [0, 0])):
+            counts = trial[case]['counts']
+            calls = sum(fits)
+            require([counts[f'{i}.0'] for i in range(153, 157)]
+                    == [[*pair, calls] for pair in (fits, diagnostic, cloned, glue)],
+                    'UDP diagnostic retry attribution differs')
+    return {
+        '149.0': dict(cases=['S03-SECTIONS-SMALL', 'S03-SECTIONS-AUTHORITY'],
+                      operands=['147.0', '148.0', '149.0', '150.0'], traces=['FFFF', 'FFT-'],
+                      decisions=[False, True],
+                      non_target_proof='One question and one answer fit. Both packets have zero additional records and no OPT.'),
+        '154.0': dict(cases=['S03-SECTIONS-ANSWERS', 'S03-SECTIONS-DIAGNOSTIC'], operands=['154.0'],
+                      traces=['F', 'T'], decisions=[False, True],
+                      non_target_proof='First capped attempt with identical 32 answers and 512-byte client limit. Only the second response carries EDE.'),
+    }
+
+
+def pressure_pairs(root, base, pressure, cold):
+    package = json.loads((root / 'evidence/s01/current/linux-package.json').read_bytes())
+    require(pressure['peer_sha256'] == package['builds'][0]['daemon'], 'DoQ peer binary differs')
+    original = json.loads((root / 'evidence/s03/doq-cache-default-b83dc4c.json').read_bytes())
+    for name in ('doq_cache_trials', 'doq_stream_cases'):
+        path = f'tools/decision-coverage/{name}.py'
+        require(original['driver_sha256'][path] == SHA(root / path), 'DoQ pressure driver changed')
+    for report, collector in ((pressure, 's03_doq_pressure.py'), (cold, 's03_doq_cold.py')):
+        require(report['binary_sha256'] == base['binary_sha256']
+                and report['collector_sha256'] == SHA(root / 'tools/decision-coverage' / collector),
+                'DoQ pressure build or collector differs')
+    cases = ('doq-single', 'doq-capacity', 'doq-expiry', 'stream-prewrite', 'stream-postwrite')
+    matrix.validate_profile_counts(pressure, base, cases, original['observations']['cases'].__getitem__)
+    matrix.validate_profile_counts(cold, base, ('stream-cold',),
+                                   lambda _: dict(accepted=1, peer_streams=0, rcode=2))
+    for trial, control in zip(pressure['trials'], cold['trials'], strict=True):
+        # The pool starts empty. Distinct namespace keys miss for all 17
+        # views. Only the seventeenth cold insert can evict an existing slot.
+        for case, calls, evictions in [('doq-single', 1, 0), ('doq-capacity', 17, 1), ('doq-expiry', 2, 0)]:
+            row = trial[case]
+            require(row['outcome']['matched_reply_and_peer_counts'] == [[1, 1]] * calls
+                    and row['counts']['192.0'] == [0, calls, calls]
+                    and row['counts']['193.0'] == [evictions, calls - evictions, calls],
+                    'DoQ capacity or expiry attribution differs')
+        # Both questions wait for stream credit on the first connection.
+        # Only the reused acquisition is permitted to open a replacement.
+        before = trial['stream-prewrite']
+        require(control['stream-cold']['counts']['194.0'] == [0, 1, 1]
+                and before['counts']['194.0'] == [1, 1, 2]
+                and before['counts']['195.0'] == [2, 1, 3] and before['counts']['196.0'] == [1, 1, 3]
+                and before['outcome']['peer_queries'] == [[1, 1]] and before['outcome']['rcodes'] == [2, 0]
+                and trial['stream-postwrite']['counts']['194.0'] == [0, 0, 1],
+                'DoQ stream retry attribution differs')
+    return {
+        '193.0': dict(cases=['S03-PRESSURE-DOQ-SINGLE', 'S03-PRESSURE-DOQ-CAPACITY'], operands=['193.0'],
+                      traces=['F', 'T'], decisions=[False, True],
+                      non_target_proof='Empty pool versus seventeenth distinct view with 16 unexpired slots.'),
+        '194.0': dict(cases=['S03-COLD-STREAM-COLD', 'S03-PRESSURE-STREAM-PREWRITE'], operands=['194.0'],
+                      traces=['F', 'T'], decisions=[False, True],
+                      non_target_proof='Sole fresh checkout versus the second blocked caller. Only its DNS question reached the replacement.'),
+    }
+
+
 def obligation(index):
+    if index == 155:
+        return 'The EDE check succeeded. The cloned answer retains that same EDNS value. Review false-path reachability.'
     if index < 185:
         return matrix.BY_SITE[index]
     if index == 185:
@@ -250,7 +355,7 @@ def obligation(index):
 def ledger(root, base, reports, destination):
     validate_map(root, base)
     validate_reports(root, base, reports)
-    main, streams, admission, upstreams, listeners, quic, extra = reports
+    main, streams, admission, upstreams, listeners, sections, pressure, cold, quic, extra = reports
     pairs = {}
     controls = (
         ('listener-versions', (133, 134), (
@@ -264,6 +369,7 @@ def ledger(root, base, reports, destination):
                   matrix.admission_pairs(base, admission), matrix.upstream_pairs(base, upstreams),
                   matrix.listener_pairs(base, listeners), matrix.write_loop_pairs(base, main, streams),
                   matrix.check_pairs(base, main, controls, 'S03-MATRIX-'), extra_pairs(base, extra), doq_pairs(base, quic),
+                  section_pairs(root, base, sections), pressure_pairs(root, base, pressure, cold),
                   destination_pair(root, base, main, destination)):
         require(not pairs.keys() & group.keys(), 'duplicate S03 slot credit')
         pairs.update(group)
@@ -282,11 +388,20 @@ def ledger(root, base, reports, destination):
             rules[row['rule']] += 1
             paired[scope] += 1
         else:
-            outcomes = {value for report in reports for trial in report['trials'] for case in trial.values()
-                        for value, n in zip('TF', case['counts'].get(key, [0, 0])[:2]) if n}
-            gap = ('not evaluated' if not outcomes else 'independence or invocation unproven' if len(outcomes) == 2
-                   else 'missing ' + ('F' if 'T' in outcomes else 'T'))
-            row.update(matrix_gap=gap, open_obligation=obligation(index))
+            # All per-case triples matched in both trials. Count each case once.
+            # The collector omits a slot only when all three counters are zero.
+            triples = (case['counts'].get(key, [0, 0, 0]) for report in reports
+                       for case in report['trials'][0].values())
+            yes, no, entries = map(sum, zip(*triples, strict=True))
+            if not (yes or no):
+                gap = 'not evaluated'
+                row['function_entered'] = bool(entries)
+            elif yes and no:
+                gap = 'independence or invocation unproven'
+            else:
+                gap = 'missing F' if yes else 'missing T'
+            row.update(matrix_gap=gap, per_trial=dict(true=yes, false=no, function_entries=entries),
+                       open_obligation=obligation(index))
             gaps[gap] += 1
             unpaired[scope] += 1
         rows.append(row)
@@ -311,7 +426,7 @@ def verify_current_transport(root):
     folder = root / 'evidence/s03/current'
     paths = sorted(folder.glob('*.json'))
     require({p.stem for p in paths} == {*GROUPS, 'map', 'destination', 'ledger', 'doq-views'}, 'unexpected current S03 files')
-    verify_group(root, paths, '338e90f76bee338d38f70d6d80f5fbabeea61de9ff73db727b6523f5f035ff23', 'S03 refreshed release')
+    verify_group(root, paths, '2f0d01a927881e9b00dd576342eb4be007a310ee28969cb4a6ee8d6f6fb5acf3', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 

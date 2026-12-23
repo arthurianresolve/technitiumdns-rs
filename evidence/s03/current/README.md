@@ -17,25 +17,35 @@ annotation. Folded records receive no credit.
 | Primary scope | Paired | Open |
 | --- | ---: | ---: |
 | Recursion | 20 | 4 |
-| UDP | 20 | 17 |
+| UDP | 22 | 15 |
 | UDP destination | 8 | 4 |
-| Egress | 50 | 81 |
+| Egress | 52 | 79 |
 | Early data and admission | 72 | 90 |
 | TLS policy | 20 | 4 |
-| Total | 190 | 200 |
+| Total | 194 | 196 |
 
-Of the 190 paired slots, 181 have unique-cause-compatible evidence and
-nine have masking evidence. Among the open slots, 68 were never evaluated,
-72 lack true, 54 lack false and six lack an independence or invocation
+Of the 194 paired slots, 185 have unique-cause-compatible evidence and
+nine have masking evidence. Among the open slots, 66 were never evaluated,
+69 lack true, 55 lack false and six lack an independence or invocation
 proof. For example, an empty DoQ connection slot has no connection whose
 close reason could be held fixed. The ledger records this separately from
 the measured live-versus-closed second checkout. [Source-only obligations](../SOURCE-ONLY-OBLIGATIONS.md)
 and any unselected conditions remain outside these counts. The release
 denominator and percentage remain unset. Independent review is pending.
 
+The verifier compares all branch and function counts between trials for
+each case, including unpaired slots. Each open row reports the sum across
+one trial of all cases in `per_trial`. Of the 66 unevaluated slots, 54 had
+no function entries. The other 12 were inside functions that ran. For
+example, `4.0` through `7.0` are referral checks in the dispatcher using
+[`Unconfigured`](../../../crates/tdnsd/src/dns.rs#L366). Its lookup returns
+`None` and the [default route](../../../crates/tdns-engine/src/lib.rs#L27)
+selects `Miss`. Native referral tests exercise a different compiled copy.
+These observations do not exclude any slot.
+
 ## Evidence and controls
 
-Each of 232 cases ran twice with one fresh process and one isolated
+Each of 243 cases ran twice with one fresh process and one isolated
 profile per trial. [Matrix](matrix.json), [streams](streams.json),
 [admission](admission.json), [upstreams](upstreams.json) and
 [listeners](listeners.json) reuse the historical synthetic stimuli.
@@ -49,6 +59,27 @@ length checks, nonzero IDs, reset, reuse and reconnection. [View replay](doq-vie
 independently matched seven original client replies per run in four runs.
 The enabled policy used two connections, one per view, and the disabled
 policy used five. These four runs provide functional evidence only.
+
+The [UDP section trials](sections.json) vary one local peer reply per
+daemon. Adding 32 NS records causes a single authority-count mismatch
+on the bounded encoding and skips the additional-count check. Both inputs
+have zero additional records. With a 512-byte EDNS limit and 32 A records,
+adding one extended DNS error (EDE) triggers a retry without the diagnostic.
+The answer still exceeds the limit. In the separate control with one A
+record and 480 bytes of diagnostic text, the retry retains the complete A
+record and sets TC. The verifier checks the exact client packets, peer
+request count and invocation counts for slots `149.0` and `154.0`. The
+cloned EDNS option at `155.0` has only a true outcome.
+
+The [pressure trials](pressure.json) repeated the [DoQ qualification](../DOQ-CACHE-RELEASE.md)
+stimuli on this ledger’s daemon. A single insert caused no eviction. Of
+17 distinct views, only the seventeenth evicted an unexpired slot. The
+60.2-second expiry control caused no eviction. With two callers waiting
+for stream credit, the fresh caller received SERVFAIL and only the reused
+caller’s question reached the replacement connection. The [single fresh
+caller](cold.json) independently exercised the false retry guard. Closure
+after a write skipped that guard. These observations identify the specific
+invocations credited to slots `193.0` and `194.0` in both trials.
 
 The [verifier](../../../tools/reference/verify_current_transport.py) rejects
 stale runtime inputs, unknown slots, profile reuse, missing cases, altered
@@ -79,11 +110,20 @@ done
 python3 -B "$tools/s03_remap.py" "$binary" "$work" all
 python3 -B "$tools/s03_current_destination.py" "$binary" "$work"
 unshare -Urn python3 -B "$tools/s03_supplement.py" "$binary" "$work"
+unshare -Urn python3 -B "$tools/s03_udp_sections.py" "$binary" "$work"
 unshare -Urn python3 -B "$tools/s03_doq_cases.py" "$binary" "$work"
-TDNS_STALE_PARENT_NETNS=$(readlink /proc/self/ns/net) LLVM_PROFILE_FILE="$work/view-%p.profraw" \
+# Build package-a using the S01 packaging steps in the revalidation report.
+peer="$PWD/.reference/package-a/x86_64-unknown-linux-gnu/release/tdnsd"
+export TDNS_STALE_PARENT_NETNS=$(readlink /proc/self/ns/net)
+unshare -Urn python3 -B "$tools/s03_doq_pressure.py" "$binary" "$peer" "$work"
+unshare -Urn python3 -B "$tools/s03_doq_cold.py" "$binary" "$work"
+LLVM_PROFILE_FILE="$work/view-%p.profraw" \
     unshare -Urn python3 -B tools/reference/replay_doq_views.py "$binary" > "$work/doq-views.json"
 python3 -B "$tools/s03_supplement.py" "$binary" "$work" --replay
+python3 -B "$tools/s03_udp_sections.py" "$binary" "$work" --replay
 python3 -B "$tools/s03_doq_cases.py" "$binary" "$work" --replay
+python3 -B "$tools/s03_doq_pressure.py" "$binary" "$peer" "$work" --replay
+python3 -B "$tools/s03_doq_cold.py" "$binary" "$work" --replay
 python3 -B tools/reference/verify_current_transport.py
 ```
 

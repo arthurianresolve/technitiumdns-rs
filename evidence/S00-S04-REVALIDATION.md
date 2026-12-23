@@ -65,6 +65,10 @@ ARM and systemd service management require separate measurements.
 ## S03 transport
 
 See the [current source map, paired cases and remaining obligations](s03/current/README.md).
+The 243 cases reproduced all branch and function counts twice on the same
+instrumented daemon. Of 390 compiled slots, 194 have paired observations
+and 196 remain open. The new UDP and DoQ cases cover authority truncation,
+diagnostic removal, pool eviction and retry on a reused connection.
 The two independent Rust handler-counter runs each matched all five
 destination counts. Two socket passes covered 12 DNS replies including
 scoped IPv6, collision and rebind controls. These are isolated handler
@@ -84,7 +88,21 @@ compares names in `forwarding/index.rs::choose_rule`. After rebinding the
 three operands to that implementation and retaining suppression in
 `forwarding.rs`, all eight cases reproduced the original resolver handoffs
 and decisions. Suppression operands 1 and 2 have no isolated pair in these
-cases. Policy list decisions and the full release denominator remain open.
+cases. The full release denominator remains open.
+
+The [release feed profiles](s04/feed-status/decisions.json) measure nine
+additional schedules twice in isolated processes, with a separate cache
+seed process for each warm case. The five branch records inside
+`refresh_with_directory_sync` map to one compiled function. Four singleton
+decisions have complementary outcomes in both trials. The 304 control
+varies cache presence. Identical and changed content isolate digest
+equality. Equal content with a changed Last-Modified header isolates
+validator equality. Comment-only and usable changed bodies isolate
+nonempty rules. Invalid UTF-8 and HTTP 503 retain the active generation.
+The cache byte-limit guard has no observed true outcome. The downloader
+applies a size limit before handing off to the cache. Other source-only
+decisions, concurrent edits and durability faults remain outside this
+five-site measurement.
 
 The [daemon feed report](s04/feed-status/daemon.json) records two paired
 runs, four processes and twelve loopback HTTP exchanges. Times are offsets
@@ -129,6 +147,10 @@ python3 packaging/linux/smoke.py --baseline .reference/package-a/linux-package/*
     .reference/package-b/linux-package/*.tar.gz
 unshare -Urn python3 -B tools/reference/observe_feed_status.py \
     .reference/package-a/x86_64-unknown-linux-gnu/release/tdnsd
+# Use the instrumented daemon from the S03 capture instructions.
+feed_run="$PWD/.reference/feed-decisions-$$"
+unshare -Urn python3 -B tools/decision-coverage/s04_feed.py "$binary" "$feed_run"
+python3 -B tools/decision-coverage/s04_feed.py "$binary" "$feed_run" --replay
 python3 -B tools/reference/verify_evidence.py
 ```
 

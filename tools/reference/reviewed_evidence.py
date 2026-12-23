@@ -4,6 +4,7 @@ import json
 
 from compare_policy_lists import require
 from verify_policy_decisions import verify_policy_decisions
+from verify_feed_decisions import validate as validate_feed_decisions
 from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 from verify_doq_qualification import DECISION_FILES, verify as verify_doq_qualification
@@ -119,6 +120,9 @@ def verify_s04_refresh(root, paths):
     verify_group(root, sorted((root / 'evidence/s04/current').glob('*.json')),
                  '784f3c9e1c1b2d7da7f6ec77631f05c1347012f20820ffa736cad91476474209', 'S04 refreshed decisions')
     verify_policy_decisions(root, paths)
+    feed = root / 'evidence/s04/feed-status/decisions.json'
+    verify_group(root, [feed], '0acb59ed39f660446787cb4d4b443d50f7a4d11c21dc0462e94f3aa778a1b207', 'S04 daemon feed paths')
+    validate_feed_decisions(root, json.loads(feed.read_bytes()))
 
 
 def check_worker_trials(report):

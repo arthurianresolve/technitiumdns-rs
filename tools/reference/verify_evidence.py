@@ -396,7 +396,7 @@ fixture_paths = [p for pattern in ('*-inputs.json', '*-reference.json') for p in
 verify_group(ROOT, fixture_paths, '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c',
              'S04 reviewed fixture set')
 verify_s04_refresh(ROOT, verify_s04_decisions(ROOT))
-print('S04 historical and refreshed inputs, source spans, condition paths and 13 pair proofs agree.')
+print('S04 test builds reproduced 13 pairs. The release feed checks reproduced four additional pairs.')
 
 verify_s05_summaries(ROOT)
 check_negative_semantic_reference()
