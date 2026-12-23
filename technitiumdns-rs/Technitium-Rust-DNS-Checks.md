@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.22 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.23 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
@@ -130,13 +130,18 @@ The [sequential plain-retry runs](../evidence/s05/plain-retry-cache/README.md) f
 
 ## Q043 · ECS cache scope selection
 
+For `S05-ECS-001`, compare the answer, client ECS fields, upstream traffic and selected cache entry independently. A warm read with zero peer queries can still return a different answer. The 12 native forwarding positions combine UDP, TCP, DoT and DoH/2 with default, conditional and named forwarding.
+
+| Schedule | Rust | Pinned Technitium |
+|---|---|---|
+| Broad entry expires while the narrow answer remains live, stale service off | Reused the narrow answer and reclaimed the broad entry | Retained the narrow record but fetched a global answer |
+| Client sends source zero, then an ordinary prefix primes a covering entry | Sent address-free `/0` upstream and returned the covering answer with ECS on a warm source-zero read | Omitted ECS upstream on the first request and returned the unscoped answer without ECS on the warm source-zero read |
+| Covered client during a held refresh in one view | Served stale narrow data with EDE 3 | Waited for fresh global data |
+| Alternating static views during refresh | Preserved the sibling view and returned public scope | Preserved the sibling view and exposed a private host scope on warm replies |
+
+### Scope selection and expiry
+
 The [broad-expiry route comparison](../evidence/s05/broad-expiry-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings with stale serving disabled. Rust selects the live narrow answer without another peer query and removes the expired broad entry, index and exact charge; original counterparts retain the live narrow entry but fetch a new global answer. Exact original packet controls and raw auditing close this broad-expiry route gap. Other stale policies, cross-view reconfiguration and broader Q043 obligations remain open.
-
-The [source-zero route chronology](../evidence/s05/source-zero-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings. Original counterparts omit upstream /0 and select the unscoped entry warm; Rust sends address-free /0 and selects the separately retained covering entry with a /0 echo. Both add zero warm peer work. Direct cache selection, exact original client controls and full raw auditing close these peer-disclosure and warm-echo route gaps; source-zero cross-view, remaining expiry and broader Q043 obligations stay open.
-
-The [encrypted signed-denial extension](../evidence/s05/encrypted-zero-denial/README.md) covers default, conditional and named DoT/DoH2 routes in 288 original/stock/observer processes, with both ECS families and validation settings. Its 192 positive route controls distinguish the default, competing rule and selected named backend. The observed TTL, ECS, proof and request-count differences remain pending independent decisions; other source/view and IPv6-upstream denial combinations remain open.
-
-The [CD/checked route comparison](../evidence/s05/checked-ecs-routes/README.md) repeats the frozen valid/altered-signature schedule across all 12 supported UDP/TCP/DoT/DoH2 positions and both ECS families. Its 292 processes include matching original parent controls; 1752 workload replies, 600 original direct observations and 672 native snapshots pass. AD, cold echo, diagnostic and deferred-work differences remain separate pending decisions. Cross-view transitions, other RRsets, IPv6 upstream sockets and load remain open.
 
 The [shorter-source socket comparison at `6d819796`](../evidence/s05/short-source-routes/README.md) verifies 584 original/stock/observer processes across all 12 supported native positions, both client/ECS families and validation settings, including eight matching original parent controls. Its 1460 workload replies, 500 original direct observations and 672 native snapshots preserve the original broad/refetch versus native narrow-selection difference. The live direct-state gap is closed; the expiry and view extensions below cover inside/outside socket clients and static alternating views. IPv6 upstream sockets, other Q043 schedules and independent approval remain open.
 
@@ -144,13 +149,25 @@ The [outside-client expiry comparison at `549a9b93`](../evidence/s05/expired-sho
 
 The [covered-client expiry comparison at `5489b344`](../evidence/s05/expired-inside-source/README.md) adds all 12 native positions, both client/ECS families and validation settings. Its 298 qualified processes record 888 workload replies, 410 original direct observations and 480 native snapshots, with matching live and outside-expiry parent controls. During the 850 ms held refresh, Rust serves stale narrow `.25`, TTL 30 and EDE 3 while original waits for fresh global `.99`, TTL 90. Both finish warm on fresh global data without further peer work. Native snapshots prove stale selection with one active flight and fresh selection after completion; arrival and completion counts remain distinct. Signatures remain valid during this RRset TTL-expiry test. The later view extension covers static alternating clients; IPv6 upstream sockets, other Q043 obligations and independent decisions remain open.
 
+### Source zero and configured prefix caps
+
+The [source-zero route chronology](../evidence/s05/source-zero-routes/README.md) adds 290 processes across all 12 native positions, both client/ECS families and validation settings. Original counterparts omit upstream /0 and select the unscoped entry warm; Rust sends address-free /0 and selects the separately retained covering entry with a /0 echo. Both add zero warm peer work. Direct cache selection, exact original client controls and full raw auditing close these peer-disclosure and warm-echo route gaps; source-zero cross-view, remaining expiry and broader Q043 obligations stay open.
+
+The [zero-cap comparison](../evidence/s05/native-zero-coexistence/README.md) held an unscoped answer and a covering `/0` answer in one view. Across 128 Rust and 64 pinned-original processes, both entries expired independently on DoT and DoH/2. With both entries live, an explicit source-zero client selected the covering answer in Rust and the unscoped answer in Technitium. Compare the selected answer, cold ECS echo and signature visibility separately from peer work. Ordinary warm reads added no queries.
+
+### Static views and peer ECS provenance
+
 The [alternating-view comparison at `fa89b590`](../evidence/s05/short-source-views/README.md) closes the static cross-view shorter-source gap across all 12 native positions, both client/ECS families and validation settings. Its 584 processes record 2900 workload replies, 1076 original direct observations and 1248 native snapshots, with matching plain-core parent controls. Both implementations retain each view's live/stale answer, preserve the sibling through held refresh and finish warm on the correct data. Original forwarding groups omit public ECS and expose private /32 or /128 warm scope; Rust transmits only public prefixes and reports public scope. The first validating original scope variation is preserved in the records. These observations close the stated peer-disclosure matrix; the following extension covers absent-peer-ECS replies. Broader Q043 schedules, load and independent decisions remain separate.
 
 The [absent-peer-ECS comparison at `728d4513`](../evidence/s05/absent-peer-ecs-views/README.md) closes that reply-provenance/view gap across all 12 native positions, both client/ECS families and validation settings. Its 576 processes record 2880 workload replies, 1056 original observations and 1248 native snapshots. All 192 original profiles were compared with the frozen parent before Rust replay. Original warm replies expose private /32 or /128 markers; Rust reports public zero, retains absent provenance and selects each view's correct live/stale/fresh data. Distinct native stored source keys remain visible even when both index networks are /0. A correlated raw explicit-scope-zero substitution is rejected. Other Q043 schedules, load and independent decisions remain open.
 
+### Signed denials and validation schedules
+
 The [signed TTL-zero denial matrix](../evidence/s05/signed-zero-denial/README.md) adds 48 original/stock/observer processes, 288 resolver replies and direct observations of broad-scope removal and live-sibling retention. It covers UDP in both ECS families and validation settings. TTL, ECS echo, nonvalidating proof visibility and DNSSEC peer-work differences remain pending independent decisions.
 
-The [zero-cap comparison](../evidence/s05/native-zero-coexistence/README.md) held an unscoped answer and a covering `/0` answer in one view. Across 128 Rust and 64 pinned-original processes, both entries expired independently on DoT and DoH/2. With both entries live, an explicit source-zero client selected the covering answer in Rust and the unscoped answer in Technitium. Compare the selected answer, cold ECS echo and signature visibility separately from peer work. Ordinary warm reads added no queries.
+The [encrypted signed-denial extension](../evidence/s05/encrypted-zero-denial/README.md) covers default, conditional and named DoT/DoH2 routes in 288 original/stock/observer processes, with both ECS families and validation settings. Its 192 positive route controls distinguish the default, competing rule and selected named backend. The observed TTL, ECS, proof and request-count differences remain pending independent decisions; other source/view and IPv6-upstream denial combinations remain open.
+
+The [CD/checked route comparison](../evidence/s05/checked-ecs-routes/README.md) repeats the frozen valid/altered-signature schedule across all 12 supported UDP/TCP/DoT/DoH2 positions and both ECS families. Its 292 processes include matching original parent controls; 1752 workload replies, 600 original direct observations and 672 native snapshots pass. AD, cold echo, diagnostic and deferred-work differences remain separate pending decisions. Cross-view transitions, other RRsets, IPv6 upstream sockets and load remain open.
 
 At `68700e9`, the six signed DoT and DoH/2 profiles recorded 512 client replies across stock and instrumented Rust daemons and 256 cache selections. The [native zero-cap](../evidence/s05/resolver-ecs-cap-zero-native-68700e9-pair.json) and [unsolicited iterative ECS](../evidence/s05/resolver-iterative-unsolicited-ecs-native-68700e9-pair.json) pairs also ran again. Q043 still requires the remaining route, view and validation combinations and independent review of the differences below.
 
@@ -165,6 +182,8 @@ The [signed encrypted ECS matrix at `3db1b1a`](../evidence/s05/RESOLVER-SIGNED-E
 The [signed DoH family matrix](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-ecs-across-upstream-address-families) checks cold and warm cache selection for each pairing of IPv4/IPv6 ECS with IPv4/IPv6 upstream sockets. Both resolvers use one view in this schedule. The [algorithm-18 BIND comparison](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md#algorithm-18-with-ecs-and-two-policy-views) repeats the same ECS query in ordinary and strict Rust views, in both population orders, and compares each response and ordered peer work with an isolated control. The [algorithm-19 MTL-NSD replay](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#native-dot-with-a-signed-parent-and-ecs) checks both ECS families, parent DS validation and warm peer silence on native DoT. A [three-publication test](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#parent-ds-changes-with-a-warm-resolver) compares an existing cache entry with a fresh process across short parent, child and failure lifetimes. The [KSK rollover](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-ksk-rollover) compares an uninterrupted resolver with a restart during dual-DS publication and checks both ECS families.
 
 The [two-view signed replay](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#signed-doh-overlap-and-exact-source-fallback) covers overlapping nonzero scopes, natural expiry and exact-source selection over DoT and DoH. The [pinned signed comparison](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md#pinned-technitium-signed-scope-comparison) measured the same client ECS queries using independent validating processes, including client echo, retained entries and peer work.
+
+### Reproduction and negative controls
 
 **S05.** The pinned [CacheZone.QueryRecords](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/Zones/CacheZone.cs#L390-L430) chooses the shortest eligible ECS prefix. [RFC 7871 §7.3.2](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3.2) requires the longest matching prefix for an eligible cached RRset. Keep the compatibility observation and the standards expectation separate; see the [source review](../evidence/s05/ECS-CACHE-REVIEW.md).
 
@@ -185,6 +204,10 @@ For the ineligible-entry control, configure a maximum source `/32`, prime a resp
 For the second-view control, also send identical public ECS from clients in two private forwarding views. Compare cold and warm response ECS scope, the upstream ECS option, each route and peer, and both retained cache entries. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) treats an upstream response without ECS as scope 0; a private view marker supplies no public scope. Record the pinned server's differing warm scope and require a separate reviewed deviation before candidate acceptance.
 
 For `S05-ECS-001`, also test a controlled upstream REFUSED answer to an ECS query. [RFC 7871 §7.3](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.3) requires one retry without ECS to distinguish refusal of the option from refusal of the name. Keep the same overall deadline, validate the first response's ECS echo before retrying, and preserve the original client ECS on a successful final reply. A malformed echo must not trigger the fallback. The [pinned-server capture](../evidence/s05/resolver-ecs-refused-reference.json) confirms one retry without ECS, a successful A answer and a warm cache hit for its synthetic input. The [Rust daemon test](../crates/tdnsd/tests/forwarding_config.rs) replays the frozen client packets and agrees on the retry and warm-hit sequence.
+
+**Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
+
+### Unsolicited ECS and private sources
 
 For `S05-ECS-001`, send a peer response carrying ECS to a native query without
 ECS. [RFC 7871 §7.2.1](https://www.rfc-editor.org/rfc/rfc7871.html#section-7.2.1)
@@ -237,7 +260,7 @@ The tested private prefixes stayed off the upstream queries. Explicit private cl
 
 The [iterative cache and startup controls](../evidence/s05/iterative-cache-boundary/README.md) establish which routes can participate. Iterative defaults and DNSCrypt routes reject ECS before readiness. Conditional and named iterative targets reject the route shape even with ECS disabled. Across 48 iterative daemons with local authority controls, the two observer runs recorded 96 snapshots. Valid answers populated unscoped entries. An unsolicited scoped reply left one failure and no answer entry. After failure expiry, the retry rejected the scoped reply again. These snapshots cover the resolver pool only.
 
-Keep Q043 open for configuration changes across views, broader special-use addresses, remaining IPv6 upstream and RRset combinations, and independent review of the observed differences.
+### Alias and reporting checks
 
 The [paired CNAME replay](../evidence/s05/resolver-cname-negative-native-corrected-pair.json)
 covers terminal NXDOMAIN and NODATA at `6f5f34f`. The pinned server returned
@@ -265,7 +288,9 @@ statistics, application query logs, file-log list/download and CSV export
 through the actual management API. Compare the separate DNS Client diagnostic `resolve` output and its `rawResponses` under an explicit ECS query with import disabled. Check a configured query-log provider and
 the optional first-party exporter, including EDE with EDNS logging on and off, separately; those outputs remain unmeasured.
 
-**Control.** Swap the selected answer while retaining the same scope and peer trace; require a mismatch. A cache entry list or source inspection alone cannot stand in for the measured DNS reply. Do not copy the candidate output into the reference expectation.
+### Remaining Q043 checks
+
+Repeat source-zero selection across views and change the configuration during service. Vary stale policy, expiry order, special-use addresses, upstream IPv6 transport and the remaining source, scope and RRset combinations. Keep RRset expiry separate from signature expiry. Review answer selection, ECS disclosure and echo, AD/CD/DO, proof visibility and peer work independently in the [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md). Load qualification, structural coverage and S05/S06 acceptance remain open.
 
 ## Q028 · Origin of blocked answers
 
