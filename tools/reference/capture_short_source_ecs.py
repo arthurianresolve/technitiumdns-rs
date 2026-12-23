@@ -31,6 +31,7 @@ from independent_dnssec import LEAF, chain, generate as generate_chain
 from observe_s05_cache import POOL, PROBE, overlay, sha
 from replay_daemon_dnssec import certificates
 from replay_resolver_service import require
+from reference_runner_files import copy_reference_file
 from runtime_source import capture_runtime_source
 from short_source_ecs_case import ROOT, load_spec, parent_for, profiles, runner_source, source_paths, workload
 from zero_coexist_original import materialize_runner
@@ -143,9 +144,14 @@ async def control(peer, family, name, ident, authority=False):
 
 def reply_row(peer, args, step, query, reply, wire):
     spec = peer.spec
-    require(reply.rcode() == 0 and not reply.authority and not reply.additional and len(reply.options) == 1 and
-            reply.options[0].otype == dns.edns.ECS, 'short-source client response shape differs')
-    subnet, = reply.options
+    require(reply.rcode() == 0 and not reply.authority and not reply.additional,
+            'short-source client response shape differs')
+    subnets = [option for option in reply.options if option.otype == dns.edns.ECS]
+    require(len(subnets) == 1 and all(option.otype in (dns.edns.ECS, dns.edns.EDE) for option in reply.options),
+            'short-source client scope or diagnostic option differs')
+    subnet, = subnets
+    diagnostics = [dict(code=int.from_bytes(option.to_wire()[:2], 'big'), text=option.to_wire()[2:].decode())
+                   for option in reply.options if option.otype == dns.edns.EDE]
     answers = []
     for rrset in reply.answer:
         require(len(rrset) == 1 and rrset.name.to_text() == spec['name'], 'short-source answer owner or count differs')
@@ -160,12 +166,15 @@ def reply_row(peer, args, step, query, reply, wire):
         answers.append(row)
     base.record_raw(args.output, 'client-exchange', phase=step['id'], source=step['client_bind'],
                     query_hex=query.to_wire().hex(), response_hex=wire.hex())
-    return dict(phase=step['id'], id=query.id, source=step['client_bind'], rcode=reply.rcode(),
+    result = dict(phase=step['id'], id=query.id, source=step['client_bind'], rcode=reply.rcode(),
                 ad=bool(reply.flags & dns.flags.AD), cd=bool(reply.flags & dns.flags.CD),
                 do=bool(reply.ednsflags & dns.flags.DO), answers=answers,
                 ecs=dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen),
                 peer_queries=len(peer.queries), query_sha256=hashlib.sha256(query.to_wire()).hexdigest(),
                 reply_sha256=hashlib.sha256(wire).hexdigest())
+    if diagnostics:
+        result['ede'] = diagnostics
+    return result
 
 
 async def schedule(peer, args, process=None):
@@ -211,17 +220,6 @@ def native_settings(args, spec, anchor):
     return command
 
 
-def share_runner_files(args):
-    # Each trial keeps its own generated trust anchor. The compiled runner and
-    # reference assemblies are immutable and identical to the just-copied files.
-    for source in args.runner.iterdir():
-        if source.is_file() and source.name != 'root-anchors.xml':
-            target = args.output / 'bin' / source.name
-            require(target.is_file() and sha(source) == sha(target), 'short-source copied runner file differs')
-            target.unlink()
-            os.link(source, target)
-
-
 async def trial(args, case):
     require(os.readlink('/proc/self/ns/net') != args.parent_netns and
             [row.split(':', 1)[0].strip() for row in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
@@ -262,8 +260,7 @@ async def trial(args, case):
                 await servers.enter_async_context(server)
         if args.role == 'original':
             adapted = spec | dict(names={args.kind: spec['name']})
-            baseline, command, original_env = base.original_settings(args, adapted, common)
-            share_runner_files(args)
+            baseline, command, original_env = base.original_settings(args, adapted, common, copy_function=copy_reference_file)
             inputs = json.loads((args.output / 'inputs.json').read_bytes())
             inputs.update(transport=dict(udp='udp', tcp='tcp', dot='tls', doh='https')[args.transport],
                           peer=(f'https://{spec["tls_name"]}:{PORT}/dns-query ({PRIMARY}:{PORT})' if args.transport == 'doh'

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "expired-narrow-covered-socket-v1",
+  "parent_inputs": "evidence/s05/expired-short-source/inputs.json",
+  "parent_sha256": "d1bcb579610241106c86af58239cc96ec973d0a545ad198ec3af71ecf71b5254",
+  "kinds": [
+    "inside"
+  ],
+  "settle_ms": 500
+}

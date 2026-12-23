@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import subprocess
 
 from checked_ecs_routes_case import ROOT, runner_source as checked_runner, source_paths as checked_sources
 from replay_resolver_service import require
@@ -37,7 +38,11 @@ def profiles(spec, position):
 def source_paths(commit):
     parents = [f"evidence/s05/{parent['stem']}-{suffix}.json" for parent in load_spec()['parents']
                for suffix in ('inputs', 'reference')]
-    return list(dict.fromkeys((*checked_sources(commit), *SOURCES, *parents)))
+    # Older captures predate the optional shared-file adapter. Bind it only in
+    # revisions whose source tree contains it, keeping archived manifests exact.
+    shared = subprocess.check_output(['git', 'ls-tree', '--name-only', commit, '--',
+        'tools/reference/reference_runner_files.py'], cwd=ROOT, text=True).splitlines()
+    return list(dict.fromkeys((*checked_sources(commit), *SOURCES, *parents, *shared)))
 
 
 def runner_source(source, position):

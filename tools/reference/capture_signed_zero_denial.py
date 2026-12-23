@@ -201,10 +201,10 @@ async def schedule(peer, args, process=None):
         return authority, replies, retained
 
 
-def original_settings(args, spec, common):
+def original_settings(args, spec, common, *, copy_function=shutil.copy2):
     root = args.output
     binary = root / 'bin'
-    shutil.copytree(args.runner, binary)
+    shutil.copytree(args.runner, binary, copy_function=copy_function)
     key = common[dns.name.root, DNSKEY][0][0]
     ds = dns.dnssec.make_ds(dns.name.root, key, 'SHA256')
     (binary / 'root-anchors.xml').write_text(
