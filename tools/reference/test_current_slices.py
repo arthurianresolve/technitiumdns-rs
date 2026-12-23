@@ -10,6 +10,9 @@ from verify_current_transport import (
     GROUPS, check_views, derive, destination_pair, doq_pairs, extra_pairs, pressure_pairs, section_pairs,
     validate_map, validate_reports,
 )
+from verify_s03_boundaries import (
+    credit_pairs, edge_pairs, lease_pairs, socket_pairs, validate_counters, validate_ordinary,
+)
 from verify_feed_decisions import validate as validate_feed_decisions
 from verify_foundation import verify_probe, verify_decisions, verify_config, verify_rebuild
 from verify_policy_decisions import validate as validate_policy
@@ -87,12 +90,117 @@ class TransportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'matrix/plain repeated branch'):
             validate_reports(ROOT, self.base, reports)
 
-    def test_unevaluated_is_distinct_from_an_uncalled_function(self):
-        rows = {r['slot']: r for r in derive(ROOT)['slots'] if r.get('matrix_gap') == 'not evaluated'}
-        self.assertEqual(len(rows), 66)
-        self.assertEqual(sum(r['function_entered'] for r in rows.values()), 12)
-        self.assertGreater(rows['4.0']['per_trial']['function_entries'], 0)
-        self.assertEqual(rows['3.0']['per_trial'], dict(true=0, false=0, function_entries=0))
+    def test_unevaluated_is_distinct_from_missing_instrumentation(self):
+        ledger = derive(ROOT)
+        rows = {r['slot']: r for r in ledger['slots'] if r.get('matrix_gap') == 'not evaluated'}
+        self.assertEqual(set(rows), {'4.0', '5.0', '6.0', '7.0', '128.0'})
+        for row in rows.values():
+            self.assertTrue(row['function_entered'])
+            self.assertGreater(row['per_trial']['function_entries'], 0)
+            self.assertEqual((row['per_trial']['true'], row['per_trial']['false']), (0, 0))
+        missing = {r['slot']: r for r in ledger['slots'] if r.get('matrix_gap') == 'no profile counter'}
+        self.assertEqual(len(missing), 54)
+        self.assertIn('3.0', missing)
+        for row in missing.values():
+            self.assertIsNone(row['per_trial'])
+            self.assertNotIn('function_entered', row)
+        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 248, 'masking': 9})
+        self.assertIsNone(ledger['release_denominator'])
+        self.assertIsNone(ledger['release_coverage_percent'])
+
+    def test_counter_inventory_is_bound_to_symbols_and_profiles(self):
+        reports = [read('s03/current/' + name) for name in GROUPS]
+        for mutation in ('invented', 'missing', 'duplicate', 'size', 'copies', 'hash', 'profiles', 'total'):
+            with self.subTest(mutation=mutation):
+                census = read('s03/current/counters')
+                rows = census['records']
+                if mutation == 'invented':
+                    next(r for r in rows if r['counters'] is None)['counters'] = rows[0]['counters']
+                elif mutation == 'missing':
+                    rows.pop()
+                elif mutation == 'duplicate':
+                    rows[1]['slots'] = rows[0]['slots']
+                elif mutation == 'size':
+                    rows[0]['counters'][1] = True
+                elif mutation == 'copies':
+                    rows[0]['counters'][2] += 1
+                elif mutation == 'hash':
+                    rows[0]['counters'][0] = '0x123'
+                elif mutation == 'profiles':
+                    census['profiles_sha256'] = '0' * 64
+                else:
+                    census['profile_count'] = float(census['profile_count'])
+                with self.assertRaises(ValueError):
+                    validate_counters(ROOT, self.base, reports, census)
+        reports[0]['trials'][0]['plain']['counts']['3.0'] = [0, 0, 1]
+        with self.assertRaisesRegex(ValueError, 'counterless slot'):
+            validate_counters(ROOT, self.base, reports, read('s03/current/counters'))
+
+    def test_packaged_daemon_must_match_each_case_in_both_runs(self):
+        reports = {name: read('s03/current/' + name) for name in GROUPS}
+        for mutation in ('identity', 'group', 'trial', 'case', 'outcome'):
+            with self.subTest(mutation=mutation):
+                ordinary = read('s03/current/ordinary')
+                groups = ordinary['groups']
+                if mutation == 'identity':
+                    ordinary['daemon'] = '0' * 64
+                elif mutation == 'group':
+                    groups.pop('leases')
+                elif mutation == 'trial':
+                    groups['edges'].pop()
+                elif mutation == 'case':
+                    groups['credit'][1].pop('native/h3/good')
+                else:
+                    groups['matrix'][1]['plain'] = groups['matrix'][1]['wild'] + ['extra']
+                with self.assertRaises(ValueError):
+                    validate_ordinary(ROOT, reports, ordinary)
+        faults = reports['faults']
+        faults['trials'][1]['configured/udp/short']['ordinary']['sends'] = False
+        with self.assertRaisesRegex(ValueError, 'ordinary socket'):
+            socket_pairs(ROOT, self.base, faults)
+
+    def test_boundary_pairs_require_the_identified_invocation(self):
+        for suite, check, case, key, wrong in (
+                ('faults', socket_pairs, 'native/tcp/release', '110.0', [1, 0, 1]),
+                ('faults', socket_pairs, 'configured/udp/full', '124.0', [128, 1, 129]),
+                ('faults', socket_pairs, 'configured/udp/short', '139.0', [0, 1, 1]),
+                ('faults', socket_pairs, 'native/udp/blocked', '145.0', [0, 1, 1]),
+                ('credit', credit_pairs, 'native/h3/empty', '34.0', [0, 1, 1]),
+                ('credit', credit_pairs, 'configured/doq/blocked', '57.1', [0, 1, 1]),
+                ('leases', lease_pairs, 'https/age', '41.1', [9, 0, 9]),
+                ('leases', lease_pairs, 'tls/age', '63.0', [0, 9, 9]),
+                ('leases', lease_pairs, 'https/evict', '42.0', [0, 17, 17]),
+                ('leases', lease_pairs, 'tls/renew', '67.0', [1, 0, 1]),
+                ('edges', edge_pairs, 'native/h2/full', '26.0', [1, 15, 1]),
+                ('edges', edge_pairs, 'configured/udp/response', '105.1', [0, 1, 1]),
+                ('edges', edge_pairs, 'tls/stale', '62.0', [2, 0, 3])):
+            with self.subTest(case=case, slot=key):
+                report = read('s03/current/' + suite)
+                counts = report['trials'][1][case]['counts']
+                self.assertNotEqual(counts[key], wrong)
+                counts[key] = wrong
+                with self.assertRaises(ValueError):
+                    check(ROOT, self.base, report)
+
+    def test_socket_case_and_kernel_result_are_independently_checked(self):
+        for mutation in ('omitted', 'reassigned', 'send-count', 'injection'):
+            with self.subTest(mutation=mutation):
+                report = read('s03/current/faults')
+                trial = report['trials'][0]
+                case = 'configured/udp/blocked'
+                if mutation == 'omitted':
+                    del trial[case]
+                elif mutation == 'reassigned':
+                    trial[case], trial['configured/udp/open'] = trial['configured/udp/open'], trial[case]
+                else:
+                    row = trial[case]
+                    for outcome in (row['outcome'], row['ordinary']):
+                        if mutation == 'send-count':
+                            outcome['sends'] = 2
+                        else:
+                            outcome['injection'] = 'sendmsg:error=EIO:when=1'
+                with self.assertRaises(ValueError):
+                    socket_pairs(ROOT, self.base, report)
 
     def test_callsite_counts_cannot_be_merged(self):
         calls = read('s03/current/destination')
