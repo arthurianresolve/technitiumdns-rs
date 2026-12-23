@@ -9,6 +9,9 @@ material transport recommendations and identifies shared verification work.
 The [transport counter implementation](TRANSPORT-COUNTERS.md) reopens affected
 source-bound evidence for the current candidate. The existing release ledgers
 remain historical at their recorded builds.
+The [two-interface UDP extension](multi-interface-udp/README.md) adds functional
+evidence for duplicate link-local addresses and reordered replies. Q045 and
+independent structural review remain open.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on

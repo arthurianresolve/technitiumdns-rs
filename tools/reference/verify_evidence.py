@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from compare import compare, ROOT
@@ -263,6 +264,9 @@ from replay_native_ecs_v6_cap import (
     compare_independent as compare_native_ecs_v6_cap,
     validate_report as validate_native_ecs_v6_cap_report,
 )
+
+subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
+                'verify', str(ROOT / 'evidence/s03/multi-interface-udp/report.json')], check=True)
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):

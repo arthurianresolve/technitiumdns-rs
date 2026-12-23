@@ -2,7 +2,7 @@
 
 **23 December 2026** · Reviewed [`dev` at `a8e10c6c`](https://github.com/arthurianresolve/technitiumdns-rs/commit/a8e10c6c6a8b8ca6e8ac5e5fd56d5a457a68db38). At that review, the Rust crates, vendored code, workspace manifest, lockfile and toolchain pin matched [`68700e9a`](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md). The latest observations cover [callers sharing one lookup](../evidence/s05/RESOLVER-WAITER-CAP.md) and [Extended DNS Error (EDE) filtering](../evidence/s03/current/EDE-OPTIONS.md). Each linked trial identifies its own build and workload.
 
-The first S03 P0 recommendation now has a [transport counter implementation](../evidence/s03/TRANSPORT-COUNTERS.md). The [six-item execution plan](../evidence/s03/OPERATIONAL-IMPROVEMENTS.md) keeps the remaining work, fresh coverage and independent review open.
+The first S03 P0 recommendation now has a [transport counter implementation](../evidence/s03/TRANSPORT-COUNTERS.md). The [two-interface UDP replay](../evidence/s03/multi-interface-udp/README.md) verifies existing handling with identical IPv6 link-local addresses and reordered replies. The [six-item execution plan](../evidence/s03/OPERATIONAL-IMPROVEMENTS.md) keeps the four later improvements, fresh coverage and independent review open.
 
 A green badge names the winner for one task and configuration. A documented feature can decide a capability comparison. Performance comparisons require matched workloads. Ties, trade-offs, different roles and insufficient evidence stay unmarked. A badge does not approve a compatibility change. [Peer sources](Technitium-Rust-Source-Audit.md#1a-comparative-dns-implementations) · [Pi-hole Core 6.7, FTL 6.9.1 and Web 6.6.2](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026)
 

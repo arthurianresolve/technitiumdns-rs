@@ -80,7 +80,9 @@ the current implementation. The historical [release ledger](current/README.md)
 and its profiles remain unchanged at their recorded source. Running the current
 evidence verifier against the changed working tree rejects the old release input
 digest at `crates/tdns-transport/src/egress.rs`; that is expected fail-closed
-freshness behavior. The subsequently merged S05 waiter-deadline positive-record
+freshness behavior. After the runtime change was committed, the complete-runtime
+guard rejects the old integrated-forwarder source snapshot earlier in the
+verifier. The subsequently merged S05 waiter-deadline positive-record
 test also rejects its older complete-runtime snapshot on this changed runtime;
 13 negative controls pass. Its new current-source obligation is retained.
 New measurements and independent review remain required.
