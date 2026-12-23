@@ -10,7 +10,7 @@ from s03_linked_counters import selected
 from verify_s03_matrix import sha, slots
 
 
-SUPPLEMENTS = ('http', 'proxy', 'http-upstream', 'bind', 'dot-live', 'cli', 'ecs-options')
+SUPPLEMENTS = ('http', 'proxy', 'http-upstream', 'bind', 'dot-live', 'cli', 'ecs-options', 'ede-options')
 REPORT_PATH = 'evidence/s03/current/shared-measurements.json'
 INPUTS = ('tools/decision-coverage/s03_shared_measurements.py',
           'tools/reference/s03_shared_measurements.py',
@@ -112,6 +112,8 @@ def validate(root, base, shared, transport, reports, data):
         origin = cases[digest]
         if origin['group'] == 'ecs-options':
             require(same_record(counts, origin['row']['shared']), 'S03 ECS shared observations differ')
+        if origin['group'] == 'ede-options':
+            require(same_record(counts, origin['row']['shared']), 'S03 EDE shared observations differ')
         # All original application assertions are checked by the existing
         # primary and supplement verifiers before calling this validator.
         for symbol, count in entries.items():

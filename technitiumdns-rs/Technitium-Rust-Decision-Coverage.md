@@ -106,9 +106,16 @@ The [shared source review](../evidence/s03/current/shared-source-review.tsv) cla
 |---|---:|---:|---:|
 | [Primary six scopes](../evidence/s03/current/ledger.json) | 390 | 265 | 125 |
 | [Supplementary transport](../evidence/s03/current/transport-review.json), S03 portion only | 94 | 66 | 28 |
-| [Shared files](../evidence/s03/current/shared-pairs.json), including other owners | 772 | 101 | 671 |
+| [Shared files](../evidence/s03/current/shared-pairs.json), including other owners | 772 | 102 | 670 |
 
-The [shared replay](../evidence/s03/current/shared-measurements.json) checks 1,140 isolated profiles. The 101 candidates include 45 from [54 CLI configurations](../evidence/s03/current/CLI.md), with 30 assigned to S03 and 15 to S05. Of the 671 remaining slots, 92 lack linked profile records. Leave their counts absent. Ten other slots have both outcomes without a demonstrated pair, including two affecting S03. The three ledgers cover distinct compiled occurrences and await independent review.
+The [shared replay](../evidence/s03/current/shared-measurements.json) checks
+1,150 isolated profiles. Its 102 candidates include the retained 45 from
+[54 CLI configurations](../evidence/s03/current/CLI.md), 30 assigned to S03
+and 15 to S05, and the new EDE payload-length candidate. Of the 670 open
+slots, 92 lack linked profile records; leave their counts absent. Twelve
+other slots have both outcomes without a demonstrated pair, including
+three affecting S03. The three ledgers cover distinct compiled source
+occurrences and await independent review.
 
 | Evidence | What identifies the observed condition or invocation |
 |---|---|
@@ -123,7 +130,7 @@ The [release inventory](../evidence/s03/current/RELEASE-INVENTORY.md) extends th
 
 The [pattern inventory](../evidence/s03/current/PATTERN-STRUCTURE.md) retains 1,777 condition and match patterns. Of those, 311 have exact root relations and 1,466 lack them. Source parts alone establish neither typed feasibility nor the number of compiled conditions. The [slice and enum control](../evidence/s03/current/SLICE-PATTERN-OBSERVER.md) demonstrates why a single aggregate success count cannot distinguish two ways a pattern can fail. The simple Option observer does not apply to the compound ECS pattern at `334.0`.
 
-**ECS conditions in the archived daemon.** The [hardware observer](../evidence/s03/current/ECS-PATTERN-HARDWARE.md) recorded 62 complete calls to [`Datagram::ecs_option`](../crates/tdns-wire/src/datagram.rs#L202-L205) across 16 profiles separate from the shared replay. It separates two comparisons behind shared slot `334.0`. Both overlap that slot, which remains open. The observations add no pair to the 101 shared candidates.
+**ECS conditions in the archived daemon.** The [hardware observer](../evidence/s03/current/ECS-PATTERN-HARDWARE.md) recorded 62 complete calls to [`Datagram::ecs_option`](../crates/tdns-wire/src/datagram.rs#L202-L205) across 16 profiles separate from the shared replay. It separates two comparisons behind shared slot `334.0`. Both overlap that slot, which remains open. That ECS campaign adds no pair to the current 102 shared candidates.
 
 | Condition | Observations | Review status |
 |---|---|---|
@@ -131,7 +138,17 @@ The [pattern inventory](../evidence/s03/current/PATTERN-STRUCTURE.md) retains 1,
 | Subnet variant at `334.0` | 30 true, zero false, 32 skipped | The false branch remains unobserved. Keep skips distinct from evaluated outcomes. |
 | More than one option at `336.0` | The [option trials](../evidence/s03/current/ECS-OPTIONS.md#measured-paths-and-attribution) observed true on duplicates and no false outcome. | Check whether a single mismatched value can reach this guard after the pattern fails and the empty check returns false. |
 
-The [construction review](../evidence/s03/current/ECS-CONSTRUCTION.md) accounts for 81 function bodies in the wrapper and its production child modules, including fresh policy queries and EDNS transfer. The MSRV probe shows that Hickory alone permits a Subnet key with a different value variant. The proposed constraint depends on the safe wrapper API, wire normalization and constructor and field privacy. Independent semantic and feasibility review must address both missing outcomes. Neither slot is excluded. The probe earns no daemon coverage. The EDE guard at `373.0` still lacks a fixed skipped operand and callback attribution.
+The [construction review](../evidence/s03/current/ECS-CONSTRUCTION.md) accounts for 81 function bodies in the wrapper and its production child modules, including fresh policy queries and EDNS transfer. The MSRV probe shows that Hickory alone permits a Subnet key with a different value variant. The proposed constraint depends on the safe wrapper API, wire normalization and constructor and field privacy. Independent semantic and feasibility review must address both missing outcomes. Neither slot is excluded. The probe earns no daemon coverage. The EDE campaign below supplies callback attribution at `373.0`; its fixed skipped operand remains unresolved.
+
+The [EDE payload campaign](../evidence/s03/current/EDE-OPTIONS.md) adds one
+candidate for `375.0`, backed by separate ordered-callback pairs in both
+mapped retain-loop copies. All four non-target checks are evaluated true
+at each selected endpoint. Ten traced profiles join the shared replay;
+ten matching untraced controls remain separate. The negated macro at
+`374.0` now has both outcomes but retains its implicit-condition obligations.
+The non-EDE guard at `373.0` has callback attribution and still lacks the
+fixed non-target evidence needed for independence. Neither aggregate gains
+credit, and the complete critical denominator remains open.
 
 The [combined source and invocation review](../evidence/s03/current/EVIDENCE-SYNERGIES.md) keeps each compiled identity separate. The [linker controls](../evidence/s03/current/LINK-DIAGNOSTICS.md) distinguish missing records from measured zero and demonstrate live counters without a standalone code symbol. All 100 release functions without linked records remain open. The controls and unsuccessful executable rebuild provide no exclusions or pairs.
 

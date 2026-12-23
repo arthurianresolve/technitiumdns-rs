@@ -7,7 +7,7 @@ import unittest
 from s03_listener_pairs import KEY, PATH, derive, source_bound
 from s03_shared_measurements import SUPPLEMENTS
 from s03_shared_pairs import case_id
-from s03_source_crosswalk import validate_shared_candidate_sources
+from s03_candidate_sources import validate_shared_candidate_sources
 from verify_current_transport import GROUPS, ROOT
 from verify_s03_matrix import slots
 

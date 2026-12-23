@@ -19,10 +19,13 @@ It does not make an unobserved occurrence measured or supply independent review.
 | Controlled empty/duplicate ECS bytes + decoder boundary controls + bounded helper body + homogeneous guards | The [ECS absence pair](ECS-OPTIONS.md) identifies the first actual helper entry in two passing cases. Surplus-byte input is independently rejected before helper execution. | The compound slice pattern and uniqueness false outcome retain separate obligations; wire-path observations do not establish all typed construction paths. |
 | Resolved ELF method calls + exact helper instructions + hardware events + raw counts + untraced controls | The [daemon length candidate](ECS-PATTERN-HARDWARE.md) maps two actual pattern checks and identifies complete helper invocations. The skipped constructor value is read from a real first element in the duplicate case. | Constructor false, typed feasibility and independent observer review remain open. The overlapping aggregate slot receives no closure or extra denominator credit. |
 | Complete owner/child source bodies + dependency dispatch/clone anchors + public-API counterexamples + compiler privacy controls | The [construction dossier](ECS-CONSTRUCTION.md) bounds a proposed Subnet key/variant invariant to the safe wrapper API and explains potential infeasibility at `334.0` and `336.0`. It corrects missing policy construction/transfer paths in the initial inspection. | Body accounting and finite API witnesses do not prove arbitrary Rust semantics. Independent semantic/infeasibility review remains pending; both gaps stay visible and no daemon coverage is added. |
+| Inlined code and linked counter partition + ordered hardware callback entries + independently encoded EDE responses + retained-state and untraced controls | The [EDE length campaign](EDE-OPTIONS.md) supplies a candidate for `375.0` with separate pairs in the prefix and compaction copies. | Entry values require the exact pure instruction path and raw counter corroboration. The aggregate macro and non-EDE guard remain open; other compiled copies and the denominator receive no inferred credit. |
 | Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
 
 The initial invocation and formula proofs reused 1,132 application profiles.
-The [ECS option trials](ECS-OPTIONS.md) brought the shared replay to 1,140.
+The [ECS option trials](ECS-OPTIONS.md) brought the shared replay to 1,140;
+the [EDE campaign](EDE-OPTIONS.md) adds ten hardware-observed profiles,
+bringing it to 1,150.
 The [hardware observer](ECS-PATTERN-HARDWARE.md) uses 16 separate profiles.
 The linker experiment adds a
 missing observer control: an uncalled cross-crate function can retain a nonzero
@@ -49,7 +52,7 @@ disposition to independent review. More wire fuzzing cannot substitute for
 that review, and probe coverage cannot be transferred to the daemon.
 
 Current totals remain 265 primary candidates / 125 open, 66 supplementary S03
-candidates / 28 open, and 101 shared candidates / 671 open. Shared totals include
+candidates / 28 open, and 102 shared candidates / 670 open. Shared totals include
 other slice owners. The release inventory still has 100 mapped functions / 341
 slots without linked records. Independent classification, pair review and the
 full critical denominator remain open; no release percentage is asserted.
@@ -62,9 +65,10 @@ themselves establish these pairs:
 | Shared slot | Why existing observations are insufficient | Next proof or measurement |
 | --- | --- | --- |
 | `334.0`, ECS option shape | Aggregate results do not separate the implicit checks. The [hardware observer](ECS-PATTERN-HARDWARE.md) now bounds both compiled comparisons and supplies a length-condition candidate. | Measure constructor false if feasible, or complete the typed construction proof and independent disposition. Mapping and observer review remain pending. |
-| `373.0`, non-EDE code guard | The new single-ECS control makes this primitive true; prior EDE controls make it false. Its enclosing OR contains a guarded variant/code macro, and the skipped right operand is not independently held fixed. | Map the complete decision, including the macro guards, review typed input coupling and identify each callback invocation before claiming independence. |
+| `373.0`, non-EDE code guard | The EDE campaign now maps the full predicate and attributes its callbacks. Its non-EDE control skips the macro, whose independently observed value also changes relative to short EDE. | Review the remaining typed key/value coupling and the missing fixed non-target before claiming independence. |
+| `374.0`, negated full macro | Short EDE adds the previously missing false outcome. The macro contains constructor, code and payload checks; the length candidate at `375.0` does not qualify every implicit check. | Retain constructor/code false-path feasibility and per-condition obligations for independent review. |
 
-The other eight shared slots with both outcomes belong to S05 alone. They
+The other nine shared slots with both outcomes belong to S05 alone. They
 remain in the shared ledger with their existing owners. The ten primary
 six-scope slots with both outcomes still lack the required independence or
 invocation proof; several skipped values depend on an absent stream, address
@@ -82,7 +86,18 @@ guard once. It supplies the fixed presence value missing from the plain-query
 comparison. Slot `368.0` gained a candidate through the
 [direct caller proof](CORRELATION-CALLER.md), which fixes all four non-targets
 in every helper entry and identifies the sole TLS call's return. The remaining
-S03 shared sites with both outcomes are `334.0` and `373.0`; the new ECS
+S03 shared sites with both outcomes are `334.0`, `373.0` and `374.0`; the new ECS
 cases expose the latter gap rather than silently crediting an aggregate
 pattern result. Slot `335.0` now has the separate absence candidate, while
 `336.0` has measured true outcomes and still lacks false.
+
+Slot `375.0` now has one source-slot candidate with separate prefix and
+compaction pairs. It adds ten observed profiles to the shared replay;
+matching untraced controls remain separate. Existing pair definitions and
+structural source mappings are preserved. Independent review, infeasibility
+dispositions and the complete critical denominator remain open.
+
+The non-EDE control also changes the previously unobserved outcome at
+`435.0`, the S05 cache-option guard. It now has both outcomes without a
+pair; its pattern and callback obligations remain with S05. Twelve shared
+slots now have both outcomes without a pair, three of them affecting S03.
