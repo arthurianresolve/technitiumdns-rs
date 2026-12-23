@@ -128,6 +128,9 @@ identities, trust XML, native configuration and direct cache state. At merge
 S03 caller-attribution controls. The API-plan check passed against the pinned
 upstream with `--server`; all 13 synthetic JSON documents parsed and privacy
 patterns and linked-file checks passed. No deviation was approved.
+The later S03 observer update at `34c96134` was merged and checked with the
+complete current S03 verifier and all nine new slice-pattern tests. The
+1,170 exact/overlap trials also verified against that merged runtime.
 
 ```sh
 python3 -B tools/reference/verify_exact_overlap.py
