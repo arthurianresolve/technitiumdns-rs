@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "schedule": "checked-cd-route-cache-v1",
+  "parent_input": "evidence/s05/resolver-validation-ecs-inputs.json",
+  "parent_input_sha256": "3108052841d2cd2e8f31925935cfa790ba1bb015a3a2c3f0b840da8e6520ccd6",
+  "parent_reference": "evidence/s05/resolver-validation-ecs-reference.json",
+  "parent_reference_sha256": "32014b967be37791973659dd4c36b63e2c63e232ec2a4d0607cbf76884024ddd",
+  "name": "lab.example.com.",
+  "zone": "lab.example.com.",
+  "address": "192.0.2.1",
+  "ttl": 60,
+  "transports": [
+    "udp",
+    "tcp",
+    "dot",
+    "doh"
+  ],
+  "positions": [
+    "default",
+    "conditional",
+    "native"
+  ],
+  "families": [
+    4,
+    6
+  ],
+  "scenarios": [
+    "signed_ecs",
+    "altered_signature_ecs"
+  ],
+  "repeats": [
+    "a",
+    "b"
+  ],
+  "clients": {
+    "4": {
+      "source": 32,
+      "maximum": 24,
+      "addresses": [
+        "198.51.100.77",
+        "198.51.100.88",
+        "198.51.101.77",
+        "198.51.101.88",
+        "198.51.100.99",
+        "198.51.100.111"
+      ]
+    },
+    "6": {
+      "source": 128,
+      "maximum": 56,
+      "addresses": [
+        "2001:db8:1:100::77",
+        "2001:db8:1:100::88",
+        "2001:db8:1:200::77",
+        "2001:db8:1:200::88",
+        "2001:db8:1:100::99",
+        "2001:db8:1:100::111"
+      ]
+    }
+  },
+  "tls_name": "peer.lab.example.com",
+  "authority": {
+    "name": "probe.control.test.",
+    "address": "192.0.2.77"
+  },
+  "fallback": {
+    "name": "probe.fallback.test.",
+    "rule_name": "probe.rule-control.test.",
+    "address": "192.0.2.88",
+    "ttl": 0
+  },
+  "diagnostic": {
+    "code": 0,
+    "text": ""
+  }
+}
