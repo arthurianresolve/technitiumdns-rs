@@ -27,7 +27,8 @@ run in both client/ECS families, with validation off/on and two repetitions.
 AD follows validation. The peer supplies independently verified Ed25519
 signatures only in validating profiles; both targets retain them. Original
 response DO is clear when validation is off; Rust preserves client DO.
-Original non-UDP profiles use one connection versus two for Rust. TLS uses
+On the selected upstream, original non-UDP profiles use one connection
+versus two for Rust. TLS uses
 1.3, `h2` on DoH and no negotiated ALPN on DoT. Work and connection differences
 remain separate from any latency, load or acceptance claim.
 
@@ -106,6 +107,10 @@ python3 -B tools/reference/verify_evidence.py
 # Development environment with retained private sidecars and capture libraries:
 python -B tools/reference/audit_broad_expiry_routes.py LOCAL_RAW_ROOT
 ```
+
+The full offline verifier at `42b1b07b` passed all 756 tests after merging
+remote S03 evidence. That merge left daemon, probe and capture inputs
+unchanged.
 
 This matrix covers broad expiry in one view with stale service disabled.
 Other stale policies, configuration changes across views, IPv6 upstream
