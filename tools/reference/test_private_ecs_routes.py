@@ -19,6 +19,9 @@ class PrivateEcsRoutesTests(unittest.TestCase):
     def test_paired_tcp_matrix(self):
         self.assertEqual(verify(FOLDER.parent / 'private-tcp-routes'), 42)
 
+    def test_paired_additional_matrix(self):
+        self.assertEqual(verify(FOLDER.parent / 'private-additional-routes'), 46)
+
     def test_tcp_framing_failure(self):
         data = json.loads((FOLDER.parent / 'private-tcp-routes/stock-a.json').read_bytes())
         data['results'][0]['tcp_relay']['errors'].append('truncated frame')

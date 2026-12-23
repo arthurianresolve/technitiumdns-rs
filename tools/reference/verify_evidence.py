@@ -4446,6 +4446,8 @@ print(verify_s05_gap_evidence(), 'paired S05 cache schedules and both signed aut
 print(verify_private_ecs_routes(), 'private ECS route/source cases matched twice per executable.')
 print(verify_private_ecs_routes(ROOT / 'evidence/s05/private-tcp-routes'),
       'private ECS TCP route/source cases matched twice per executable.')
+print(verify_private_ecs_routes(ROOT / 'evidence/s05/private-additional-routes'),
+      'private ECS additional route/source cases matched twice per executable.')
 print(verify_iterative_cache_boundary(), 'iterative daemons matched across stock and observer pairs.')
 print(verify_udp_checked_ecs_cache(), 'signed UDP daemons matched the frozen six-query schedule.')
 count = check_compat_deviations(ROOT)
