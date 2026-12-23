@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.21 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.22 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
@@ -120,6 +120,8 @@ If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://g
 
 - `S05-FAILURE-001`. With a controlled peer, let a cold lookup fail, repeat the same route/question/checking mode before and after its failure-cache deadline, and ask a different name and an unchecked DNSSEC query. Record client RCODE/EDE, peer attempts, in-flight work, retained failure count, recovery and behavior when a stale answer exists. Bound failure storage separately from live answers. The [failure-cache review](../evidence/s05/FAILURE-CACHE-REVIEW.md) records paired cold SERVFAIL, cold timeout, EDNS-timeout recovery and concurrent DO=0/DO=1 plain-retry trials. Compare the original's coalesced lookup with Rust's separate proof-aware flights, then recheck the plain retry and EDE during integrated replay. Assess [RFC 9520 §3.2](https://www.rfc-editor.org/rfc/rfc9520.html#section-3.2) separately.
 
+The [sequential plain-retry runs](../evidence/s05/plain-retry-cache/README.md) for `S05-FAILURE-001` varied only client DO. After the first EDNS query timed out, both servers obtained the same unsigned A record on a plain retry. With DO=0, neither contacted the peer on the next read. With DO=1, Technitium cleared response DO and served the cached answer. Rust preserved DO and sent two more peer queries. [Eight cache snapshots](../evidence/s05/plain-retry-cache/observer.json) show that the plain entry remained live but could not satisfy a request for signatures. Check reuse separately from concurrent request sharing.
+
   In [explicit multi-target races](../evidence/s05/ETCHDNS-FORWARDING.md#s05-failure-001-and-s05-forward-002), measure peer scheduling separately from caching a failed answer. With `--forwarder-question-backoff`, a repeated question after SERVFAIL saved one send. When the sibling was silent, the delayed peer won after 55.5 ms. The pinned server sent to both peers at every step. Compare a confirmed post-send timeout, another question and another view. Check the client TTL separately. The pinned server returned 30 seconds for a peer TTL of zero. Both Rust modes preserved zero.
 
   For the delayed-failure schedule, start refresh while the answer is stale and eligible. Hold failure until eligibility expires. Record removal of the answer and its indexes, failure lifetime, peer work during the immediate repeat, and fresh recovery after backoff. The paired C# and Rust observations match the two-second failure lifetime and peer counts `[1, 1, 0, 1, 0]`. Keep the DO difference visible. [Paired stale-expiry comparison](../evidence/s05/FAILURE-CACHE-REVIEW.md#pinned-original-comparison) · [Cache publication at `023c40b`](../evidence/s05/resolver-expired-stale-cache-023c40b.json)
@@ -234,10 +236,13 @@ The [iterative cache and startup controls](../evidence/s05/iterative-cache-bound
 Keep Q043 open for configuration changes across views, broader special-use addresses, remaining IPv6 upstream and RRset combinations, and independent review of the observed differences.
 
 The [paired CNAME replay](../evidence/s05/resolver-cname-negative-native-corrected-pair.json)
-covers terminal NXDOMAIN and NODATA at `6f5f34f`. Review the SOA TTL difference
-(60 seconds in the original, 45 in Rust) and extra alias query under
-`S05-CNAME-NEGATIVE-SOA-TTL`. Signed paths and direct daemon cache metadata
-remain outside that pair.
+covers terminal NXDOMAIN and NODATA at `6f5f34f`. The pinned server returned
+SOA TTL 60 and cached the denial with TTL 45. Rust returned SOA TTL 45.
+The [later cache observations](../evidence/s05/cache-state/cname_negative.json)
+show that Rust cached one combined scoped answer with TTL 45 and selected it
+on the warm read in both modes. Review the extra cold alias query and SOA TTL
+under `S05-CNAME-NEGATIVE-SOA-TTL`. Separate alias and terminal cache entries,
+signed validation and broader ECS combinations remain open.
 
 The [pinned-original reporting capture](../evidence/s05/RESOLVER-ECS-REPORTING.md)
 measured the file query log, `StatsManager` lifetime counters and direct cache
