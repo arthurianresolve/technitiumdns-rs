@@ -23,11 +23,13 @@ class MtlVerifier:
             'ldns_verify_rrsig_keylist_time': ([pointer, pointer, pointer, ctypes.c_long, pointer], ctypes.c_int),
             'ldns_get_errorstr_by_id': ([ctypes.c_int], ctypes.c_char_p),
             'ldns_version': ([], ctypes.c_char_p),
+            'ldns_dnssec_mtl_ladder_cache_init': ([ctypes.c_uint32], None),
         }
         for name, (arguments, result) in functions.items():
             function = getattr(self.library, name)
             function.argtypes, function.restype = arguments, result
         self.version = self.library.ldns_version().decode()
+        self.library.ldns_dnssec_mtl_ladder_cache_init(128)
 
     def record(self, owner, ttl, kind, value):
         record = ctypes.c_void_p()
