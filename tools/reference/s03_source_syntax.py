@@ -21,7 +21,8 @@ INPUTS = (TOOL + '/Cargo.toml', TOOL + '/Cargo.lock', TOOL + '/src/main.rs',
 DECISIONS = {'if_condition', 'while_condition', 'match_guard', 'boolean_return', 'boolean_value'}
 KINDS = DECISIONS | {'function', 'closure', 'async_block', 'conditional_method', 'macro', 'attribute',
                      'propagation', 'for_loop', 'match', 'match_pattern', 'let_else', 'loop', 'break',
-                     'unparsed_expression', 'unparsed_item', 'negation', 'condition_pattern'}
+                     'unparsed_expression', 'unparsed_item', 'negation', 'condition_pattern',
+                     'function_body', 'repeat_region'}
 SUPPORT = {
     'function': 'types, cfg and callable ownership require resolution',
     'closure': 'inferred closure types are unresolved',
@@ -38,6 +39,8 @@ SUPPORT = {
     'unparsed_expression': 'unparsed syntax',
     'unparsed_item': 'unparsed syntax',
     'negation': 'operand and output types unresolved',
+    'function_body': 'syntax containment only; invocation and build participation require review',
+    'repeat_region': 'repetition containment only; iteration and exit require review',
 }
 
 
@@ -119,11 +122,20 @@ def check_detail(kind, detail):
         fields.add('path')
     if kind in ('function', 'closure'):
         fields.add('explicit_bool_output')
+    if kind == 'function_body':
+        fields.update(('name', 'signature', 'asynchronous'))
+    if kind == 'repeat_region':
+        fields.add('construct')
     require(isinstance(detail, dict) and set(detail) == fields and detail['support'] == SUPPORT[kind],
             'S03 source construct cannot claim resolved support')
     require(all(isinstance(detail[key], str) and detail[key].strip() for key in fields & {'name', 'path'})
             and ('explicit_bool_output' not in fields or type(detail['explicit_bool_output']) is bool),
             'S03 source construct metadata differs')
+    if kind == 'function_body':
+        require(type(detail['asynchronous']) is bool and isinstance(detail['signature'], dict),
+                'S03 function body metadata differs')
+    if kind == 'repeat_region':
+        require(detail['construct'] in ('for', 'while', 'loop'), 'S03 repetition construct differs')
 
 
 def record_id(path, row):
@@ -163,6 +175,8 @@ def validate(root, base, release, data):
                 and (type(file['llvm_file_records']) is int or file['llvm_file_records'] is None),
                 'S03 source syntax file snapshot differs')
         source = Source((root / path).read_bytes())
+        functions = {tuple(row['location']['bytes']): row for row in file['records'] if row['kind'] == 'function'}
+        bodies = set()
         previous = None
         for row in file['records']:
             require(set(row) == {'id', 'kind', 'location', 'detail', 'source_sha256'} and row['kind'] in KINDS,
@@ -182,5 +196,12 @@ def validate(root, base, release, data):
                 check_detail(row['kind'], row['detail'])
                 if row['kind'] == 'propagation':
                     require(source.data[a:b] == b'?', 'S03 source propagation token differs')
+                if row['kind'] == 'function_body':
+                    signature = source.location(row['detail']['signature'])
+                    require(signature in functions and signature not in bodies
+                            and functions[signature]['detail']['name'] == row['detail']['name']
+                            and signature[1] <= a and source.data[a:b].startswith(b'{')
+                            and source.data[a:b].endswith(b'}'), 'S03 function body binding differs')
+                    bodies.add(signature)
     require(same_record(data['totals'], totals(data['files'])), 'S03 source syntax totals differ')
     return data['totals']

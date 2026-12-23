@@ -136,11 +136,14 @@ condition patterns (311) or opaque macros (37). It retains all 1,380 pre-cfg
 syntax leaves without an exact Boolean-node relation for build and source
 review. These structural relations grant no new condition pair or exclusion.
 The separate [shared measurements and pair ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
-replay all 1,132 retained profiles against these shared occurrences. The 93
-candidates comprise 35 singleton and 58 compound condition pairs. Of these,
+replay all 1,132 retained profiles against these shared occurrences. The 97
+candidates comprise 39 singleton and 58 compound condition pairs. Of these,
 88 require one actual function entry and one target evaluation per endpoint
 in both trials; three identify source-ordered synchronous constructors and
 two identify source-ordered while-let evaluations with separate controls.
+Four [repeated-helper candidates](s03/current/INVOCATION-ATTRIBUTION.md)
+identify first entries using complete synchronous source regions and
+homogeneous counters in both trials.
 Compound pairs preserve short-circuit traces and fixed non-target values.
 The verifier now binds every shared candidate to its actual source shape;
 compound operands must match one ordered source tree. The three added policy

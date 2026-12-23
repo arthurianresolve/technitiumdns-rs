@@ -25,8 +25,10 @@ class SourceSyntaxTests(unittest.TestCase):
     def test_all_project_sources_remain_visible_without_a_coverage_denominator(self):
         totals = self.check(self.data)
         self.assertEqual(totals['files'], 157)
-        self.assertEqual(totals['records'], 18413)
+        self.assertEqual(totals['records'], 21357)
         self.assertEqual(totals['by_kind']['function'], 2010)
+        self.assertEqual(totals['by_kind']['function_body'], 2008)
+        self.assertEqual(totals['by_kind']['repeat_region'], 936)
         self.assertEqual(totals['by_kind']['condition_pattern'], 536)
         self.assertEqual(len(self.data['retained_compiler_inputs']), 70)
         self.assertIsNone(self.data['release_critical_denominator'])
@@ -69,7 +71,8 @@ class SourceSyntaxTests(unittest.TestCase):
                 self.check(data)
 
     def test_opaque_constructs_cannot_gain_supported_status(self):
-        for kind in ('macro', 'attribute', 'closure', 'conditional_method', 'condition_pattern'):
+        for kind in ('macro', 'attribute', 'closure', 'conditional_method', 'condition_pattern',
+                     'function_body', 'repeat_region'):
             row = next(row for file in self.data['files'].values() for row in file['records'] if row['kind'] == kind)
             detail = dict(row['detail'], support='fully measured')
             with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, 'resolved support'):
@@ -150,4 +153,20 @@ class SourceSyntaxTests(unittest.TestCase):
             else:
                 data['totals']['files'] = True
             with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'totals differ'):
+                self.check(data)
+
+    def test_function_bodies_require_their_own_signature_and_boolean_async_flag(self):
+        for mutation in ('signature', 'name', 'async-number'):
+            data = copy.deepcopy(self.data)
+            rows = data['files']['crates/tdns-wire/src/datagram.rs']['records']
+            body = next(row for row in rows if row['kind'] == 'function_body')
+            if mutation == 'signature':
+                body['detail']['signature'] = next(row['location'] for row in rows
+                                                  if row['kind'] == 'function'
+                                                  and row['detail']['name'] != body['detail']['name'])
+            elif mutation == 'name':
+                body['detail']['name'] = 'another_function'
+            else:
+                body['detail']['asynchronous'] = 1
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, 'function body'):
                 self.check(data)

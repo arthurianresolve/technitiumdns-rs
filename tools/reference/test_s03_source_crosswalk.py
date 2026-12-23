@@ -174,6 +174,7 @@ class CandidateSourceControls(unittest.TestCase):
         self.assertEqual(self.check(self.pairs), {'compound source trees': 39,
                          'nested compound source trees': 19,
                          'Boolean singleton source nodes': 19,
+                         'demonstrated Option singleton sources; independent review pending': 4,
                          'unsupported singleton patterns; observer review pending': 16})
 
     def test_reordered_or_repeated_operands_cannot_share_a_decision_label(self):
@@ -197,6 +198,21 @@ class CandidateSourceControls(unittest.TestCase):
         data = copy.deepcopy(self.pairs)
         del data['slots']['11.0']['pair']['operands']
         with self.assertRaisesRegex(ValueError, 'hides other source conditions'):
+            self.check(data)
+
+    def test_a_singleton_cannot_hide_opaque_macro_control_flow(self):
+        crosswalk = copy.deepcopy(self.crosswalk)
+        slot = self.pairs['slots']['47.0']
+        site = next(row for row in crosswalk['sites'] if row['path'] == slot['path']
+                    and row['span'][:2] == [slot['line'], slot['column']])
+        site['opaque_macros'] = ['unexpanded']
+        with self.assertRaisesRegex(ValueError, 'opaque macro'):
+            validate_shared_candidate_sources(self.source, self.shared, crosswalk, self.pairs)
+
+    def test_homogeneous_source_bounds_cannot_be_reassigned(self):
+        data = copy.deepcopy(self.pairs)
+        data['slots']['333.0']['pair']['source_bound']['maximum_evaluations_per_entry'] = 2
+        with self.assertRaisesRegex(ValueError, 'source region differs'):
             self.check(data)
 
     def test_the_source_operator_controls_trace_and_outcome(self):
