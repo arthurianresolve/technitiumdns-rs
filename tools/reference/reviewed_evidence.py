@@ -97,6 +97,9 @@ def verify_s03(root):
                       for name in ('netem.json', 'mixed-ttl.json', 'allocations.json', 'socket-recovery.json', 'msrv-replays.json')]
     verify_group(root, qualification, '9525b708f15d53130e1c156b1fdc8a61acea9522405c74b94138958b9ec8ef2d',
                  'S03/S05 release branch observations and S15 packet loss and pressure')
+    verify_group(root, sorted((root / 'evidence/s03/doq-query-bounds').glob('*.json')),
+                 'a78fd165d351cbfcb11b5416c566de7fe9ab11126e5f0b9e6a5eec1f8ce76120',
+                 'S03 public DoQ query bounds and per-invocation source observations')
     verify_doq_qualification(root)
 
 

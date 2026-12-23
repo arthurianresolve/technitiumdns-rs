@@ -32,6 +32,8 @@ and capacity on the ledger executable. The two builds above also cover peer
 admission and mixed cache pressure. Each executable retains its own counts and
 pair evidence.
 
+A [direct transport API comparison](doq-query-bounds/README.md) covers the invalid-length, nonzero-ID and expired-deadline guards that daemon inputs bypass. Every rejected call returned on its first poll and the peer stayed silent. Both legal size boundaries reached the peer. The companion profiles identify the library occurrence in each separately linked probe.
+
 ## Reproduction
 
 Build the ordinary daemon with Rust 1.99.1 and the selected feature set. For the structural run, use a separate target directory and the compiler and flags in the report. Keep each release executable for its corresponding pair. The capture requires the optional development interpreter with aioquic 1.3.0, OpenSSL and a fresh rootless network namespace per repetition. The export uses the nightly toolchain's llvm-tools. Raw profiles and temporary certificates belong in ignored local storage.

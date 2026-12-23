@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from verify_doq_qualification import check_allocations, check_decisions, check_perf, check_socket
+from verify_doq_qualification import check_allocations, check_decisions, check_perf, check_query_bounds, check_socket
 
 ROOT = Path(__file__).resolve().parents[2] / 'evidence'
 
@@ -43,3 +43,15 @@ class Qualification(unittest.TestCase):
         sockets['runs'][1]['distributed'][-1]['unanswered_ids'] = []
         with self.assertRaisesRegex(ValueError, 'admission boundary'):
             check_socket(sockets, sockets['binary_sha256'])
+
+    def test_api_query_guard_error_order_and_skipped_operands(self):
+        path = ROOT / 's03/doq-query-bounds/llvm-default.json'
+        data = json.loads(path.read_bytes())
+        daemon = data['artifacts']['daemon']
+        data['trials']['pooled']['expired-id']['result'] = 'TimedOut silent'
+        with self.assertRaisesRegex(ValueError, 'guard outcome'):
+            check_query_bounds(data, 'default', True, daemon)
+        data = json.loads(path.read_bytes())
+        data['trials']['one-shot']['short']['vector'] = 'TFFF'
+        with self.assertRaisesRegex(ValueError, 'guard profile'):
+            check_query_bounds(data, 'default', True, daemon)

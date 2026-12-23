@@ -1,0 +1,91 @@
+{
+  "case": "S05-FORWARD-005",
+  "source_commit": "45d453886b5cd12a236872ac2eb192396d69d792",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "toolchain": "1.99.1",
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "features": "default",
+  "artifacts": {
+    "tokio": "73d03eec4dc289a6f970f0618e9feb7cc46d6e6dcab1a1ffe8501feea4d6d7cc",
+    "tdns_transport": "cbd051afab8bed8f7f6fb17af27b239dd5dde4f834aed0d386eeddbb4aa0e0a2",
+    "daemon": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+    "probe": "e05a8b865e36a54be315fbb0f80496e42b3946149e642ce1541f12d05a5c1319"
+  },
+  "source_sha256": {
+    "crates/tdns-transport/src/doq_client.rs": "387172b47c77f1e967a8df07ab379911ebe35c2b7dd96f8876ae0245f83e8c6f",
+    "tools/decision-coverage/s03_doq_query_bounds.rs": "7b7f97491d4092953ae549b278e1c601bc444a15006398215587a9c61adbe566",
+    "tools/decision-coverage/s03_doq_query_bounds.py": "b04c24895e25c9486041d8cc4cd3591b9a700737f914d56535fac21859815a02"
+  },
+  "repetitions": 2,
+  "trials": {
+    "one-shot": {
+      "empty": {
+        "result": "InvalidData silent"
+      },
+      "short": {
+        "result": "InvalidData silent"
+      },
+      "minimum": {
+        "result": "contacted"
+      },
+      "maximum": {
+        "result": "contacted"
+      },
+      "oversized": {
+        "result": "InvalidData silent"
+      },
+      "id-low": {
+        "result": "InvalidData silent"
+      },
+      "id-high": {
+        "result": "InvalidData silent"
+      },
+      "expired-id": {
+        "result": "InvalidData silent"
+      },
+      "expired": {
+        "result": "TimedOut silent"
+      }
+    },
+    "pooled": {
+      "empty": {
+        "result": "InvalidData silent"
+      },
+      "short": {
+        "result": "InvalidData silent"
+      },
+      "minimum": {
+        "result": "contacted"
+      },
+      "maximum": {
+        "result": "contacted"
+      },
+      "oversized": {
+        "result": "InvalidData silent"
+      },
+      "id-low": {
+        "result": "InvalidData silent"
+      },
+      "id-high": {
+        "result": "InvalidData silent"
+      },
+      "expired-id": {
+        "result": "InvalidData silent"
+      },
+      "expired": {
+        "result": "TimedOut silent"
+      }
+    }
+  }
+}

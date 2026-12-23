@@ -1,0 +1,182 @@
+{
+  "case": "S05-FORWARD-005",
+  "source_commit": "45d453886b5cd12a236872ac2eb192396d69d792",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "toolchain": "nightly-2026-11-09",
+  "compiler": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+  "features": "dnscrypt",
+  "artifacts": {
+    "tokio": "7b998bd87557a633f7ef2fe9cda94653dc8be62cd41236963eae433d3ee629b4",
+    "tdns_transport": "4256ab3af3a37b6f23792f3074d55498073e9145250a69da2a5a9b081e114e7e",
+    "daemon": "b253a57b1e82ec1b739f6a8845928ab853e9f1c4e956adcffd0a9a45bd403527",
+    "probe": "1de7b3c123d43ff4b7b49d172a6bc3510edf04951f89e37662d105fe974a1015"
+  },
+  "source_sha256": {
+    "crates/tdns-transport/src/doq_client.rs": "387172b47c77f1e967a8df07ab379911ebe35c2b7dd96f8876ae0245f83e8c6f",
+    "tools/decision-coverage/s03_doq_query_bounds.rs": "7b7f97491d4092953ae549b278e1c601bc444a15006398215587a9c61adbe566",
+    "tools/decision-coverage/s03_doq_query_bounds.py": "b04c24895e25c9486041d8cc4cd3591b9a700737f914d56535fac21859815a02"
+  },
+  "repetitions": 2,
+  "trials": {
+    "one-shot": {
+      "empty": {
+        "result": "InvalidData silent",
+        "vector": "T---",
+        "profiles": [
+          "e397d64ee24c8cfbcf42053df6e1122a8ef8713e5a7c67d0b25d0075ead11a61",
+          "538298f8c7aa776baaf1a35cb1e480136885ad9754ce8b313711c23338a92884"
+        ]
+      },
+      "short": {
+        "result": "InvalidData silent",
+        "vector": "T---",
+        "profiles": [
+          "d5f19336edc75c722a5cbd483f32f1991108dfba90eb689ecd59428f8c895e92",
+          "ad7d3f8cc4c4ad4bc95a5d4a0b942a775d2b8a61fb8ae51f9a2eccfb50d731c9"
+        ]
+      },
+      "minimum": {
+        "result": "contacted",
+        "vector": "FFFF",
+        "profiles": [
+          "09a9665722ef053749a4eff0cad827faeec814ac40ba918c8057f644fa242abc",
+          "6c901a2bedfa18d592ab24d2bf8f62e0a68073fa389fd6484e07af191db8079a"
+        ]
+      },
+      "maximum": {
+        "result": "contacted",
+        "vector": "FFFF",
+        "profiles": [
+          "9900da5fd86fde23fc4b845ca4347b478df6057095ca611dfa286709ad01ba2a",
+          "ba54b3d1b887a1bfbd17dbb35c2fcca6c9aa2974ba54a0ac979aacdbd2163132"
+        ]
+      },
+      "oversized": {
+        "result": "InvalidData silent",
+        "vector": "FT--",
+        "profiles": [
+          "c726a2fa0c21c9a75986d37b6745e19cb99af16dcab642a1c8392de9550904c5",
+          "6b2d91ed23e56faca52eb6c3d23538ee4a5ff7e7cd7e2bd05b3a52005992c3c9"
+        ]
+      },
+      "id-low": {
+        "result": "InvalidData silent",
+        "vector": "FFT-",
+        "profiles": [
+          "4b74a559ccf35bcf7f100ebb277f8bf336fd6972c4dc3b564b593f2079b46f96",
+          "2ee7832b2a1f3924c375b7a83d0e6f6bf315bbdb71acc9fc60b3d16fe2a5856a"
+        ]
+      },
+      "id-high": {
+        "result": "InvalidData silent",
+        "vector": "FFT-",
+        "profiles": [
+          "107c540790d2f47655bd9dc670fbe1f619603106a5791c183284bce0e202722d",
+          "eb028ef9ff2536cc48037e09cb1134bbd958d53e56e880cf3f12e1cd90ed7648"
+        ]
+      },
+      "expired-id": {
+        "result": "InvalidData silent",
+        "vector": "FFT-",
+        "profiles": [
+          "1b39e5f9c374251521fdbf67f3996624c7471dd8cd6a259d5cea1106c657829a",
+          "6f6912f82cded5453067450e4103cd3c31a4829a7a4246a0e960834052e8e5fb"
+        ]
+      },
+      "expired": {
+        "result": "TimedOut silent",
+        "vector": "FFFT",
+        "profiles": [
+          "63d50ad13d230f8334f668d6dd9b1fba72b9297016a71e1058c88deea7e76297",
+          "31dea90ad37e50d8d0bbd4c39763ad78b5170f3e218d8442192460d7e90d5c3d"
+        ]
+      }
+    },
+    "pooled": {
+      "empty": {
+        "result": "InvalidData silent",
+        "vector": "T---",
+        "profiles": [
+          "a1468891ad642dfa5cb2d89682b615ac6cc3a19dfefbfc5627e023f791d2a689",
+          "e0e525b4c4de420406b7feb8f02ba445768d9fe89a7ef49b0910a4c85ac8336b"
+        ]
+      },
+      "short": {
+        "result": "InvalidData silent",
+        "vector": "T---",
+        "profiles": [
+          "ea4e184b01f8fcde738dd1613fe643b46e8f3a6fb9903f4e059d1a0313834a9d",
+          "1dd75e6da67d72069d679f1ec6ee6068f4dad40e67525b20ca6fc23ab4a32def"
+        ]
+      },
+      "minimum": {
+        "result": "contacted",
+        "vector": "FFFF",
+        "profiles": [
+          "d15994cb6db657956a689b42a7b2591633c1d6650ab468b3fa4a9c1f20190b67",
+          "a5f49fa0631ff051f483b9a6ad7fcd0877962564b3b9b8f5bf2255510c55ad0c"
+        ]
+      },
+      "maximum": {
+        "result": "contacted",
+        "vector": "FFFF",
+        "profiles": [
+          "d2fd6b872829dcdbcb142d7d2ff5c514c37c3c46eca78f2c351ad68bf02785d6",
+          "b55f6635c420bf00280f620c1d7dbbca54b311ef22ce9c5b7647a1b2cc1ec11e"
+        ]
+      },
+      "oversized": {
+        "result": "InvalidData silent",
+        "vector": "FT--",
+        "profiles": [
+          "06043afa9bdc8bce2383488987a759843ddfbb3680f70e1e387cd2f4edf11b4a",
+          "53102333dbf7842c071341d03e9a69cd0c0c7bed5f112486303d2d158da9fdd9"
+        ]
+      },
+      "id-low": {
+        "result": "InvalidData silent",
+        "vector": "FFT-",
+        "profiles": [
+          "2c351187854b504229b2bd992ce3fccb60003ed711266f8acbe354ddc7003b07",
+          "cf15b105df5efcce995d4e039c15a5fc23ed32ae20409d81f2516c50f55f6f00"
+        ]
+      },
+      "id-high": {
+        "result": "InvalidData silent",
+        "vector": "FFT-",
+        "profiles": [
+          "ab14f3a9301a27e122adbad3e4138f2f211bb86ef2fe7bd89c8e5b4883f019a5",
+          "03d1d8a47210365c20eafcad6982de0d08a3f253810cc9153c942ed8f031311b"
+        ]
+      },
+      "expired-id": {
+        "result": "InvalidData silent",
+        "vector": "FFT-",
+        "profiles": [
+          "cbb7070615f34c9ad5945662ad375778f0260b209208b5af19ea9689656124b6",
+          "deb56ea62da53b8d93219ee6e43a969ccaeea8ba021056bf1b4f7a158589d2d1"
+        ]
+      },
+      "expired": {
+        "result": "TimedOut silent",
+        "vector": "FFFT",
+        "profiles": [
+          "bd352eb409b71cb97b28aac2cc2cb999e7cac81674d8f3416f31959f6f9df273",
+          "5b9ed971f16278090805a7d2debac34acbb2105c072f1867ef4da146efc0f611"
+        ]
+      }
+    }
+  },
+  "symbol": "_RNvNtCs43mSQXZq1Dg_14tdns_transport10doq_client11check_query"
+}

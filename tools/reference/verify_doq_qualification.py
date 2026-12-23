@@ -99,6 +99,34 @@ def check_decisions(report, feature):
     check('pool.rs', 296, 16, {'native-short': [1, 0], 'native-aged': [0, 1]})
 
 
+def check_query_bounds(report, feature, instrumented, daemon):
+    require(report['case'] == 'S05-FORWARD-005' and report['features'] == feature
+            and report['artifacts']['daemon'] == daemon and report['artifacts']['probe'] != daemon
+            and report['toolchain'] == ('nightly-2026-11-09' if instrumented else '1.99.1')
+            and report['repetitions'] == 2 and set(report['trials']) == {'pooled', 'one-shot'},
+            'unexpected DoQ API capture configuration')
+    groups = {
+        ('InvalidData silent', 'T---'): {'empty', 'short'},
+        ('contacted', 'FFFF'): {'minimum', 'maximum'},
+        ('InvalidData silent', 'FT--'): {'oversized'},
+        ('InvalidData silent', 'FFT-'): {'id-low', 'id-high', 'expired-id'},
+        ('TimedOut silent', 'FFFT'): {'expired'},
+    }
+    for trials in report['trials'].values():
+        require(set(trials) == set.union(*groups.values()), 'missing DoQ API boundary')
+        for (result, vector), cases in groups.items():
+            for case in cases:
+                row = trials[case]
+                require(row['result'] == result, f'{case}: DoQ guard outcome differs')
+                if instrumented:
+                    require(report['symbol'].endswith('11check_query') and row['vector'] == vector
+                            and len(row['profiles']) == 2
+                            and all(len(bytes.fromhex(digest)) == 32 for digest in row['profiles']),
+                            f'{case}: DoQ guard profile differs')
+                else:
+                    require(set(row) == {'result'}, 'unexpected MSRV coverage attribution')
+
+
 def verify(root):
     folder = root / 'evidence'
     perf = folder / 's15/doq-cache-qualification'
@@ -127,6 +155,14 @@ def verify(root):
         replay = msrv[feature]
         require(replay['repetitions'] == 2 and replay['peer_sha256'] == binary['doq-reuse']
                 and replay['cases'] == report['observations']['cases'], 'MSRV replay differs from release cases')
+        for label, digest in [('msrv', replay['binary_sha256']), ('llvm', report['observations']['binary_sha256'])]:
+            data = json.loads((folder / 's03/doq-query-bounds' / f'{label}-{feature}.json').read_bytes())
+            commit = data['source_commit']
+            validate_runtime_source(data['runtime_source'], root, commit)
+            for path, checksum in data['source_sha256'].items():
+                contents = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=root)
+                require(hashlib.sha256(contents).hexdigest() == checksum, f'{path}: wrong DoQ boundary source')
+            check_query_bounds(data, feature, label == 'llvm', digest)
         profiles.append(report)
     require(profiles[0]['observations']['binary_sha256'] != profiles[1]['observations']['binary_sha256']
             and profiles[0]['observations']['cases'] == profiles[1]['observations']['cases'],
