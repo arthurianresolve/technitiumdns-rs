@@ -188,7 +188,7 @@ connection. Invalid or untrusted UDP packets remain silent for the
 diagnostic and absence of readiness output.
 
 The shared [trial verifier](../../../tools/reference/s03_transport_trials.py)
-checks profile uniqueness across the original, HTTP ingress, PROXY, upstream HTTP and bind suites,
+checks profile uniqueness across the original, HTTP ingress, PROXY, upstream HTTP, bind and DoT liveness suites,
 matching function entries between maps, available counters, repeated
 counts and independent application expectations for both builds.
 
@@ -304,21 +304,62 @@ The other two pairs use the first failure only. Skipped error-kind and budget
 comparisons are pure comparisons of the explicitly injected error and the
 unchanged initial budget. These cases are simulated syscall failures.
 
-The supplementary total is now 59 candidate pairs and 35 open S03 slots.
-The primary ledger remains at 265 candidates and 125 open slots. The 13
-feed slots retain S04 ownership. Independent review, the complete source
-inventory and the release denominator remain open.
+The bind cases bring the supplementary total to 59 candidates before the
+DoT liveness suite below. The 13 feed slots retain S04 ownership.
 
-Both added suites reproduced all 78 raw profiles byte for byte. The full
+The upstream HTTP and bind suites reproduced all 78 raw profiles byte for byte. The full
 evidence verifier and 65 focused tests passed after reconciling `dev`
 through `4ef82392cb814bad5945129b8273d4ebcb597030`. The crate tree still
 matches the measured `b83dc4c1` build. Observer mutations reject a different
 UDP port, the wrong socket type, a missing injection marker, wrong bind
 descriptors, altered errors and retry counts, and reused profiles.
 
-Other unpaired paths retain their observations. For example, the DoT idle
-check at `49.0` skips the age check on expiry. An observation at the
-scheduled ten-second wakeup supplies no measured age for that skip.
+### DoT idle and age liveness
+
+The [DoT liveness suite](dot-live.json) adds three cases, each run twice
+on both daemon builds, with six isolated instrumented profiles. Every
+answer matches the independent lease expectations. The idle case sends
+one question and observes closure after eleven seconds. The renewed case
+sends two questions five seconds apart and observes an open connection at
+eleven seconds. The age case sends nine distinct questions through second
+59 and observes closure at second 61, without a replacement connection.
+
+| Additional supplementary slot | Decision evidence |
+| --- | --- |
+| `49.0` | Idle `F-` versus renewed `TT`; the skipped age value is bounded below 60 seconds |
+| `50.0` | Final age reaping `TF` versus renewed `TT`; every idle comparison stays true |
+
+The suite records each complete daemon lifetime in nanoseconds using
+Linux CLOCK_MONOTONIC, from before process creation through shutdown and
+profile flushing. Both builds' short runs must remain strictly between
+ten and twenty seconds; their entries open after process creation. The
+age comparison is therefore true throughout those runs even when skipped.
+The collector rejects an LD_PRELOAD clock override and requires the native
+monotonic clock. The verifier retains both actual durations rather than
+normalizing them. It rejects missing bounds, different clock provenance,
+noninteger times or a run outside its bounds.
+
+The idle trace has one function entry and one false idle comparison, with
+age skipped. Both renewal entries evaluate `TT`. In each age trial all 14
+idle comparisons are true; 13 age comparisons are true and the sole false
+one removes the entry. One connection, a fixed opened instant, monotonic
+age, socket closure and absence of replacement identify that final reaper
+invocation. The age runs must finish strictly between 60 and 70 seconds.
+The [review](../../../tools/reference/s03_dot_live_review.py) checks these
+invocation properties and each trial's repeated counts.
+
+All six profiles replayed byte for byte. The 69 focused tests and full
+evidence verifier (524 tests) passed after reconciling `dev` through
+`8caaac3381c27ef4885545c907f55574e1fb602a`; the measured crate tree is
+unchanged. The supplementary verifier uses the status `candidate pair`
+for both singleton and compound decisions, preserving their operand
+traces and independent-review requirement.
+
+The supplementary total is now 61 candidate pairs and 33 open S03 slots.
+The primary ledger remains at 265 candidates and 125 open slots.
+Independent review, the complete source inventory and the release
+denominator remain open. Other unpaired framing, driver and configuration
+guards retain their observations.
 No feed function in the supplement recorded an entry in these trials.
 
 The other 670 spans belong to shared engine, resolver, wire and daemon
@@ -542,6 +583,8 @@ unshare -Urn python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_http_upstream.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_bind.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_dot_live.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_dot_live.py" "$binary" "$peer" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -563,7 +606,7 @@ def read(name):
     return json.loads((folder / f'{name}.json').read_bytes())
 result = review_extensions(ROOT, read('map'), read('scopes'), read('transport-extensions'),
                            {name: read(name) for name in GROUPS}, read('linked'), read('http'), read('proxy'),
-                           read('http-upstream'), read('bind'))
+                           read('http-upstream'), read('bind'), read('dot-live'))
 if json.dumps(result, indent=2) + '\n' != (folder / 'transport-review.json').read_text():
     raise SystemExit('supplementary transport review differs')
 PYTHON
