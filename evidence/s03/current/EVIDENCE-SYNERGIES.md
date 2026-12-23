@@ -1,0 +1,66 @@
+# Combining evidence without transferring coverage
+
+The source census, release mapping and retained profiles can resolve different
+parts of the same S03 obligation. Combining them is useful when each observation
+retains its own source, executable, compiled occurrence and invocation identity.
+It does not make an unobserved occurrence measured or supply independent review.
+
+| Combination | Supported result | Remaining limit |
+| --- | --- | --- |
+| Complete source bodies and repetition regions + raw function entries + homogeneous branch counts | Four [helper candidates](INVOCATION-ATTRIBUTION.md) identify a first actual invocation in each passing case. Three affect S03; one retains S05 ownership. | Mixed entries, callbacks, unsupported patterns and different compiled copies need their own proofs. |
+| Fixed source array + independently configured options + complete loop counts | The [DoQ listener candidate](LISTENER-ITERATION.md) identifies the second actual iteration in both passing cases. | This exact synchronous loop inside an async body does not qualify arbitrary mixed or async invocations. |
+| Complete controlled-peer request bytes + immutable ECS local + source AND formula + isolated counts | The [ECS retry pair](ECS-RETRY-PAIR.md) holds a skipped presence value fixed while the refusal predicate changes. | The separate ECS-presence condition still needs its own false endpoint. |
+| Source expression trees + exact LLVM spans + per-case operand counts | The [nested decision proofs](NESTED-DECISIONS.md) retain complete formulas, operand order and explicit skips. | A skipped operand still needs independent evidence of its fixed value. Location matching alone supplies no polarity or independence. |
+| Shared-helper requirements + one compiled occurrence | The same observation may support several requirements; the occurrence is counted once in its ledger. | Do not add a second credit in another slice or transfer counts between monomorphizations, configurations or executables. |
+| Coverage maps + complete ELF counter partition + full symbols + controlled linker diagnostics | [Link diagnostics](LINK-DIAGNOSTICS.md) distinguish missing records, measured zero and execution. They explain why neither a nonzero map nor missing code symbols establish participation. | The controls do not establish which archived daemon functions were discarded. No exclusion or new pair follows. |
+| Application expectations + instrumented runs + ordinary MSRV controls | The same synthetic input checks behavior and supplies measurements for that exact instrumented build. | Matching responses on an ordinary build do not transfer its coverage to the instrumented build. |
+
+The first combinations have already reduced invocation and source-formula gaps
+using the existing 1,132 application profiles. The linker experiment adds a
+missing observer control: an uncalled cross-crate function can retain a nonzero
+coverage map after its code and counters are discarded. Conversely, an inlined
+function can have counters without a standalone code symbol. It therefore
+prevents unsound closure rather than increasing a coverage total.
+
+The next measurement work must preserve these boundaries. For an occurrence
+with linked counters, choose passing cases that isolate its actual condition
+and identify its invocation. For an occurrence without counters, first establish
+build participation from the exact retained build artifacts or capture a new
+build with its own complete mapping and profiles. A fresh build cannot borrow
+the archived profiles. Classify source-only and vendor-patch obligations before
+declaring the release critical denominator. Keep genuinely infeasible conditions
+visible for review rather than silently dropping them.
+
+Current totals remain 265 primary candidates / 125 open, 66 supplementary S03
+candidates / 28 open, and 99 shared candidates / 673 open. Shared totals include
+other slice owners. The release inventory still has 100 mapped functions / 341
+slots without linked records. Independent classification, pair review and the
+full critical denominator remain open; no release percentage is asserted.
+
+## Remaining S03 shared sites with both outcomes
+
+The retained aggregate outcomes identify useful follow-ups, but do not by
+themselves establish these pairs:
+
+| Shared slot | Why existing observations are insufficient | Next proof or measurement |
+| --- | --- | --- |
+| `334.0`, ECS option shape | A slice plus enum pattern is outside the demonstrated single-Option observer. | Establish its actual compiled condition occurrences and observer behavior before considering homogeneous endpoints. |
+| `368.0`, response question correlation | The wrong-reply case mixes successful and failed calls to the helper. | Identify the particular response-check invocation and retain the complete five-condition source formula with fixed earlier operands. |
+
+The other seven shared slots with both outcomes belong to S05 alone. They
+remain in the shared ledger with their existing owners. The ten primary
+six-scope slots with both outcomes still lack the required independence or
+invocation proof; several skipped values depend on an absent stream, address
+variant, reply or connection. The source/counter combination does not invent
+a value for those absent objects. Any alternate coverage rule or infeasibility
+disposition needs explicit review under the decision-coverage plan.
+
+Slot `515.0` gained a candidate pair through the separate
+[ordered listener proof](LISTENER-ITERATION.md). Its fixed-array and immutable
+option evidence supplies the missing iteration attribution without applying
+the homogeneous helper rule to mixed counts.
+Slot `293.1` gained a candidate through the [ECS retry completion](ECS-RETRY-PAIR.md):
+the TCP fallback control preserves the same ECS query and reaches the outer
+guard once. It supplies the fixed presence value missing from the plain-query
+comparison. The two remaining S03 shared sites with both outcomes are `334.0`
+and `368.0`.

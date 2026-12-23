@@ -171,11 +171,12 @@ class CandidateSourceControls(unittest.TestCase):
         return validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs)
 
     def test_all_candidates_match_source_without_qualifying_patterns(self):
-        self.assertEqual(self.check(self.pairs), {'compound source trees': 39,
+        self.assertEqual(self.check(self.pairs), {'compound source trees': 40,
                          'nested compound source trees': 19,
                          'Boolean singleton source nodes': 19,
                          'demonstrated Option singleton sources; independent review pending': 4,
-                         'unsupported singleton patterns; observer review pending': 16})
+                         'unsupported singleton patterns; observer review pending': 16,
+                         'source-bound ordered Option iterations; independent review pending': 1})
 
     def test_reordered_or_repeated_operands_cannot_share_a_decision_label(self):
         for mutation in ('reverse', 'repeat'):

@@ -37,6 +37,9 @@ records and 94,417 counters. The 100 selected function names without linked
 records account for 341 mapped slots, including 189 in the added files.
 Those slots have no measured zero or per-case observation in this inventory.
 Similarity to another symbol does not supply a counter or a caller proof.
+The [link diagnostics](LINK-DIAGNOSTICS.md) also find 253 names with linked
+records but no standalone function symbols. Controlled linker removal and
+inlining demonstrate why symbol absence cannot authorize an exclusion.
 
 Two emitted project files have no exported branches:
 `crates/tdns-wire/src/ttl.rs` and `crates/tdnsd/src/blocking/advanced.rs`.
@@ -61,7 +64,7 @@ internals, generated/external source or local dependency changes out of scope.
 
 This is a structural inventory. It records no new application execution,
 condition pair, approved classification or release percentage. The prior
-265 primary, 66 supplementary and 45 shared candidates retain their own
+265 primary, 66 supplementary and 99 shared candidates retain their own
 evidence and pending independent review. The added branch slots need their
 own per-case observations and invocation proofs. Source-only constructs,
 including returned Booleans, callbacks, patterns and propagated exits, must

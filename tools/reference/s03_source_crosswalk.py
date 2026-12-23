@@ -9,6 +9,7 @@ from s03_release_inventory import known_records
 from s03_source_syntax import DECISIONS
 from s03_boolean import compile_formula, evaluate, flat_operator
 from s03_invocation_pairs import source_bound
+from s03_listener_pairs import OBSERVER as LISTENER_OBSERVER, source_bound as listener_source_bound
 from verify_s03_matrix import sha, slots
 
 
@@ -183,6 +184,10 @@ def validate_shared_candidate_sources(source, shared, crosswalk, pairs, root=Non
             require(pair.get('source_observer') == 'demonstrated single Option::Some; independent review pending'
                     and same_record(pair['source_bound'], source_bound(root, source, crosswalk, known, key)),
                     'S03 homogeneous source region differs')
+        elif 'ordered_loop_bound' in pair:
+            require(pair.get('source_observer') == LISTENER_OBSERVER
+                    and same_record(pair['ordered_loop_bound'], listener_source_bound(root, source, crosswalk, known, key)),
+                    'S03 ordered listener source region differs')
         else:
             require(not mapped['opaque_macros'], 'S03 singleton hides an opaque macro')
         if mapped['boolean_nodes']:
@@ -211,8 +216,12 @@ def validate_shared_candidate_sources(source, shared, crosswalk, pairs, root=Non
                         'S03 ordered loop pair does not match a while condition')
             # Exact pattern source is retained, not promoted to a qualified
             # Boolean observer or an independently accepted MC/DC pair.
-            label = ('demonstrated Option singleton sources; independent review pending' if 'source_bound' in pair
-                     else 'unsupported singleton patterns; observer review pending')
+            if 'ordered_loop_bound' in pair:
+                label = 'source-bound ordered Option iterations; independent review pending'
+            elif 'source_bound' in pair:
+                label = 'demonstrated Option singleton sources; independent review pending'
+            else:
+                label = 'unsupported singleton patterns; observer review pending'
             totals[label] += 1
     require(sum(totals.values()) == pairs['totals']['candidate pair'], 'S03 candidate source partition differs')
     return dict(totals)

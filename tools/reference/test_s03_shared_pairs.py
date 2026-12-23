@@ -31,7 +31,7 @@ class SharedPairTests(unittest.TestCase):
     def test_pairs_and_all_open_slots_reconstruct_without_reading_the_old_ledger(self):
         data = self.derive()
         self.assertTrue(same_record(data, read('shared-pairs')))
-        self.assertEqual(data['totals']['candidate pair'], 97)
+        self.assertEqual(data['totals']['candidate pair'], 99)
         self.assertEqual(data['totals']['no linked counter'], 92)
         self.assertEqual(len(data['slots']), 772)
         self.assertIsNone(data['release_denominator'])
@@ -89,7 +89,7 @@ class SharedPairTests(unittest.TestCase):
 
     def test_compounds_reconstruct_short_circuiting_without_changing_non_targets(self):
         data = self.derive()
-        self.assertEqual(len(pairs.COMPOUNDS), 39)
+        self.assertEqual(len(pairs.COMPOUNDS), 40)
         for definition in pairs.COMPOUNDS:
             key = definition[0]
             row = data['slots'][key]

@@ -10,8 +10,10 @@ from s03_cli_pairs import (
 )
 from s03_boolean import compile_formula, evaluate
 from s03_invocation_pairs import derive as homogeneous_pairs
+from s03_listener_pairs import derive as listener_pairs
 from s03_stimuli import expected as matrix_expected, question
 from s03_extra_stimuli import expected as extra_expected, query as extra_query
+from s03_deadline_cases import QUERY as deadline_query, expected as deadline_expected, inputs as deadline_inputs
 from verify_s03_matrix import sha, slots
 
 
@@ -134,6 +136,9 @@ COMPOUNDS = (
     ('15.0', 'ENGINE-CNAME-ELIGIBILITY', ('15.0', '16.0', '17.0'), 'and',
      ('matrix', 'peer-v4'), ('extra', 'allow'), ('F--', 'TTT'), ('FTT', 'TTT'),
      'Both fixtures send the identical ordinary A query and independently prescribe the same complete, correlated, unsigned A response with no SIG or TSIG. Only the computed CNAME-policy eligibility changes. The skipped correlation and unsigned predicates are pure reads of these fixed query/response bytes and remain true.'),
+    ('293.1', 'FORWARD-ECS-REFUSED-RETRY', ('293.1', '294.1'), 'and',
+     ('deadlines', 'tcp/ready'), ('deadlines', 'udp/expired'), ('F-', 'TT'), ('FT', 'TT'),
+     'Both independently specified first upstream queries carry the same canonical ECS option. The peer validates complete bytes before recording udp/ecs and tcp/ecs. TCP fallback preserves ECS and yields NOERROR; delayed UDP yields REFUSED. The immutable upstream_ecs_request local is Some in this sole outer-loop evaluation on both sides, so its skipped is_some result stays true.'),
 )
 
 COMPOUNDS += CLI_COMPOUNDS
@@ -273,8 +278,22 @@ def nested_pair(known, measurements, reports, source, crosswalk, definition):
                 source_fact=source_fact, source_formula=formula, endpoints=endpoints, non_target_proof=proof)
 
 
+def validate_ecs_retry_completion(root, report):
+    require(report['inputs'] == deadline_inputs(root) and len(report['trials']) == 2,
+            'S03 ECS retry completion capture inputs or trials changed')
+    require(deadline_query[10:12] == b'\0\1'
+            and deadline_query.endswith(bytes.fromhex('00002904d000000000000b0008000700011800c00002')),
+            'S03 ECS retry completion lacks its independently fixed canonical ECS query')
+    for case, requests in (('tcp/ready', ['udp/ecs', 'tcp/ecs']), ('udp/expired', ['udp/ecs'])):
+        wanted = deadline_expected(case)
+        require(wanted['requests'] == requests
+                and all(trial[case]['outcome'] == wanted for trial in report['trials']),
+                'S03 ECS retry completion packet or peer work differs')
+
+
 def derive(root, shared, measurements, reports, source, crosswalk):
     known, pairs = slots(shared), {}
+    validate_ecs_retry_completion(root, reports['deadlines'])
     # The skipped predicates in the CNAME eligibility pair are pure reads of
     # these independently prescribed, byte-identical unsigned exchanges.
     plain, policy = matrix_expected('peer-v4'), extra_expected('allow')
@@ -320,6 +339,9 @@ def derive(root, shared, measurements, reports, source, crosswalk):
     homogeneous = homogeneous_pairs(root, source, crosswalk, known, measurements, reports, case_id)
     require(not pairs.keys() & homogeneous.keys(), 'S03 homogeneous slot credited twice')
     pairs.update(homogeneous)
+    listeners = listener_pairs(root, source, crosswalk, known, measurements, reports, case_id)
+    require(not pairs.keys() & listeners.keys(), 'S03 listener loop slot credited twice')
+    pairs.update(listeners)
     missing = {key for ref, keys in selected(shared).items()
                if measurements['records'][ref] is None for key in keys}
     rows, totals = {}, Counter()
@@ -358,11 +380,14 @@ def derive(root, shared, measurements, reports, source, crosswalk):
                 inputs={p: sha(root / p) for p in ('tools/reference/s03_shared_pairs.py',
                                                   'tools/reference/s03_boolean.py',
                                                   'tools/reference/s03_invocation_pairs.py',
+                                                  'tools/reference/s03_listener_pairs.py',
                                                   'tools/reference/s03_option_patterns.py',
                                                   'tools/reference/s03_cli_pairs.py',
                                                   'tools/reference/s03_cli_cases.py',
                                                   'tools/reference/s03_stimuli.py',
                                                   'tools/reference/s03_extra_stimuli.py',
+                                                  'tools/reference/s03_deadline_cases.py',
+                                                  'tools/decision-coverage/s03_deadlines.py',
                                                   'evidence/s03/current/shared-measurements.json',
                                                   'evidence/s03/current/source-syntax.json',
                                                   'evidence/s03/current/option-patterns.json',

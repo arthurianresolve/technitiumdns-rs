@@ -1,5 +1,11 @@
 # S03 current default-feature Linux daemon
 
+The [evidence synergy assessment](EVIDENCE-SYNERGIES.md) identifies which
+source, profile and shared-helper observations can close the same obligation.
+The [link diagnostics](LINK-DIAGNOSTICS.md) distinguish discarded counters
+from measured zero and show why missing code symbols cannot justify an
+exclusion. These controls preserve the open coverage totals.
+
 The [source syntax census](SOURCE-SYNTAX.md) now retains pre-cfg facts from
 all 157 project Rust files, including source-only Booleans and unresolved
 patterns, closures, macros and exits. Its 21,357 records are review inputs;
@@ -510,16 +516,21 @@ Shared functions must also agree with the original case's primary and transport
 counts. The 92 slots without linked records retain absent observations; they
 are never assigned measured zeroes or counts from a similar symbol.
 
-The [shared pair ledger](shared-pairs.json) reconstructs 97 candidates: 39
-singleton guards and 58 compound condition occurrences. They cover packet
+The [shared pair ledger](shared-pairs.json) reconstructs 99 candidates: 40
+singleton guards and 59 compound condition occurrences. They cover packet
 admission, decoder bounds, response correlation, cache and ECS rendering,
 retry budgets, native setup, endpoint and listener activation, and client
 admission. Each endpoint uses a distinct passing application case, separately
-checked in both trials. Of these pairs, 88 require one actual function entry
+checked in both trials. Of these pairs, 89 require one actual function entry
 and one target evaluation per endpoint. Three constructor pairs and two
 while-let pairs use separately checked source-order proofs. Four
 [homogeneous helper pairs](INVOCATION-ATTRIBUTION.md) identify their first
 actual entries through source bounds and identical verdicts in every entry.
+One [ordered listener pair](LISTENER-ITERATION.md) identifies the second
+iteration of a fixed two-element array using independently configured options
+and complete loop counts; it does not reuse the homogeneous helper rule.
+The [ECS retry pair](ECS-RETRY-PAIR.md) uses complete peer-validated request
+bytes to hold the skipped ECS-presence operand true across the refusal change.
 Compound traces retain evaluated operands
 and actual skips separately; pure fixed-input completions keep every non-target
 value unchanged and reproduce the source expression's short-circuit result.
@@ -561,14 +572,14 @@ They retain pending pattern-observer qualification and independent review.
 Nineteen [nested-expression candidates](NESTED-DECISIONS.md) use those isolated
 observations: native/legacy isolation, resolver-limit dependencies and listener
 presence. Their stored formulas preserve the complete source tree and exact
-primitive bindings. The evaluator also rechecks all 39 flat compound proofs.
+primitive bindings. The evaluator also rechecks all 40 flat compound proofs.
 It rejects ambiguous compiled ranges, incomplete bindings and opaque syntax;
 no composite span can substitute for an inner primitive.
 
 | Shared compiled occurrence status | Count |
 | --- | ---: |
-| Candidate pair | 97 |
-| Both outcomes without an independence/invocation pair | 11 |
+| Candidate pair | 99 |
+| Both outcomes without an independence/invocation pair | 9 |
 | Missing true | 207 |
 | Missing false | 104 |
 | Not evaluated | 261 |
@@ -577,7 +588,7 @@ no composite span can substitute for an inner primitive.
 
 The ledger retains every other shared slot with its measured gap or absent
 record. Neither observing both outcomes nor classifying a source span grants
-an independence pair. These 97 candidates are separate from the 265 primary
+an independence pair. These 99 candidates are separate from the 265 primary
 and 66 supplementary candidates because their compiled occurrences are disjoint.
 The complete release denominator and source-only decision inventory remain open.
 

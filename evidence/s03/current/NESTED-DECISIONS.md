@@ -4,7 +4,7 @@ The [Boolean evaluator](../../../tools/reference/s03_boolean.py) binds every
 primitive to its exact compiled source range and one source-expression fact.
 It retains binary AND/OR order, parentheses, compound negation, repeated
 source occurrences and scalar unary wrappers. The same source binding now
-checks the 39 existing flat compound candidates and nineteen additional nested
+checks the 40 existing flat compound candidates and nineteen additional nested
 candidates in the [shared ledger](shared-pairs.json).
 
 The [CLI suite](CLI.md) now measures 54 configurations on the pinned
@@ -133,7 +133,8 @@ retain their measured gap classifications.
 Source-only decisions, cfg/build participation, macro expansion, callee/type
 ownership, pattern observers and the complete critical denominator retain
 their existing review gaps. This evaluator supplies no exclusion or approval.
-The shared ledger has 97 candidates and 675 open slots after the separate
-[invocation-attribution increment](INVOCATION-ATTRIBUTION.md). The primary ledger
+The shared ledger has 99 candidates and 673 open slots after the separate
+[invocation-attribution increment](INVOCATION-ATTRIBUTION.md) and
+[ordered listener proof](LISTENER-ITERATION.md) and [ECS retry pair](ECS-RETRY-PAIR.md). The primary ledger
 still has 125 open slots; the S03 transport supplement has 28. S03 acceptance
 remains open.
