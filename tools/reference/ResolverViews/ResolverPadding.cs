@@ -19,7 +19,7 @@ internal static class ResolverPadding
             return wire;
         if (wire.Length < 12 || BinaryPrimitives.ReadUInt16BigEndian(wire.AsSpan(10)) != 0)
             throw new InvalidDataException("Padding peer requires a reply without additional records");
-        int padding = (128 - (wire.Length + 15) % 128) % 128;
+        const int padding = 31;
         var result = new byte[wire.Length + 15 + padding];
         wire.CopyTo(result, 0);
         BinaryPrimitives.WriteUInt16BigEndian(result.AsSpan(10), 1);

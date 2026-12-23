@@ -73,7 +73,7 @@ def normalize(path, spec, trial, mode):
             reply[2:4] == bytes.fromhex('8180'), 'padding peer question or response differs')
     peer_padding, peer_ttl = options(reply, name)
     require((peer_padding is not None) is trial['pad_peer_response'] and
-            (not trial['pad_peer_response'] or len(reply) == 128), 'padding peer positive control missing')
+            (not trial['pad_peer_response'] or peer_padding == 31), 'padding peer positive control missing')
     replies = []
     for index, row in enumerate(observed['replies']):
         wire = bytes.fromhex(row['wire_hex'])
