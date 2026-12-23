@@ -215,6 +215,14 @@ async def trial(args):
         subprocess.run(['ip', '-4' if args.family == 4 else '-6', 'address', 'add',
                         address + ('/32' if args.family == 4 else '/128'), 'dev', 'lo'], check=True, capture_output=True)
     anchor, common, variants = generate(spec, int(time.time()))
+    public = []
+    for (name, kind), records in common.items():
+        if kind in (DNSKEY, DS):
+            query = dns.message.make_query(name, kind, want_dnssec=True)
+            reply = dns.message.make_response(query, recursion_available=True)
+            reply.answer.extend(records)
+            public.append(reply.to_wire().hex())
+    base.record_raw(args.output, 'fixture-public', anchor_hex=anchor.hex(), records=public)
     env, context, certificate = dict(os.environ), None, None
     if args.transport in ('dot', 'doh'):
         env = certificates(args.output)
