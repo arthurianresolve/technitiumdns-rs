@@ -1,13 +1,12 @@
 {
   "review_status": "pending independent review",
   "totals": {
-    "singleton candidate": 56,
+    "singleton candidate": 59,
     "missing true": 15,
     "missing false": 7,
     "both outcomes without a pair": 7,
     "no linked counter": 6,
-    "no function entry": 13,
-    "not evaluated": 3
+    "no function entry": 13
   },
   "slots": {
     "0.0": {
@@ -1879,53 +1878,113 @@
     "64.0": {
       "owner": "S03-EARLY",
       "responsibility": "Ephemeral listener bind retry",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          232
+          18,
+          1,
+          236
         ],
         [
-          0,
-          0,
-          232
+          18,
+          1,
+          236
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-BIND-FIXED-COLLISION",
+          "S03-BIND-EPHEMERAL-RECOVERED"
+        ],
+        "operands": [
+          "64.0",
+          "65.0",
+          "66.0"
+        ],
+        "traces": [
+          "F--",
+          "TTT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First failed bind. Only requested port zero changes. Both injected UDP errors are EADDRINUSE and the unchanged retry budget is 15, even when their pure comparisons are skipped."
+      }
     },
     "65.0": {
       "owner": "S03-EARLY",
       "responsibility": "Ephemeral listener bind retry",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          232
+          17,
+          1,
+          236
         ],
         [
-          0,
-          0,
-          232
+          17,
+          1,
+          236
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-BIND-EPHEMERAL-DENIED",
+          "S03-BIND-EPHEMERAL-RECOVERED"
+        ],
+        "operands": [
+          "64.0",
+          "65.0",
+          "66.0"
+        ],
+        "traces": [
+          "TF-",
+          "TTT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "First failed bind with requested port zero. Only injected errno changes from EACCES to EADDRINUSE. The unchanged retry budget is 15 when its pure comparison is skipped."
+      }
     },
     "66.0": {
       "owner": "S03-EARLY",
       "responsibility": "Ephemeral listener bind retry",
-      "status": "not evaluated",
+      "status": "singleton candidate",
       "trials": [
         [
-          0,
-          0,
-          232
+          16,
+          1,
+          236
         ],
         [
-          0,
-          0,
-          232
+          16,
+          1,
+          236
         ]
-      ]
+      ],
+      "pair": {
+        "cases": [
+          "S03-BIND-EPHEMERAL-EXHAUSTED",
+          "S03-BIND-EPHEMERAL-RECOVERED"
+        ],
+        "operands": [
+          "64.0",
+          "65.0",
+          "66.0"
+        ],
+        "traces": [
+          "TTF",
+          "TTT"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "Compare the sixteenth failure with the recovered control's first failure. All failures bind UDP to the selected TCP port after requesting TCP port zero and return injected EADDRINUSE. The first 15 true budget evaluations continue; the sole false evaluation exits without a seventeenth attempt."
+      }
     },
     "67.0": {
       "owner": "S03-EARLY",
@@ -1934,13 +1993,13 @@
       "trials": [
         [
           0,
-          709,
-          709
+          711,
+          711
         ],
         [
           0,
-          709,
-          709
+          711,
+          711
         ]
       ]
     },
@@ -1951,13 +2010,13 @@
       "trials": [
         [
           0,
-          709,
-          709
+          711,
+          711
         ],
         [
           0,
-          709,
-          709
+          711,
+          711
         ]
       ]
     },
@@ -1968,13 +2027,13 @@
       "trials": [
         [
           0,
-          709,
-          709
+          711,
+          711
         ],
         [
           0,
-          709,
-          709
+          711,
+          711
         ]
       ]
     },
