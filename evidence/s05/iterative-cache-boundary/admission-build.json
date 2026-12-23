@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "source_commit": "8b3741dd81c3f5cdf940d3933b41402682155177",
+  "binary_sha256": "cb1fa5ac3db8baa0821894942fa9f468c80170422576440e4797e3cd330e6b64",
+  "build_log_sha256": "0566c464fe1b924a383f4796b613208a7c88fe6eacb2e7f6e4ea1d6908526ce6",
+  "features": [
+    "dnscrypt",
+    "tdns-resolver/fixture-roots"
+  ],
+  "isolated_target": true,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "+1.99.1",
+    "build",
+    "--locked",
+    "--offline",
+    "-p",
+    "tdnsd",
+    "--features",
+    "dnscrypt,tdns-resolver/fixture-roots"
+  ],
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  }
+}

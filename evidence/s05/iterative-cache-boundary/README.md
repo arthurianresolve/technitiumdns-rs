@@ -46,3 +46,7 @@ the observer overlay. The [offline verifier](../../../tools/reference/verify_ite
 is included in the full evidence check. The initial collector attempt was
 rejected because it expected the ECS error before the earlier iterative
 forwarding-shape error. That attempt is excluded from these four reports.
+
+The [isolated admission rebuild](admission-build.json) reproduced the recorded
+optional-feature binary byte for byte in a fresh Cargo target. This checks
+the build binding independently of the earlier shared target.

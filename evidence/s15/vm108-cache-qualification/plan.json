@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "case": "S15-IO-001",
+  "host_label": "VM108",
+  "source_commit": "0a612bdaad402acd440d06534703a15bd088c1dc",
+  "sources_sha256": {
+    "tools/perf/qualify_vm108_cache.py": "656b4bf152d965da79083f4a628650b43df65f8baa343ef6658eeb216756aa53",
+    "tools/perf/qualify_doq_cache.py": "e47d2bd5d5da17dae8bad208e92df3d5f321e38efde2c0e759e475028d4ca1da",
+    "tools/perf/socket_trial.py": "ba5e851adf70a0d466aab82688909b3073dfb578bbf9e6e47f4d72ff2817e5b5",
+    "tools/perf/profile_forwarding_tls.py": "98c42122578e5ab9e08b17b5cb073823766f0dd05361841596686050860d19a6",
+    "tools/reference/replay_resolver_service.py": "eaec9526796e7249bcd5d17977717746a0f8851cce1a46113906faffaaff70db"
+  },
+  "builds": {
+    "baseline": {
+      "source_commit": "825426c58be7f77859fc577c218b5f0e02a534a1",
+      "runtime_source": {
+        "schema": 1,
+        "objects": {
+          "crates": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+          "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+          "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+          "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+          "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+          ".cargo": null,
+          "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+        }
+      },
+      "binary_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+      "build_log_sha256": "257cbae1f4a2c03ea319cc6d82d3ee4a5039f88a7a128d6815c3338d0c3d57ab",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd"
+      ],
+      "features": "default",
+      "incremental": false,
+      "inherited_rustflags": null,
+      "inherited_encoded_rustflags": null
+    },
+    "candidate": {
+      "source_commit": "0a612bdaad402acd440d06534703a15bd088c1dc",
+      "runtime_source": {
+        "schema": 1,
+        "objects": {
+          "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+          "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+          "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+          "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+          "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+          ".cargo": null,
+          "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+        }
+      },
+      "binary_sha256": "d597d437336a5610f8d386e9311c1b1931d344d350a57379b48f4dc8c46cc6d4",
+      "build_log_sha256": "ee253b2e212dd9860164c8ff515f2ec82ec07f86594928f3e66f6aab9aa8b0f7",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd"
+      ],
+      "features": "default",
+      "incremental": false,
+      "inherited_rustflags": null,
+      "inherited_encoded_rustflags": null
+    }
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "kernel": "6.12.121+deb13-cloud-amd64",
+  "machine": "x86_64",
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "affinity": [
+    7
+  ],
+  "clock_ticks_per_second": 100,
+  "method": {
+    "cycles": 256,
+    "cache_entries": 16,
+    "replies_per_cycle": 544,
+    "churn_per_cycle": 512,
+    "churn_batch": 8,
+    "short_lived_entries": 15,
+    "short_ttl_secs": 1,
+    "expiry_wait_secs": 1.05,
+    "pressure_entries": 15,
+    "order": [
+      "baseline",
+      "candidate",
+      "candidate",
+      "baseline"
+    ],
+    "service_limits": null,
+    "comparison_margin": null,
+    "background_load": "shared host; sampled every five seconds",
+    "qualification": "descriptive fixed workload; no release acceptance"
+  },
+  "runs": []
+}

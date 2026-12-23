@@ -17,8 +17,8 @@ recaptured with `capture_resolver_views.sh --dot-forwarding`. The two
 HTTP/2 observations came from the retained captures after a fresh DoH
 capture timed out. The original cases use the pinned S00 assemblies and the
 Advanced Forwarding app. They establish the peer query and cache behavior
-with unpadded upstream replies. Original behavior for a padded upstream
-reply remains unobserved.
+with unpadded upstream replies. The [new pinned padded-reply capture](encrypted-padding/README.md) supplies
+the previously missing response and direct-cache observations.
 
 The [daemon regression](../../crates/tdnsd/tests/forwarding_config.rs) uses
 the same question names and TTL-60 A record. It checks baseline peer size
@@ -29,8 +29,10 @@ checks ECS and DO/CD preservation, replacement of existing padding, the
 advertised limit, and the no-OPT case. The configured TCP and fallback UDP
 regression checks that the opt-in flag leaves both plaintext queries intact.
 
-Independent review and an original-server capture with padded peer replies
-are pending. The case measures DNS message sizes and reply behavior.
+The new capture used eight fresh original processes. Padded and unpadded
+DoT/HTTP/2 peer replies produced unpadded cold/warm A responses and retained
+the A at TTL 60. The ordinary Rust regression passed twice after an isolated
+build, checking 16 client replies. Independent review remains pending. The case measures DNS message sizes and reply behavior.
 
 The [local source-bound refresh](S05-SOURCE-REFRESH-380DAB5.md) at `380dab5`
 repeated the native ECS zero-cap, stale-referral, and PQ DNSSEC suites.

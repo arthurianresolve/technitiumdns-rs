@@ -1,0 +1,96 @@
+"""Verify pinned padded-reply observations and the matching Rust regression."""
+
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from compare_resolver_views import expected_assemblies
+from replay_resolver_service import require
+from runtime_source import validate_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = ROOT / 'evidence/s05/encrypted-padding'
+
+
+def historical(commit, path):
+    return subprocess.check_output(['git', 'show', commit + ':' + path], cwd=ROOT)
+
+
+def validate_original(record):
+    commit = record['source_commit']
+    require(record['schema'] == 1 and record['case'] == 'S05-FORWARD-004', 'padding original case differs')
+    sources = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--',
+        'tools/reference/ResolverViews', 'tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs'],
+        cwd=ROOT, text=True).splitlines()
+    sources += ['tools/reference/capture_encrypted_padding.py',
+                'evidence/s05/resolver-dot-padding-inputs.json', 'evidence/s05/resolver-doh-padding-inputs.json']
+    require(set(record['source_sha256']) == set(sources) and
+            all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
+                for path, digest in record['source_sha256'].items()), 'padding original source differs')
+    require(re.fullmatch('[a-f0-9]{64}', record['runner_sha256']), 'padding runner build identity missing')
+    expected = [(mode, repeat, padded) for mode in ('dot', 'doh')
+                for repeat in ('a', 'b') for padded in (False, True)]
+    rows = record['results']
+    require([(row['mode'], row['repeat'], row['padded_peer']) for row in rows] == expected,
+            'padding original route or control missing')
+    ids = [row['process'] for row in rows]
+    require(len(ids) == len(set(ids)) == 8 and all(type(pid) is int and pid > 0 for pid in ids),
+            'padding original process reused')
+    for row in rows:
+        mode, padded = row['mode'], row['padded_peer']
+        require(row['loaded_assemblies'] == expected_assemblies() and
+                re.fullmatch('[a-f0-9]{64}', row['raw_sha256']), 'padding original assembly or raw digest differs')
+        require(row['peer_queries'] == 1 and row['peer_query_bytes'] == 56 and row['peer_ttl'] == 60 and
+                row['peer_reply_bytes'] == (107 if padded else 61) and
+                row['peer_padding_bytes'] == (31 if padded else None) and
+                row['dot_connections'] == (1 if mode == 'dot' else None), 'padding original peer control differs')
+        first_id = (32320 if mode == 'dot' else 32220) + (2 if padded else 0)
+        require(len(row['replies']) == 2, 'padding original warm reply missing')
+        for index, reply in enumerate(row['replies']):
+            require(reply['phase'] == ('cold' if index == 0 else 'warm') and
+                    reply['id'] == first_id + index and reply['padding_bytes'] is None and
+                    reply['wire_bytes'] == 72 and reply['address'] == '192.0.2.45' and reply['rcode'] == 0 and
+                    reply['ad'] is False and reply['cd'] is False and reply['wire_edns_size'] == 1232,
+                    'padding original client result differs')
+            require(59 <= reply['ttl'] <= 60 and 59 <= reply['cached_ttl'] <= 60 and
+                    reply['cached_types'] == [1], 'padding original direct cache differs')
+
+
+def validate_rust(record):
+    commit = record['source_commit']
+    require(record['schema'] == 1 and record['case'] == 'S05-FORWARD-004' and
+            record['test'] == 's05_forward_004_padding_stays_on_the_encrypted_upstream_hop' and
+            record['test_path'] == 'crates/tdnsd/tests/forwarding_config.rs' and
+            record['rustc'].startswith('rustc 1.99.1 '), 'padding Rust case differs')
+    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    require(record['test_sha256'] == hashlib.sha256(historical(commit, record['test_path'])).hexdigest() and
+            record['cargo_lock_sha256'] == hashlib.sha256(historical(commit, 'Cargo.lock')).hexdigest(),
+            'padding Rust test or lock source differs')
+    baseline = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())['runs'][0]
+    require(record['daemon_sha256'] == baseline['binary_sha256'] and
+            re.fullmatch('[a-f0-9]{64}', record['test_binary_sha256']) and record['isolated_target'] is True and
+            set(record['build_logs_sha256']) == {'padding-clean-build.log', 'padding-clean-normal-build.log'} and
+            all(re.fullmatch('[a-f0-9]{64}', digest) for digest in record['build_logs_sha256'].values()),
+            'padding Rust build identity differs')
+    require(record['features'] == 'default' and record['passed'] == 2 and
+            record['protocols'] == ['dot', 'doh2'] and record['query_padding'] == [False, True] and
+            record['peer_padding_bytes'] == 31 and record['verified_replies'] == 16 and
+            record['warm_peer_queries'] == 0, 'padding Rust regression failed or coverage differs')
+    require([trial['repeat'] for trial in record['trials']] == ['a', 'b'] and
+            all(trial['exit_code'] == 0 and trial['passed'] == 1 and
+                re.fullmatch('[a-f0-9]{64}', trial['log_sha256']) for trial in record['trials']),
+            'padding Rust regression failed or coverage differs')
+
+
+def verify(folder=FOLDER):
+    original = json.loads((folder / 'original.json').read_bytes())
+    validate_original(original)
+    validate_rust(json.loads((folder / 'rust-regression.json').read_bytes()))
+    return sum(len(row['replies']) for row in original['results'])
+
+
+if __name__ == '__main__':
+    print(verify(), 'pinned encrypted-padding replies and the Rust regression verified.')

@@ -93,11 +93,18 @@ def validate(record, variant):
 
 
 def verify(folder=FOLDER):
+    build = json.loads((folder / 'admission-build.json').read_bytes())
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
+    require(build['schema'] == 1 and build['isolated_target'] is True and
+            build['features'] == ['dnscrypt', 'tdns-resolver/fixture-roots'] and
+            build['rustc'].startswith('rustc 1.99.1 '), 'isolated admission build differs')
     pids, binaries, baseline = set(), {}, None
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
             validate(record, variant)
+            require(record['admission_daemon_sha256'] == build['binary_sha256'],
+                    'admission executable differs from the isolated rebuild')
             ids = {row['pid'] for row in record['processes']}
             require(pids.isdisjoint(ids), 'iterative daemon reused between captures')
             pids.update(ids)

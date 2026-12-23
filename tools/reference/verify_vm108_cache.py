@@ -91,6 +91,9 @@ def validate_id_wrap(record, role):
 
 def verify(folder=FOLDER):
     record = json.loads((folder / 'report.json').read_bytes())
+    plan = json.loads((folder / 'plan.json').read_bytes())
+    require(plan['runs'] == [] and {key: value for key, value in record.items() if key != 'runs'} ==
+            {key: value for key, value in plan.items() if key != 'runs'}, 'VM108 premeasurement plan differs')
     validate(record)
     binary = None
     for role in ('before', 'after'):
@@ -99,6 +102,8 @@ def verify(folder=FOLDER):
             validate_id_wrap(control, role)
             require(binary is None or binary == control['binary_sha256'], 'DNS ID-wrap daemon changed')
             binary = control['binary_sha256']
+    stock = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())['runs'][0]
+    require(binary == stock['binary_sha256'], 'DNS ID-wrap control binary lacks the stock build binding')
     return sum(run['matched'] for run in record['runs'])
 
 

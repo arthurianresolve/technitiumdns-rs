@@ -145,3 +145,8 @@ source-tree, test, lockfile and individual log digests are recorded. The
 original unstaged console log remains unavailable, but this reconstructed
 failing/corrected pair closes the exact regression's reproduction gap.
 Internal native parse categorization and broader TCP/ECS schedules remain open.
+
+Use separate Cargo target directories for stock and observer worktrees. A
+clean source checkout alone does not establish which previously cached
+artifact was linked. Require the recorded binary identities and actual
+stock/observer controls before qualifying a capture.

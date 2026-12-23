@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "first_ordinal": 65532,
+  "batch_size": 8,
+  "binary_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+  "source_commit": "30273d0dc583acbc0450db1f0ba56c15b548d8f7",
+  "source_sha256": {
+    "tools/perf/check_socket_batch_wrap.py": "9d4ab65375c13fecd2d0c6ddaabfeabcae91008f25288c038f58cf574e42e4eb",
+    "tools/perf/socket_trial.py": "19d0d5a887957bee55f214604e1874e6f37c883cdd0ccf70efbc5e8afc8a8c93"
+  },
+  "error": "'H' format requires 0 <= number <= 65535"
+}

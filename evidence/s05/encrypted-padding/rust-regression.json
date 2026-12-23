@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-004",
+  "source_commit": "8b3741dd81c3f5cdf940d3933b41402682155177",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+  "test_path": "crates/tdnsd/tests/forwarding_config.rs",
+  "test_sha256": "0342f706461bba901218c6c8d27610e227bcadc9fec94863f7dd41a5559f38f2",
+  "test_binary_sha256": "f161d95dd2b4399bada0b31c2a3ec6db364973d089d2589a4f5995ef2fc728fb",
+  "daemon_sha256": "1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo_lock_sha256": "ecc339ea8700bea9f88e29f8b2ad45a7f35cec6f47c32d98560df7aa925a0f52",
+  "features": "default",
+  "passed": 2,
+  "protocols": [
+    "dot",
+    "doh2"
+  ],
+  "query_padding": [
+    false,
+    true
+  ],
+  "peer_padding_bytes": 31,
+  "verified_replies": 16,
+  "warm_peer_queries": 0,
+  "isolated_target": true,
+  "trials": [
+    {
+      "repeat": "a",
+      "exit_code": 0,
+      "passed": 1,
+      "log_sha256": "6d551da1868fd24428fd68d9f31238e9ff50173ae25331cb4fda072b9b0f20e9"
+    },
+    {
+      "repeat": "b",
+      "exit_code": 0,
+      "passed": 1,
+      "log_sha256": "6d551da1868fd24428fd68d9f31238e9ff50173ae25331cb4fda072b9b0f20e9"
+    }
+  ],
+  "build_logs_sha256": {
+    "padding-clean-build.log": "4ad558c007fcaba10d73a3c1756c086675ec716e049a422053404ec306b785b4",
+    "padding-clean-normal-build.log": "c3231ff95b0892c90bf60c3e987fec1b52fb883845e7d14e20a64bc3e889add6"
+  },
+  "build_commands": [
+    [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--message-format=json"
+    ]
+  ],
+  "execution": "compiled harness after separate ordinary-daemon build; no target shared with observer"
+}

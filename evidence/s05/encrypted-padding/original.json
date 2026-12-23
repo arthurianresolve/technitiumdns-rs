@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-004",
+  "source_commit": "7763ecffe5cbb9cefe48c34e04fe19a7548f0e78",
+  "source_sha256": {
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs": "790537fcdd3cc036a6d8c2480a83d994e10747d96a8626991f248a5dda1aaa36",
+    "tools/reference/ResolverViews/ForwarderTrial.cs": "1e3395c249b127ba3639b2689a81e32204d76c35a4d4c5535a58031cfb219181",
+    "tools/reference/ResolverViews/Program.cs": "f393fb087a125d47862ce2b57569edd061a0e91e691c7a6b449cfd8376d9c082",
+    "tools/reference/ResolverViews/ResolverDohForwarding.cs": "908cbdeecdbc1c48043bc560b7ec7936ef4b1e721e7ff69280a297b0c74a6ffa",
+    "tools/reference/ResolverViews/ResolverDotForwarding.cs": "e53b892dea3eead38a83c97e31da5c77d0cc9fdd5f2b6d407e8049ed5690efd0",
+    "tools/reference/ResolverViews/ResolverEcsJoint.cs": "54d06b5a270f2cdedc157d5014d61b4959761659745e3ffee99e832dc3e26c0c",
+    "tools/reference/ResolverViews/ResolverMultiCap.cs": "ff294f1a1115611a88c05ff72fd7804232cc7328904c7e8d96f4eb30734d8983",
+    "tools/reference/ResolverViews/ResolverMultiEcsMixedIo.cs": "e00001d5ac16fdc4db45fa776e32bc76989f000bceee5e7c89011aa76b889e2f",
+    "tools/reference/ResolverViews/ResolverMultiEcsUnsolicited.cs": "48f1d8e8bc9aa55657cb9b4084c595b547c23efa9ada4805a6b06a063ac3811b",
+    "tools/reference/ResolverViews/ResolverMultiStale.cs": "1eaffb878f492b72079aa38dde63db9dba2c8a3429f4adf99c56766e7e42c70c",
+    "tools/reference/ResolverViews/ResolverMultiStaleDisconnect.cs": "dea893b02548e6bb24d5f591d397501e77ce955e33d764228de3c786bf1d0c9d",
+    "tools/reference/ResolverViews/ResolverMultiStaleViews.cs": "06bda5ebcd9e2b096cf7ded18f718104acbcef2b93e6d0f548ea71e57112826a",
+    "tools/reference/ResolverViews/ResolverMultiTarget.cs": "167c71595973a0eaf230e073eb71ead17e7f06dc68a95a03507b4298d563ea8c",
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "77d5eb7d6633ccfb5e7206e73dbee1ff8b3fa655ef55aeaa8b67ac91add83615",
+    "tools/reference/ResolverViews/ResolverPadding.cs": "dacb31b27503cb69a9fbab59e85c3460bfa37328e27939c118fe17ba58d2192b",
+    "tools/reference/ResolverViews/ResolverViewAdmission.cs": "90a6a4b306ccc9ef946937fdc85051f42443d882fd27ebe4e25179a83890cdad",
+    "tools/reference/ResolverViews/ResolverViews.csproj": "fa61f72ead9a1f87c300af4676a479efa4ba076677dd4b1946157a5b8f6a360a",
+    "tools/reference/capture_encrypted_padding.py": "2b07a5cb92b10be245230f5145613c7f432ab53ae76b257d70c7daebd9d175e4",
+    "evidence/s05/resolver-dot-padding-inputs.json": "35fbbe7174b5781c86bfc97a2e6456a79bf9409f74951f80126e249e68268e3b",
+    "evidence/s05/resolver-doh-padding-inputs.json": "e7d376bf7200b7fd8506e9faf887f9526012b477ea7d8d28e3079d659aebba49"
+  },
+  "runner_sha256": "9878f084f4defc385a51450697d85c373ba62208446a480d5f5298aad6aededc",
+  "results": [
+    {
+      "process": 2634168,
+      "mode": "dot",
+      "padded_peer": false,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 61,
+      "peer_padding_bytes": null,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32320,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32321,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": 1,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "07402932cfedf79dfa72888b1befc13ca042b79eeb2010470e21af7255b89d44",
+      "repeat": "a"
+    },
+    {
+      "process": 2634214,
+      "mode": "dot",
+      "padded_peer": true,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 107,
+      "peer_padding_bytes": 31,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32322,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32323,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": 1,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "d6938f6409af738e0e59829bf9eba02eefcc57c65db13ff04142539960290fb9",
+      "repeat": "a"
+    },
+    {
+      "process": 2634263,
+      "mode": "dot",
+      "padded_peer": false,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 61,
+      "peer_padding_bytes": null,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32320,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32321,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": 1,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "be41f3d8dc3cf05a566d58824a5872f3f3bd9a6c27fae69e2208e6a90b639c7a",
+      "repeat": "b"
+    },
+    {
+      "process": 2634325,
+      "mode": "dot",
+      "padded_peer": true,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 107,
+      "peer_padding_bytes": 31,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32322,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32323,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": 1,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "f2f727a4598816860ce0f2c81ff8f89314c6c76f04824be2ab3c11c70502a1fe",
+      "repeat": "b"
+    },
+    {
+      "process": 2634378,
+      "mode": "doh",
+      "padded_peer": false,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 61,
+      "peer_padding_bytes": null,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32220,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32221,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": null,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "060009386528abdeb3ed2f74a213fa6b2e81c96654123bf2010ff1ee5ea9c0d6",
+      "repeat": "a"
+    },
+    {
+      "process": 2634425,
+      "mode": "doh",
+      "padded_peer": true,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 107,
+      "peer_padding_bytes": 31,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32222,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32223,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": null,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "a6fda87be36517de9f6e5fe7c1243ffd414ff3ba0ac94dd1ce3c333f20b5e921",
+      "repeat": "a"
+    },
+    {
+      "process": 2634513,
+      "mode": "doh",
+      "padded_peer": false,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 61,
+      "peer_padding_bytes": null,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32220,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32221,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": null,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "02b6799ca22fc4dca04c746cad4f86e62e12c11085deea4c9db14ffbc736766d",
+      "repeat": "b"
+    },
+    {
+      "process": 2634581,
+      "mode": "doh",
+      "padded_peer": true,
+      "peer_queries": 1,
+      "peer_query_bytes": 56,
+      "peer_reply_bytes": 107,
+      "peer_padding_bytes": 31,
+      "peer_ttl": 60,
+      "replies": [
+        {
+          "phase": "cold",
+          "id": 32222,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        },
+        {
+          "phase": "warm",
+          "id": 32223,
+          "ttl": 60,
+          "padding_bytes": null,
+          "wire_bytes": 72,
+          "address": "192.0.2.45",
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "wire_edns_size": 1232,
+          "cached_ttl": 60,
+          "cached_types": [
+            1
+          ]
+        }
+      ],
+      "dot_connections": null,
+      "loaded_assemblies": {
+        "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+        "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+        "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+        "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      },
+      "raw_sha256": "76b7c6d20e790328b1e934f9172d71c552ed82dc5539574187e14bd636796119",
+      "repeat": "b"
+    }
+  ]
+}
