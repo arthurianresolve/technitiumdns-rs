@@ -3,8 +3,9 @@
 This matrix extends the frozen IPv6 UDP control to both client/ECS families,
 both validation settings and all 12 supported native route positions:
 UDP, TCP, DoT and DoH/2 with default, conditional and named forwarding.
-It checks outside clients after TTL expiry. Expired inside-client behavior
-and cross-view transitions remain separate obligations.
+It checks outside clients after TTL expiry. The [covered-client extension](../expired-inside-source/README.md)
+now measures inside stale delivery and completed refresh at all 12 positions.
+Cross-view transitions remain a separate obligation.
 
 [Inputs](inputs.json) · [Comparison](comparison.json) ·
 [Collector](../../../tools/reference/capture_expired_short_source.py) ·

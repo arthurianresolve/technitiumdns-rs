@@ -99,9 +99,15 @@ def audit_trial(row, folder, role, position, *, spec=None, parent_record=None, s
                 reply.rcode() == report['rcode'] and bool(reply.flags & dns.flags.AD) is report['ad'] and
                 bool(reply.flags & dns.flags.CD) is report['cd'] and bool(reply.ednsflags & dns.flags.DO) is report['do'] and
                 not reply.authority and not reply.additional, 'short-source raw client input, source, flags or sections differ')
-        subnet, = reply.options
-        require(subnet.otype == dns.edns.ECS and dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen) == report['ecs'],
+        subnets = [option for option in reply.options if option.otype == dns.edns.ECS]
+        require(len(subnets) == 1 and all(option.otype in (dns.edns.ECS, dns.edns.EDE) for option in reply.options),
+                'short-source raw client scope or diagnostic multiplicity differs')
+        subnet, = subnets
+        require(dict(address=subnet.address, source=subnet.srclen, scope=subnet.scopelen) == report['ecs'],
                 'short-source raw client public scope differs')
+        diagnostics = [dict(code=int.from_bytes(option.to_wire()[:2], 'big'), text=option.to_wire()[2:].decode())
+                       for option in reply.options if option.otype == dns.edns.EDE]
+        require(diagnostics == report.get('ede', []), 'short-source raw client diagnostics differ')
         answers = []
         for rrset in reply.answer:
             require(len(rrset) == 1, 'short-source raw client RRset multiplicity differs')
