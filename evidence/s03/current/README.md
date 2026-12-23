@@ -18,19 +18,19 @@ annotation. Folded records receive no credit.
 | --- | ---: | ---: |
 | Recursion | 20 | 4 |
 | UDP | 25 | 12 |
-| UDP destination | 10 | 2 |
+| UDP destination | 11 | 1 |
 | Egress | 64 | 67 |
 | Early data and admission | 125 | 37 |
 | TLS policy | 20 | 4 |
-| Total | 264 | 126 |
+| Total | 265 | 125 |
 
-Of 264 candidate pairs, 255 use the unique-cause-compatible rule and nine
+Of 265 candidate pairs, 256 use the unique-cause-compatible rule and nine
 use masking. Independent review is pending. [Source-only obligations](../SOURCE-ONLY-OBLIGATIONS.md)
 and unselected conditions remain outside these counts. The release
 denominator and percentage remain unset.
 
 The [counter inventory](counters.json) checks the selected symbols in all
-742 raw profiles with `llvm-profdata show --all-functions`. It compares
+746 raw profiles with `llvm-profdata show --all-functions`. It compares
 the symbol, control-flow hash, counter count and record multiplicity across
 profiles, then checks the sum of function entries against each recorded
 slot. Of 140 symbols, 100 have one record, 13 have two and two have three.
@@ -43,7 +43,20 @@ measurement crosses symbols. For instance, the three measured
 `connect_before` instances at site 95 each have their own deadline pair.
 The other three instances still lack counters.
 
-Of the 72 other open slots, 33 lack true, 24 lack false, ten lack an
+The [linked counter inventory](linked.json) independently examines the
+pinned executable before any request runs. The [reader](../../../tools/reference/s03_linked_counters.py)
+checks all 47,512 profile records and their relative pointers against the
+94,417 counters in the ELF. The blocks cover the entire counter array
+without overlaps or gaps. Each of the 140 selected LLVM name references
+has one coverage mapping. For 115 names, the control-flow hash, block size
+and multiplicity agree with the raw profiles. The other 25 names have no
+linked profile record. More inputs alone cannot recover their 54 slots in
+this binary. For 22 of those names, one measured symbol has the same
+control-flow hash and ordered site list. Each of the three remaining
+names at site 95 has three possible matches. These similarities do not
+establish identical callers or prove that the linker eliminated the code.
+
+Of the 71 other open slots, 32 lack true, 24 lack false, ten lack an
 independence or invocation proof and five were never evaluated inside
 functions that ran. For example, an empty DoQ slot has no connection
 whose close reason could be held fixed. The ledger records the separately
@@ -58,7 +71,7 @@ These observations do not exclude any slot.
 Each open row also identifies what needs review. The 54 missing counter
 slots require instrumentation analysis. The remaining review work concerns
 37 dispatcher or input invariants, 12 dependent operands, ten task or pool
-lifetimes and 13 protocol or socket behaviors. These assignments grant no
+lifetimes and 12 protocol or socket behaviors. These assignments grant no
 exemptions. In particular, a zero-byte TCP write does not prove that the
 TLS or QUIC wrapper can return zero for a nonempty buffer.
 
@@ -100,11 +113,11 @@ remain visible even though no LLVM branch starts in that range.
 
 ## Evidence and controls
 
-Each of 371 cases ran twice with one fresh process and one isolated
+Each of 373 cases ran twice with one fresh process and one isolated
 profile per trial. Each also ran twice on the packaged Rust 1.99.1
 daemon. The verifier compares application results in [ordinary.json](ordinary.json),
-[faults.json](faults.json), [deadlines.json](deadlines.json) and
-[public.json](public.json) against the instrumented runs
+[faults.json](faults.json), [deadlines.json](deadlines.json),
+[public.json](public.json) and [pktinfo.json](pktinfo.json) against the instrumented runs
 and each suite's independent expectations. These checks do not establish
 parity with the original server. An initial packaged DoQ control used the
 wrong certificate profile and returned SERVFAIL before any handshake.
@@ -187,10 +200,16 @@ python3 -B tools/reference/verify_current_transport.py
 * Linux `strace` injects results only into the isolated daemon. D04 compares
   a successful UDP send with a synthetic one-byte result. D10 compares
   EIO with EAGAIN. The latter takes the retry path, with no second send
-  during observation. These are simulated syscall results. D07 remains
-  open because a wildcard bind still receives a concrete destination.
-  The other open destination slot, `106.0`, lacks a fixed IPv6 operand
-  on the IPv4 path.
+  during observation. These are simulated syscall results.
+* The [D07 trials](pktinfo.json) use a [test fixture](../../../tools/decision-coverage/s03_pktinfo.c)
+  in each isolated daemon. It checks the wildcard socket, loopback interface
+  and original IPv4 destination. Only the unspecified case substitutes
+  `0.0.0.0` for `127.0.0.1` in the received packet information. Both are
+  outside the multicast range. The control returns REFUSED. The simulated
+  destination takes the invalid-data path and sends no reply. Each profile
+  has one complete datagram. The vectors at slots `142.0` and `143.0` are
+  `FF` and `T-`. The remaining destination slot, `106.0`, lacks a fixed
+  IPv6 operand on the IPv4 path.
 * The [16 QUIC cases](credit.json) isolate eight pairs across native and
   configured listeners. They vary HTTP/3 setup credit and request
   completeness, then stall HTTP/3 and DoQ replies with a zero stream
@@ -225,7 +244,7 @@ python3 -B tools/reference/verify_current_transport.py
 
 ## Capture and replay
 
-Use Linux with unprivileged user and network namespaces, OpenSSL, iproute2, strace 6.13,
+Use Linux with unprivileged user and network namespaces, a C compiler, OpenSSL, iproute2, strace 6.13,
 the pinned nightly with llvm-tools, and a capture-only Python environment
 with aioquic 1.3.0 and h2 4.3.0. No optional peer package is needed by the
 offline verifier. From the repository root, use a fresh working directory.
@@ -269,6 +288,8 @@ unshare -Urn python3 -B "$tools/s03_deadlines.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_deadlines.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_public.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_public.py" "$binary" "$peer" "$work" --replay
+unshare -Urn python3 -B "$tools/s03_pktinfo.py" "$binary" "$peer" "$work"
+python3 -B "$tools/s03_pktinfo.py" "$binary" "$peer" "$work" --replay
 for suite in credit edges
 do
     unshare -Urn python3 -B "$tools/s03_$suite.py" "$binary" "$work"
@@ -284,6 +305,8 @@ do
 done
 python3 -B "$tools/s03_counter_inventory.py" "$binary" "$work"
 python3 -B "$tools/s03_counter_inventory.py" "$binary" "$work" --replay
+python3 -B tools/reference/s03_linked_counters.py "$binary" "$work"
+python3 -B tools/reference/s03_linked_counters.py "$binary" "$work" --replay
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"

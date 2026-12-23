@@ -5,7 +5,7 @@
   "release_coverage_percent": null,
   "release_denominator": null,
   "by_rule": {
-    "unique-cause-compatible": 255,
+    "unique-cause-compatible": 256,
     "masking": 9
   },
   "paired": {
@@ -14,7 +14,7 @@
     "S03-TLS-POLICY": 20,
     "S03-EGRESS": 64,
     "S03-EARLY": 125,
-    "S03-UDP-DEST": 10
+    "S03-UDP-DEST": 11
   },
   "unpaired": {
     "S03-UDP": 12,
@@ -22,12 +22,12 @@
     "S03-EGRESS": 67,
     "S03-EARLY": 37,
     "S03-TLS-POLICY": 4,
-    "S03-UDP-DEST": 2
+    "S03-UDP-DEST": 1
   },
   "gaps": {
     "no profile counter": 54,
     "not evaluated": 5,
-    "missing T": 33,
+    "missing T": 32,
     "missing F": 24,
     "independence or invocation unproven": 10
   },
@@ -36,7 +36,7 @@
     "dispatcher or input invariant": 37,
     "dependent operand": 12,
     "task or pool lifetime": 10,
-    "protocol or socket behavior": 13
+    "protocol or socket behavior": 12
   },
   "slots": [
     {
@@ -218,7 +218,7 @@
       "other_measured_slots_at_span": [
         "3.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "3.1",
@@ -260,7 +260,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 492
+        "function_entries": 493
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -305,7 +305,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 492
+        "function_entries": 493
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -350,7 +350,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 492
+        "function_entries": 493
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -395,7 +395,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 492
+        "function_entries": 493
       },
       "open_obligation": "Unconfigured::lookup returns None. The default lookup_route maps it to Miss. Local answers and referrals reach only the native dispatcher."
     },
@@ -658,8 +658,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 235,
-        "function_entries": 235
+        "false": 236,
+        "function_entries": 236
       },
       "open_obligation": "The dispatcher requires a mismatched answer at encode. Bad upstream echoes already fail in the resolver."
     },
@@ -719,7 +719,7 @@
       "other_measured_slots_at_span": [
         "14.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "14.1",
@@ -750,7 +750,7 @@
       "other_measured_slots_at_span": [
         "15.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "15.1",
@@ -793,7 +793,7 @@
       "other_measured_slots_at_span": [
         "16.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "16.1",
@@ -836,7 +836,7 @@
       "other_measured_slots_at_span": [
         "17.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "17.1",
@@ -867,7 +867,7 @@
       "other_measured_slots_at_span": [
         "18.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "18.1",
@@ -909,7 +909,7 @@
       "other_measured_slots_at_span": [
         "19.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "19.1",
@@ -952,7 +952,7 @@
       "other_measured_slots_at_span": [
         "20.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "20.1",
@@ -1753,7 +1753,7 @@
       "other_measured_slots_at_span": [
         "38.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "38.1",
@@ -1795,7 +1795,7 @@
       "other_measured_slots_at_span": [
         "39.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "39.1",
@@ -1837,7 +1837,7 @@
       "other_measured_slots_at_span": [
         "40.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "40.1",
@@ -1880,7 +1880,7 @@
       "other_measured_slots_at_span": [
         "41.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "41.1",
@@ -1950,7 +1950,7 @@
       "other_measured_slots_at_span": [
         "42.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "43.0",
@@ -1992,7 +1992,7 @@
       "other_measured_slots_at_span": [
         "43.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "44.0",
@@ -2023,7 +2023,7 @@
       "other_measured_slots_at_span": [
         "44.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "45.0",
@@ -2065,7 +2065,7 @@
       "other_measured_slots_at_span": [
         "45.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "46.0",
@@ -2686,7 +2686,7 @@
       "other_measured_slots_at_span": [
         "59.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "60.0",
@@ -2717,7 +2717,7 @@
       "other_measured_slots_at_span": [
         "60.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "61.0",
@@ -2748,7 +2748,7 @@
       "other_measured_slots_at_span": [
         "61.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "62.0",
@@ -2792,7 +2792,7 @@
       "other_measured_slots_at_span": [
         "62.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "63.0",
@@ -2834,7 +2834,7 @@
       "other_measured_slots_at_span": [
         "63.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "64.0",
@@ -2876,7 +2876,7 @@
       "other_measured_slots_at_span": [
         "64.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "65.0",
@@ -2918,7 +2918,7 @@
       "other_measured_slots_at_span": [
         "65.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "66.0",
@@ -2949,7 +2949,7 @@
       "other_measured_slots_at_span": [
         "66.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "67.0",
@@ -2991,7 +2991,7 @@
       "other_measured_slots_at_span": [
         "67.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "68.0",
@@ -3103,7 +3103,7 @@
       "other_measured_slots_at_span": [
         "71.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "72.0",
@@ -3134,7 +3134,7 @@
       "other_measured_slots_at_span": [
         "72.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "73.0",
@@ -3608,7 +3608,7 @@
       "other_measured_slots_at_span": [
         "89.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "89.1",
@@ -3650,7 +3650,7 @@
       "other_measured_slots_at_span": [
         "89.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "90.0",
@@ -3665,7 +3665,7 @@
       "other_measured_slots_at_span": [
         "90.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "90.1",
@@ -3707,7 +3707,7 @@
       "other_measured_slots_at_span": [
         "90.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "91.0",
@@ -3749,7 +3749,7 @@
       "other_measured_slots_at_span": [
         "91.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "92.0",
@@ -3780,7 +3780,7 @@
       "other_measured_slots_at_span": [
         "92.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "93.0",
@@ -3811,7 +3811,7 @@
       "other_measured_slots_at_span": [
         "93.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "94.0",
@@ -3842,7 +3842,7 @@
       "other_measured_slots_at_span": [
         "94.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "95.0",
@@ -3886,7 +3886,7 @@
         "95.2",
         "95.4"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "95.2",
@@ -3930,7 +3930,7 @@
         "95.2",
         "95.4"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "95.4",
@@ -3974,7 +3974,7 @@
         "95.2",
         "95.4"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "96.0",
@@ -4370,9 +4370,9 @@
       "matrix_gap": "independence or invocation unproven",
       "review_needed": "dependent operand",
       "per_trial": {
-        "true": 212,
+        "true": 213,
         "false": 4,
-        "function_entries": 473
+        "function_entries": 474
       },
       "open_obligation": "A QR=1 packet suppresses the reply and skips the length test. No reply has no length. The encoder emits at least a DNS header."
     },
@@ -4402,9 +4402,9 @@
       "matrix_gap": "missing F",
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 212,
+        "true": 213,
         "false": 0,
-        "function_entries": 473
+        "function_entries": 474
       },
       "open_obligation": "A QR=1 packet suppresses the reply and skips the length test. No reply has no length. The encoder emits at least a DNS header."
     },
@@ -4419,8 +4419,8 @@
       "review_needed": "dependent operand",
       "per_trial": {
         "true": 6,
-        "false": 1303,
-        "function_entries": 1309
+        "false": 1305,
+        "function_entries": 1311
       },
       "open_obligation": "IPv4 has no IPv6 binding. The skipped mapped-address test cannot be held fixed on that path."
     },
@@ -5560,7 +5560,7 @@
       "per_trial": {
         "true": 16,
         "false": 0,
-        "function_entries": 151
+        "function_entries": 153
       },
       "open_obligation": "Plain TCP, DoT and DoH2 construct Some unconditionally. Only the PROXY closure tests immediate trust."
     },
@@ -6924,9 +6924,9 @@
       "matrix_gap": "missing F",
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
-        "true": 414,
+        "true": 415,
         "false": 0,
-        "function_entries": 414
+        "function_entries": 415
       },
       "open_obligation": "Tasks::start registers the peer before spawning. A missing entry requires inconsistent task accounting."
     },
@@ -6968,8 +6968,8 @@
       "review_needed": "task or pool lifetime",
       "per_trial": {
         "true": 0,
-        "false": 414,
-        "function_entries": 414
+        "false": 415,
+        "function_entries": 415
       },
       "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
@@ -6986,7 +6986,7 @@
       "per_trial": {
         "true": 0,
         "false": 0,
-        "function_entries": 414
+        "function_entries": 415
       },
       "open_obligation": "Successful tasks do not exercise join failures. Separate cancellation from panic and shutdown."
     },
@@ -7436,14 +7436,26 @@
       "line": 148,
       "column": 16,
       "branch_index": 2,
-      "matrix_gap": "missing T",
-      "review_needed": "protocol or socket behavior",
-      "per_trial": {
-        "true": 0,
-        "false": 14,
-        "function_entries": 36
-      },
-      "open_obligation": "Wildcard binding still gives a concrete packet destination. Missing packet information exits earlier."
+      "rule": "unique-cause-compatible",
+      "pair": {
+        "cases": [
+          "S03-PKTINFO-LOOPBACK",
+          "S03-PKTINFO-UNSPECIFIED"
+        ],
+        "operands": [
+          "142.0",
+          "143.0"
+        ],
+        "traces": [
+          "FF",
+          "T-"
+        ],
+        "decisions": [
+          false,
+          true
+        ],
+        "non_target_proof": "One datagram. Both 127.0.0.1 and the simulated 0.0.0.0 are outside IPv4 multicast 224/4."
+      }
     },
     {
       "slot": "143.0",
@@ -7538,8 +7550,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 1280,
-        "function_entries": 1280
+        "false": 1281,
+        "function_entries": 1281
       },
       "open_obligation": "A signed message must reach encode_exact without earlier rejection or signature removal."
     },
@@ -7554,8 +7566,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 1280,
-        "function_entries": 1280
+        "false": 1281,
+        "function_entries": 1281
       },
       "open_obligation": "The negotiated minimum is 512 bytes. Review whether a validated single DNS question can exceed the remaining question budget."
     },
@@ -7660,8 +7672,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 239,
-        "function_entries": 239
+        "false": 240,
+        "function_entries": 240
       },
       "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
@@ -7676,8 +7688,8 @@
       "review_needed": "dispatcher or input invariant",
       "per_trial": {
         "true": 0,
-        "false": 239,
-        "function_entries": 239
+        "false": 240,
+        "function_entries": 240
       },
       "open_obligation": "The daemon supplies a valid UDP cap and checks answer correlation before calling the UDP encoder."
     },
@@ -7747,7 +7759,7 @@
       "per_trial": {
         "true": 2,
         "false": 0,
-        "function_entries": 239
+        "function_entries": 240
       },
       "open_obligation": "The EDE check succeeded. The cloned answer retains that same EDNS value. Review false-path reachability."
     },
@@ -8573,7 +8585,7 @@
       "other_measured_slots_at_span": [
         "185.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "185.1",
@@ -8604,7 +8616,7 @@
       "other_measured_slots_at_span": [
         "186.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "186.1",
@@ -8646,7 +8658,7 @@
       "other_measured_slots_at_span": [
         "187.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "187.1",
@@ -8790,7 +8802,7 @@
       "other_measured_slots_at_span": [
         "192.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "193.0",
@@ -8832,7 +8844,7 @@
       "other_measured_slots_at_span": [
         "193.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "194.0",
@@ -8874,7 +8886,7 @@
       "other_measured_slots_at_span": [
         "194.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "195.0",
@@ -8905,7 +8917,7 @@
       "other_measured_slots_at_span": [
         "195.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "196.0",
@@ -8948,7 +8960,7 @@
       "other_measured_slots_at_span": [
         "196.0"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "197.0",
@@ -8963,7 +8975,7 @@
       "other_measured_slots_at_span": [
         "197.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "197.1",
@@ -9005,7 +9017,7 @@
       "other_measured_slots_at_span": [
         "197.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "198.0",
@@ -9020,7 +9032,7 @@
       "other_measured_slots_at_span": [
         "198.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "198.1",
@@ -9064,7 +9076,7 @@
       "other_measured_slots_at_span": [
         "198.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "199.0",
@@ -9079,7 +9091,7 @@
       "other_measured_slots_at_span": [
         "199.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "199.1",
@@ -9123,7 +9135,7 @@
       "other_measured_slots_at_span": [
         "199.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "200.0",
@@ -9138,7 +9150,7 @@
       "other_measured_slots_at_span": [
         "200.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "200.1",
@@ -9182,7 +9194,7 @@
       "other_measured_slots_at_span": [
         "200.1"
       ],
-      "open_obligation": "LLVM maps this symbol without a matching raw counter. Review code generation and caller identity before assigning a disposition."
+      "open_obligation": "The linked ELF has a coverage map but no profile record for this symbol. Review code generation and caller identity before assigning a disposition."
     },
     {
       "slot": "201.0",

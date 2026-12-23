@@ -10,9 +10,10 @@ from verify_current_transport import (
     GROUPS, check_views, derive, destination_pair, doq_pairs, extra_pairs, pressure_pairs, section_pairs,
     validate_map, validate_pair_observations, validate_reports,
 )
+from s03_linked_counters import FUNCTION, PROFILE, reconcile as reconcile_linked, validate_linked
 from s03_scope_audit import PATHS, reconcile, selected_spans, validate_audit
 from verify_s03_boundaries import (
-    credit_pairs, deadline_pairs, edge_pairs, lease_pairs, public_pairs, socket_pairs, validate_counters, validate_ordinary,
+    credit_pairs, deadline_pairs, edge_pairs, lease_pairs, pktinfo_pairs, public_pairs, socket_pairs, validate_counters, validate_ordinary,
 )
 from verify_feed_decisions import validate as validate_feed_decisions
 from verify_foundation import verify_probe, verify_decisions, verify_config, verify_rebuild
@@ -112,7 +113,7 @@ class TransportTests(unittest.TestCase):
             self.assertNotIn('pair', row)
             self.assertIsNone(row['per_trial'])
             self.assertNotIn('function_entered', row)
-        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 255, 'masking': 9})
+        self.assertEqual(ledger['by_rule'], {'unique-cause-compatible': 256, 'masking': 9})
         self.assertIsNone(ledger['release_denominator'])
         self.assertIsNone(ledger['release_coverage_percent'])
 
@@ -156,10 +157,11 @@ class TransportTests(unittest.TestCase):
         for line in rows:
             scope = line.split('\t')[0]
             paired, opened = ledger['paired'][scope], ledger['unpaired'][scope]
-            self.assertIn(f'{paired} candidate pairs pending review and {opened} open slots', line)
+            noun = 'slot' if opened == 1 else 'slots'
+            self.assertIn(f'{paired} candidate pairs pending review and {opened} open {noun}.', line)
         self.assertEqual(ledger['review_needed'], {
             'instrumentation': 54, 'dispatcher or input invariant': 37, 'dependent operand': 12,
-            'task or pool lifetime': 10, 'protocol or socket behavior': 13,
+            'task or pool lifetime': 10, 'protocol or socket behavior': 12,
         })
         for row in ledger['slots']:
             self.assertEqual('review_needed' in row, 'matrix_gap' in row)
@@ -220,6 +222,69 @@ class TransportTests(unittest.TestCase):
                             row[field]['peer_reply'] = report['trials'][1]['public'][field]['peer_reply']
                 with self.assertRaises(ValueError):
                     public_pairs(ROOT, self.base, report)
+
+    def test_pktinfo_requires_one_delivered_packet_and_a_skipped_multicast_check(self):
+        for mutation in ('control', 'packet', 'reply', 'target', 'skip', 'dispatch', 'ordinary'):
+            with self.subTest(mutation=mutation):
+                report = read('s03/current/pktinfo')
+                trial = report['trials'][1]
+                row = trial['unspecified']
+                if mutation == 'control':
+                    trial['loopback']['counts']['142.0'] = [0, 2, 2]
+                elif mutation == 'packet':
+                    row['outcome']['packet_info'] *= 2
+                elif mutation == 'reply':
+                    row['outcome']['replies'] = trial['loopback']['outcome']['replies']
+                elif mutation == 'target':
+                    row['counts']['142.0'] = [0, 1, 2]
+                elif mutation == 'skip':
+                    row['counts']['143.0'] = [0, 1, 2]
+                elif mutation == 'dispatch':
+                    row['counts']['99.1'] = [0, 0, 1]
+                else:
+                    row['ordinary']['packet_info'] = []
+                with self.assertRaises(ValueError):
+                    pktinfo_pairs(ROOT, self.base, report)
+
+    def test_linked_counters_must_agree_with_raw_profiles(self):
+        census = read('s03/current/counters')
+        for mutation in ('mapping', 'invented', 'missing', 'hash', 'unlinked', 'alias', 'size', 'bounds'):
+            with self.subTest(mutation=mutation):
+                report = read('s03/current/linked')
+                symbols = report['symbols']
+                first, second, *_ = symbols.values()
+                if mutation == 'mapping':
+                    symbols.popitem()
+                elif mutation == 'invented':
+                    next(r for r in symbols.values() if not r['blocks'])['blocks'] = [[0, 1]]
+                elif mutation == 'missing':
+                    first['blocks'] = []
+                elif mutation == 'hash':
+                    first['cfg'] = '0x1234567890abcdef'
+                elif mutation == 'unlinked':
+                    next(r for r in symbols.values() if not r['blocks'])['cfg'] = '0x1234567890abcdef'
+                elif mutation == 'alias':
+                    second['blocks'] = first['blocks']
+                elif mutation == 'size':
+                    first['blocks'][0][1] += 1
+                else:
+                    first['blocks'][0][0] = report['counters']
+                with self.assertRaises(ValueError):
+                    validate_linked(self.base, census, report)
+
+    def test_linked_record_parser_requires_a_complete_counter_partition(self):
+        name = (1).to_bytes(8, 'little').hex()
+        mapping = FUNCTION.pack(1, 1, 42, 0) + bytes(4)
+        record = PROFILE.pack(1, 42, -16, 2)
+        sections = [(0, mapping), (116, record), (100, bytes(16))]
+        self.assertEqual(reconcile_linked({name: ['0.0']}, sections)['symbols'][name]['blocks'], [[0, 2]])
+        for malformed in (mapping[:-4], mapping * 2):
+            with self.assertRaises(ValueError):
+                reconcile_linked({name: ['0.0']}, [(0, malformed), *sections[1:]])
+        for malformed in (PROFILE.pack(1, 43, -16, 2), PROFILE.pack(1, 42, -8, 1),
+                          PROFILE.pack(1, 42, -16, 1), record + PROFILE.pack(1, 42, -16-PROFILE.size, 2)):
+            with self.assertRaises(ValueError):
+                reconcile_linked({name: ['0.0']}, [sections[0], (116, malformed), sections[2]])
 
     def test_expired_retry_must_stop_before_a_second_question(self):
         for case in ('udp', 'tls', 'https', 'doq', 'tcp', 'handshake'):
