@@ -16,7 +16,7 @@ ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, COUNTER_FOLDER: '2338ec695b69259b9a5a03
 POOL_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-pool-refresh'
 ARCHIVES[POOL_FOLDER] = '0363f743f566f82ab658f0a9fe159be6c4b1e9b09334560718d60f280cf873b7'
 FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-encrypted-refresh'
-GROUP_SHA = None
+GROUP_SHA = '2af9a3645f431f72f90826aa985ad2b469c1c340957b64117d14b99816f80a6f'
 
 
 def validate_rows(row):
