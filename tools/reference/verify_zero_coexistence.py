@@ -1,0 +1,243 @@
+"""Verify native zero-cap coexistence, isolated expiry and signed reply evidence."""
+
+from collections import Counter
+import hashlib
+import ipaddress
+import json
+import re
+import subprocess
+
+from compare_resolver_validation import same_record
+from compare_resolver_validation_ecs import option_rows
+from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
+from replay_resolver_service import require
+from reviewed_evidence import verify_group
+from runtime_source import validate_runtime_source
+from zero_coexist_case import INPUT, ROOT, SOURCES, load_spec, profiles
+
+
+FOLDER = ROOT / 'evidence/s05/native-zero-coexistence'
+SOURCE = '2001:db8::22'
+CHAIN = [('lab.example.com.', 'DNSKEY'), ('lab.example.com.', 'DS'),
+         ('example.com.', 'DNSKEY'), ('example.com.', 'DS'),
+         ('com.', 'DNSKEY'), ('com.', 'DS'), ('.', 'DNSKEY')]
+
+
+def historical(commit, path):
+    return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
+
+
+def expected_reads(row, spec):
+    first, expires, family = row['first'], row['expires'], row['family']
+    other = 'covering' if first == 'global' else 'global'
+    survivor = 'covering' if expires == 'global' else 'global'
+    values = spec['answers']
+    current = {kind: values[('refreshed-' if kind == expires else '') + kind]
+               for kind in ('global', 'covering')}
+    host = ipaddress.ip_address(spec['clients'][str(family)]).max_prefixlen
+    explicit = dict(address=spec['clients'][str(family)], source=host, scope=0)
+    zero = dict(address=spec['source_zero'][str(family)], source=0, scope=0)
+    def subnet(kind):
+        return None if kind == 'global' else explicit
+    return [
+        ('warm-trust', None, None, 30000),
+        ('cold-' + first, values[first], subnet(first), 30001 if first == 'global' else 30002),
+        ('cold-' + other, values[other], subnet(other), 30001 if other == 'global' else 30002),
+        ('warm-global', values['global'], None, 30003),
+        ('warm-covering', values['covering'], explicit, 30004),
+        ('warm-zero', values['covering'], zero, 30005),
+        ('after-expiry-survivor', values[survivor], subnet(survivor), 30006),
+        ('refresh-expired', values['refreshed-' + expires], subnet(expires), 30007),
+        ('warm-refreshed-global', current['global'], None, 30008),
+        ('warm-refreshed-covering', current['covering'], explicit, 30009),
+        ('warm-refreshed-zero', current['covering'], zero, 30010),
+    ]
+
+
+def validate_build(record, role):
+    build = record['build']
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
+    require(build['schema'] == 1 and build['role'] == role and build['exit_code'] == 0 and
+            build['runtime_source'] == record['runtime_source'] and
+            build['binary_sha256'] == record['daemon_sha256'] and
+            build['cargo_lock_sha256'] == hashlib.sha256(historical(build['source_commit'], 'Cargo.lock')).hexdigest()
+            and build['rustc'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 '),
+            'zero-cap build identity or toolchain differs')
+    require(build['features'] == ['tdns-resolver/fixture-roots'] and build['profile'] == 'dev' and
+            build['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_BUILD_JOBS='6') and
+            build['cargo_args'] == ['build', '-p', 'tdnsd', '--locked', '--offline', '--features',
+                                    'tdns-resolver/fixture-roots'] and build['isolated_target'] is True and
+            re.fullmatch('[a-f0-9]{64}', build['build_log_sha256']) and
+            re.fullmatch('[a-f0-9]{64}', build['binary_sha256']), 'zero-cap build configuration differs')
+    if role == 'observer':
+        expected = overlay(historical(build['source_commit'], POOL).decode(),
+                           historical(build['source_commit'], PROBE).decode()).encode()
+        require(record['overlay_sha256'] == build['instrumented_pool_sha256'] ==
+                hashlib.sha256(expected).hexdigest(), 'zero-cap observer overlay differs')
+
+
+def validate_replies(row, spec):
+    expected = expected_reads(row, spec)
+    replies = row['replies']
+    require(len(replies) == len(expected), 'zero-cap reply phase missing')
+    validating, first, expires = row['validating'], row['first'], row['expires']
+    bootstrap, cold, refresh = (7, 17, 19) if validating else (1, 3, 4)
+    first_cold = (10 if first == 'global' else 16) if validating else 3
+    counts = [bootstrap, first_cold, *([cold] * 5), *([refresh] * 4)]
+    require(len(counts) == len(expected), 'zero-cap verifier phase count differs')
+    for index, (reply, (phase, address, ecs, ident), count) in enumerate(zip(replies, expected, counts, strict=True)):
+        fields = dict(phase=phase, id=ident, address=address, kind='DNSKEY' if index == 0 else 'A',
+                      ad=validating, do=True, signatures=[15], ecs=ecs,
+                      independently_verified_signature=True, peer_queries=count)
+        require(same_record({key: value for key, value in reply.items() if key != 'ttl'}, fields),
+                'zero-cap selected answer, echo, validation or peer work differs')
+        lifetime = spec['long_ttl']
+        if index in (1, 2):
+            lifetime = spec['short_ttl'] if phase == 'cold-' + expires else spec['long_ttl']
+        elif index in (3, 4, 5):
+            lifetime = spec['short_ttl'] if address == spec['answers'][expires] else spec['long_ttl']
+        require(type(reply['ttl']) is int and 1 <= reply['ttl'] <= lifetime,
+                'zero-cap reply TTL outside the declared lifetime')
+        if index in (0, 1, 2, 7):
+            require(reply['ttl'] == lifetime, 'zero-cap cold or refreshed TTL differs')
+    network = '0.0.0.0/0' if row['family'] == 4 else '::/0'
+    counts = Counter({(spec['leaf'], 'A', None): 2 if expires == 'global' else 1,
+                      (spec['leaf'], 'A', network): 2 if expires == 'covering' else 1})
+    if validating:
+        counts.update({(name, kind, None): 2 for name, kind in CHAIN})
+        counts[(spec['leaf'], 'DNSKEY', None)] = 4
+    else:
+        counts[(spec['leaf'], 'DNSKEY', None)] = 1
+    require(Counter((q['name'], q['type'], q['ecs']) for q in row['queries']) == counts,
+            'zero-cap peer scope or trust-chain work differs')
+    for query in row['queries']:
+        require(query['source'] == SOURCE and query['transport'] == ('dot' if row['transport'] == 'dot' else 'h2')
+                and query['rd'] is query['do'] is True and query['cd'] is validating,
+                'zero-cap peer route or validation flags differ')
+        if query['ecs'] is not None:
+            # The captured field contains the OPT option sequence. Validating
+            # native requests also carry the DNSSEC-algorithm-understood option.
+            options = option_rows(bytes.fromhex(query['ecs_wire']))
+            expected = ([(5, bytes([8, 10, 13, 14, 15]))] if validating else [])
+            expected.append((8, bytes([0, 1 if row['family'] == 4 else 2, 0, 0])))
+            require(options == expected, 'zero-cap outbound ECS or algorithm-understood option differs')
+
+
+def validate_cache(row, spec):
+    snapshots = row['snapshots']
+    validate_snapshots(snapshots)
+    require(len(snapshots) == 11 and [s['event'] for s in snapshots] ==
+            ['publish'] * 3 + ['warm'] * 4 + ['publish'] + ['warm'] * 3,
+            'zero-cap publication or selection observation missing')
+    network = '0.0.0.0/0' if row['family'] == 4 else '::/0'
+    host = 32 if row['family'] == 4 else 128
+    expected = expected_reads(row, spec)
+    counts = [1, 2, 3, 3, 3, 3, 2 if row['expires'] == 'covering' else 3, 3, 3, 3, 3]
+    scopes = [0, int(row['first'] == 'covering'), 1, 1, 1, 1,
+              0 if row['expires'] == 'covering' else 1, 1, 1, 1, 1]
+    for index, (snapshot, (phase, address, ecs, _)) in enumerate(zip(snapshots, expected, strict=True)):
+        require(snapshot['pid'] == row['process'] and snapshot['name'] == spec['leaf'] and
+                snapshot['entry_count'] == counts[index] and snapshot['scope_count'] == scopes[index] and
+                snapshot['failure_count'] == 0 and snapshot['flight_count'] == (1 if index == 1 else 0)
+                and snapshot['request_in_flight'] is False, 'zero-cap cache accounting or process differs')
+        require(snapshot['route'] == snapshot['generation'] == 0 and snapshot['need_signatures'] is True and
+                snapshot['unchecked'] is False and snapshot['ecs'] == (network if ecs else None) and
+                snapshot['client_source'] == (ecs['source'] if ecs else None), 'zero-cap lookup partition differs')
+        expired = []
+        for entry in snapshot['entries']:
+            require(entry['route'] == entry['generation'] == 0 and entry['name'] == spec['leaf'] and
+                    entry['need_signatures'] is entry['signatures_requested'] is entry['positive'] is True and
+                    entry['unchecked'] is entry['retry'] is entry['negative_with_soa'] is False and
+                    entry['validating'] is row['validating'] and entry['charge'] > 0,
+                    'zero-cap cache proof or route metadata differs')
+            scoped = entry['ecs'] is not None
+            require(entry['ecs'] == entry['network'] == (network if scoped else None) and
+                    entry['client_source'] == (host if scoped else None) and
+                    entry['scope_use'] == ('Covering' if scoped else None) and
+                    entry['answer_scope'] == ('Some(Reported(0))' if scoped else 'None'),
+                    'zero-cap covering or unscoped storage identity differs')
+            if not entry['fresh']:
+                expired.append(entry)
+            else:
+                require(entry['eligible'] is True, 'zero-cap live entry became ineligible')
+        require(len(expired) == (1 if index == 6 and row['expires'] == 'global' else 0),
+                'zero-cap entry expired in the wrong phase')
+        if expired:
+            entry, = expired
+            require(entry['ecs'] is None and entry['ttl'] == spec['short_ttl'] and entry['eligible'] is False,
+                    'zero-cap expired global entry remained selectable')
+        if snapshot['event'] == 'warm':
+            selected = [entry for entry in snapshot['entries'] if entry['selected'] is True]
+            require(len(selected) == 1 and snapshot['cached'] is True and selected[0]['fresh'] is True and
+                    selected[0]['eligible'] is True and selected[0]['ecs'] == (network if ecs else None),
+                    'zero-cap warm selection used the wrong or expired entry')
+        else:
+            require(snapshot['cached'] is None and all(entry['selected'] is None for entry in snapshot['entries']),
+                    'zero-cap publication was mislabeled as a warm hit')
+    for index in (2, 3, 4, 5):
+        scoped = [entry for entry in snapshots[index]['entries'] if entry['ecs'] is not None]
+        require(len(scoped) == 1 and scoped[0]['ttl'] ==
+                (spec['short_ttl'] if row['expires'] == 'covering' else spec['long_ttl']),
+                'zero-cap scoped TTL differs from its independent input')
+    require(all(entry['ttl'] == spec['long_ttl'] for entry in snapshots[7]['entries']),
+            'zero-cap expired entry survived refresh')
+
+
+def validate(record, role):
+    spec = load_spec()
+    require(record['schema'] == 1 and record['case'] == spec['case'] and
+            record['schedule'] == spec['schedule'] and record['role'] == role, 'zero-cap case identity differs')
+    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+    require(set(record['source_sha256']) == set(SOURCES) and
+            all(digest == hashlib.sha256(historical(record['source_commit'], path)).hexdigest()
+                for path, digest in record['source_sha256'].items()) and
+            record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
+            'zero-cap capture source or independent input differs')
+    require(record['tools'] == dict(dnspython='2.9.2', cryptography='51.0.1', h2='4.3.0'),
+            'zero-cap independent observer tools differ')
+    validate_build(record, role)
+    rows = record['results']
+    require([(r['transport'], r['family'], r['validating'], r['first'], r['expires'], r['repeat']) for r in rows]
+            == list(profiles(spec)), 'zero-cap profile or repeat missing')
+    ids = {row['process'] for row in rows}
+    require(len(ids) == len(rows) == 64 and all(type(pid) is int and pid > 0 for pid in ids),
+            'zero-cap daemon process reused')
+    for row in rows:
+        require(type(row['validating']) is bool and type(row['family']) is int and
+                re.fullmatch(r'net:\[\d+\]', row['namespace']) and
+                re.fullmatch(r'net:\[\d+\]', row['outer_namespace']) and
+                row['namespace'] != row['outer_namespace'] and row['interfaces'] == ['lo'] and
+                re.fullmatch('[a-f0-9]{64}', row['anchor_sha256']), 'zero-cap isolation or anchor identity differs')
+        require(same_record(row['authority'], dict(rcode=0, aa=True,
+                address=spec['authority']['address'], peer_queries=0)),
+                'zero-cap co-hosted authority control missing')
+        validate_replies(row, spec)
+        if role == 'observer':
+            validate_cache(row, spec)
+        else:
+            require(row['snapshots'] == [], 'stock emitted zero-cap observations')
+    return ids
+
+
+def verify(folder=FOLDER):
+    verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
+                 '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
+                 'native zero-cap coexistence observations')
+    ids, binaries, baseline = set(), set(), None
+    for role in ('stock', 'observer'):
+        record = json.loads((folder / (role + '.json')).read_bytes())
+        observed = validate(record, role)
+        require(ids.isdisjoint(observed), 'zero-cap daemon reused across binaries')
+        ids.update(observed)
+        require(record['daemon_sha256'] not in binaries, 'zero-cap observer substituted for stock')
+        binaries.add(record['daemon_sha256'])
+        outcomes = [[{key: value for key, value in reply.items() if key != 'ttl'} for reply in row['replies']]
+                    for row in record['results']]
+        require(baseline is None or same_record(outcomes, baseline),
+                'zero-cap observer changed client replies or peer work')
+        baseline = outcomes
+    return len(ids)
+
+
+if __name__ == '__main__':
+    print(verify(), 'native zero-cap daemons verified; independent review remains open.')

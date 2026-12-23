@@ -66,3 +66,13 @@ digests, source, tool versions, signing key and peer traces:
 the measured difference: Rust reuses the covering `/0` entry for an explicit
 source-zero client; the pinned original makes a new unscoped query. Q043
 review and the broader route, view and validation matrix remain open.
+
+## Native coexistence and expiry follow-up
+
+The [128-process stock/observer matrix](native-zero-coexistence/README.md)
+keeps unscoped and covering `/0` answers together in one native view, then
+expires and refetches either entry without losing the live sibling. It
+checks both ECS families, both validation modes and publication orders
+over DoT and DoH/2. All 1,408 signed replies and 704 direct snapshots pass.
+The original two-answer lifecycle is not yet captured; the paired historical
+cold-echo and source-zero observations above remain their own evidence.

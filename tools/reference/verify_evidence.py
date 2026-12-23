@@ -233,6 +233,7 @@ from verify_vm108_cache import verify as verify_vm108_cache
 from verify_encrypted_padding import verify as verify_encrypted_padding
 from verify_do_signature import verify as verify_do_signature
 from verify_plain_retry import verify as verify_plain_retry
+from verify_zero_coexistence import verify as verify_zero_coexistence
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -4458,6 +4459,7 @@ print(verify_vm108_cache(), 'VM108 mixed-TTL replies verified; service-limit dec
 print(verify_encrypted_padding(), 'pinned encrypted-padding replies and the Rust regression verified.')
 print(verify_do_signature(), 'original and Rust DO/signature and signed-negative integration processes verified.')
 print(verify_plain_retry(), 'original/stock/observer sequential plain-retry processes verified.')
+print(verify_zero_coexistence(), 'native zero-cap coexistence, independent expiry and authority controls verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
