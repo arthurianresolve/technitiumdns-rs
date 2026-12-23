@@ -125,6 +125,11 @@ source classes, disclosure changes, cap/scope conflation, wrong cross-source
 answers, incorrect cache selection/accounting and source/control drift.
 Raw packets, keys, certificates and generated configuration remain outside Git.
 
+At merge `ffa303bd`, the full offline verifier passed **790 tests**, including
+the newer S03 controls. The API-plan check passed against the pinned upstream
+with `--server`. All 13 synthetic JSON documents parsed; privacy-pattern and
+linked-file checks passed. These checks do not approve compatibility deviations.
+
 ```sh
 python3 -B tools/reference/verify_special_source_cap.py
 python3 -B -m unittest discover -s tools/reference -p test_special_source_cap.py

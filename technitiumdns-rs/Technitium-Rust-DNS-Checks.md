@@ -138,7 +138,6 @@ For `S05-ECS-001`, compare the answer, client ECS fields, upstream traffic and s
 | Client sends source zero, then an ordinary prefix primes a covering entry | Sent address-free `/0` upstream and returned the covering answer with ECS on a warm source-zero read | Omitted ECS upstream on the first request and returned the unscoped answer without ECS on the warm source-zero read |
 | Covered client during a held refresh in one view | Served stale narrow data with EDE 3 | Waited for fresh global data |
 | Alternating static views during refresh | Preserved the sibling view and returned public scope | Preserved the sibling view and exposed a private host scope on warm replies |
-
 | Inferred ECS on 14 tested special-source classes | Suppressed ECS and reused unscoped `.84` | Emitted ECS and returned distinct scoped `.85` for the third client |
 | IPv6 client /64 capped to /56, reported scope /128 | Preserved /64 and /128 cold and warm | Returned /56 and /128 cold, then /64 and /56 warm |
 
