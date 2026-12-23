@@ -935,5 +935,8 @@ answer identity, retained scopes and byte/index accounting. The direct-state
 gap for those schedules is closed. The
 [outside-client expiry matrix](expired-short-source/README.md) also checks
 retained stale eligibility and exclusion during a held refresh across all
-12 positions. Cross-view transitions, expired inside-client schedules, IPv6
-upstream sockets and compatibility approval remain separate obligations.
+12 positions. The [covered-client expiry matrix](expired-inside-source/README.md)
+adds actual stale selection with a refresh in flight and fresh global warm
+selection afterward at all 12 positions. Original waits for fresh data;
+Rust returns stale TTL 30 with EDE 3. Cross-view transitions, IPv6 upstream
+sockets and compatibility approval remain separate obligations.

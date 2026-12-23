@@ -11,8 +11,8 @@ from verify_expired_short_source import FOLDER, validate, validate_hold_events
 from verify_short_source_ecs import validate as validate_live
 
 
-def audit_trial(row, folder, role, position):
-    spec = workload(load_spec(), row['family'], row['kind'], position == 'legacy')
+def audit_trial(row, folder, role, position, *, recipe=None):
+    spec = recipe if recipe is not None else workload(load_spec(), row['family'], row['kind'], position == 'legacy')
     _, reference = parent()
     audit_shared_trial(row, folder, role, position, spec=spec, parent_record=reference, signed_peer=row['validating'])
     events = [json.loads(line) for line in (folder / 'raw.jsonl').read_text().splitlines()]
