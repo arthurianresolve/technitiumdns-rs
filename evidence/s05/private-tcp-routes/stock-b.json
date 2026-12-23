@@ -1,0 +1,3760 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "source_commit": "aa632067f8d2fde7350e694163b70ca6313a2c1d",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "collector_sha256": "41c3ded4b3076072be25f5becd29e4b33ea7c3612f59ab53bba43a77a7784c1a",
+  "daemon_sha256": "17ca5489cae4803e14dbc645b0d636ec93f06e49ed6ed5e0d3b6e9aa39d90b5f",
+  "peer_sha256": "a1e04cd181333c8569a3bc601601582e289b378b714068fb36c065d5ded4b594",
+  "results": [
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "private-inferred",
+      "pid": 2338753,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "private-explicit",
+      "pid": 2338771,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "testnet-inferred",
+      "pid": 2338775,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "benchmark-inferred",
+      "pid": 2338794,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "ula-inferred",
+      "pid": 2338798,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "ula-explicit",
+      "pid": 2338802,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "public-v4-control",
+      "pid": 2338806,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "77c86945d3b05df5d225262461db36667bff751110500cf3503c1f1e035737d6",
+            "response": "8930f578867f6fc99c1cffd15b0da2fc75496cab0f9e387ffeb2f0acbf8e378e"
+          }
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "private-inferred",
+      "pid": 2338819,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "private-explicit",
+      "pid": 2338825,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "testnet-inferred",
+      "pid": 2338837,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "benchmark-inferred",
+      "pid": 2338842,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "ula-inferred",
+      "pid": 2338848,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "ula-explicit",
+      "pid": 2338854,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "public-v4-control",
+      "pid": 2338888,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "03fb8e99e68e0dd4431396e2b06a7abdfbc0617f8217f34d56c75a8a981b0d1b",
+            "response": "cc2cb522b086e3ff83946bdf9b9beacba990af548fc15c8ac4ca9fde21a3f581"
+          }
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "private-inferred",
+      "pid": 2338907,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "private-explicit",
+      "pid": 2338911,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "testnet-inferred",
+      "pid": 2338915,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "benchmark-inferred",
+      "pid": 2338919,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "ula-inferred",
+      "pid": 2338925,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "ula-explicit",
+      "pid": 2338929,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "public-v4-control",
+      "pid": 2338935,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "c2b9c9241528dec3774238a70edebfe863add47dc70207ff728e4defd9017483",
+            "response": "5bddb506a315e57bb48f762e9ca910b7775c17e04f5f8b15ccbeeb801b9f92c7"
+          }
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "private-inferred",
+      "pid": 2338941,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "private-explicit",
+      "pid": 2338974,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "testnet-inferred",
+      "pid": 2338993,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "benchmark-inferred",
+      "pid": 2338997,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "ula-inferred",
+      "pid": 2339001,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "ula-explicit",
+      "pid": 2339007,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "public-v4-control",
+      "pid": 2339011,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "e6133fddcd463439ff33a8965f242adc011a9311cfa1bd41e5a48738ff29a8a1",
+            "response": "911d30a0b225393596b594e017d26d62df91a0d9410f89d52d1beda25551d2db"
+          }
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "private-inferred",
+      "pid": 2339018,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "private-explicit",
+      "pid": 2339063,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "testnet-inferred",
+      "pid": 2339091,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "benchmark-inferred",
+      "pid": 2339102,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "ula-inferred",
+      "pid": 2339106,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "ula-explicit",
+      "pid": 2339114,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "public-v4-control",
+      "pid": 2339120,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "15b0d94a9aba9e42ddb6613303926b0b26d7650fea245da28e2065fb81eb86cd",
+            "response": "28c00a86af9ea2e841fbb881f859faba989c47756afeb13b1828ba77d2734547"
+          }
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "private-inferred",
+      "pid": 2339126,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "private-explicit",
+      "pid": 2339155,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "testnet-inferred",
+      "pid": 2339183,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "benchmark-inferred",
+      "pid": 2339187,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "ula-inferred",
+      "pid": 2339191,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "ula-explicit",
+      "pid": 2339198,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "public-v4-control",
+      "pid": 2339205,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "999d9100c7e34fe10e9d2be6d1dff1181b9defde807ef0c30762001aad43b80c",
+            "response": "ec1d074f9890e55d783fd5febaa5964c2bd9565036520648d2b8cb83c221f25a"
+          }
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    }
+  ],
+  "coverage": "tcp",
+  "tcp_peer_sha256": "1e416722ccad0bb39fdc60245034f576f279fad86410c0b04e2842a0ef8292ea",
+  "snapshots": [],
+  "raw_report_sha256": "179459284a108868ef822b72efa043cf28c3a477e59f8de6427994f459105c1b",
+  "export_source_commit": "5f42eea42811021eec99d50c7e0e0104646e0185",
+  "exporter_sha256": "091c2fd969d3867011984a35acd453d0a37c928ae901fc9703df725680c91da1"
+}

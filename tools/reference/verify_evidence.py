@@ -4442,6 +4442,8 @@ print(f'S05 current-source advertised-PQ policy at {pq_short} validates 55 scena
 
 print(verify_s05_gap_evidence(), 'paired S05 cache schedules and both signed authority-integrated runs verified.')
 print(verify_private_ecs_routes(), 'private ECS route/source cases matched twice per executable.')
+print(verify_private_ecs_routes(ROOT / 'evidence/s05/private-tcp-routes'),
+      'private ECS TCP route/source cases matched twice per executable.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

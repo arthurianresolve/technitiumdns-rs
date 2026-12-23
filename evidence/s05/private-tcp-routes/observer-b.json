@@ -1,0 +1,7458 @@
+{
+  "schema": 1,
+  "case": "S05-ECS-001",
+  "source_commit": "aa632067f8d2fde7350e694163b70ca6313a2c1d",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "613e189257e2c0967dc5286740babf1ca485882e",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "collector_sha256": "41c3ded4b3076072be25f5becd29e4b33ea7c3612f59ab53bba43a77a7784c1a",
+  "daemon_sha256": "936ca8a73da0556bfb36b30ccc79bc73539a79fcef83afce03c3100d930ab3c0",
+  "peer_sha256": "a1e04cd181333c8569a3bc601601582e289b378b714068fb36c065d5ded4b594",
+  "results": [
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "private-inferred",
+      "pid": 2339721,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "private-explicit",
+      "pid": 2339725,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "testnet-inferred",
+      "pid": 2339729,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "benchmark-inferred",
+      "pid": 2339733,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "ula-inferred",
+      "pid": 2339739,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "ula-explicit",
+      "pid": 2339743,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": false,
+      "recipe": "public-v4-control",
+      "pid": 2339747,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "5b9eb82952ec9ca36f642f1c5b7fc34b3bbe2f1ba0915a4bd03c8dec429c72d2",
+            "response": "a11e5270bb944471bb0bb668d5d0582c1023280fbfa727e7b057ebaea0f41792"
+          }
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "private-inferred",
+      "pid": 2339753,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "private-explicit",
+      "pid": 2339758,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "testnet-inferred",
+      "pid": 2339794,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "benchmark-inferred",
+      "pid": 2339798,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "ula-inferred",
+      "pid": 2339817,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "ula-explicit",
+      "pid": 2339821,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-default",
+      "validating": true,
+      "recipe": "public-v4-control",
+      "pid": 2339825,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "d6368b60dff9a696b7a019ebdb122ff86fdf58b56ae617058358a0c1752a9244",
+            "response": "9e9764b5ee81421d155390f1496d63667e7708e1f8b1395de470cc7ac8427784"
+          }
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "private-inferred",
+      "pid": 2339829,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "private-explicit",
+      "pid": 2339833,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "testnet-inferred",
+      "pid": 2339839,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "benchmark-inferred",
+      "pid": 2339843,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "ula-inferred",
+      "pid": 2339847,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "ula-explicit",
+      "pid": 2339855,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": false,
+      "recipe": "public-v4-control",
+      "pid": 2339890,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "7b9c38070de5a935d1e2e6e6f3b770b7b3ba5d67ef969a7887bea00c9095c879",
+            "response": "9a20cbcc6682511c3ae999075756bd404f758390d92a43c07e3985e31bf8d95e"
+          }
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "private-inferred",
+      "pid": 2339912,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "private-explicit",
+      "pid": 2339916,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "testnet-inferred",
+      "pid": 2339920,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "benchmark-inferred",
+      "pid": 2339924,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "ula-inferred",
+      "pid": 2339930,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "ula-explicit",
+      "pid": 2339934,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-conditional",
+      "validating": true,
+      "recipe": "public-v4-control",
+      "pid": 2339942,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "e99f5223f5d3f57cf8ba9858bda4296c53be4e1c66b0c7606ccd7e0bb6195548",
+            "response": "ab84ec3328ef19f2e8daae2bab1e7e0ac3915769b8585c330060e72be6428b7d"
+          }
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "private-inferred",
+      "pid": 2339991,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "private-explicit",
+      "pid": 2339995,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "testnet-inferred",
+      "pid": 2339999,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "benchmark-inferred",
+      "pid": 2340003,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "ula-inferred",
+      "pid": 2340009,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "ula-explicit",
+      "pid": 2340015,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": false,
+      "recipe": "public-v4-control",
+      "pid": 2340049,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": false,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 1,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": false,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "c379085a73cac4cbec2803659fe01860691bf055774ebf47fc6bddafab324864",
+            "response": "298fec95d4c39b234b017a692581bb1c2b76c616b56b2e724582da4df6c3e3a4"
+          }
+        }
+      ],
+      "tcp_relay": {
+        "queries": 1,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "private-inferred",
+      "pid": 2340068,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "private-explicit",
+      "pid": 2340072,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 0,
+            "address": "10.23.0.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "testnet-inferred",
+      "pid": 2340076,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "benchmark-inferred",
+      "pid": 2340082,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "ula-inferred",
+      "pid": 2340086,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": null
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "ula-explicit",
+      "pid": 2340094,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 2,
+            "source": 56,
+            "scope": 0,
+            "address": "fd00:1234::"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": false,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    },
+    {
+      "route": "tcp-native",
+      "validating": true,
+      "recipe": "public-v4-control",
+      "pid": 2340139,
+      "replies": [
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        },
+        {
+          "address": "192.0.2.1",
+          "signatures": [
+            15
+          ],
+          "ad": true,
+          "do": true,
+          "ecs": {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        }
+      ],
+      "cold_peer_queries": 8,
+      "warm_peer_queries": 0,
+      "peer_ecs": true,
+      "peer": [
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": true,
+          "ecs_request": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 0
+          },
+          "ecs_response": {
+            "address": "198.51.100.0",
+            "source": 24,
+            "scope": 24
+          },
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 1,
+          "wire": {
+            "name": "lab.example.com",
+            "type": 1,
+            "record_class": 1,
+            "id_correlated": true,
+            "query_do": true,
+            "rcode": 0,
+            "address": "192.0.2.1",
+            "covered_type": 1,
+            "signature_algorithm": 15
+          },
+          "wire_sha256": {
+            "request": "f5791ac561d9155360130c106cc5706f04e28b1d6ea8a3bd30a7b49a331eb79f",
+            "response": "47162a5e2262993da3fb79c316ad748b3bae532213f4462c8dcedf283c45675d"
+          }
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "lab.example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "example.com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": "com.",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 43
+        },
+        {
+          "listener": "127.0.0.12:8854",
+          "cd": true,
+          "ecs": false,
+          "do": true,
+          "name": ".",
+          "rd": true,
+          "source": "127.0.0.22",
+          "type": 48
+        }
+      ],
+      "tcp_relay": {
+        "queries": 8,
+        "source": "127.0.0.22",
+        "errors": []
+      }
+    }
+  ],
+  "coverage": "tcp",
+  "tcp_peer_sha256": "1e416722ccad0bb39fdc60245034f576f279fad86410c0b04e2842a0ef8292ea",
+  "snapshots": [
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339721,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339721,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339725,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339725,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339729,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339729,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339733,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339733,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339739,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339739,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339743,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339743,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339747,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339747,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339753,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339753,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339758,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339758,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339794,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339794,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339798,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339798,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339817,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339817,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339821,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339821,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339825,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 0,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339825,
+      "request_in_flight": false,
+      "route": 0,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339829,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339829,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339833,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339833,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339839,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339839,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339843,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339843,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339847,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339847,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339855,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339855,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339890,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339890,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339912,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339912,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339916,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339916,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339920,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339920,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339924,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339924,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339930,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339930,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339934,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339934,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339942,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 1,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339942,
+      "request_in_flight": false,
+      "route": 1,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339991,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339991,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339995,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339995,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339999,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2339999,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340003,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340003,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340009,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340009,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340015,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340015,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340049,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": false,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340049,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340068,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340068,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340072,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340072,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340076,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340076,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340082,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340082,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340086,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340086,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": null,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340094,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1518,
+      "cached": true,
+      "client_source": null,
+      "ecs": null,
+      "entries": [
+        {
+          "answer_scope": "None",
+          "charge": 1518,
+          "client_source": null,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": null,
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": null,
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340094,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 0,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": null,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": "Covering",
+          "selected": null,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "publish",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340139,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    },
+    {
+      "bytes": 1822,
+      "cached": true,
+      "client_source": 24,
+      "ecs": "198.51.100.0/24",
+      "entries": [
+        {
+          "answer_scope": "Some(Reported(24))",
+          "charge": 1822,
+          "client_source": 24,
+          "ecs": "198.51.100.0/24",
+          "eligible": true,
+          "fresh": true,
+          "generation": 0,
+          "name": "lab.example.com.",
+          "need_signatures": true,
+          "negative_with_soa": false,
+          "network": "198.51.100.0/24",
+          "positive": true,
+          "retry": false,
+          "route": 2,
+          "scope_use": "Covering",
+          "selected": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "unchecked": false,
+          "validating": true
+        }
+      ],
+      "entry_count": 1,
+      "event": "warm",
+      "failure_count": 0,
+      "flight_count": 0,
+      "generation": 0,
+      "name": "lab.example.com.",
+      "need_signatures": true,
+      "pid": 2340139,
+      "request_in_flight": false,
+      "route": 2,
+      "scope_count": 1,
+      "truncated": false,
+      "unchecked": false
+    }
+  ],
+  "overlay_sha256": "309ea7b2dad0d4587afc43b2e203abd2f99db80bc6702f460a3835ab0d711d19",
+  "raw_report_sha256": "99ad65f3b2264a9b482ecc01a17a522b2ff7ca5081ed666102cd8322ef4cd36e",
+  "export_source_commit": "5f42eea42811021eec99d50c7e0e0104646e0185",
+  "exporter_sha256": "091c2fd969d3867011984a35acd453d0a37c928ae901fc9703df725680c91da1"
+}
