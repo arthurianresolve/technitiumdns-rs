@@ -150,6 +150,15 @@ The non-EDE guard at `373.0` has callback attribution and still lacks the
 fixed non-target evidence needed for independence. Neither aggregate gains
 credit, and the complete critical denominator remains open.
 
+The [EDNS key-coherence proposal](../evidence/s03/current/EDNS-COHERENCE.md)
+links all 81 wrapper/child bodies to the canonical value-to-key relation.
+It proposes why a unique-cause pair for `373.0` and constructor/code false
+paths after EDE admission at `374.0` are infeasible in the safe API domain.
+Its 22 std-only MSRV witness processes include component counterexamples,
+numeric enum aliases and two complete code enumerations. These are source
+and feasibility review inputs; they add no daemon coverage or exclusions.
+The separate Subnet-variant constraint and full denominator remain open.
+
 The [combined source and invocation review](../evidence/s03/current/EVIDENCE-SYNERGIES.md) keeps each compiled identity separate. The [linker controls](../evidence/s03/current/LINK-DIAGNOSTICS.md) distinguish missing records from measured zero and demonstrate live counters without a standalone code symbol. All 100 release functions without linked records remain open. The controls and unsuccessful executable rebuild provide no exclusions or pairs.
 
 The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 449 file records, 355 compiled branches and 94 folded records. Keep its [daemon ledger](../evidence/s03/daemon-branch-ledger.json) and [six-scope results](../evidence/s03/critical-coverage-status.json) separate from the current totals.

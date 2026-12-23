@@ -23,6 +23,7 @@ from s03_cli_review import validate as validate_cli
 from s03_ecs_options import validate as validate_ecs_options
 from s03_ecs_pattern_observer import validate as validate_ecs_pattern_observer
 from s03_ecs_construction import validate as validate_ecs_construction
+from s03_edns_coherence import validate as validate_edns_coherence
 from s03_ede_observer import validate as validate_ede_observer
 from s03_candidate_sources import validate_shared_candidate_sources
 from s03_shared_pairs import derive as derive_shared_pairs
@@ -560,6 +561,7 @@ def derive(root):
     crosswalk = read('source-crosswalk')
     validate_source_crosswalk(root, source, release, {name: read(name) for name in SOURCE_MAPS}, crosswalk)
     validate_ede_observer(root, base, shared, source, crosswalk, read('ede-options'))
+    validate_edns_coherence(root, source, shared, crosswalk, read('edns-coherence'))
     validate_ecs_pattern_observer(root, base, shared, source, crosswalk, read('ecs-pattern-hardware'))
     require(same_record(derive_shared_pairs(root, shared, measurements, shared_reports, source, crosswalk), read('shared-pairs')),
             'S03 shared condition-pair review differs')
@@ -574,9 +576,9 @@ def verify_current_transport(root):
                 'transport-extensions', 'transport-review', 'http', 'proxy', 'http-upstream', 'bind', 'dot-live',
                 'proxy-fields', 'shared-inventory', 'shared-measurements', 'shared-pairs', 'release-inventory',
                 'source-syntax', 'source-crosswalk', 'cli', 'option-patterns', 'link-diagnostics', 'slice-patterns',
-                'ecs-options', 'ecs-pattern-hardware', 'ecs-construction', 'ede-options'}
+                'ecs-options', 'ecs-pattern-hardware', 'ecs-construction', 'ede-options', 'edns-coherence'}
     require({p.stem for p in paths} == expected, 'unexpected current S03 files')
-    verify_group(root, paths, '53bb76b83682c1ff5526d489029ae4671aaa8d0872730c85377a88abdcbed1c4', 'S03 refreshed release')
+    verify_group(root, paths, '2c127fb576d374226652d6d8682ce13129d2ae49471c83202eabdd196993795c', 'S03 refreshed release')
     require(same_record(derive(root), json.loads((folder / 'ledger.json').read_bytes())), 'S03 current ledger differs')
 
 
