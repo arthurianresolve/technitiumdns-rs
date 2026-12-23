@@ -140,6 +140,16 @@ The shared raw auditor also passed all 584 earlier live, 298 outside-expiry
 and 298 covered-client expiry trials after the parent lookup was restricted
 to legacy controls.
 
+After reconciling remote S03 evidence, the full offline verifier at
+`59ea1730` passed, including 685 tests. Runtime and Cargo inputs were unchanged
+by that merge. The API-plan source check also passed against 14 upstream
+files, 146 registrations and 139 primary URLs.
+
+Original capture requires `TDNS_REFERENCE_ADVANCED_FORWARDING` to point to
+the pinned `AdvancedForwardingApp.dll`; its digest is checked before use.
+Supply the matching .NET executable and core assembly directory with the
+collector's `--dotnet` and `--reference-bin` options.
+
 ```sh
 python3 -B tools/reference/verify_short_source_views.py
 python3 -B tools/reference/verify_evidence.py
