@@ -154,6 +154,24 @@ later reconfiguration and mixed-source lifetime cases. Each new schedule
 still needs its own execution. Source-region instrumentation, session races,
 service limits, representative load and independent review remain separate.
 
+## Next shared campaigns
+
+The next lifecycle campaign can share explicit peer-arrival, held-reply,
+caller-attachment, cancellation and flight-release events across proxy
+waiters, waiter saturation and DoT/DoH disconnect schedules. A peer query or
+an unanswered socket alone does not prove that a caller attached. Keep each
+protocol's session lease, per-caller deadline, resulting cache state and
+replacement connection observable. The existing original connection counts
+can be common-input controls; they cannot stand in for the new schedules.
+
+The remote S03 [compiled-pattern observer](../s03/current/ECS-PATTERN-HARDWARE.md)
+and [construction review](../s03/current/ECS-CONSTRUCTION.md) also offer a
+shared method for bounded invocation attribution and complete wrapper-source
+accounting. The latter remains a proposal awaiting semantic and infeasibility
+review. Reuse its method and applicable source facts while retaining every
+unobserved S05 condition; do not convert the proposal into measured pairs or
+approval. Neither remote update changes the S05 campaign's runtime inputs.
+
 ## Boundaries for combining evidence
 
 - Retain immutable original and candidate identities, source manifests,

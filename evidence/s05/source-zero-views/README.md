@@ -142,6 +142,14 @@ before reconciliation with the remote S03 update. The pinned-server API-plan
 check and all three deviation-ledger tests passed. Privacy checks of all 15
 JSON artifacts, 640 local Markdown links and `git diff --check` also passed.
 
+Reconciliation retained remote S03 updates `160bd5ec` and `adfcd043` in
+merged candidate `b45eeb0c`. Neither changes the campaign's daemon sources,
+workspace manifests or lockfile. The S03 transport verifier passed after
+each merge; 281 S03 tests passed after the first merge and all 11 newly added
+construction tests passed after the second. The source-zero verifier and
+four process-helper and three deviation-ledger tests also passed on the
+merged tree. These checks do not transfer S03 coverage credit to S05.
+
 Original pins remain DnsServer `9c16176002f17d88a255180d2668169411dc39e7`
 and TechnitiumLibrary `e977ca5c56e0eda080b17fcd6eb4291c108be7db`, with the
 recorded Advanced Forwarding assembly and .NET SDK 10.0.405/runtime 10.0.16.
