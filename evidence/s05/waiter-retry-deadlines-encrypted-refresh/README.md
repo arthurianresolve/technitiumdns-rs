@@ -1,5 +1,9 @@
 # Default-worker retry deadlines after encrypted lifecycle integration
 
+**Freshness:** this report retains its recorded runtime. The later
+[client-admission update](../../s03/CLIENT-FAIRNESS.md) at `f621db4c` requires a new
+current-source replay. Default freshness checks remain enabled.
+
 `S05-WAITER-CAP`, Q025/Q026, with retry-ID and upstream-DO observations under
 `S05-FAILURE-001` and `S05-FORWARD-001`. Producer: **`b9c7f5c5`**. Native stock
 and observer builds: **`6948d1ba`**, including explicit DoQ and opt-in native

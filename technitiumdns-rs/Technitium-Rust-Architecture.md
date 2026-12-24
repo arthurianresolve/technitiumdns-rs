@@ -246,6 +246,13 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
+**Current-source freshness:** the [client-admission changes](../evidence/s03/CLIENT-FAIRNESS.md)
+at `f621db4c` require requalification of the recorded ingress, waiter and
+integrated resolver results below. Historical results retain their source
+scope; the [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+identifies the affected campaign snapshots. Current-source review and
+integrated acceptance remain open.
+
 The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse
 and reconstructs the malformed-packet regression. Two signed runs each exercise a
@@ -307,7 +314,7 @@ separates these historical results from current runtime and acceptance gaps.
 The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
 [paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
 [default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
-replays restore their declared current-source scopes in 26, 32 and 56 fresh
+replays requalified their declared scopes on the recorded runtime in 26, 32 and 56 fresh
 processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
 the new paired report as its build parent. These UDP-peer/library campaigns
 include the new encrypted implementation in their source snapshot without
@@ -326,6 +333,14 @@ local authority. Six separate library processes repeat refreshed-expiry,
 bounded byte-pressure and FIFO-fallback assertions. Both stock builds are at
 `6948d1ba`. These socket and internal-state scopes remain distinct; integrated
 acceptance, representative load and structural coverage stay open.
+
+The [native routing/referral snapshot](../evidence/s06/native-integration-lifecycle/README.md)
+at `5ab366b5` repeats 450 client observations in 38 daemons. Routing matches
+include all 80 cold/warm pairs per run. Referral matches retain the six stricter
+forwarding refusals per profile and the two unbound child referrals. Both
+policies now have pending compatibility-register entries. This native matrix
+does not qualify the separate legacy forwarding index or grant integrated
+acceptance.
 
 At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.

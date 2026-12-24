@@ -12,11 +12,10 @@ independent review, required integration and slice acceptance remain separate.
 
 ## Current-source freshness
 
-Reconciled with remote `dev` at `3f4a0f5c`. The [connection lifecycle changes](../s03/POOL-LIFECYCLE.md)
-at `d66c0185`, `0929a981` and `fceaca8f` change transport ownership, resolver
-wiring, source binding, configuration and the lockfile. The following scoped
-campaigns now requalify their declared scopes on that runtime, including the
-HTTP-Age socket test sources at `74753050`:
+Reconciled with remote `dev` at `6c48161d`. The [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
+at `f621db4c` changes ingress, dispatch and native waiter ownership. The
+following campaigns qualify their recorded earlier runtime, including the
+prior encrypted lifecycle changes; they require replay after this update.
 
 | Campaign | Producer revision | Observations | Scope |
 | --- | --- | --- | --- |
@@ -25,9 +24,11 @@ HTTP-Age socket test sources at `74753050`:
 | [Default-worker retry deadlines](waiter-retry-deadlines-encrypted-refresh/README.md) | `b9c7f5c5`, native builds at `6948d1ba` | 56 processes; 176 replies | Four caller pairings, 4,000 ms default worker and both late-EDNS orders. |
 | [DoQ private views](doq-views-lifecycle/README.md) | `1fd3cae4`, stock build at `6948d1ba` | Eight daemons; 56 replies | Seven original steps; default and opt-in reuse; two views. |
 | [Native cache maintenance](cache-maintenance-lifecycle/README.md) | `c8e39f84`, stock builds at `6948d1ba` | Two daemons; six library processes | Original pressure replies, co-hosted local authority and separate eviction assertions. |
+| [Native routing and referrals](../s06/native-integration-lifecycle/README.md) | `5ab366b5`, stock build at `6948d1ba` | 38 daemons; 450 replies | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
 
-All five default verifiers require current runtime identity; earlier reports
-remain immutable evidence for their recorded sources. The waiter campaigns
+All six default verifiers retain mandatory current-runtime checks; they reject
+these earlier snapshots after `f621db4c`. Historical validation grants no
+current-source or acceptance credit. Earlier reports remain immutable evidence for their recorded sources. The waiter campaigns
 exercise UDP peers and library APIs. The DoQ view replay covers default pool
 settings, with separate idle/age, capacity and cancellation obligations. The
 cache-maintenance replay keeps library state assertions separate from its
@@ -65,12 +66,15 @@ Integrated S05/S06 acceptance remains open.
   covered positive and negative cache entries. At `b270ae2`, Rust retained
   stale A after an incomplete referral and [cleared retry on replacement](resolver-stale-referral-recovery-b270ae2.json)
   in both deadline orders. Technitium returned empty NOERROR on referral.
-- **Q033, forwarding.** The [current DoQ replay](doq-views-lifecycle/README.md)
-  matches all 56 replies across two views in eight fresh daemons. The
-  [forwarding index](FORWARDING-INDEX.md)
-  matched the prior Rust scan on 1,200 selections. Repeat `S05-FORWARD-001`
-  through the daemon against the pinned server and prior scan. Check precedence,
-  peer, validation, answer, cache view and warm peer count, then repeat with S06 authority.
+- **Q033, forwarding.** The [DoQ snapshot](doq-views-lifecycle/README.md)
+  matches 56 replies in eight daemons. The [native routing/referral snapshot](../s06/native-integration-lifecycle/README.md)
+  repeats 80 cold/warm routing pairs per pass and both referral profiles.
+  The six stricter forwarding refusals and two unbound child referrals now
+  have pending S06 deviation entries. These native results do not qualify
+  the separate [legacy forwarding index](FORWARDING-INDEX.md): its daemon,
+  pinned-original and prior-linear-scan comparison remains open. Repeat
+  affected scopes after `f621db4c`, then complete independent review and S06
+  integration.
 - **Q043, ECS.** [Six signed DoT and DoH/2 schedules](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection)
   covered overlap, expiry, exact sources and zero caps across 512 stock and
   instrumented replies and 256 cache selections. [TTL-zero denials](RESOLVER-STALE-ZERO-DENIAL.md#integrated-replay-at-68700e9)

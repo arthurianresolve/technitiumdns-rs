@@ -1,5 +1,9 @@
 # DoQ view replay after connection lifecycle integration
 
+**Freshness:** this report retains its recorded runtime. The later
+[client-admission update](../../s03/CLIENT-FAIRNESS.md) at `f621db4c` requires a new
+current-source replay. Default freshness checks remain enabled.
+
 `S05-FORWARD-005`, Q033 and `S05-DOQ-SESSION-ISOLATION`. Producer:
 **`1fd3cae4`**. Stock daemon: **`6948d1ba`**, matching current runtime sources,
 including explicit DoQ pooling and the opt-in native encrypted adapter.
