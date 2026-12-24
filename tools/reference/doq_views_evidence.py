@@ -10,18 +10,22 @@ import re
 import subprocess
 import sys
 
+import evidence_parent as parent
+
 from compare_policy_lists import require
 from compare_resolver_pressure_reuse import verify_record
 from runtime_source import capture_runtime_source, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/s05/doq-views-lifecycle'
+ARCHIVE_FOLDER = ROOT / 'evidence/s05/doq-views-lifecycle'
+ARCHIVE_SHA = '92a2185604489a91f8208e282f47d262816a930fbce4a931d0420bca680cad05'
+FOLDER = ROOT / 'evidence/s05/doq-views-admission-refresh'
 INPUT = 'evidence/s05/resolver-doq-views-inputs.json'
 REFERENCE = 'evidence/s05/resolver-doq-views-reference.json'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 DRIVER = 'tools/reference/replay_doq_views.py'
 CONTROL_COMMIT = '791420d2f055d803d8c62b51fcb0790678a83472'
-GROUP_SHA = '92a2185604489a91f8208e282f47d262816a930fbce4a931d0420bca680cad05'
+GROUP_SHA = None
 MODES = (False, True, True, False)
 SOURCES = (INPUT, REFERENCE, PARENT, DRIVER, 'tools/reference/doq_views_evidence.py',
            'evidence/s05/resolver-doq-views-rust-68700e9.json',
@@ -46,9 +50,13 @@ def same_json(first, second):
     return json.dumps(first, sort_keys=True, allow_nan=False) == json.dumps(second, sort_keys=True, allow_nan=False)
 
 
-def source(commit, current=False):
+def source(commit, current=False, parents=None):
+    paths = SOURCES
+    if parents is not None:
+        refs = parent.references(ROOT, parents, dict(daemon=PARENT))
+        paths = parent.source_paths((*SOURCES, (FOLDER / "inputs.json").relative_to(ROOT).as_posix()), refs)
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
-              for p in SOURCES}
+              for p in paths}
     require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'DoQ producer source is dirty')
     return values
 
@@ -126,33 +134,35 @@ def normalize(raw):
                 peer_connections_by_step=expected, certificate_sha256=raw['certificate_sha256'], steps=rows)
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     spec, reference = original()
     require(set(report) == {'schema', 'case', 'reference_sha256', 'build', 'control', 'runs', 'raw_sha256', 'approval'},
             'DoQ report schema differs')
     build = report['build']; commit = build['source_commit']
     require(type(report['schema']) is int and report['schema'] == 1 and report['case'] == spec['case'] and
-            report['reference_sha256'] == sha(ROOT / REFERENCE) and build['source_sha256'] == source(commit),
+            report['reference_sha256'] == sha(ROOT / REFERENCE) and build['source_sha256'] == source(commit, parents=build.get('parents')),
             'DoQ source, case or reference differs')
     require(type(build['runtime_source']) is dict and type(build['runtime_source'].get('schema')) is int,
             'DoQ runtime schema requires an integer')
-    validate_runtime_source(build['runtime_source'], ROOT, commit)
-    parent = json.loads((ROOT / PARENT).read_bytes())['build']['stock']
-    require(same_json(build['stock'], parent) and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
-            'DoQ native build parent differs')
-    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+    validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
+    refs = parent.references(ROOT, build.get('parents'), dict(daemon=PARENT))
+    stock = parent.load_build(ROOT, refs['daemon'], build['source_sha256'])['stock']
+    require(same_json(build['stock'], stock), 'DoQ native build parent differs')
+    validate_runtime_source(stock['runtime_source'], ROOT, stock['source_commit'], require_current=require_current)
     require(build['aioquic'] == '1.3.0' and build['peer_packages']['aioquic'] == '1.3.0', 'DoQ peer version differs')
     control = report['control']
     archived = json.loads((ROOT / 'evidence/s05/resolver-doq-views-rust-68700e9.json').read_bytes())
-    require(control['source_commit'] == CONTROL_COMMIT and control['driver_sha256'] == hashlib.sha256(
-        subprocess.check_output(['git', 'show', f'{CONTROL_COMMIT}:{DRIVER}'], cwd=ROOT)).hexdigest() and
-        same_json(control['summary'], {**archived, 'daemon_sha256': parent['binary_sha256']}),
+    require(control['source_commit'] == (commit if build.get('parents') is not None else CONTROL_COMMIT) and control['driver_sha256'] == hashlib.sha256(
+        subprocess.check_output(['git', 'show', f'{control["source_commit"]}:{DRIVER}'], cwd=ROOT)).hexdigest() and
+        same_json(control['summary'], {**archived, 'daemon_sha256': stock['binary_sha256']}),
         'DoQ unchanged-driver control differs')
     require(len(report['runs']) == 8 and [r['reuse'] for r in report['runs']] == list(MODES) * 2,
             'DoQ repeated matrix missing')
     names = {f'{repeat}/{index}.json' for repeat in range(2) for index in range(4)}
     names |= {f'{repeat}.{kind}' for repeat in range(2) for kind in ('stdout', 'stderr')}
     names |= {f'{repeat}/certificate.pem' for repeat in range(2)}
+    if build.get('parents') is not None:
+        names |= {'control.stdout', 'control.stderr'}
     require(set(report['raw_sha256']) == names and all(digest(v) for v in report['raw_sha256'].values()),
             'DoQ raw inventory differs')
     daemons, workers = set(), []
@@ -213,21 +223,28 @@ def audit(work):
     return len(report['runs'])
 
 
-def collect(work, peer_python, stock, control):
+def collect(work, peer_python, stock):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    sources = source(commit, current=True); runtime = capture_runtime_source(ROOT, commit)
+    import verify_waiter_deadlines as paired
+    require(paired.verify() == 32, 'DoQ current build parent is not qualified')
+    refs = dict(daemon=parent.reference(ROOT, paired.FOLDER / 'report.json'))
+    sources = source(commit, current=True, parents=refs); runtime = capture_runtime_source(ROOT, commit)
     build = json.loads((stock / 'build-record.json').read_bytes())
     require(sha(stock / 'tdnsd') == build['binary_sha256'], 'DoQ daemon changed')
-    control_summary = json.loads((control / 'control.json').read_bytes())
     packages = json.loads(subprocess.check_output([str(peer_python), '-c',
         'import importlib.metadata,json;print(json.dumps({d.metadata["Name"].lower():d.version for d in importlib.metadata.distributions()}))'], text=True))
     work.mkdir(); (work / 'stock.path').write_text(str(stock) + '\n')
+    with (work / 'control.stdout').open('w') as out, (work / 'control.stderr').open('w') as err:
+        subprocess.run(['unshare', '-Urn', str(peer_python), '-B', str(ROOT / DRIVER), str(stock / 'tdnsd')],
+                       cwd=ROOT, stdout=out, stderr=err, timeout=60, check=True,
+                       env=os.environ | dict(TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net')))
+    control_summary = json.loads((work / 'control.stdout').read_bytes())
     record = dict(schema=1, case=original()[0]['case'], reference_sha256=sha(ROOT / REFERENCE),
-                  build=dict(source_commit=commit, source_sha256=sources, runtime_source=runtime, stock=build,
+                  build=dict(source_commit=commit, source_sha256=sources, runtime_source=runtime, stock=build, parents=refs,
                              aioquic=packages['aioquic'], peer_packages=packages),
-                  control=dict(source_commit=CONTROL_COMMIT, driver_sha256=hashlib.sha256(subprocess.check_output(
-                      ['git', 'show', f'{CONTROL_COMMIT}:{DRIVER}'], cwd=ROOT)).hexdigest(), summary=control_summary),
-                  runs=[], raw_sha256={}, approval='pending independent review')
+                  control=dict(source_commit=commit, driver_sha256=sources[DRIVER], summary=control_summary),
+                  runs=[], raw_sha256={name: sha(work / name) for name in ('control.stdout', 'control.stderr')},
+                  approval='pending independent review')
     for repeat in range(2):
         folder = work / str(repeat)
         with (work / f'{repeat}.stdout').open('w') as out, (work / f'{repeat}.stderr').open('w') as err:
@@ -247,8 +264,15 @@ def collect(work, peer_python, stock, control):
     return audit(work)
 
 
+def verify_archive():
+    from reviewed_evidence import verify_group
+    verify_group(ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'], ARCHIVE_SHA, 'recorded DoQ view replay')
+    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+
+
 def verify():
     from reviewed_evidence import verify_group
+    require(verify_archive() == 8, 'DoQ archived matrix incomplete')
     require(GROUP_SHA is not None, 'DoQ lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'DoQ lifecycle view replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
@@ -257,12 +281,12 @@ def verify():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--collect', type=Path); parser.add_argument('--peer-python', type=Path)
-    parser.add_argument('--stock', type=Path); parser.add_argument('--control', type=Path)
+    parser.add_argument('--stock', type=Path)
     parser.add_argument('--audit', type=Path)
     args = parser.parse_args()
     if args.collect:
-        require(all(p is not None for p in (args.peer_python, args.stock, args.control)), 'DoQ capture inputs missing')
-        print(collect(args.collect.resolve(), args.peer_python.absolute(), args.stock.resolve(), args.control.resolve()),
+        require(all(p is not None for p in (args.peer_python, args.stock)), 'DoQ capture inputs missing')
+        print(collect(args.collect.resolve(), args.peer_python.absolute(), args.stock.resolve()),
               'DoQ daemon processes captured and raw-audited')
     elif args.audit:
         print(audit(args.audit.resolve()), 'DoQ daemon processes raw-audited')

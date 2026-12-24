@@ -12,6 +12,8 @@ import sys
 import subprocess
 import time
 
+import evidence_parent as parent
+
 from capture_process import run_trial
 from compare_authority import response, verify as verify_authority
 from compare_policy_lists import require
@@ -22,13 +24,15 @@ from replay_resolver_service import channel, daemon, receive
 from runtime_source import capture_runtime_source, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-lifecycle'
+ARCHIVE_FOLDER = ROOT / 'evidence/s05/cache-maintenance-lifecycle'
+ARCHIVE_SHA = 'd855d26f9902c6eb1ec990c7a47e831f984b2a36bac1db21a3d456860bc69234'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-admission-refresh'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 LIBRARY_PARENT = 'evidence/s05/native-waiter-lifecycle-encrypted-refresh/report.json'
 SELF = 'tools/reference/cache_maintenance_evidence.py'
-GROUP_SHA = 'd855d26f9902c6eb1ec990c7a47e831f984b2a36bac1db21a3d456860bc69234'
+GROUP_SHA = None
 TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -51,9 +55,13 @@ def same(first, second):
     return json.dumps(first, sort_keys=True, allow_nan=False) == json.dumps(second, sort_keys=True, allow_nan=False)
 
 
-def source(commit, current=False):
+def source(commit, current=False, parents=None):
+    paths = SOURCES
+    if parents is not None:
+        refs = parent.references(ROOT, parents, dict(daemon=DAEMON_PARENT, library=LIBRARY_PARENT))
+        paths = parent.source_paths((*SOURCES, (FOLDER / "inputs.json").relative_to(ROOT).as_posix()), refs)
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
-              for p in SOURCES}
+              for p in paths}
     require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'cache-pressure producer is dirty')
     return values
 
@@ -172,17 +180,18 @@ def library_result(log, name):
     return dict(case=name, tests_passed=1, log_sha256=sha(log))
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     spec, frozen, local = fixtures(); build = report['build']; commit = build['source_commit']
     require(set(report) == {'schema', 'case', 'build', 'daemons', 'library', 'raw_sha256', 'approval'} and
             type(report['schema']) is int and report['schema'] == 1 and report['case'] == spec['case'] and
-            build['source_sha256'] == source(commit), 'cache-pressure report or source schema differs')
+            build['source_sha256'] == source(commit, parents=build.get('parents')), 'cache-pressure report or source schema differs')
     require(type(build['runtime_source'].get('schema')) is int, 'cache-pressure runtime schema requires integer')
-    validate_runtime_source(build['runtime_source'], ROOT, commit)
-    for key, path in (('daemon', DAEMON_PARENT), ('library', LIBRARY_PARENT)):
-        parent = json.loads((ROOT / path).read_bytes())['build']
-        require(same(build[key], parent) and build['source_sha256'][path] == sha(ROOT / path), 'cache-pressure build parent differs')
-        validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+    validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
+    refs = parent.references(ROOT, build.get('parents'), dict(daemon=DAEMON_PARENT, library=LIBRARY_PARENT))
+    for key, ref in refs.items():
+        recorded = parent.load_build(ROOT, ref, build['source_sha256'])
+        require(same(build[key], recorded), 'cache-pressure build parent differs')
+        validate_runtime_source(recorded['runtime_source'], ROOT, recorded['source_commit'], require_current=require_current)
     require(len(report['daemons']) == 2 and len(report['library']) == 6, 'cache-pressure repeated profiles missing')
     expected_names = {f'daemon-{i}.log' for i in range(2)} | {f'library-{i}.log' for i in range(6)}
     require(set(report['raw_sha256']) == expected_names and all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v)
@@ -237,15 +246,19 @@ def audit(work):
 
 def collect(work, binary, library):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    sources = source(commit, current=True); runtime = capture_runtime_source(ROOT, commit)
+    import verify_waiter_deadlines as paired
+    import verify_native_waiter_lifecycle as library_case
+    require(paired.verify() == 32 and library_case.verify() == 26, 'cache-pressure current build parents are not qualified')
+    refs = dict(daemon=parent.reference(ROOT, paired.FOLDER / 'report.json'),
+                library=parent.reference(ROOT, library_case.FOLDER / 'report.json'))
+    sources = source(commit, current=True, parents=refs); runtime = capture_runtime_source(ROOT, commit)
     work.mkdir(); binaries = dict(daemon=str(binary), library=str(library))
     (work / 'binaries.json').write_text(json.dumps(binaries) + '\n')
-    builds = {key: json.loads((ROOT / path).read_bytes())['build']
-              for key, path in (('daemon', DAEMON_PARENT), ('library', LIBRARY_PARENT))}
+    builds = {key: parent.load_build(ROOT, ref, sources) for key, ref in refs.items()}
     require(sha(binary) == builds['daemon']['stock']['binary_sha256'] and
             sha(library) == builds['library']['variants']['stock']['binary_sha256'], 'cache-pressure supplied binary differs')
     report = dict(schema=1, case=fixtures()[0]['case'], build=dict(source_commit=commit, source_sha256=sources,
-                  runtime_source=runtime, **builds), daemons=[], library=[], raw_sha256={}, approval='pending independent review')
+                  runtime_source=runtime, parents=refs, **builds), daemons=[], library=[], raw_sha256={}, approval='pending independent review')
     for index in range(2):
         name = f'daemon-{index}.log'; log = work / name
         run_trial(['env', 'TDNS_STALE_PARENT_NETNS=' + os.readlink('/proc/self/ns/net'), 'unshare', '-Urn',
@@ -260,8 +273,15 @@ def collect(work, binary, library):
     return audit(work)
 
 
+def verify_archive():
+    from reviewed_evidence import verify_group
+    verify_group(ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'], ARCHIVE_SHA, 'recorded cache maintenance replay')
+    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+
+
 def verify():
     from reviewed_evidence import verify_group
+    require(verify_archive() == 8, 'cache-pressure archived matrix incomplete')
     require(GROUP_SHA is not None, 'cache-pressure lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'cache maintenance lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

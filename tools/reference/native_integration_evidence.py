@@ -10,6 +10,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import runpy
+
+import evidence_parent as parent
 
 from capture_process import run_trial
 from compare_policy_lists import require
@@ -24,10 +27,12 @@ from replay_native_stale_referral import require_isolated_namespace
 from runtime_source import capture_runtime_source, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/s06/native-integration-lifecycle'
+ARCHIVE_FOLDER = ROOT / 'evidence/s06/native-integration-lifecycle'
+ARCHIVE_SHA = '7e2898df4936da76c75ba550280fd9c9b830e290d79a7ca2c98bcf1bf182400f'
+FOLDER = ROOT / 'evidence/s06/native-integration-admission-refresh'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 SELF = 'tools/reference/native_integration_evidence.py'
-GROUP_SHA = '7e2898df4936da76c75ba550280fd9c9b830e290d79a7ca2c98bcf1bf182400f'
+GROUP_SHA = None
 CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
 PROFILES = ('routes', 'referrals', 'routes', 'referrals')
 SOURCES = (SELF, PARENT,
@@ -49,9 +54,13 @@ def same(a, b):
     return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
 
 
-def source(commit, current=False):
+def source(commit, current=False, parents=None):
+    paths = SOURCES
+    if parents is not None:
+        refs = parent.references(ROOT, parents, dict(daemon=PARENT))
+        paths = parent.source_paths(SOURCES, refs)
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
-              for p in SOURCES}
+              for p in paths}
     require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'native integration producer is dirty')
     return values
 
@@ -192,13 +201,13 @@ def validate(report, *, require_current=True):
     require(set(report) == {'schema', 'build', 'runs', 'control', 'approval'} and type(report['schema']) is int and
             report['schema'] == 1, 'native integration report schema differs')
     build = report['build']; commit = build['source_commit']
-    require(build['source_sha256'] == source(commit) and type(build['runtime_source'].get('schema')) is int,
+    require(build['source_sha256'] == source(commit, parents=build.get('parents')) and type(build['runtime_source'].get('schema')) is int,
             'native integration source identity differs')
     validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
-    parent = json.loads((ROOT / PARENT).read_bytes())['build']['stock']
-    require(same(build['stock'], parent) and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
-            'native integration stock build parent differs')
-    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'], require_current=require_current)
+    refs = parent.references(ROOT, build.get('parents'), dict(daemon=PARENT))
+    stock = parent.load_build(ROOT, refs['daemon'], build['source_sha256'])['stock']
+    require(same(build['stock'], stock), 'native integration stock build parent differs')
+    validate_runtime_source(stock['runtime_source'], ROOT, stock['source_commit'], require_current=require_current)
     require(len(report['runs']) == 4 and [r['suite'] for r in report['runs']] == list(PROFILES), 'native integration repeated suites missing')
     actors = set()
     for run in report['runs']:
@@ -218,7 +227,7 @@ def validate(report, *, require_current=True):
         require(all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v) for v in [run['raw_sha256'], *run['configurations_sha256']]),
                 'native integration raw digest missing')
     control = report['control']
-    require(control['source_commit'] == CONTROL_COMMIT and
+    require(control['source_commit'] == (commit if build.get('parents') is not None else CONTROL_COMMIT) and
             set(control['results']) == set(control['raw_sha256']) == {'routes', 'referrals'} and
             all(same(control['results'][s], expected(s)) and type(control['raw_sha256'][s]) is str and
                 re.fullmatch('[a-f0-9]{64}', control['raw_sha256'][s]) for s in ('routes', 'referrals')),
@@ -231,7 +240,7 @@ def audit(work, *, require_current=True):
     report = json.loads((work / 'report.json').read_bytes())
     if not require_current:
         verify_archive()
-        require(same(report, json.loads((FOLDER / 'report.json').read_bytes())), 'native integration archive substituted')
+        require(same(report, json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes())), 'native integration archive substituted')
     validate(report, require_current=require_current)
     for index, row in enumerate(report['runs']):
         path = work / f'{index}.log'
@@ -242,7 +251,7 @@ def audit(work, *, require_current=True):
             sha(stock / 'tdnsd') == report['build']['stock']['binary_sha256'] and
             sha(stock / 'build.log') == report['build']['stock']['build_log_sha256'] and
             sha(stock / 'artifacts.jsonl') == report['build']['stock']['artifact_sha256'], 'native integration actual build differs')
-    control = Path((work / 'control.path').read_text().strip())
+    control = work if report['build'].get('parents') is not None else Path((work / 'control.path').read_text().strip())
     for suite in ('routes', 'referrals'):
         path = control / f'{suite}-control.jsonl'
         require(sha(path) == report['control']['raw_sha256'][suite] and
@@ -251,20 +260,26 @@ def audit(work, *, require_current=True):
     return 38
 
 
-def collect(work, stock, control):
+def collect(work, stock):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    sources = source(commit, current=True); runtime = capture_runtime_source(ROOT, commit)
+    import verify_waiter_deadlines as paired
+    require(paired.verify() == 32, 'native integration current build parent is not qualified')
+    refs = dict(daemon=parent.reference(ROOT, paired.FOLDER / 'report.json'))
+    sources = source(commit, current=True, parents=refs); runtime = capture_runtime_source(ROOT, commit)
     build = json.loads((stock / 'build-record.json').read_bytes())
     require(sha(stock / 'tdnsd') == build['binary_sha256'], 'native integration binary changed')
+    work.mkdir(); (work / 'stock.path').write_text(str(stock) + '\n')
     controls, control_hashes = {}, {}
     for suite in ('routes', 'referrals'):
-        rows = [json.loads(line) for line in (control / f'{suite}-control.jsonl').read_text().splitlines()]
+        path = work / f'{suite}-control.jsonl'
+        run_trial(['env', 'TDNS_STALE_PARENT_NETNS=' + os.readlink('/proc/self/ns/net'), 'unshare', '-Urn', sys.executable,
+                   '-B', str(ROOT / SELF), '--control-worker', suite, '--binary', str(stock / 'tdnsd')],
+                  cwd=ROOT, log=path, timeout=60)
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
         controls[suite] = result(suite, rows)
-        control_hashes[suite] = sha(control / f'{suite}-control.jsonl')
-    work.mkdir(); (work / 'stock.path').write_text(str(stock) + '\n')
-    (work / 'control.path').write_text(str(control) + '\n')
-    report = dict(schema=1, build=dict(source_commit=commit, source_sha256=sources, runtime_source=runtime, stock=build),
-                  control=dict(source_commit=CONTROL_COMMIT, results=controls, raw_sha256=control_hashes),
+        control_hashes[suite] = sha(path)
+    report = dict(schema=1, build=dict(source_commit=commit, source_sha256=sources, runtime_source=runtime, stock=build, parents=refs),
+                  control=dict(source_commit=commit, results=controls, raw_sha256=control_hashes),
                   runs=[], approval='pending independent review')
     for index, suite in enumerate(PROFILES):
         path = work / f'{index}.log'
@@ -277,6 +292,7 @@ def collect(work, stock, control):
 
 def verify():
     from reviewed_evidence import verify_group
+    require(verify_archive() == 38, 'native integration archived matrix incomplete')
     require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'native integration lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
@@ -284,23 +300,28 @@ def verify():
 
 def verify_archive():
     from reviewed_evidence import verify_group
-    require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
-    verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'recorded native integration lifecycle replay')
-    return validate(json.loads((FOLDER / 'report.json').read_bytes()), require_current=False)
+    verify_group(ROOT, [ARCHIVE_FOLDER / 'report.json'], ARCHIVE_SHA, 'recorded native integration lifecycle replay')
+    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--control-worker', choices=('routes', 'referrals'))
     parser.add_argument('--worker', choices=('routes', 'referrals')); parser.add_argument('--binary', type=Path)
-    parser.add_argument('--collect', type=Path); parser.add_argument('--stock', type=Path); parser.add_argument('--control', type=Path)
+    parser.add_argument('--collect', type=Path); parser.add_argument('--stock', type=Path)
     parser.add_argument('--audit', type=Path)
     parser.add_argument('--audit-archive', type=Path); parser.add_argument('--verify-archive', action='store_true')
     args = parser.parse_args()
-    if args.worker:
+    if args.control_worker:
+        require(args.binary is not None, 'supply a frozen daemon'); require_isolated_namespace()
+        driver = ROOT / 'tools/reference' / ('replay_native_routes.py' if args.control_worker == 'routes' else 'replay_referral.py')
+        sys.argv = [str(driver), str(args.binary.resolve())]
+        runpy.run_path(str(driver), run_name='__main__')
+    elif args.worker:
         require(args.binary is not None, 'supply a frozen daemon'); worker(args.worker, args.binary.resolve())
     elif args.collect:
-        require(args.stock is not None and args.control is not None, 'supply build parent and control directory')
-        print(collect(args.collect.resolve(), args.stock.resolve(), args.control.resolve()), 'native integration daemons captured and audited')
+        require(args.stock is not None, 'supply frozen build parent')
+        print(collect(args.collect.resolve(), args.stock.resolve()), 'native integration daemons captured and audited')
     elif args.audit:
         print(audit(args.audit.resolve()), 'native integration raw daemons audited')
     elif args.audit_archive:

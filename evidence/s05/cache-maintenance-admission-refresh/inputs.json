@@ -1,0 +1,30 @@
+{
+  "case": "S05-CACHE-MAINTENANCE-001",
+  "names": [
+    "live.pressure.example",
+    "short.pressure.example",
+    "new.pressure.example"
+  ],
+  "answers": [
+    "192.0.2.99",
+    "192.0.2.99",
+    "192.0.2.99"
+  ],
+  "ttl": 60,
+  "udp_limit": 1232,
+  "max_entries": 2,
+  "first_id": 32500,
+  "observation_ms": 50,
+  "age_gap_ms": 1150,
+  "steps": [
+    "a",
+    "b",
+    "c",
+    "a"
+  ],
+  "ttls": [
+    60,
+    1,
+    60
+  ]
+}
