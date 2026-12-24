@@ -144,10 +144,26 @@ async fn tls_round(
         let handler = observe(log);
         match transport {
             Transport::Dot => {
-                let _ = serve_stream(stream, peer, local, None, transport, limits, &handler).await;
+                let _ = serve_stream(
+                    stream,
+                    crate::ingress::StreamContext::new(peer, local, None, transport),
+                    limits,
+                    &handler,
+                )
+                .await;
             }
             Transport::Doh2 => {
-                let _ = crate::doh::serve_h2(stream, peer, local, limits, Arc::new(handler)).await;
+                let admission = crate::ClientAdmission::for_ingress(limits).unwrap();
+                let connection = admission.connection(peer).unwrap();
+                let _ = crate::doh::serve_h2(
+                    stream,
+                    peer,
+                    local,
+                    limits,
+                    connection.scope(),
+                    Arc::new(handler),
+                )
+                .await;
             }
             _ => unreachable!(),
         }
@@ -467,7 +483,19 @@ async fn quic_disconnect_and_shutdown_release_all_held_requests() {
                     Some(answer(&request.payload))
                 }
             };
-            let listener = tokio::spawn(server.serve(handler, async {
+            let mut client_limits = crate::ClientAdmission::for_ingress(limits)
+                .unwrap()
+                .limits();
+            // This schedule targets all stream handlers on one admitted
+            // connection. Its stream budget is independent of its one-seat
+            // connection budget.
+            client_limits.streams = crate::ResourceLimits::new(
+                crate::doh::MAX_STREAMS as usize,
+                crate::doh::MAX_STREAMS as usize,
+            )
+            .unwrap();
+            let admission = crate::ClientAdmission::new(client_limits);
+            let listener = tokio::spawn(server.serve_with_admission(admission, handler, async {
                 let _ = wait.await;
             }));
             let endpoint = quic_client(client(alpn, &[cert]));

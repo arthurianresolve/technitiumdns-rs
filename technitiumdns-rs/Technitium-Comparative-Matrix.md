@@ -146,3 +146,13 @@ Use the case IDs to find the [behaviour question](Technitium-Rust-Behaviour-Ques
 
 [pihole]: https://img.shields.io/badge/Pi--hole%20Core-17623B?style=flat
 [technitium]: https://img.shields.io/badge/Pinned%20Technitium%20DNS-17623B?style=flat
+
+### S03 encrypted-client admission follow-up
+
+`S03-CLIENT-FAIRNESS-001` now shares independent connection, request and resolver-
+waiter limits across DoT, H2, DoQ, H3 and optional DNSCrypt. Candidate socket
+and daemon cases show another client progresses while one client is saturated,
+and warm answers bypass cold waiter pressure. Separate counters expose the
+resource and rejection reason. [Implementation and limits](../evidence/s03/CLIENT-FAIRNESS.md).
+This closes the candidate implementation item only. No matched comparative
+ranking, original equivalence, independent approval or MC/DC acceptance follows.

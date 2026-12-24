@@ -106,6 +106,12 @@ pub(super) struct RequestStream {
 }
 
 impl RequestStream {
+    pub(super) fn reject(&mut self, code: Code) {
+        let code = VarInt::from_u64(code.value()).unwrap_or(VarInt::MAX);
+        let _ = self.send.reset(code);
+        let _ = self.receive.stop(code);
+    }
+
     pub(super) fn stopped(&self) -> impl Future<Output = ()> + Send + use<> {
         let stopped = self.send.stopped();
         async move {

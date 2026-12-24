@@ -297,6 +297,15 @@ The explicit-peer path has separate scoped ECS cache and replay evidence.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.
 
+Encrypted listeners share independent per-client connection, request and resolver-
+waiter limits, defaulting to 16, 16 and 8. Configure them with
+`--encrypted-connections-per-client`, `--encrypted-streams-per-client` and
+`--encrypted-resolver-waiters-per-client` (each 1..128). Clients behind the same
+NAT address share a budget. Warm answers do not consume resolver waiters.
+Send SIGUSR2 for aggregate admission counts on stderr; addresses are omitted.
+See [client admission](evidence/s03/CLIENT-FAIRNESS.md) for scope and diagnostics.
+
+
 Set `"reporting": true` to enable core TXT and EDNS blocking reports for
 the configured clients. Reports use the feed ID by default. A feed may supply
 an explicit `report_url` to use the Technitium URL field for that public label.

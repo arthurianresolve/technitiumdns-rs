@@ -626,7 +626,7 @@ impl Pool {
             return Err(Failure::Deadline);
         }
         let deadline = ingress_deadline.min(now + Duration::from_millis(limits.client_ms));
-        let (mut receiver, _permit, stale) = {
+        let (mut receiver, _permit, _client_waiter, stale) = {
             let mut state = self.state.lock().unwrap();
             // Scoped entries may be selected by a different client key than
             // the one that published them. Reclaim expired scopes on every
@@ -690,13 +690,17 @@ impl Pool {
                 return Err(reason);
             }
             let stale = stale.map(Cached::hit);
+            let client_waiter = match tdns_transport::acquire_client_waiter() {
+                Ok(permit) => permit,
+                Err(_) => return stale.ok_or(Failure::Busy),
+            };
             let Ok(permit) = self.waiters.try_acquire() else {
                 return stale.ok_or(Failure::Busy);
             };
             let Some(rx) = self.start(&mut state, &key, false) else {
                 return stale.ok_or(Failure::Busy);
             };
-            (rx, permit, stale_key.is_some())
+            (rx, permit, client_waiter, stale_key.is_some())
         };
         let until = if stale {
             deadline.min(now + Duration::from_millis(limits.stale_wait_ms))

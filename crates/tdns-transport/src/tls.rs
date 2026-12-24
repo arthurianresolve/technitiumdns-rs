@@ -15,7 +15,8 @@ use crate::TlsKeyExchangePolicy;
 use crate::counters::{TransportEvent as Event, record};
 use crate::crypto::aws_lc_provider;
 use crate::ingress::{
-    ClientRequest, IngressLimits, ListenerName, Transport, serve_connections, serve_stream,
+    ClientRequest, IngressLimits, ListenerName, StreamContext, Transport, serve_connections,
+    serve_stream,
 };
 
 /// An explicitly configured certificate and private key for encrypted listeners.
@@ -106,13 +107,39 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
+    let admission = crate::ClientAdmission::for_ingress(limits)?;
+    serve_dot_with_admission(listener, identity, limits, admission, handler, shutdown).await
+}
+
+pub async fn serve_dot_with_admission<F, Reply>(
+    listener: TcpListener,
+    identity: &TlsIdentity,
+    limits: IngressLimits,
+    admission: crate::ClientAdmission,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
     let acceptor = TlsAcceptor::from(Arc::new(identity.server_config(b"dot", false)?));
     let handler = Arc::new(handler);
     serve_connections(
         listener,
-        limits,
+        IngressLimits {
+            slots_per_peer: limits.slots,
+            ..limits
+        },
         Transport::Dot,
         move |stream, peer, listener| {
+            let connection = match admission.connection(peer) {
+                Ok(connection) => connection,
+                Err(rejection) => {
+                    record(Transport::Dot, rejection.event());
+                    return None;
+                }
+            };
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
             Some(async move {
@@ -138,10 +165,13 @@ where
                 };
                 let _ = serve_stream(
                     stream,
-                    peer,
-                    listener,
-                    None,
-                    Transport::Dot,
+                    StreamContext {
+                        peer,
+                        listener,
+                        proxy_peer: None,
+                        transport: Transport::Dot,
+                        client: Some(connection.scope()),
+                    },
                     limits,
                     &handle,
                 )
@@ -494,7 +524,12 @@ mod tests {
         let reply = |_: ClientRequest| std::future::ready(Some(vec![0; 16384]));
         let result = timeout(
             Duration::from_secs(2),
-            serve_stream(server, addr, addr, None, Transport::Dot, limits, &reply),
+            serve_stream(
+                server,
+                StreamContext::new(addr, addr, None, Transport::Dot),
+                limits,
+                &reply,
+            ),
         )
         .await
         .unwrap();

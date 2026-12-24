@@ -10,7 +10,8 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::time::timeout;
 
 use crate::ingress::{
-    ClientRequest, IngressLimits, Transport, serve_connections, serve_datagrams, serve_stream,
+    ClientRequest, IngressLimits, StreamContext, Transport, serve_connections, serve_datagrams,
+    serve_stream,
 };
 
 const SIGNATURE: &[u8; 12] = b"\r\n\r\n\0\r\nQUIT\n";
@@ -127,7 +128,7 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
-    serve_datagrams(socket, Some(trust), limits, handler, shutdown).await
+    serve_datagrams(socket, Some(trust), limits, None, handler, shutdown).await
 }
 
 /// TCP listener requiring an allowed immediate peer and one PROXY header per connection.
@@ -174,10 +175,12 @@ where
                 };
                 let _ = serve_stream(
                     stream,
-                    client.unwrap_or(proxy),
-                    listener,
-                    Some(proxy),
-                    Transport::Tcp,
+                    StreamContext::new(
+                        client.unwrap_or(proxy),
+                        listener,
+                        Some(proxy),
+                        Transport::Tcp,
+                    ),
                     limits,
                     &*handler,
                 )

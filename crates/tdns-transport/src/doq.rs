@@ -23,6 +23,7 @@ pub(crate) async fn serve_connection<F, Reply>(
     listener: SocketAddr,
     limits: IngressLimits,
     handler: Arc<F>,
+    client: crate::ClientScope,
 ) where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
@@ -62,9 +63,18 @@ pub(crate) async fn serve_connection<F, Reply>(
                     let _ = receive.stop(EXCESSIVE_LOAD);
                     continue;
                 }
+                let permit = match client.request() {
+                    Ok(permit) => permit,
+                    Err(rejection) => {
+                        record(Transport::Doq,rejection.event());
+                        let _ = send.reset(EXCESSIVE_LOAD);
+                        let _ = receive.stop(EXCESSIVE_LOAD);
+                        continue;
+                    }
+                };
                 let handler = Arc::clone(&handler);
                 let connection = connection.clone();
-                streams.spawn(serve_query(send, receive, connection, remote, listener, limits, handler));
+                streams.spawn(permit.run(serve_query(send, receive, connection, remote, listener, limits, handler)));
             }
         }
     }

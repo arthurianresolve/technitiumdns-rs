@@ -32,6 +32,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
+    [--encrypted-connections-per-client 1..128] [--encrypted-streams-per-client 1..128] [--encrypted-resolver-waiters-per-client 1..128]\n\
     [--dns-request-timeout-ms 100..60000]\n\
     [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse] [--forwarder-doq-reuse]
     [--forwarder-edns-padding]\n\
@@ -66,6 +67,9 @@ struct Args {
     forwarder_cache_entries: NonZeroUsize,
     dns_request_timeout: Duration,
     dns_slots_per_peer: NonZeroUsize,
+    encrypted_connections_per_client: Option<NonZeroUsize>,
+    encrypted_streams_per_client: Option<NonZeroUsize>,
+    encrypted_waiters_per_client: Option<NonZeroUsize>,
     #[cfg(feature = "dnscrypt")]
     access: Option<PathBuf>,
 }
@@ -98,6 +102,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut forwarder_cache_entries = None;
     let mut dns_request_timeout = None;
     let mut dns_slots_per_peer = None;
+    let mut encrypted_connections_per_client = None;
+    let mut encrypted_streams_per_client = None;
+    let mut encrypted_waiters_per_client = None;
     let mut dns = dns::Config::default();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -271,6 +278,27 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 dns_slots_per_peer =
                     Some(resolver_limit(&mut args, 128, "DNS per-peer slot limit")?);
             }
+            "--encrypted-connections-per-client" if encrypted_connections_per_client.is_none() => {
+                encrypted_connections_per_client = Some(resolver_limit(
+                    &mut args,
+                    128,
+                    "encrypted connections per client",
+                )?);
+            }
+            "--encrypted-streams-per-client" if encrypted_streams_per_client.is_none() => {
+                encrypted_streams_per_client = Some(resolver_limit(
+                    &mut args,
+                    128,
+                    "encrypted streams per client",
+                )?);
+            }
+            "--encrypted-resolver-waiters-per-client" if encrypted_waiters_per_client.is_none() => {
+                encrypted_waiters_per_client = Some(resolver_limit(
+                    &mut args,
+                    128,
+                    "encrypted resolver waiters per client",
+                )?);
+            }
             _ => return Err(USAGE.to_owned()),
         }
     }
@@ -358,6 +386,18 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if (dns_request_timeout.is_some() || dns_slots_per_peer.is_some()) && !has_dns_listener {
         return Err("DNS ingress limits require a DNS listener".into());
     }
+    let encrypted_listener = [dns.dot, dns.doh2, dns.doh3, dns.doq]
+        .iter()
+        .any(Option::is_some);
+    #[cfg(feature = "dnscrypt")]
+    let encrypted_listener = encrypted_listener || dns.crypt.is_some();
+    if (encrypted_connections_per_client.is_some()
+        || encrypted_streams_per_client.is_some()
+        || encrypted_waiters_per_client.is_some())
+        && !encrypted_listener
+    {
+        return Err("encrypted client limits require an encrypted DNS listener".into());
+    }
     Ok(Some(Args {
         admin: admin.unwrap_or_default(),
         dns,
@@ -385,6 +425,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             .unwrap_or(NonZeroUsize::new(4096).unwrap()),
         dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(3)),
         dns_slots_per_peer: dns_slots_per_peer.unwrap_or(NonZeroUsize::new(16).unwrap()),
+        encrypted_connections_per_client,
+        encrypted_streams_per_client,
+        encrypted_waiters_per_client,
         #[cfg(feature = "dnscrypt")]
         access,
     }))
@@ -685,6 +728,7 @@ async fn run(config: Args) -> io::Result<()> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
     let mut transport_stats = signal(SignalKind::user_defined1())?;
+    let mut client_stats = signal(SignalKind::user_defined2())?;
     let admin = TcpListener::bind(config.admin.admin_addr()).await?;
     let native_mode =
         config.resolver.is_some() || config.authority.is_some() || config.state.is_some();
@@ -694,9 +738,30 @@ async fn run(config: Args) -> io::Result<()> {
         slots_per_peer: config.dns_slots_per_peer,
         ..IngressLimits::default()
     };
+    let mut client_limits = tdns_transport::ClientAdmission::for_ingress(ingress_limits)?.limits();
+    for (limits, selected) in [
+        (
+            &mut client_limits.connections,
+            config.encrypted_connections_per_client,
+        ),
+        (
+            &mut client_limits.streams,
+            config.encrypted_streams_per_client,
+        ),
+        (
+            &mut client_limits.resolver_waiters,
+            config.encrypted_waiters_per_client,
+        ),
+    ] {
+        if let Some(selected) = selected {
+            *limits = tdns_transport::ResourceLimits::new(limits.total(), selected.get())?;
+        }
+    }
+    let clients = tdns_transport::ClientAdmission::new(client_limits);
     let listeners = config.dns.bind(ingress_limits).await?;
     let limits = dns::DispatchLimits {
         ingress: ingress_limits,
+        clients: clients.clone(),
         proxy_waiters: config.proxy_waiters,
     };
     #[cfg(feature = "dnscrypt")]
@@ -828,6 +893,9 @@ async fn run(config: Args) -> io::Result<()> {
             _ = transport_stats.recv() => {
                 let _ = tdns_transport::transport_counters().write(&mut io::stderr().lock());
             }
+            _ = client_stats.recv() => {
+                let _ = clients.snapshot().write(&mut io::stderr().lock());
+            }
             _ = interrupt.recv() => break Ok(()),
             _ = terminate.recv() => break Ok(()),
             Some(result) = services.join_next() => break result.map_err(io::Error::other).and_then(|result| {
@@ -846,6 +914,56 @@ async fn run(config: Args) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn s03_client_fairness_001_cli_requires_tls_or_quic_and_independent_positive_limits() {
+        let read = |extra: &[&str]| {
+            arguments(
+                [
+                    "--dot-listen",
+                    "127.0.0.1:0",
+                    "--tls-cert",
+                    "synthetic-cert.pem",
+                    "--tls-key",
+                    "synthetic-key.pem",
+                ]
+                .into_iter()
+                .chain(extra.iter().copied())
+                .map(str::to_owned),
+            )
+        };
+        let selected = read(&[
+            "--encrypted-connections-per-client",
+            "2",
+            "--encrypted-streams-per-client",
+            "3",
+            "--encrypted-resolver-waiters-per-client",
+            "1",
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(selected.encrypted_connections_per_client.unwrap().get(), 2);
+        assert_eq!(selected.encrypted_streams_per_client.unwrap().get(), 3);
+        assert_eq!(selected.encrypted_waiters_per_client.unwrap().get(), 1);
+        for name in [
+            "--encrypted-connections-per-client",
+            "--encrypted-streams-per-client",
+            "--encrypted-resolver-waiters-per-client",
+        ] {
+            for value in ["0", "129", "-1", "true"] {
+                assert!(read(&[name, value]).is_err());
+            }
+            assert!(read(&[name, "1", name, "1"]).is_err());
+            assert!(
+                arguments(
+                    ["--dns-listen", "127.0.0.1:0", name, "1"]
+                        .into_iter()
+                        .map(str::to_owned)
+                )
+                .is_err()
+            );
+        }
+    }
 
     #[test]
     fn doq_reuse_requires_an_explicit_forwarding_config() {
