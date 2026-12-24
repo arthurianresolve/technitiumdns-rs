@@ -29,6 +29,30 @@ def finite(value, minimum=0):
     return type(value) in (float, int) and math.isfinite(value) and value >= minimum
 
 
+def validate_sample(sample):
+    require(type(sample['native_exit']) is int and sample['native_exit'] == 0 and
+            integer(sample['cpu_ticks']) and integer(sample['clock_ticks_per_s'], 1) and
+            integer(sample['peak_rss_kib'], 1) and integer(sample['effective_receive_buffer'], 1),
+            'missing process/resource measurements')
+    require(set(sample['profiles']) == set(SENT)-{'warm'}, 'profile set differs')
+    correct = 0
+    for name, count in SENT.items():
+        phase = sample['warm'] if name == 'warm' else sample['profiles'][name]
+        require(all(integer(phase[k]) for k in ('sent', 'correct', 'bad', 'duplicate', 'stray', 'loss')) and
+                phase['sent'] == count and phase['correct'] + phase['loss'] == count and
+                phase['bad'] == phase['duplicate'] == phase['stray'] == 0, 'reply identity/count differs')
+        require(phase['correct'] > 0 and finite(phase['elapsed_us'], 1) and
+                finite(phase['correct_per_s'], 1) and
+                math.isclose(phase['correct_per_s'], phase['correct']*1e6/phase['elapsed_us'], rel_tol=1e-10),
+                'throughput interval differs')
+        require(all(finite(phase[f'p{p}_us']) for p in (50, 95, 99)) and
+                phase['p50_us'] <= phase['p95_us'] <= phase['p99_us'], 'missing latency measurements')
+        if name in ('warm', 'low', 'recovery'):
+            require(phase['loss'] == 0, 'low-load or recovery loss')
+        correct += phase['correct']
+    return correct
+
+
 def validate(report):
     require(set(report) == {'schema', 'case', 'method', 'source_commit', 'dirty_paths',
                            'binary_sha256', 'toolchain', 'build_command', 'environment_limitations',
@@ -51,26 +75,7 @@ def validate(report):
     for sequence, (sample, variant) in enumerate(zip(report['samples'], ORDER, strict=True)):
         require(type(sample['sequence']) is int and sample['sequence'] == sequence and
                 sample['variant'] == list(VARIANTS[variant]), 'variant/order differs')
-        require(type(sample['native_exit']) is int and sample['native_exit'] == 0 and
-                integer(sample['cpu_ticks']) and integer(sample['clock_ticks_per_s'], 1) and
-                integer(sample['peak_rss_kib'], 1) and integer(sample['effective_receive_buffer'], 1),
-                'missing process/resource measurements')
-        require(set(sample['profiles']) == set(SENT)-{'warm'}, 'profile set differs')
-        correct = 0
-        for name, count in SENT.items():
-            phase = sample['warm'] if name == 'warm' else sample['profiles'][name]
-            require(all(integer(phase[k]) for k in ('sent', 'correct', 'bad', 'duplicate', 'stray', 'loss')) and
-                    phase['sent'] == count and phase['correct'] + phase['loss'] == count and
-                    phase['bad'] == phase['duplicate'] == phase['stray'] == 0, 'reply identity/count differs')
-            require(phase['correct'] > 0 and finite(phase['elapsed_us'], 1) and
-                    finite(phase['correct_per_s'], 1) and
-                    math.isclose(phase['correct_per_s'], phase['correct']*1e6/phase['elapsed_us'], rel_tol=1e-10),
-                    'throughput interval differs')
-            require(all(finite(phase[f'p{p}_us']) for p in (50, 95, 99)) and
-                    phase['p50_us'] <= phase['p95_us'] <= phase['p99_us'], 'missing latency measurements')
-            if name in ('warm', 'low', 'recovery'):
-                require(phase['loss'] == 0, 'low-load or recovery loss')
-            correct += phase['correct']
+        correct = validate_sample(sample)
         counter = sample['counters']
         require(set(counter) == {'calls', 'received', 'replied', 'rejected', 'payload_buffer_constructions',
                                 'max_batch', 'retained_payload_capacity'} and
