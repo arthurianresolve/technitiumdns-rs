@@ -5,6 +5,10 @@ existing UDP path.** No variant met the predeclared 5% paired median saturation
 throughput threshold together with the other conditions. This completes the
 bounded prototype evaluation, not a production optimization or S03 acceptance.
 
+The [reply batching follow-up](../udp-reply-evaluation/README.md) tests
+in-place echoes, reusable metadata and grouped sends across 120 processes.
+Neither CPU allocation met all adoption conditions.
+
 ## Contract and method
 
 The [development example](../../../crates/tdns-transport/examples/udp_batch_trial.rs)

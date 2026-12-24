@@ -78,6 +78,10 @@ Production batching/reusable-buffer integration is deferred; the daemon UDP
 path is unchanged. The retained prototype, observations and verifier carry no
 production, comparative-ranking or structural coverage acceptance.
 
+The [reply batching follow-up](udp-reply-evaluation/README.md) compares five
+adapter modes under shared and separate CPU allocation. Grouped sends reduced
+send attempts. Throughput, p99 and loss results keep production adoption deferred.
+
 The [1773846f inventory refresh](current-refresh-1773846f/README.md) covers the
 changed lifecycle/admission runtime with a reproduced compiler build and retained
 source inputs. All file records reconcile, while multiple CFG mappings and

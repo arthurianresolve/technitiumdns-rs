@@ -163,3 +163,9 @@ ordinary-process controls. Operational condition pairs and independent review
 remain open; the historical coverage totals are unchanged.
 
 `S03-UDP-BATCH-001` now has a [four-variant adapter evaluation](../evidence/s03/udp-batch-evaluation/README.md): 24 processes, fixed inputs, capped batches and six paired ratios per candidate. The combined variant's paired median throughput gain was 3.1%, below the predeclared 5% threshold. Production integration remains deferred. The experiment is not a DNS daemon or OxiDNS speed comparison.
+
+[`S03-UDP-BATCH-002`](../evidence/s03/udp-reply-evaluation/README.md) tested
+in-place echo, reusable send metadata and grouped replies in 120 fresh
+processes. With separate CPUs the in-place echo gained 3.94% paired median
+throughput and grouped sends gained 1.35%. Both increased loss in at least
+one pair. Neither CPU allocation qualified any variant for adoption.

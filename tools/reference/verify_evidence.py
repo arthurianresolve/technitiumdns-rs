@@ -279,6 +279,7 @@ print(verify_s03_refresh_inventory(), 'current-source S03 inventory verified; no
 print(verify_s03_mapping_dispositions(), 'S03 mapping metadata reconciled; duplicate physical copies remain open; no accepted coverage credit.')
 print(verify_s03_client_admission_cli(), 'current-source admission-option candidate pairs verified; no accepted coverage credit; independent review remains open.')
 print(verify_s03_listener_socket(), 'listener socket candidate pairs verified. Independent review remains open.')
+subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/check_udp_reply_evidence.py')], check=True)
 for report in ('report.json', 'report-after-doq-lifecycle.json', 'report-after-client-admission.json'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                     'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
