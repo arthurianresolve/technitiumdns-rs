@@ -32,6 +32,12 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+The [fresh mapping dispositions](current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
+explain four duplicate mapping names using the exact ELF records. Two symbols
+have one physical block and two have duplicate blocks still requiring per-copy
+attribution. Nine exported branch spans reconcile; the 120 counterless functions
+and complete critical denominator remain open. No new pair is accepted.
+
 The [historical checker repair](EVIDENCE-QUALIFICATION.md) keeps archived source
 proofs and mutation tests reproducible while default qualification still rejects
 stale runtime evidence. It does not add accepted condition-pair or review credit.

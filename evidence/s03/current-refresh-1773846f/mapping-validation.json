@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "case": "S03-MAPPING-DISPOSITION-001",
+  "parent_commit": "6733d6adf7c76d5386f8aed819f67a48bae115ac",
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "ab720b143a6cde4d1f557df5107064af7d449fe9",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "966616097dadc6d05e7fa48070cfacb43864452c",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1"
+    },
+    "schema": 1
+  },
+  "source_commit": "1773846f0769d4642aa1a82e06cb0e51c7d38d47",
+  "inventory_sha256": "9d045ff50e013bbf3b11bc3abd83bdabb6a4367c0a9e382d4d6f3c42a8ebba1a",
+  "mapping_report_sha256": "6d716b926e12e0fdebf5e95a46748a0e24efb9f0779b8d033567072523921d39",
+  "binary_sha256": "63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c",
+  "verification_sources": {
+    "tools/reference/s03_mapping_payload.py": "7377f0196fc03ac64b64a6af3074b418f01193f45db8352857c38c5bd2983b83",
+    "tools/reference/s03_mapping_dispositions.py": "407b2821e2df3e7a988f600f969735b9193916b9ae38ea9f1f87d20141dc4305",
+    "tools/decision-coverage/s03_refresh_inventory.py": "68def31bb10cc87770a99e292438efe4073ee5d30c290612e367b4039c852e5d",
+    "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4",
+    "tools/reference/test_s03_mapping_dispositions.py": "46a0d6081dbda3bdaf90e92dbbcca45ec10fa736033d1484d2ad0a78fe15f564",
+    "tools/reference/verify_evidence.py": "7818c9bf4752636d6e8462f1510c5e109a871b150711818fd3c463038d812d1f"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "full_reference_tests": {
+    "command": "PYTHONPATH=tools/reference python3 -m unittest discover -s tools/reference",
+    "native_exit": 0,
+    "passed": 1151,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "focused_tests": {
+    "passed": 17,
+    "native_exit": 0,
+    "rejection_controls": 13
+  },
+  "raw_reconstruction": {
+    "native_exit": 0,
+    "method": "retained executable; complete physical counter partition; selected function and filename records",
+    "profile_records": 49908,
+    "counters": 99669
+  },
+  "llvm_renderings": {
+    "native_exit": 0,
+    "functions": 4,
+    "matching_branch_spans_and_startup_counts": 9,
+    "observations": "retained startup profile only; no operational pair credit"
+  },
+  "depth_regression": {
+    "before": "RecursionError on valid 1500-expression acyclic mapping",
+    "before_reader_sha256": "3b8868497a5c84abc1911be25e331bd5a732ccd4d3b5292a1fd51ebac37597dc",
+    "after": "iterative traversal accepts acyclic chain and rejects a cycle at its end"
+  },
+  "current_evidence_gate": {
+    "command": "python3 tools/reference/verify_evidence.py",
+    "native_exit": 1,
+    "first_missing_evidence": "runtime sources differ from the integrated forwarder evidence"
+  },
+  "logs": [
+    {
+      "path": ".reference/reference-mapping-final.log",
+      "sha256": "7ad7c6f6b2f1af3a24c4c0feb559fb9dac310012e7096c8e51cecc367bc44cad",
+      "observation": "1151 reference tests passed"
+    },
+    {
+      "path": ".reference/mapping-iterative-tests.log",
+      "sha256": "6ee3ce0ce22618f81fc7b774733fafda50b903501f1220594e5c1a99a856f698",
+      "observation": "17 focused tests passed"
+    },
+    {
+      "path": ".reference/mapping-iterative-raw.log",
+      "sha256": "a1c2d46071981835142b19e59c471809ccea55a8b9065aed3b00b541c081fb85",
+      "observation": "13 rejection controls and raw ELF reconstruction passed"
+    },
+    {
+      "path": ".reference/mapping-llvm-show-final.json",
+      "sha256": "78922e2b3c97254be0c068b536a07c7bbc730ac870f1c9629ade76a4ae7868f5",
+      "observation": "four LLVM renderings matched nine branch spans and startup counts"
+    },
+    {
+      "path": ".reference/mapping-expression-depth-before.log",
+      "sha256": "a85e7c83276a5dbf0993a0ee1c5d3419b1dbaa233290b2db33e0cc18a6984727",
+      "observation": "valid deep expression graph reproduced the recursive-reader failure"
+    },
+    {
+      "path": ".reference/evidence-mapping-final.log",
+      "sha256": "a36fcd5f3ba5284c2cfd1288fa3d876df9f4a78820bd962a772f0e5531eda2e6",
+      "observation": "new supplement and scoped reports pass; complete integrated qualification remains failed"
+    }
+  ],
+  "totals": {
+    "duplicate_mapping_names": 4,
+    "explained_zero_counter_placeholders": 4,
+    "exported_branches": 9,
+    "unique_physical_symbols": 2,
+    "duplicate_physical_symbols": 2,
+    "counterless_functions_retained": 120
+  },
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null,
+  "independent_review": "pending",
+  "status": "mechanical mapping disposition only; physical-copy and critical coverage gaps remain open"
+}

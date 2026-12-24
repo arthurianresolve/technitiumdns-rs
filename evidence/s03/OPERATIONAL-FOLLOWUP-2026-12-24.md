@@ -63,3 +63,9 @@ The subsequent [evidence qualification repair](EVIDENCE-QUALIFICATION.md)
 separates historical mutation tests from default current-runtime qualification
 and corrects the missing EDE source-root propagation. It leaves source-pinned
 integrated replay and structural acceptance obligations unchanged.
+
+The [mapping supplement](current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
+subsequently separates four unlinked zero-counter mappings from their
+counter-bearing CFGs. Two of those symbols still have duplicate physical
+counter blocks. This narrows the mapping diagnosis without transferring counts
+or closing operational condition-pair and independent-review obligations.

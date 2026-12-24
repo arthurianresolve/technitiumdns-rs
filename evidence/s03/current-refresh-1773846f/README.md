@@ -108,6 +108,13 @@ inventory, while continuing to reject stale integrated replay reports.
 
 ## Acceptance work remaining
 
+The [mapping supplement](MAPPING-DISPOSITIONS.md) now explains each duplicate
+name as one counter-bearing CFG and one unlinked zero-counter mapping. Two
+names have unique physical counter blocks; two retain duplicate physical
+blocks whose evaluations remain unattributed. The original inventory is
+unchanged. No placeholder, missing counter or aggregate export receives
+measurement, pair, exclusion or denominator credit.
+
 The separate [admission-option campaign](../client-admission-cli/README.md)
 now supplies four source-matched CLI candidates and ten reproducible raw
 profiles for this cohort. Its skipped-value proofs and independent review
