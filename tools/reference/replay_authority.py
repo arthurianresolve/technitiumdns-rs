@@ -11,6 +11,7 @@ import select
 import socket
 import struct
 import sys
+import time
 
 from replay_resolver_service import (OPT, channel, daemon, forwarding_zone, labels,
                                     read_name, receive, require, target)
@@ -71,7 +72,7 @@ def query(ident, name, kind, flags, *, edns=True, dnssec_ok=False):
     return header + labels(name) + struct.pack('!HH', kind, 1) + (opt if edns else b'')
 
 
-def respond(peer, sock, expected, addresses):
+def respond(peer, sock, expected, addresses, *, observer=None):
     wire, source = sock.recvfrom(65535)
     name, end = read_name(wire, 12)
     request_flags, reply_flags = (0, 0x8400) if peer == 'child' else (RD, 0x8180)
@@ -81,11 +82,14 @@ def respond(peer, sock, expected, addresses):
     header = wire[:2] + struct.pack('!5H', reply_flags, 1, 1, 0, 0)
     answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + socket.inet_aton(addresses[peer])
     reply = header + wire[12:end + 4] + answer
-    sock.sendto(reply, source)
+    sent = sock.sendto(reply, source)
+    if observer is not None:
+        observer(dict(peer=peer, source=source, destination=sock.getsockname(), sent_bytes=sent,
+                      query_hex=wire.hex(), response_hex=reply.hex()))
     return dict(peer=peer, query_hex=wire.hex(), response_hex=reply.hex())
 
 
-def exchange(client, peers, ident, case_id, name, kind, flags, *, addresses=ADDRESSES):
+def exchange(client, peers, ident, case_id, name, kind, flags, *, addresses=ADDRESSES, observer=None):
     sockets = [client, *peers]
     require(not select.select(sockets, [], [], 0)[0], f'pending packet before {ident}')
     wire = query(ident, name, kind, flags)
@@ -100,8 +104,11 @@ def exchange(client, peers, ident, case_id, name, kind, flags, *, addresses=ADDR
         sock = ready[0]
         upstream.append(respond(peers[sock], sock, name, addresses))
     result = receive(client, wire)
+    started = time.monotonic()
     require(not select.select(sockets, [], [], QUIET_MS / 1000)[0],
             f'extra peer request or reply after {ident}')
+    if observer is not None:
+        observer(dict(id=ident, quiet_ms=(time.monotonic() - started) * 1000))
     return dict(id=ident, case_id=case_id, upstream=upstream, **result)
 
 

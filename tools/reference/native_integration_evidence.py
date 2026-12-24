@@ -1,0 +1,284 @@
+"""Retain source-bound S06 routing and referral packets without changing expected results."""
+
+import argparse
+import contextlib
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from capture_process import run_trial
+from compare_policy_lists import require
+from compare_authority import response as decode_response
+import compare_native_routes as routes_check
+import compare_referral as referrals_check
+import replay_authority as wire
+import replay_native_routes as routes
+import replay_referral as referrals
+import replay_resolver_service as service
+from replay_native_stale_referral import require_isolated_namespace
+from runtime_source import capture_runtime_source, validate_runtime_source
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = ROOT / 'evidence/s06/native-integration-lifecycle'
+PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
+SELF = 'tools/reference/native_integration_evidence.py'
+GROUP_SHA = None
+CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
+PROFILES = ('routes', 'referrals', 'routes', 'referrals')
+SOURCES = (SELF, PARENT,
+           'evidence/s06/native-routes-reference.json', 'evidence/s06/referral-reference.json',
+           'tools/reference/compare_native_routes.py', 'tools/reference/compare_referral.py',
+           'tools/reference/replay_native_routes.py', 'tools/reference/replay_referral.py',
+           'tools/reference/replay_authority.py', 'tools/reference/replay_resolver_service.py',
+           'tools/reference/compare_authority.py', 'tools/reference/policy_report_wire.py',
+           'tools/reference/compare_policy_lists.py', 'tools/reference/capture_process.py',
+           'tools/reference/runtime_source.py', 'tools/reference/replay_native_stale_referral.py',
+           'tools/reference/compare_resolver_sharing.py', 'tools/reference/compare_resolver_stale.py')
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def same(a, b):
+    return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
+
+
+def source(commit, current=False):
+    values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
+              for p in SOURCES}
+    require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'native integration producer is dirty')
+    return values
+
+
+def expected(suite):
+    if suite == 'routes':
+        original = routes_check.verify()
+        pairs = [{k: v for k, v in row.items() if k not in ('app', 'dispatch', 'cached')} for row in original['pairs']]
+        return dict(pairs=pairs, impact=original['impact'], upstream_do=[dict(id=r['id'], peer=r['peer'], do=True)
+                                                                      for r in pairs if r['peer']])
+    require(suite == 'referrals', 'unknown native integration suite')
+    return [dict(bound=bound, **referrals_check.expected(row, bound=bound))
+            for bound in (False, True) for row in referrals_check.verify()]
+
+
+def result(suite, rows):
+    if suite == 'routes':
+        pairs = routes_check.normalize(rows)
+        routes_check.match(routes_check.verify(), pairs)
+        return dict(pairs=pairs, impact=routes_check.summarize(pairs), upstream_do=[
+            dict(id=row['id'], peer=event['peer'], do=routes_check.observed_do(event, row['name']))
+            for row in rows for event in row['upstream']])
+    referrals_check.compare_profiles(referrals_check.verify(), rows)
+    return [dict(bound=bound, **row) for bound, profile in ((False, rows[:32]), (True, rows[32:]))
+            for row in referrals_check.normalize(profile)]
+
+
+def worker(suite, binary):
+    require_isolated_namespace()
+    module = routes if suite == 'routes' else referrals
+    daemons, receipts, quiet = [], [], []
+    original_response = wire.respond
+
+    def response_observer(kind):
+        def respond(*args, **kwargs):
+            return original_response(*args, **kwargs, observer=lambda event: receipts.append(dict(kind=kind, **event)))
+        return respond
+
+    @contextlib.contextmanager
+    def tracked_daemon(peer, **kwargs):
+        processes = []
+        with service.daemon(peer, processes=processes, binary=binary, **kwargs) as value:
+            child, = processes
+            event = dict(pid=child.pid, netns=os.readlink(f'/proc/{child.pid}/ns/net'), listener=value[1], configuration=kwargs)
+            daemons.append(event)
+            yield value
+        event['exit_code'] = child.returncode
+
+    def tracked_exchange(*args, **kwargs):
+        return wire.exchange(*args, **kwargs, observer=quiet.append)
+
+    wire.respond = response_observer('transaction')
+    referrals.respond = response_observer('probe')
+    module.daemon = tracked_daemon
+    module.exchange = tracked_exchange
+    rows = list(routes.capture()) if suite == 'routes' else [row for bound in (False, True) for row in referrals.capture(bound=bound)]
+    raw = dict(schema=1, suite=suite, worker_pid=os.getpid(), parent_netns=os.environ['TDNS_STALE_PARENT_NETNS'],
+               netns=os.readlink('/proc/self/ns/net'), daemons=daemons, receipts=receipts, quiet=quiet, rows=rows)
+    normalize(raw)
+    print('native-integration-observation ' + json.dumps(raw))
+
+
+def endpoint(value, host):
+    require(type(value) is list and len(value) == 2 and value[0] == host and
+            type(value[1]) is int and 0 < value[1] < 65536, 'native integration endpoint differs')
+
+
+def normalize(raw):
+    suite = raw['suite']; require(suite in PROFILES and type(raw['schema']) is int and raw['schema'] == 1,
+                                 'native integration profile differs')
+    require(type(raw['worker_pid']) is int and raw['worker_pid'] > 0, 'native integration worker missing')
+    require(all(type(raw[k]) is str and re.fullmatch(r'net:\[\d+\]', raw[k]) for k in ('netns', 'parent_netns')) and
+            raw['netns'] != raw['parent_netns'], 'native integration namespace is not isolated')
+    require(len(raw['daemons']) == (11 if suite == 'routes' else 8), 'native integration daemon missing')
+    actors = []
+    for event in raw['daemons']:
+        require(type(event['pid']) is int and event['pid'] > 0 and event['pid'] not in actors and
+                event['netns'] == raw['netns'] and type(event['exit_code']) is int and event['exit_code'] == 0,
+                'native integration daemon identity or shutdown differs')
+        endpoint(event['listener'], '127.0.0.1'); actors.append(event['pid'])
+        require(type(event['configuration']) is dict and type(event['configuration'].get('views')) is list and
+                bool(event['configuration']['views']),
+                'native integration route configuration missing')
+    require(len(raw['rows']) == len(raw['quiet']) == (161 if suite == 'routes' else 64), 'native integration packet matrix missing')
+    for row, window in zip(raw['rows'], raw['quiet'], strict=True):
+        require(type(window['id']) is int and window['id'] == row['id'] and
+                type(window['quiet_ms']) in (int, float) and math.isfinite(window['quiet_ms']) and
+                window['quiet_ms'] >= wire.QUIET_MS, 'native integration quiet observation missing')
+    actual = result(suite, raw['rows'])
+    require(same(actual, expected(suite)), 'native integration original result or native DO policy differs')
+    transactions = [r for r in raw['receipts'] if r['kind'] == 'transaction']
+    events = [event for row in raw['rows'] for event in row['upstream']]
+    require(len(transactions) == len(events), 'native integration peer receipt missing')
+    for receipt, event in zip(transactions, events, strict=True):
+        require(same({k: receipt[k] for k in ('peer', 'query_hex', 'response_hex')}, event),
+                'native integration peer packet receipt differs')
+    probes = [r for r in raw['receipts'] if r['kind'] == 'probe']
+    require(len(probes) == (0 if suite == 'routes' else 2) and len(raw['receipts']) == len(probes) + len(transactions),
+            'native integration child observer control missing')
+    for receipt in raw['receipts']:
+        child = receipt['peer'] == 'child'
+        endpoint(receipt['source'], '127.0.0.1')
+        endpoint(receipt['destination'], referrals.CHILD_IP if child else '127.0.0.1')
+        require(not child or receipt['destination'][1] == 53, 'native integration child port differs')
+        require(type(receipt['sent_bytes']) is int and receipt['sent_bytes'] == len(bytes.fromhex(receipt['response_hex'])),
+                'native integration peer send differs')
+    for probe in probes:
+        require(probe['peer'] == 'child' and bytes.fromhex(probe['query_hex']) ==
+                wire.query(referrals.FIRST - 1, referrals.CHILD, 1, 0) and
+                decode_response(probe, referrals.CHILD, 1, 0) ==
+                ['8400', [f'{referrals.CHILD}. 60 IN A {referrals.PEERS["child"]}'], [], []],
+                'native integration child probe differs')
+    return dict(suite=suite, worker_pid=raw['worker_pid'], daemon_pids=actors, isolated_loopback=True,
+                client_replies=len(raw['rows']), result=actual,
+                quiet_ms=[r['quiet_ms'] for r in raw['quiet']], peer_receipts=len(transactions),
+                child_probe_controls=len(probes), configurations_sha256=[
+                    hashlib.sha256(json.dumps(e['configuration'], sort_keys=True).encode()).hexdigest() for e in raw['daemons']])
+
+
+def read_raw(path):
+    row, = [json.loads(line.removeprefix('native-integration-observation ')) for line in path.read_text().splitlines()
+            if line.startswith('native-integration-observation ')]
+    return normalize(row)
+
+
+def validate(report):
+    require(set(report) == {'schema', 'build', 'runs', 'control', 'approval'} and type(report['schema']) is int and
+            report['schema'] == 1, 'native integration report schema differs')
+    build = report['build']; commit = build['source_commit']
+    require(build['source_sha256'] == source(commit) and type(build['runtime_source'].get('schema')) is int,
+            'native integration source identity differs')
+    validate_runtime_source(build['runtime_source'], ROOT, commit)
+    parent = json.loads((ROOT / PARENT).read_bytes())['build']['stock']
+    require(same(build['stock'], parent) and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
+            'native integration stock build parent differs')
+    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+    require(len(report['runs']) == 4 and [r['suite'] for r in report['runs']] == list(PROFILES), 'native integration repeated suites missing')
+    actors = set()
+    for run in report['runs']:
+        suite = run['suite']; count = 161 if suite == 'routes' else 64
+        require(same(run['result'], expected(suite)) and run['isolated_loopback'] is True and
+                type(run['client_replies']) is int and run['client_replies'] == count and
+                len(run['daemon_pids']) == len(run['configurations_sha256']) == (11 if suite == 'routes' else 8),
+                'native integration measured replies or cases differ')
+        for value in [run['worker_pid'], *run['daemon_pids']]:
+            require(type(value) is int and value > 0 and value not in actors, 'native integration process identity reused')
+            actors.add(value)
+        require(len(run['quiet_ms']) == count and all(type(v) in (int, float) and math.isfinite(v) and v >= wire.QUIET_MS
+                for v in run['quiet_ms']), 'native integration quiet window differs')
+        require(type(run['child_probe_controls']) is int and run['child_probe_controls'] == (0 if suite == 'routes' else 2) and
+                type(run['peer_receipts']) is int and run['peer_receipts'] ==
+                (73 if suite == 'routes' else sum(len(r['peers']) for r in expected(suite))), 'native integration peer controls differ')
+        require(all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v) for v in [run['raw_sha256'], *run['configurations_sha256']]),
+                'native integration raw digest missing')
+    control = report['control']
+    require(control['source_commit'] == CONTROL_COMMIT and
+            set(control['results']) == set(control['raw_sha256']) == {'routes', 'referrals'} and
+            all(same(control['results'][s], expected(s)) and type(control['raw_sha256'][s]) is str and
+                re.fullmatch('[a-f0-9]{64}', control['raw_sha256'][s]) for s in ('routes', 'referrals')),
+            'native integration unchanged-driver control differs')
+    require(report['approval'] == 'pending independent review', 'native integration approval fabricated')
+    return 38
+
+
+def audit(work):
+    report = json.loads((work / 'report.json').read_bytes()); validate(report)
+    for index, row in enumerate(report['runs']):
+        path = work / f'{index}.log'
+        require(sha(path) == row['raw_sha256'] and same(row, read_raw(path) | dict(raw_sha256=sha(path))),
+                'native integration raw packets or provenance differ')
+    stock = Path((work / 'stock.path').read_text().strip())
+    require(same(json.loads((stock / 'build-record.json').read_bytes()), report['build']['stock']) and
+            sha(stock / 'tdnsd') == report['build']['stock']['binary_sha256'] and
+            sha(stock / 'build.log') == report['build']['stock']['build_log_sha256'] and
+            sha(stock / 'artifacts.jsonl') == report['build']['stock']['artifact_sha256'], 'native integration actual build differs')
+    control = Path((work / 'control.path').read_text().strip())
+    for suite in ('routes', 'referrals'):
+        path = control / f'{suite}-control.jsonl'
+        require(sha(path) == report['control']['raw_sha256'][suite] and
+                same(result(suite, [json.loads(line) for line in path.read_text().splitlines()]), report['control']['results'][suite]),
+                'native integration original control log differs')
+    return 38
+
+
+def collect(work, stock, control):
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    sources = source(commit, current=True); runtime = capture_runtime_source(ROOT, commit)
+    build = json.loads((stock / 'build-record.json').read_bytes())
+    require(sha(stock / 'tdnsd') == build['binary_sha256'], 'native integration binary changed')
+    controls, control_hashes = {}, {}
+    for suite in ('routes', 'referrals'):
+        rows = [json.loads(line) for line in (control / f'{suite}-control.jsonl').read_text().splitlines()]
+        controls[suite] = result(suite, rows)
+        control_hashes[suite] = sha(control / f'{suite}-control.jsonl')
+    work.mkdir(); (work / 'stock.path').write_text(str(stock) + '\n')
+    (work / 'control.path').write_text(str(control) + '\n')
+    report = dict(schema=1, build=dict(source_commit=commit, source_sha256=sources, runtime_source=runtime, stock=build),
+                  control=dict(source_commit=CONTROL_COMMIT, results=controls, raw_sha256=control_hashes),
+                  runs=[], approval='pending independent review')
+    for index, suite in enumerate(PROFILES):
+        path = work / f'{index}.log'
+        run_trial(['env', 'TDNS_STALE_PARENT_NETNS=' + os.readlink('/proc/self/ns/net'), 'unshare', '-Urn', sys.executable,
+                   '-B', str(ROOT / SELF), '--worker', suite, '--binary', str(stock / 'tdnsd')], cwd=ROOT, log=path, timeout=60)
+        report['runs'].append(read_raw(path) | dict(raw_sha256=sha(path)))
+    validate(report); (work / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    return audit(work)
+
+
+def verify():
+    from reviewed_evidence import verify_group
+    require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
+    verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'native integration lifecycle replay')
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--worker', choices=('routes', 'referrals')); parser.add_argument('--binary', type=Path)
+    parser.add_argument('--collect', type=Path); parser.add_argument('--stock', type=Path); parser.add_argument('--control', type=Path)
+    parser.add_argument('--audit', type=Path)
+    args = parser.parse_args()
+    if args.worker:
+        require(args.binary is not None, 'supply a frozen daemon'); worker(args.worker, args.binary.resolve())
+    elif args.collect:
+        require(args.stock is not None and args.control is not None, 'supply build parent and control directory')
+        print(collect(args.collect.resolve(), args.stock.resolve(), args.control.resolve()), 'native integration daemons captured and audited')
+    elif args.audit:
+        print(audit(args.audit.resolve()), 'native integration raw daemons audited')
+    else:
+        print(verify(), 'current-source native integration daemons verified; independent review remains open')
