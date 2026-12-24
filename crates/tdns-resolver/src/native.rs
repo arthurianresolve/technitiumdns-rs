@@ -95,6 +95,10 @@ pub struct Service {
 }
 
 impl Service {
+    pub fn counters(&self) -> crate::ResolverCounters {
+        self.pool.counters.clone()
+    }
+
     fn view(&self, ingress: Ingress) -> Option<&ClientView> {
         let client = ingress.peer.ip().to_canonical();
         self.views

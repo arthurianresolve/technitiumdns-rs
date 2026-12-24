@@ -6,6 +6,7 @@ use super::{
     config::Limits,
     reply::{Answer, Failure, Hit},
 };
+use crate::{ResolverCounters, ResolverEvent as Event};
 use ipnet::IpNet;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -24,6 +25,13 @@ use tokio::{
 
 type ResultRow = Result<Arc<Answer>, Failure>;
 type Receiver = watch::Receiver<Option<ResultRow>>;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WorkKind {
+    Foreground,
+    Prefetch,
+    Refresh,
+}
 
 struct Flight {
     result: Receiver,
@@ -56,11 +64,15 @@ impl Cached {
         let left = self.retry?.checked_duration_since(Instant::now())?;
         Some(left.as_millis().div_ceil(1000).max(1) as u32)
     }
-    fn hit(&self) -> Hit {
+    fn hit(&self, limits: Limits) -> Hit {
         Hit {
             answer: self.answer.clone(),
             cached: true,
-            stale_ttl: (!self.fresh()).then(|| self.backoff().unwrap_or(30)),
+            stale_ttl: (!self.fresh()).then(|| {
+                limits
+                    .stale_reply_ttl
+                    .unwrap_or_else(|| self.backoff().unwrap_or(30))
+            }),
         }
     }
 }
@@ -453,6 +465,8 @@ struct Owner {
     key: Key,
     state: Arc<Mutex<State>>,
     sender: Option<watch::Sender<Option<ResultRow>>>,
+    counters: ResolverCounters,
+    kind: WorkKind,
     limits: Limits,
 }
 
@@ -510,6 +524,14 @@ impl Owner {
             {
                 result = Err(Failure::Upstream);
             }
+            if result.is_err() {
+                self.counters.record(Event::WorkerFailures);
+            }
+            if self.kind != WorkKind::Foreground
+                && (result.is_err() || result.as_ref().is_ok_and(|a| a.diagnostic.is_some()))
+            {
+                self.counters.record(Event::RefreshFailures);
+            }
             state.publish(&self.key, &result, self.limits);
             state.flights.remove(&self.key);
             sender.send_replace(Some(result));
@@ -527,6 +549,10 @@ pub(super) struct Pool {
     state: Arc<Mutex<State>>,
     waiters: Semaphore,
     workers: Arc<Semaphore>,
+    background: Arc<Semaphore>,
+    prefetch: Arc<Semaphore>,
+    refresh: Arc<Semaphore>,
+    pub counters: ResolverCounters,
     limits: Limits,
 }
 
@@ -540,7 +566,19 @@ impl Drop for Pool {
 
 impl Pool {
     pub fn new(backends: Vec<Backend>, limits: Limits) -> Self {
+        let counters = backends
+            .first()
+            .map(|b| b.counters.clone())
+            .unwrap_or_default();
         Self {
+            counters,
+            background: Arc::new(Semaphore::new(limits.workers - limits.foreground_reserved)),
+            prefetch: Arc::new(Semaphore::new(
+                limits.prefetch_workers.unwrap_or(limits.workers),
+            )),
+            refresh: Arc::new(Semaphore::new(
+                limits.refresh_workers.unwrap_or(limits.workers),
+            )),
             backends: backends.into_iter().map(Arc::new).collect(),
             state: Arc::default(),
             waiters: Semaphore::new(limits.waiters),
@@ -567,20 +605,48 @@ impl Pool {
         }
     }
 
-    fn start(&self, state: &mut State, key: &Key, background: bool) -> Option<Receiver> {
+    fn start(&self, state: &mut State, key: &Key, kind: WorkKind) -> Option<Receiver> {
         if let Some(existing) = state.flights.get(key) {
+            if kind != WorkKind::Prefetch {
+                self.counters.record(Event::SharedLookups);
+            }
             return Some(existing.result.clone());
         }
         let limits = self.limits;
-        let capacity = if background {
-            limits.workers
-        } else {
+        let capacity = if kind == WorkKind::Foreground {
             limits.workers + limits.queue
+        } else {
+            limits.workers
         };
         if state.flights.len() >= capacity {
+            self.counters.record(Event::WorkerQueueFull);
             return None;
         }
         let backend = self.backends.get(key.route)?.clone();
+        // Background operations never queue for a worker or consume the
+        // foreground reservation. Acquire all permits before spawning.
+        let admission = if kind == WorkKind::Foreground {
+            None
+        } else {
+            let (class, event) = if kind == WorkKind::Prefetch {
+                (&self.prefetch, Event::PrefetchLimit)
+            } else {
+                (&self.refresh, Event::RefreshLimit)
+            };
+            let Ok(class) = class.clone().try_acquire_owned() else {
+                self.counters.record(event);
+                return None;
+            };
+            let Ok(background) = self.background.clone().try_acquire_owned() else {
+                self.counters.record(Event::BackgroundLimit);
+                return None;
+            };
+            let Ok(worker) = self.workers.clone().try_acquire_owned() else {
+                self.counters.record(Event::WorkerQueueFull);
+                return None;
+            };
+            Some((class, background, worker))
+        };
         let workers = self.workers.clone();
         let deadline = Instant::now() + Duration::from_millis(limits.worker_ms);
         let (sender, result) = watch::channel(None);
@@ -589,15 +655,33 @@ impl Pool {
             state: self.state.clone(),
             sender: Some(sender),
             limits,
+            counters: self.counters.clone(),
+            kind,
         };
+        self.counters.record(match kind {
+            WorkKind::Foreground => Event::ForegroundStarted,
+            WorkKind::Prefetch => Event::PrefetchStarted,
+            WorkKind::Refresh => Event::RefreshStarted,
+        });
         let task = tokio::spawn(async move {
             let outcome = timeout_at(deadline, async {
-                let _permit = workers.acquire().await.map_err(|_| Failure::Upstream)?;
+                let _foreground = if admission.is_none() {
+                    Some(
+                        workers
+                            .acquire_owned()
+                            .await
+                            .map_err(|_| Failure::Upstream)?,
+                    )
+                } else {
+                    None
+                };
                 backend.lookup(&owner.key).await.map(Arc::new)
             })
             .await
             .unwrap_or(Err(Failure::Upstream));
+            // Retain background permits through publication as well as lookup.
             owner.finish(outcome);
+            drop(admission);
         });
         state.flights.insert(
             key.clone(),
@@ -615,6 +699,26 @@ impl Pool {
     }
 
     pub async fn lookup_with_address(
+        &self,
+        key: Key,
+        address: Option<std::net::IpAddr>,
+        ingress_deadline: Instant,
+    ) -> Result<Hit, Failure> {
+        self.counters.record(Event::Requests);
+        let result = self.lookup_inner(key, address, ingress_deadline).await;
+        match &result {
+            Ok(hit) if hit.cached && hit.stale_ttl.is_none() => {
+                self.counters.record(Event::CacheHits)
+            }
+            _ => self.counters.record(Event::CacheMisses),
+        }
+        if result.as_ref().is_ok_and(|hit| hit.stale_ttl.is_some()) {
+            self.counters.record(Event::StaleResponses);
+        }
+        result
+    }
+
+    async fn lookup_inner(
         &self,
         key: Key,
         address: Option<std::net::IpAddr>,
@@ -639,13 +743,13 @@ impl Pool {
                 let mut checked = key.clone();
                 checked.unchecked = false;
                 if let Some(selected) = state.selected_key(&checked, address, limits, true) {
-                    return Ok(state.cache[&selected].hit());
+                    return Ok(state.cache[&selected].hit(limits));
                 }
                 if let Some(selected) = state.selected_key(&checked, address, limits, false)
                     && let Some(entry) = state.cache.get(&selected)
                     && entry.backoff().is_some()
                 {
-                    return Ok(entry.hit());
+                    return Ok(entry.hit(limits));
                 }
             }
             if state
@@ -661,7 +765,7 @@ impl Pool {
             }
             if let Some(selected) = state.selected_key(&key, address, limits, true) {
                 let entry = &state.cache[&selected];
-                let hit = entry.hit();
+                let hit = entry.hit(limits);
                 let answer = &entry.answer;
                 let remaining = answer
                     .ttl
@@ -673,7 +777,7 @@ impl Pool {
                     && answer.positive()
                     && entry.backoff().is_none()
                 {
-                    self.start(&mut state, &key, true);
+                    self.start(&mut state, &key, WorkKind::Prefetch);
                 }
                 return Ok(hit);
             }
@@ -684,20 +788,29 @@ impl Pool {
             if let Some(entry) = stale
                 && (entry.backoff().is_some() || failure.is_some())
             {
-                return Ok(entry.hit());
+                return Ok(entry.hit(limits));
             }
             if let Some(reason) = failure {
                 return Err(reason);
             }
-            let stale = stale.map(Cached::hit);
+            let stale = stale.map(|entry| entry.hit(limits));
             let client_waiter = match tdns_transport::acquire_client_waiter() {
                 Ok(permit) => permit,
-                Err(_) => return stale.ok_or(Failure::Busy),
+                Err(_) => {
+                    self.counters.record(Event::WaiterLimit);
+                    return stale.ok_or(Failure::Busy);
+                }
             };
             let Ok(permit) = self.waiters.try_acquire() else {
+                self.counters.record(Event::WaiterLimit);
                 return stale.ok_or(Failure::Busy);
             };
-            let Some(rx) = self.start(&mut state, &key, false) else {
+            let kind = if stale.is_some() {
+                WorkKind::Refresh
+            } else {
+                WorkKind::Foreground
+            };
+            let Some(rx) = self.start(&mut state, &key, kind) else {
                 return stale.ok_or(Failure::Busy);
             };
             (rx, permit, client_waiter, stale_key.is_some())
@@ -725,7 +838,7 @@ impl Pool {
                     if let Some(selected) = state.selected_key(&key, address, limits, false)
                         && let Some(entry) = state.cache.get(&selected)
                     {
-                        return Ok(entry.hit());
+                        return Ok(entry.hit(limits));
                     }
                 }
                 Err(err)

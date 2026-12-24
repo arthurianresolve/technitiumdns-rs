@@ -5,20 +5,22 @@ The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-De
 maps each ID to its case, pinned Technitium observation or evidence gap, intended
 Rust behavior, implementation, regressions and review status.
 
-The queue has **80 entries: 41 with no additional row-specific evidence listed
-and 39 with row-specific evidence gaps**. These counts describe the recorded
+The queue has **82 entries: 41 with no additional row-specific evidence listed
+and 41 with row-specific evidence gaps**. These counts describe the recorded
 campaigns, not approval readiness. An em dash in Remaining evidence means no
 additional measurement is listed for that row; the [common requirements](#common-requirements-before-a-decision)
 still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
-Source review baseline: published `dev` at `8a7ad642` and the captured producers
-below. The subsequent changes add evidence and checkers; the production runtime
-still matches all nine scopes below, including the
-shared client-admission runtime and complete crate snapshot. The library also
-has a separately audited replication at `5ab8d138` with identical binaries and
-non-PID snapshots; both reports are retained and checked.
+The nine campaigns below were qualified against the runtime published at
+`9ccb37ea`. S05-A changes resolver sources and **reopens their current-source
+qualification**. They remain preserved baseline evidence, with their original
+assertions and limitations. The default verifiers intentionally reject changed
+runtime inputs. Fresh native admission/counter tests do not replace these
+comparisons, signed integration, literal source-port reuse or measured coverage.
+The [material-improvement ledger](OPERATIONAL-IMPROVEMENTS.md) records the
+implementation and the remaining work.
 
 | Campaign | Producer revision | Observations | Scope |
 | --- | --- | --- | --- |
@@ -32,8 +34,8 @@ non-PID snapshots; both reports are retained and checked.
 | [Native cache admission](admission-cache-current/README.md) | `939b4683`, builds at `6733d6ad` | Eight daemons; 48 client replies; 24 cache snapshots | Positive/negative SOA/EDE admission and warm selection over UDP with validation off; original differences remain separate. |
 | [Native cache-state schedules](cache-state-current/README.md) | `3c390ff5`, stock at `6733d6ad` | 13 schedules; 52 trials; 72 daemons; 108 snapshots | ECS/view selection, alias denials, UDP/TCP fallback and stale replacement; signed integration and source-port reuse remain separate. |
 
-All nine default verifiers pass their reports while retaining mandatory
-current-runtime checks. Historical reports remain immutable within their
+At the preserved baseline all nine default verifiers passed their reports with mandatory
+current-runtime checks. They require fresh captures for the changed resolver. Historical reports remain immutable within their
 recorded scope. The [stock-build correction](STOCK-BUILD-ISOLATION.md) records a
 rejected cache-contaminated attempt and the complete corrected paired replay.
 Dependent reports bind exact committed build parents and separate fresh controls.
@@ -46,7 +48,7 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-The full evidence verifier now passes all nine scoped checks, then rejects the
+At the preserved baseline the full evidence verifier passed all nine scoped checks, then rejected the
 integrated-forwarder freshness guard pinned to `68700e9`. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
@@ -233,6 +235,8 @@ Report deliberate differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
+| S05-BACKGROUND-RESERVATION | Configurable foreground seats and independent background caps; held-peer candidate checks. | Original configured comparison, daemon load and current integrated replay. | Pending independent review. |
+| S05-STALE-REPLY-TTL | Native reply TTL independent of retry and refresh settings, with signature-lifetime protection. | Original configured TTL comparison and current integrated replay. | Pending independent review. |
 | S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [recorded Rust replay](doq-views-admission-refresh/README.md) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
 | S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [VM108 pair](../s15/vm108-cache-qualification/README.md) verified 557,056 replies over four 256-cycle processes, with zero candidate hot refetches and an 8-KiB RSS range per process. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [recorded pressure replay](cache-maintenance-admission-refresh/README.md) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
 | S05-NATIVE-ECS-PRIVATE-WARM | Rust preserves scope-zero client ECS on cold and warm replies, while [Technitium](RESOLVER-ECS-PRIVATE.md) omitted warm ECS. The [completed route matrix](private-additional-routes/README.md) covers 180 private-source cases per executable across all default, conditional and named UDP/TCP/DoT/DoH positions, with both validation modes and direct cache observations. [Startup controls](iterative-cache-boundary/README.md) reject ECS for iterative and DNSCrypt routes. | — | Should Rust answer with a consistent warm echo despite RFC 7871 §7.5 recommending REFUSED? |

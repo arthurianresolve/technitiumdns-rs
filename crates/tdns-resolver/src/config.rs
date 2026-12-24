@@ -217,6 +217,10 @@ impl Mode {
 pub(super) struct Limits {
     pub workers: usize,
     pub queue: usize,
+    pub foreground_reserved: usize,
+    pub prefetch_workers: Option<usize>,
+    pub refresh_workers: Option<usize>,
+    pub stale_reply_ttl: Option<u32>,
     pub waiters: usize,
     pub entries: usize,
     pub cache_bytes: usize,
@@ -237,6 +241,10 @@ impl Default for Limits {
         Self {
             workers: 64,
             queue: 0,
+            foreground_reserved: 0,
+            prefetch_workers: None,
+            refresh_workers: None,
+            stale_reply_ttl: None,
             waiters: 512,
             entries: 4096,
             cache_bytes: 16 * 1024 * 1024,
@@ -308,6 +316,10 @@ impl Setup {
         }
         if limits.queue > 4096
             || !(1..=1024).contains(&limits.workers)
+            || limits.foreground_reserved > limits.workers
+            || limits.prefetch_workers.is_some_and(|n| n > limits.workers)
+            || limits.refresh_workers.is_some_and(|n| n > limits.workers)
+            || limits.stale_reply_ttl.is_some_and(|n| n > 86400)
             || !(1..=16384).contains(&limits.waiters)
             || !(1..=65536).contains(&limits.entries)
             || !(1024..=268435456).contains(&limits.cache_bytes)
@@ -323,6 +335,7 @@ impl Setup {
         {
             return Err(invalid("invalid resolver capacity, lifetime or deadline"));
         }
+        let counters = crate::ResolverCounters::default();
         let encrypted_pools = Arc::new(super::backend::encrypted::Pools::default());
         let mut networks = Vec::new();
         let mut groups = Vec::new();
@@ -341,7 +354,13 @@ impl Setup {
             let default = backends.len();
             let build = |mut target: Target| {
                 target.require_pq_dnssec = view.require_pq_dnssec;
-                Backend::build(target, limits, tls_policy, encrypted_pools.clone())
+                Backend::build(
+                    target,
+                    limits,
+                    tls_policy,
+                    encrypted_pools.clone(),
+                    counters.clone(),
+                )
             };
             let require_validation = view.default.validate;
             backends.push(build(view.default)?);
@@ -417,6 +436,7 @@ impl Setup {
                     anchor.as_ref(),
                     limits,
                     validation_policy(view.require_pq_dnssec),
+                    counters.clone(),
                 )?);
                 delegations.insert(
                     zone,

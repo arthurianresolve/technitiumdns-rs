@@ -25,6 +25,8 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
+mod counters;
+pub use counters::{ResolverCounters, ResolverEvent, ResolverSnapshot};
 pub mod dnssec;
 mod health;
 pub mod native;

@@ -123,3 +123,111 @@ fn s03_transport_counters_001_signal_snapshot_and_dns_rejection() {
         }
     }
 }
+
+#[test]
+fn s05_observability_001_native_operator_counters_match_cold_and_warm_peer_work() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let path = std::env::temp_dir().join(format!("tdns-s05-counters-{}.json", std::process::id()));
+    let config = serde_json::json!({"views":[{"clients":"127.0.0.1/32","default":{
+        "mode":"udp","address":peer.local_addr().unwrap(),"validate":false}}]});
+    std::fs::write(&path, config.to_string()).unwrap();
+    let mut daemon = Daemon(
+        Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--resolver-config",
+            ])
+            .arg(&path)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let (ready, readiness) = mpsc::channel();
+    let stdout = daemon.0.stdout.take().unwrap();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            if ready.send(line.unwrap()).is_err() {
+                break;
+            }
+        }
+    });
+    let (output, lines) = mpsc::channel();
+    let stderr = daemon.0.stderr.take().unwrap();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines() {
+            if output.send(line.unwrap()).is_err() {
+                break;
+            }
+        }
+    });
+    let address: SocketAddr = loop {
+        let line = readiness.recv_timeout(Duration::from_secs(3)).unwrap();
+        if let Some(address) = line.strip_prefix("DNS listening on ") {
+            break address.parse().unwrap();
+        }
+    };
+    std::fs::remove_file(path).unwrap();
+    let resolver_snapshot = || {
+        let _transport = snapshot(&daemon, &lines);
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "resolver_counters version=1 mode=native"
+        );
+        let mut counts = BTreeMap::new();
+        for _ in tdns_resolver::ResolverEvent::ALL {
+            let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+            let fields: Vec<_> = line.split_whitespace().collect();
+            assert_eq!(fields.len(), 2);
+            let event = fields[0].strip_prefix("event=").unwrap().to_owned();
+            let count: u64 = fields[1].strip_prefix("count=").unwrap().parse().unwrap();
+            assert!(counts.insert(event, count).is_none());
+        }
+        counts
+    };
+    assert!(resolver_snapshot().values().all(|count| *count == 0));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.connect(address).unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let wire = b"\x12\x35\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
+    client.send(wire).unwrap();
+    let mut buffer = [0; 2048];
+    let (n, source) = peer.recv_from(&mut buffer).unwrap();
+    let query = hickory_proto::op::Message::from_vec(&buffer[..n]).unwrap();
+    let mut reply =
+        hickory_proto::op::Message::response(query.metadata.id, hickory_proto::op::OpCode::Query);
+    reply.metadata.recursion_available = true;
+    reply.metadata.recursion_desired = true;
+    reply.add_query(query.queries[0].clone());
+    reply.add_answer(hickory_proto::rr::Record::from_rdata(
+        query.queries[0].name().clone(),
+        60,
+        hickory_proto::rr::RData::A(hickory_proto::rr::rdata::A([192, 0, 2, 1].into())),
+    ));
+    peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
+    let n = client.recv(&mut buffer).unwrap();
+    let cold = buffer[..n].to_vec();
+    client.send(wire).unwrap();
+    let n = client.recv(&mut buffer).unwrap();
+    assert_eq!(buffer[..n], cold);
+    let counts = resolver_snapshot();
+    for (event, expected) in [
+        ("requests", 2),
+        ("cache_hits", 1),
+        ("cache_misses", 1),
+        ("foreground_started", 1),
+        ("upstream_exchange_attempts", 1),
+        ("stale_responses", 0),
+    ] {
+        assert_eq!(counts[event], expected, "{event}");
+    }
+    assert_eq!(resolver_snapshot(), counts);
+    signal(&daemon, "-TERM");
+    assert!(daemon.0.wait().unwrap().success());
+}

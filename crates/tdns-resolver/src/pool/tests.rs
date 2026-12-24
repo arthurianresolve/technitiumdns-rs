@@ -1,3 +1,5 @@
+#[path = "tests/background.rs"]
+mod background;
 #[path = "tests/native_admission.rs"]
 mod native_admission;
 
@@ -858,6 +860,8 @@ async fn s05_stale_002_bogus_plain_refresh_preserves_checked_stale_entry() {
         key: plain.clone(),
         state: pool.state.clone(),
         sender: Some(sender),
+        counters: pool.counters.clone(),
+        kind: WorkKind::Refresh,
         limits,
     }
     .finish(Err(Failure::Bogus));
@@ -901,6 +905,8 @@ async fn s05_stale_002_diagnostic_plain_refresh_preserves_checked_stale_entry() 
         key: plain.clone(),
         state: pool.state.clone(),
         sender: Some(sender),
+        counters: pool.counters.clone(),
+        kind: WorkKind::Refresh,
         limits,
     }
     .finish(Ok(diagnostic));
@@ -927,6 +933,8 @@ async fn s05_stale_002_bogus_refresh_without_stale_entry_remains_bogus() {
         key: request.clone(),
         state: pool.state.clone(),
         sender: Some(sender),
+        counters: pool.counters.clone(),
+        kind: WorkKind::Refresh,
         limits,
     }
     .finish(Err(Failure::Bogus));

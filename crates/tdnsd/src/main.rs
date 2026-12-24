@@ -788,6 +788,7 @@ async fn run(config: Args) -> io::Result<()> {
     } else {
         None
     };
+    let resolver_counters = native_setup.as_ref().map(|setup| setup.service.counters());
     let blocking = config
         .blocking
         .map(|path| {
@@ -891,7 +892,9 @@ async fn run(config: Args) -> io::Result<()> {
     let first = loop {
         tokio::select! {
             _ = transport_stats.recv() => {
-                let _ = tdns_transport::transport_counters().write(&mut io::stderr().lock());
+                let mut stderr = io::stderr().lock();
+                let _ = tdns_transport::transport_counters().write(&mut stderr);
+                if let Some(counters) = &resolver_counters { let _ = counters.snapshot().write(&mut stderr); }
             }
             _ = client_stats.recv() => {
                 let _ = clients.snapshot().write(&mut io::stderr().lock());

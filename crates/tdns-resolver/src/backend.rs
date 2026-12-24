@@ -63,6 +63,7 @@ struct Provider {
     budget: Duration,
     cd: bool,
     request_signatures: bool,
+    counters: crate::ResolverCounters,
     ecs: Option<IpNet>,
 }
 type Inner = <TokioRuntimeProvider as ConnectionProvider>::Conn;
@@ -135,6 +136,9 @@ impl DnsHandle for Connection {
             }
             std::future::ready(Ok(reply))
         };
+        self.settings
+            .counters
+            .record(crate::ResolverEvent::UpstreamExchangeAttempts);
         match &self.inner {
             Channel::Standard(inner) => match &self.settings.child {
                 Some(zone) => child::send(inner, zone, query),
@@ -313,6 +317,7 @@ mod do_tests {
             )),
             settings: Provider {
                 child: None,
+                counters: crate::ResolverCounters::default(),
                 #[cfg(feature = "dnscrypt")]
                 crypt: None,
                 runtime: TokioRuntimeProvider::default(),
@@ -451,6 +456,7 @@ enum Client {
 }
 
 pub(super) struct Backend {
+    pub counters: crate::ResolverCounters,
     normal: Client,
     // Keep unchecked data out of both the validated cache and in-flight work.
     unchecked: Option<Client>,
@@ -498,6 +504,7 @@ impl Backend {
         limits: Limits,
         tls_policy: TlsKeyExchangePolicy,
         pools: Arc<encrypted::Pools>,
+        counters: crate::ResolverCounters,
     ) -> io::Result<Self> {
         if target.ecs && matches!(target.mode, Mode::Iterative) {
             return Err(invalid("native iterative ECS is not supported"));
@@ -510,7 +517,7 @@ impl Backend {
         let tls = matches!(target.mode, Mode::Tls | Mode::Https)
             .then(|| tls::client_config(tls_policy))
             .transpose()?;
-        Self::build_with_ecs(target, limits, tls, None, pools)
+        Self::build_with_ecs(target, limits, tls, None, pools, counters)
     }
 
     fn build_with_ecs(
@@ -519,6 +526,7 @@ impl Backend {
         tls_config: Option<rustls::ClientConfig>,
         ecs: Option<IpNet>,
         pools: Arc<encrypted::Pools>,
+        counters: crate::ResolverCounters,
     ) -> io::Result<Self> {
         if target.connection_pool.is_some() && !matches!(target.mode, Mode::Tls | Mode::Https) {
             return Err(invalid(
@@ -581,6 +589,7 @@ impl Backend {
             };
             let provider = Provider {
                 child: None,
+                counters: counters.clone(),
                 #[cfg(feature = "dnscrypt")]
                 crypt: stamp
                     .clone()
@@ -723,6 +732,7 @@ impl Backend {
             )))
         };
         Ok(Self {
+            counters: counters.clone(),
             normal: make(false, false, true)?,
             unchecked: target
                 .validate
@@ -765,6 +775,7 @@ impl Backend {
                             route.tls.clone(),
                             Some(source),
                             route.pools.clone(),
+                            self.counters.clone(),
                         )
                         .map_err(|_| Failure::Upstream)?,
                     );

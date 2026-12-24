@@ -44,6 +44,7 @@ impl Backend {
         anchor: Option<&DNSKEY>,
         limits: Limits,
         validation_policy: ValidationPolicy,
+        counters: crate::ResolverCounters,
     ) -> io::Result<Self> {
         if address.port() == 0
             || !usable(address.ip())
@@ -74,6 +75,7 @@ impl Backend {
                 server: server.clone(),
                 context: context.clone(),
                 provider: Provider {
+                    counters: counters.clone(),
                     child: Some(Arc::new(zone.clone())),
                     owned_udp: false,
                     #[cfg(feature = "dnscrypt")]
@@ -91,6 +93,7 @@ impl Backend {
             }))
         };
         Ok(Self {
+            counters: counters.clone(),
             normal: client(anchor),
             unchecked: anchor.map(|_| client(None)),
             plain_fallback: None,

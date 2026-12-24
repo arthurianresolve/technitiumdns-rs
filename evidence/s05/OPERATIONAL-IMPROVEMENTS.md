@@ -13,11 +13,11 @@ evidence; historical reports remain immutable within their recorded scope.
 
 | Work group | Requirement | Existing capability and required work | Status |
 | --- | --- | --- | --- |
-| S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | Implementation pending |
-| S05-A / P0 | Foreground capacity protection | Native prefetch currently shares the full worker budget. Add configurable foreground reservation and independent prefetch/refresh limits, keeping sharing, cancellation and ownership intact. | Implementation pending |
+| S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | Native implementation and held-peer regressions added; full qualification open |
+| S05-A / P0 | Foreground capacity protection | Native prefetch currently shares the full worker budget. Add configurable foreground reservation and independent prefetch/refresh limits, keeping sharing, cancellation and ownership intact. | Native implementation and held-peer regressions added; full qualification open |
 | S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Native-path evaluation and implementation pending |
 | S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Implementation pending |
-| S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native implementation pending |
+| S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native optional control and TTL regressions added; comparison/review open |
 | S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. The requested independent DNSSEC review precedes implementation/integration. | Independent review prerequisite open |
 | S05-E / P2 | Indexed ECS cache selection | Preserve exact-source fallback, scope-zero distinctions, expiry/accounting and per-view isolation. Compare a prefix-index candidate against the current scanner in representative daemon workloads. | Measurement required before adoption |
 | S05-E / P2 | Optional persistent positive cache | Evaluate cold-start benefit and I/O/memory cost. A candidate must enforce expiration, clock rollback handling, trust/configuration generation, isolation and admission budgets. | Measurement required before adoption |
@@ -76,3 +76,52 @@ in the deviation register. Independent approval and integrated slice acceptance
 remain open until the required comparisons and reviews are complete. Keep
 unsupported current-build MC/DC sites visible and optional instrumentation
 separate from the locked Rust 1.99.1 build.
+
+## Implemented S05-A controls
+
+Native `limits` accepts `foreground_reserved` (default 0, at most `workers`),
+`prefetch_workers` and `refresh_workers` (unset means `workers`; explicit 0
+turns off new work in that class). Both classes share `workers - foreground_reserved`
+background seats and acquire an active worker immediately. They cannot queue.
+The foreground queue retains its existing bound. Same-key flights can still be
+joined at capacity; waiter admission continues to apply. A caller expiring or
+cancelling does not revoke the worker's publication right. Compatibility
+comparisons for these intentional differences remain pending.
+
+`stale_reply_ttl` is optional (0 through 86400 seconds). Unset preserves the
+prior retry-derived TTL or 30 seconds. It never changes `stale_secs`,
+`stale_retry_secs` or `stale_wait_ms`. Existing rendering caps secure stale TTLs
+at the remaining signature lifetime and refuses expired signatures.
+
+`Service::counters()` returns a shared read-only handle. SIGUSR1 prints
+`resolver_counters version=1 mode=native` after the S03 transport snapshot.
+Sixteen fixed fields saturate at u64::MAX and store no names or addresses.
+Snapshots are monotonic per field, without a cross-field transaction.
+`requests` counts pool entry, while completed fresh cache returns increment
+`cache_hits`; every other completed result increments `cache_misses`.
+Cancelled calls need not have a completion counter. `stale_responses` counts
+returned stale hits. `shared_lookups` counts callers joining a flight, excluding
+internal prefetch attempts. Worker starts are split by class; refresh failures
+include both background classes. Admission counters count rejected attempts,
+including optional prefetch. `upstream_exchange_attempts` counts calls to the
+native transport adapter, including validation work; transport-internal UDP
+retries and TCP fallback are not separately counted as packets.
+Explicit-peer diagnostics remain a separate follow-up; native metrics do not
+claim to observe that path.
+
+The six held-peer regressions are in
+[background.rs](../../crates/tdns-resolver/src/pool/tests/background.rs).
+The [operator test](../../crates/tdnsd/tests/transport_counters.rs) verifies an
+actual daemon's cold/warm answers, one physical peer request, signal snapshots
+and unchanged S03 output. These are candidate regressions, without reference
+comparison, load or MC/DC credit. Production changes reopen the nine preserved
+baseline campaigns until their applicable assertions are replayed.
+
+S05-A verification on the changed worktree used locked Rust 1.99.1:
+129 resolver library tests passed (one existing profiling test ignored), the
+six new held-peer/TTL cases passed separately, and both daemon transport/resolver
+snapshot tests passed. `cargo fmt --all -- --check` and Clippy on resolver/daemon
+all targets with `-D warnings` passed. Full workspace/feature verification and
+source-bound integrated replay remain subsequent gates. No performance claim
+is made. New critical worker/TTL decisions are explicitly inventoried as
+unmeasured in the decision scope.
