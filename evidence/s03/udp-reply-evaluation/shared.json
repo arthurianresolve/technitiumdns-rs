@@ -1,0 +1,5461 @@
+{
+  "case": "S03-UDP-BATCH-002",
+  "schema": 1,
+  "scope": "IPv4 loopback adapter only",
+  "rule": {
+    "paired_median_saturation_min": 1.05,
+    "paired_median_low_p99_max": 1.05,
+    "paired_median_cpu_max": 1.05,
+    "worst_paired_loss_increase_max": 0
+  },
+  "order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    4,
+    3,
+    2,
+    1,
+    0,
+    0,
+    2,
+    3,
+    4,
+    1,
+    1,
+    4,
+    3,
+    2,
+    0,
+    0,
+    3,
+    4,
+    1,
+    2,
+    2,
+    1,
+    4,
+    3,
+    0,
+    0,
+    4,
+    1,
+    2,
+    3,
+    3,
+    2,
+    1,
+    4,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    4,
+    3,
+    2,
+    1,
+    0,
+    0,
+    2,
+    3,
+    4,
+    1,
+    1,
+    4,
+    3,
+    2,
+    0
+  ],
+  "commit": "39ddadbd27c96326bb82df999b38ff0f1a0adaab",
+  "source_sha256": {
+    "tools/transport/verify_udp_batch.py": "d7113a838d9455028a1301c7d829d6909ea433659a40cf28158c8af1ad705942",
+    "tools/transport/evaluate_udp_batch.py": "6d632f13287f356668ff5f717f617b474cb61b160c6b87ab01c70055a67f205c",
+    "tools/transport/evaluate_udp_replies.py": "7329bf80a8ca2557e896544ec0a37b72a106734cf6b9dac16259ee174965092e",
+    "crates/tdns-transport/src/udp_destination.rs": "5b1c4999e89847f0d8b01a4b447bcf079abecb93cd021ca4f9f602839d890b35",
+    "tools/transport/verify_udp_replies.py": "faafe6d4025611bc0bfc24029b25050c64bdd0f053b085b42c088c0b6e36ca43",
+    "tools/transport/udp-reply-trial/Cargo.toml": "ee960b641ee397585a08278660ef44dcaa0f9c25664e58cc91cd3f428e9717ac",
+    "tools/transport/udp-reply-trial/Cargo.lock": "f5f2bdc395331beb642252ba8b5f7c0814aa768d26b8d0168b560e1b0089a67b",
+    "tools/transport/udp-reply-trial/src/main.rs": "3202c91931b37fc075f5b7628888211429ac69affc5fcbdf57ff0f6503ecf433",
+    "tools/transport/udp-reply-trial/src/reply.rs": "d7fd7d73f50408d2124d7f08d78610d9b6b05e84cd127969201e0b61d3e30c8f"
+  },
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "build": [
+    "cargo",
+    "+1.99.1",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "tools/transport/udp-reply-trial/Cargo.toml"
+  ],
+  "flags": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0"
+  },
+  "binary_sha256": "736d43a5ed1217427175594eade1d95437e73d9e1858c207a0c54851a14e81a9",
+  "environment": {
+    "kernel": "6.12.121+deb13-cloud-amd64",
+    "machine": "x86_64",
+    "python": "3.13.5",
+    "affinity": [
+      0,
+      1
+    ],
+    "load": [
+      0.53759765625,
+      1.0673828125,
+      0.90966796875
+    ],
+    "namespace": "net:[4026532641]",
+    "parent_namespace": "net:[4026531840]",
+    "limitations": "Shared host. Clock, power and other host workload uncontrolled."
+  },
+  "complete": true,
+  "samples": [
+    {
+      "sequence": 0,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.476,
+          "p95_us": 145.887,
+          "p99_us": 328.035,
+          "elapsed_us": 9383.869,
+          "correct_per_s": 13640.429123637596
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8049,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 143,
+          "p50_us": 1267.159,
+          "p95_us": 1594.222,
+          "p99_us": 2995.057,
+          "elapsed_us": 294118.205,
+          "correct_per_s": 27366.54808565828
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2396,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5796,
+          "p50_us": 49119.521,
+          "p95_us": 51168.284,
+          "p99_us": 51324.343,
+          "elapsed_us": 159348.463,
+          "correct_per_s": 15036.229122586517
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 65.848,
+          "p95_us": 123.263,
+          "p99_us": 250.949,
+          "elapsed_us": 2538.183,
+          "correct_per_s": 12607.443986505306
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 237.177,
+        "p95_us": 268.346,
+        "p99_us": 303.434,
+        "elapsed_us": 557.022,
+        "correct_per_s": 57448.359310763306
+      },
+      "counters": {
+        "calls": 16036,
+        "received": 15836,
+        "replied": 15834,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 15834,
+        "max_send": 1,
+        "copied_bytes": 10098297
+      },
+      "cpu_ticks": 11,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2452,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 1,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 34.757,
+          "p95_us": 53.814,
+          "p99_us": 129.369,
+          "elapsed_us": 5581.104,
+          "correct_per_s": 22934.53051582626
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1228.954,
+          "p95_us": 1442.886,
+          "p99_us": 2622.936,
+          "elapsed_us": 86770.25,
+          "correct_per_s": 94410.23853221582
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 47863.083,
+          "p95_us": 48791.057,
+          "p99_us": 48862.204,
+          "elapsed_us": 156543.234,
+          "correct_per_s": 15350.391956256633
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.026,
+          "p95_us": 74.687,
+          "p99_us": 138.959,
+          "elapsed_us": 2031.788,
+          "correct_per_s": 15749.674670782582
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 171.921,
+        "p95_us": 222.969,
+        "p99_us": 253.038,
+        "elapsed_us": 443.312,
+        "correct_per_s": 72183.92463998268
+      },
+      "counters": {
+        "calls": 3272,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 10534048
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2476,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 2,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.192,
+          "p95_us": 63.13,
+          "p99_us": 70.427,
+          "elapsed_us": 7196.491,
+          "correct_per_s": 17786.44619996051
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 6820,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 1372,
+          "p50_us": 2686.901,
+          "p95_us": 6982.555,
+          "p99_us": 11960.303,
+          "elapsed_us": 1890826.2,
+          "correct_per_s": 3606.8888827540045
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2399,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5793,
+          "p50_us": 127170.181,
+          "p95_us": 162072.028,
+          "p99_us": 162892.548,
+          "elapsed_us": 278512.295,
+          "correct_per_s": 8613.623323164244
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 46.81,
+          "p95_us": 136.017,
+          "p99_us": 5417.083,
+          "elapsed_us": 7683.848,
+          "correct_per_s": 4164.5800385431885
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 423.074,
+        "p95_us": 461.417,
+        "p99_us": 496.254,
+        "elapsed_us": 695.859,
+        "correct_per_s": 45986.32768994868
+      },
+      "counters": {
+        "calls": 5765,
+        "received": 10869,
+        "replied": 10867,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 10867,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 12,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2448,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 3,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.668,
+          "p95_us": 109.756,
+          "p99_us": 639.891,
+          "elapsed_us": 10731.964,
+          "correct_per_s": 11926.987455418226
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8019,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 173,
+          "p50_us": 1301.414,
+          "p95_us": 4045.044,
+          "p99_us": 4788.153,
+          "elapsed_us": 401203.93,
+          "correct_per_s": 19987.341599570074
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45982.166,
+          "p95_us": 47823.33,
+          "p99_us": 47971.776,
+          "elapsed_us": 156207.582,
+          "correct_per_s": 15383.376205131963
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.422,
+          "p95_us": 96.801,
+          "p99_us": 156.172,
+          "elapsed_us": 2116.371,
+          "correct_per_s": 15120.22230506844
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 442.882,
+        "p95_us": 1616.481,
+        "p99_us": 1793.361,
+        "elapsed_us": 2248.758,
+        "correct_per_s": 14230.07722485034
+      },
+      "counters": {
+        "calls": 3430,
+        "received": 16405,
+        "replied": 16403,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16403,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2440,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 4,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.821,
+          "p95_us": 67.957,
+          "p99_us": 82.806,
+          "elapsed_us": 7430.197,
+          "correct_per_s": 17226.999499474914
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1156.916,
+          "p95_us": 1393.311,
+          "p99_us": 2350.222,
+          "elapsed_us": 82292.774,
+          "correct_per_s": 99547.01490558576
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 47048.968,
+          "p95_us": 48552.93,
+          "p99_us": 48667.13,
+          "elapsed_us": 156257.655,
+          "correct_per_s": 15378.446579145195
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.341,
+          "p95_us": 153.52,
+          "p99_us": 211.577,
+          "elapsed_us": 2433.366,
+          "correct_per_s": 13150.508390435307
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 187.45,
+        "p95_us": 222.441,
+        "p99_us": 258.327,
+        "elapsed_us": 437.091,
+        "correct_per_s": 73211.29924889782
+      },
+      "counters": {
+        "calls": 5613,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 9909,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2452,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 5,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.641,
+          "p95_us": 73.693,
+          "p99_us": 119.664,
+          "elapsed_us": 7516.874,
+          "correct_per_s": 17028.355138053397
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1190.11,
+          "p95_us": 1510.277,
+          "p99_us": 2482.738,
+          "elapsed_us": 84692.668,
+          "correct_per_s": 96726.20066709907
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 44174.398,
+          "p95_us": 45394.125,
+          "p99_us": 45524.537,
+          "elapsed_us": 153371.781,
+          "correct_per_s": 15667.810495074058
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 59.273,
+          "p95_us": 160.571,
+          "p99_us": 223.831,
+          "elapsed_us": 2870.559,
+          "correct_per_s": 11147.654516071609
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 177.772,
+        "p95_us": 235.283,
+        "p99_us": 282.804,
+        "elapsed_us": 456.598,
+        "correct_per_s": 70083.53080828213
+      },
+      "counters": {
+        "calls": 6380,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 11207,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2420,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 6,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.548,
+          "p95_us": 81.321,
+          "p99_us": 147.103,
+          "elapsed_us": 7550.715,
+          "correct_per_s": 16952.036992523226
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1128.171,
+          "p95_us": 1343.606,
+          "p99_us": 2175.446,
+          "elapsed_us": 80143.502,
+          "correct_per_s": 102216.64633522004
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 41894.557,
+          "p95_us": 43623.323,
+          "p99_us": 43773.061,
+          "elapsed_us": 150862.813,
+          "correct_per_s": 15928.378585914343
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.128,
+          "p95_us": 151.971,
+          "p99_us": 221.252,
+          "elapsed_us": 2198.66,
+          "correct_per_s": 14554.31944911901
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 201.438,
+        "p95_us": 243.89,
+        "p99_us": 292.943,
+        "elapsed_us": 521.043,
+        "correct_per_s": 61415.27666622525
+      },
+      "counters": {
+        "calls": 2740,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2392,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 7,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.174,
+          "p95_us": 126.523,
+          "p99_us": 152.369,
+          "elapsed_us": 8145.256,
+          "correct_per_s": 15714.668759336722
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1143.701,
+          "p95_us": 1436.626,
+          "p99_us": 1935.855,
+          "elapsed_us": 80725.964,
+          "correct_per_s": 101479.12262775828
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 42098.973,
+          "p95_us": 43549.606,
+          "p99_us": 43654.847,
+          "elapsed_us": 150866.643,
+          "correct_per_s": 15927.974217600904
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.477,
+          "p95_us": 140.74,
+          "p99_us": 218.894,
+          "elapsed_us": 2368.719,
+          "correct_per_s": 13509.411627128418
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 235.363,
+        "p95_us": 280.469,
+        "p99_us": 359.261,
+        "elapsed_us": 648.839,
+        "correct_per_s": 49318.860302786976
+      },
+      "counters": {
+        "calls": 3276,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2416,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 8,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 57.43,
+          "p95_us": 79.196,
+          "p99_us": 139.282,
+          "elapsed_us": 8661.842,
+          "correct_per_s": 14777.457266018013
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1147.829,
+          "p95_us": 1396.939,
+          "p99_us": 1780.186,
+          "elapsed_us": 81136.36,
+          "correct_per_s": 100965.83085561146
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 41465.056,
+          "p95_us": 43143.419,
+          "p99_us": 43260.113,
+          "elapsed_us": 150442.88,
+          "correct_per_s": 15972.839658480349
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.634,
+          "p95_us": 197.956,
+          "p99_us": 215.036,
+          "elapsed_us": 2390.36,
+          "correct_per_s": 13387.104871232785
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 298.785,
+        "p95_us": 359.822,
+        "p99_us": 468.342,
+        "elapsed_us": 1035.729,
+        "correct_per_s": 30896.112786259728
+      },
+      "counters": {
+        "calls": 2921,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 10534048
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2416,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 9,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.706,
+          "p95_us": 96.582,
+          "p99_us": 160.88,
+          "elapsed_us": 7646.54,
+          "correct_per_s": 16739.597255752276
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1140.093,
+          "p95_us": 1347.002,
+          "p99_us": 1622.542,
+          "elapsed_us": 80098.723,
+          "correct_per_s": 102273.79030749341
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2396,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5796,
+          "p50_us": 45130.974,
+          "p95_us": 46751.552,
+          "p99_us": 46867.534,
+          "elapsed_us": 154400.261,
+          "correct_per_s": 15518.108482990194
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.933,
+          "p95_us": 160.501,
+          "p99_us": 212.734,
+          "elapsed_us": 2688.324,
+          "correct_per_s": 11903.327128724068
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 205.105,
+        "p95_us": 247.957,
+        "p99_us": 295.828,
+        "elapsed_us": 498.699,
+        "correct_per_s": 64166.96243625915
+      },
+      "counters": {
+        "calls": 16508,
+        "received": 16295,
+        "replied": 16293,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16293,
+        "max_send": 1,
+        "copied_bytes": 10370307
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2392,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 10,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.035,
+          "p95_us": 146.042,
+          "p99_us": 654.369,
+          "elapsed_us": 9676.583,
+          "correct_per_s": 13227.809858087303
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1181.093,
+          "p95_us": 1568.669,
+          "p99_us": 3169.218,
+          "elapsed_us": 85344.086,
+          "correct_per_s": 95987.90477409295
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2399,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5793,
+          "p50_us": 45177.632,
+          "p95_us": 46888.234,
+          "p99_us": 47058.653,
+          "elapsed_us": 154590.54,
+          "correct_per_s": 15518.41399868323
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.471,
+          "p95_us": 162.579,
+          "p99_us": 209.381,
+          "elapsed_us": 2612.541,
+          "correct_per_s": 12248.611600736602
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 219.042,
+        "p95_us": 255.081,
+        "p99_us": 296.39,
+        "elapsed_us": 520.592,
+        "correct_per_s": 61468.482035836125
+      },
+      "counters": {
+        "calls": 16484,
+        "received": 16286,
+        "replied": 16284,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16284,
+        "max_send": 1,
+        "copied_bytes": 10372342
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2408,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 11,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.009,
+          "p95_us": 102.368,
+          "p99_us": 174.707,
+          "elapsed_us": 8028.047,
+          "correct_per_s": 15944.101971500666
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1184.008,
+          "p95_us": 1529.112,
+          "p99_us": 1713.837,
+          "elapsed_us": 83154.52,
+          "correct_per_s": 98515.39038407052
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 42680.444,
+          "p95_us": 44260.375,
+          "p99_us": 44407.558,
+          "elapsed_us": 151939.117,
+          "correct_per_s": 15815.545380588199
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.3,
+          "p95_us": 120.577,
+          "p99_us": 214.499,
+          "elapsed_us": 2336.996,
+          "correct_per_s": 13692.79194316122
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 232.24,
+        "p95_us": 283.58,
+        "p99_us": 321.724,
+        "elapsed_us": 543.83,
+        "correct_per_s": 58841.91751098689
+      },
+      "counters": {
+        "calls": 3228,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2404,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 12,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.819,
+          "p95_us": 112.539,
+          "p99_us": 147.676,
+          "elapsed_us": 9160.788,
+          "correct_per_s": 13972.597117191228
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7846,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 346,
+          "p50_us": 1242.19,
+          "p95_us": 2435.747,
+          "p99_us": 5950.71,
+          "elapsed_us": 397382.097,
+          "correct_per_s": 19744.22113938364
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2396,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5796,
+          "p50_us": 48857.89,
+          "p95_us": 60188.501,
+          "p99_us": 60431.901,
+          "elapsed_us": 172339.449,
+          "correct_per_s": 13902.79482673755
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 46.409,
+          "p95_us": 76.036,
+          "p99_us": 184.084,
+          "elapsed_us": 1960.453,
+          "correct_per_s": 16322.758056428795
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 251.924,
+        "p95_us": 299.647,
+        "p99_us": 349.994,
+        "elapsed_us": 605.917,
+        "correct_per_s": 52812.51392517457
+      },
+      "counters": {
+        "calls": 1970,
+        "received": 13644,
+        "replied": 13642,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 13642,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2496,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 13,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.682,
+          "p95_us": 88.801,
+          "p99_us": 159.937,
+          "elapsed_us": 9230.36,
+          "correct_per_s": 13867.281449477594
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8031,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 161,
+          "p50_us": 1194.258,
+          "p95_us": 2303.271,
+          "p99_us": 7503.329,
+          "elapsed_us": 294804.378,
+          "correct_per_s": 27241.793539443297
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 42797.489,
+          "p95_us": 44498.663,
+          "p99_us": 44651.176,
+          "elapsed_us": 152604.783,
+          "correct_per_s": 15746.557563664306
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.88,
+          "p95_us": 164.288,
+          "p99_us": 570.203,
+          "elapsed_us": 2974.219,
+          "correct_per_s": 10759.127017882678
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 232.207,
+        "p95_us": 289.678,
+        "p99_us": 368.84,
+        "elapsed_us": 603.671,
+        "correct_per_s": 53009.00656152109
+      },
+      "counters": {
+        "calls": 5776,
+        "received": 16417,
+        "replied": 16415,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 10336,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2468,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 14,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.385,
+          "p95_us": 86.27,
+          "p99_us": 160.931,
+          "elapsed_us": 7596.776,
+          "correct_per_s": 16849.252893595916
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1134.233,
+          "p95_us": 1340.07,
+          "p99_us": 1945.003,
+          "elapsed_us": 81064.262,
+          "correct_per_s": 101055.62917478975
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 41904.968,
+          "p95_us": 43324.859,
+          "p99_us": 43528.51,
+          "elapsed_us": 150824.132,
+          "correct_per_s": 15932.463645804373
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.494,
+          "p95_us": 212.949,
+          "p99_us": 453.763,
+          "elapsed_us": 2913.584,
+          "correct_per_s": 10983.036699817132
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 417.905,
+        "p95_us": 687.011,
+        "p99_us": 931.028,
+        "elapsed_us": 1312.975,
+        "correct_per_s": 24372.13199032731
+      },
+      "counters": {
+        "calls": 2732,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 10534048
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2496,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 15,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 32.241,
+          "p95_us": 47.892,
+          "p99_us": 52.752,
+          "elapsed_us": 4891.082,
+          "correct_per_s": 26170.07852250279
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8071,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 121,
+          "p50_us": 1159.626,
+          "p95_us": 2714.362,
+          "p99_us": 3075.839,
+          "elapsed_us": 184538.196,
+          "correct_per_s": 43736.20299181856
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 65615.515,
+          "p95_us": 68516.849,
+          "p99_us": 68584.589,
+          "elapsed_us": 180396.095,
+          "correct_per_s": 13320.687457231266
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 45.768,
+          "p95_us": 193.762,
+          "p99_us": 1170.654,
+          "elapsed_us": 3120.093,
+          "correct_per_s": 10256.104545601685
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 406.512,
+        "p95_us": 425.449,
+        "p99_us": 459.654,
+        "elapsed_us": 657.385,
+        "correct_per_s": 48677.71549396472
+      },
+      "counters": {
+        "calls": 3616,
+        "received": 16457,
+        "replied": 16455,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16455,
+        "max_send": 1,
+        "copied_bytes": 10457749
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2480,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 16,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 46.679,
+          "p95_us": 97.096,
+          "p99_us": 361.866,
+          "elapsed_us": 9532.857,
+          "correct_per_s": 13427.244319305324
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7442,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 750,
+          "p50_us": 1235.868,
+          "p95_us": 4143.164,
+          "p99_us": 5404.519,
+          "elapsed_us": 1102412.844,
+          "correct_per_s": 6750.647037998407
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 43317.46,
+          "p95_us": 44158.088,
+          "p99_us": 44283.149,
+          "elapsed_us": 151909.67,
+          "correct_per_s": 15818.611152272268
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.613,
+          "p95_us": 157.885,
+          "p99_us": 456.615,
+          "elapsed_us": 2873.284,
+          "correct_per_s": 11137.0821680001
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 533.356,
+        "p95_us": 613.431,
+        "p99_us": 622.227,
+        "elapsed_us": 895.533,
+        "correct_per_s": 35732.90989835104
+      },
+      "counters": {
+        "calls": 6040,
+        "received": 15828,
+        "replied": 15826,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 9753,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2504,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 17,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.85,
+          "p95_us": 106.595,
+          "p99_us": 157.227,
+          "elapsed_us": 7824.991,
+          "correct_per_s": 16357.846290174646
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1129.344,
+          "p95_us": 1332.474,
+          "p99_us": 2326.427,
+          "elapsed_us": 80884.186,
+          "correct_per_s": 101280.6137407379
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 42773.843,
+          "p95_us": 44350.005,
+          "p99_us": 44486.738,
+          "elapsed_us": 151607.45,
+          "correct_per_s": 15850.144567433856
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.185,
+          "p95_us": 179.11,
+          "p99_us": 212.421,
+          "elapsed_us": 2453.35,
+          "correct_per_s": 13043.389650885523
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 305.216,
+        "p95_us": 346.894,
+        "p99_us": 399.616,
+        "elapsed_us": 620.512,
+        "correct_per_s": 51570.316126037855
+      },
+      "counters": {
+        "calls": 2742,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2424,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 18,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.807,
+          "p95_us": 115.98,
+          "p99_us": 159.574,
+          "elapsed_us": 7965.788,
+          "correct_per_s": 16068.717871979521
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1145.614,
+          "p95_us": 1352.603,
+          "p99_us": 2479.01,
+          "elapsed_us": 81265.799,
+          "correct_per_s": 100805.01392719956
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2400,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5792,
+          "p50_us": 42533.572,
+          "p95_us": 44537.236,
+          "p99_us": 44676.804,
+          "elapsed_us": 152316.453,
+          "correct_per_s": 15756.66943872439
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.054,
+          "p95_us": 147.591,
+          "p99_us": 216.91,
+          "elapsed_us": 2169.371,
+          "correct_per_s": 14750.819477166422
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 177.131,
+        "p95_us": 229.446,
+        "p99_us": 277.718,
+        "elapsed_us": 481.922,
+        "correct_per_s": 66400.78684932417
+      },
+      "counters": {
+        "calls": 3033,
+        "received": 16567,
+        "replied": 16565,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16565,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2444,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 19,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.945,
+          "p95_us": 75.216,
+          "p99_us": 175.526,
+          "elapsed_us": 7684.97,
+          "correct_per_s": 16655.888051612434
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1145.454,
+          "p95_us": 1376.118,
+          "p99_us": 2271.19,
+          "elapsed_us": 81629.918,
+          "correct_per_s": 100355.36235623807
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2394,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5798,
+          "p50_us": 40905.889,
+          "p95_us": 43045.987,
+          "p99_us": 43202.648,
+          "elapsed_us": 150666.897,
+          "correct_per_s": 15889.356239944333
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.85,
+          "p95_us": 122.704,
+          "p99_us": 203.696,
+          "elapsed_us": 2225.886,
+          "correct_per_s": 14376.297797820733
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 205.094,
+        "p95_us": 313.302,
+        "p99_us": 425.319,
+        "elapsed_us": 764.681,
+        "correct_per_s": 41847.515499927424
+      },
+      "counters": {
+        "calls": 16275,
+        "received": 16064,
+        "replied": 16062,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16062,
+        "max_send": 1,
+        "copied_bytes": 10238419
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2324,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 20,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 55.54,
+          "p95_us": 76.738,
+          "p99_us": 121.117,
+          "elapsed_us": 8461.477,
+          "correct_per_s": 15127.382607079118
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1172.106,
+          "p95_us": 1487.267,
+          "p99_us": 1910.094,
+          "elapsed_us": 82906.931,
+          "correct_per_s": 98809.59168540445
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2399,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5793,
+          "p50_us": 44188.691,
+          "p95_us": 46055.874,
+          "p99_us": 46231.35,
+          "elapsed_us": 153256.664,
+          "correct_per_s": 15653.479185740334
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.462,
+          "p95_us": 179.642,
+          "p99_us": 185.478,
+          "elapsed_us": 2589.02,
+          "correct_per_s": 12359.889069995597
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 231.906,
+        "p95_us": 344.152,
+        "p99_us": 458.814,
+        "elapsed_us": 765.764,
+        "correct_per_s": 41788.33165309417
+      },
+      "counters": {
+        "calls": 16483,
+        "received": 16284,
+        "replied": 16282,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16282,
+        "max_send": 1,
+        "copied_bytes": 10367492
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2408,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 21,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 37.192,
+          "p95_us": 63.783,
+          "p99_us": 677.053,
+          "elapsed_us": 10186.58,
+          "correct_per_s": 12565.551932051778
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8164,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 28,
+          "p50_us": 1179.29,
+          "p95_us": 1423.86,
+          "p99_us": 2264.236,
+          "elapsed_us": 181965.384,
+          "correct_per_s": 44865.676210152145
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2398,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5794,
+          "p50_us": 42668.351,
+          "p95_us": 45158.231,
+          "p99_us": 45284.525,
+          "elapsed_us": 152815.055,
+          "correct_per_s": 15692.17116729762
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.549,
+          "p95_us": 145.984,
+          "p99_us": 220.105,
+          "elapsed_us": 2583.174,
+          "correct_per_s": 12387.860825480591
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 225.434,
+        "p95_us": 249.27,
+        "p99_us": 291.1,
+        "elapsed_us": 544.628,
+        "correct_per_s": 58755.701139126155
+      },
+      "counters": {
+        "calls": 3031,
+        "received": 16402,
+        "replied": 16400,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16400,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2476,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 22,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 42.583,
+          "p95_us": 148.641,
+          "p99_us": 217.539,
+          "elapsed_us": 8521.763,
+          "correct_per_s": 15020.366090913347
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7826,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 366,
+          "p50_us": 1632.552,
+          "p95_us": 2292.551,
+          "p99_us": 4710.995,
+          "elapsed_us": 512075.072,
+          "correct_per_s": 15282.91539253057
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 63322.922,
+          "p95_us": 66077.733,
+          "p99_us": 66365.368,
+          "elapsed_us": 177484.715,
+          "correct_per_s": 13539.19406524669
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 73.768,
+          "p95_us": 215.14,
+          "p99_us": 228.548,
+          "elapsed_us": 3562.722,
+          "correct_per_s": 8981.896426384095
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 646.113,
+        "p95_us": 751.153,
+        "p99_us": 756.043,
+        "elapsed_us": 978.161,
+        "correct_per_s": 32714.450893053392
+      },
+      "counters": {
+        "calls": 5578,
+        "received": 16212,
+        "replied": 16210,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 9708,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 12,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2360,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 23,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 59.355,
+          "p95_us": 72.844,
+          "p99_us": 93.164,
+          "elapsed_us": 8550.615,
+          "correct_per_s": 14969.683467212591
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8069,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 123,
+          "p50_us": 1267.599,
+          "p95_us": 1549.668,
+          "p99_us": 2304.945,
+          "elapsed_us": 190709.436,
+          "correct_per_s": 42310.439217071566
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 42366.263,
+          "p95_us": 44077.229,
+          "p99_us": 44192.241,
+          "elapsed_us": 151952.009,
+          "correct_per_s": 15814.203548963937
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.346,
+          "p95_us": 208.657,
+          "p99_us": 237.713,
+          "elapsed_us": 2545.705,
+          "correct_per_s": 12570.191754347028
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 255.412,
+        "p95_us": 323.088,
+        "p99_us": 406.473,
+        "elapsed_us": 758.876,
+        "correct_per_s": 42167.62685866993
+      },
+      "counters": {
+        "calls": 3249,
+        "received": 16455,
+        "replied": 16453,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16453,
+        "max_send": 1,
+        "copied_bytes": 10456478
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2468,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 24,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.7,
+          "p95_us": 71.02,
+          "p99_us": 76.857,
+          "elapsed_us": 7405.441,
+          "correct_per_s": 17284.588453273747
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1228.595,
+          "p95_us": 3725.97,
+          "p99_us": 5581.89,
+          "elapsed_us": 104488.788,
+          "correct_per_s": 78400.75626104497
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2399,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5793,
+          "p50_us": 52349.125,
+          "p95_us": 56428.915,
+          "p99_us": 56562.341,
+          "elapsed_us": 168714.979,
+          "correct_per_s": 14219.247243008576
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.861,
+          "p95_us": 69.263,
+          "p99_us": 161.06,
+          "elapsed_us": 1907.891,
+          "correct_per_s": 16772.44664396446
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 171.792,
+        "p95_us": 208.04,
+        "p99_us": 258.838,
+        "elapsed_us": 515.719,
+        "correct_per_s": 62049.29428622952
+      },
+      "counters": {
+        "calls": 2988,
+        "received": 15262,
+        "replied": 15260,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 15260,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2480,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 25,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 43.674,
+          "p95_us": 81.247,
+          "p99_us": 714.234,
+          "elapsed_us": 11305.018,
+          "correct_per_s": 11322.405678611038
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7154,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 1038,
+          "p50_us": 1454.729,
+          "p95_us": 4231.852,
+          "p99_us": 5910.674,
+          "elapsed_us": 1323886.027,
+          "correct_per_s": 5403.788433518983
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 48779.136,
+          "p95_us": 51119.79,
+          "p99_us": 51269.199,
+          "elapsed_us": 160703.507,
+          "correct_per_s": 14953.002861350125
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 65.686,
+          "p95_us": 90.704,
+          "p99_us": 178.18,
+          "elapsed_us": 2458.423,
+          "correct_per_s": 13016.47438215474
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 1447.859,
+        "p95_us": 1502.704,
+        "p99_us": 1642.242,
+        "elapsed_us": 1991.434,
+        "correct_per_s": 16068.82276791498
+      },
+      "counters": {
+        "calls": 4499,
+        "received": 15540,
+        "replied": 15538,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 15538,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 11,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2448,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 26,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 59.122,
+          "p95_us": 78.345,
+          "p99_us": 86.147,
+          "elapsed_us": 8331.769,
+          "correct_per_s": 15362.88392056957
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8099,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 93,
+          "p50_us": 1216.08,
+          "p95_us": 1740.318,
+          "p99_us": 2707.9,
+          "elapsed_us": 188402.427,
+          "correct_per_s": 42987.76894206357
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2402,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5790,
+          "p50_us": 44383.628,
+          "p95_us": 46059.836,
+          "p99_us": 46188.199,
+          "elapsed_us": 154353.304,
+          "correct_per_s": 15561.701225391327
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.579,
+          "p95_us": 221.367,
+          "p99_us": 353.554,
+          "elapsed_us": 2606.54,
+          "correct_per_s": 12276.811405157796
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 217.428,
+        "p95_us": 267.124,
+        "p99_us": 306.716,
+        "elapsed_us": 516.784,
+        "correct_per_s": 61921.421715842596
+      },
+      "counters": {
+        "calls": 4284,
+        "received": 16476,
+        "replied": 16474,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16474,
+        "max_send": 1,
+        "copied_bytes": 10470420
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2408,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 27,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.537,
+          "p95_us": 124.351,
+          "p99_us": 175.474,
+          "elapsed_us": 8154.948,
+          "correct_per_s": 15695.9921755479
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1141.807,
+          "p95_us": 1366.429,
+          "p99_us": 1473.084,
+          "elapsed_us": 81232.54,
+          "correct_per_s": 100846.28647583838
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 43228.778,
+          "p95_us": 44388.0,
+          "p99_us": 44468.745,
+          "elapsed_us": 152516.001,
+          "correct_per_s": 15755.72388630882
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.481,
+          "p95_us": 198.394,
+          "p99_us": 666.559,
+          "elapsed_us": 3217.53,
+          "correct_per_s": 9945.517213514715
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 466.968,
+        "p95_us": 685.92,
+        "p99_us": 725.847,
+        "elapsed_us": 1066.352,
+        "correct_per_s": 30008.852611520397
+      },
+      "counters": {
+        "calls": 6612,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 10928,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2396,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 28,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.121,
+          "p95_us": 82.081,
+          "p99_us": 112.388,
+          "elapsed_us": 7601.263,
+          "correct_per_s": 16839.3068362455
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1164.24,
+          "p95_us": 1408.931,
+          "p99_us": 2657.463,
+          "elapsed_us": 83086.359,
+          "correct_per_s": 98596.20879523677
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 42624.645,
+          "p95_us": 44153.85,
+          "p99_us": 44297.386,
+          "elapsed_us": 152153.217,
+          "correct_per_s": 15793.290785300976
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.097,
+          "p95_us": 108.795,
+          "p99_us": 198.955,
+          "elapsed_us": 2150.591,
+          "correct_per_s": 14879.630761962642
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 212.028,
+        "p95_us": 256.192,
+        "p99_us": 306.098,
+        "elapsed_us": 529.31,
+        "correct_per_s": 60456.065443690844
+      },
+      "counters": {
+        "calls": 2520,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2404,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 29,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.208,
+          "p95_us": 106.731,
+          "p99_us": 163.085,
+          "elapsed_us": 7729.26,
+          "correct_per_s": 16560.44692506139
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8069,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 123,
+          "p50_us": 1147.696,
+          "p95_us": 1673.259,
+          "p99_us": 2414.375,
+          "elapsed_us": 183267.762,
+          "correct_per_s": 44028.474576996254
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2391,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5801,
+          "p50_us": 42784.172,
+          "p95_us": 44755.535,
+          "p99_us": 44857.912,
+          "elapsed_us": 152271.995,
+          "correct_per_s": 15702.165063247514
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 47.715,
+          "p95_us": 118.238,
+          "p99_us": 167.914,
+          "elapsed_us": 2174.579,
+          "correct_per_s": 14715.492056163515
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 189.505,
+        "p95_us": 206.477,
+        "p99_us": 255.602,
+        "elapsed_us": 500.323,
+        "correct_per_s": 63958.68269098162
+      },
+      "counters": {
+        "calls": 15959,
+        "received": 15761,
+        "replied": 15759,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 15759,
+        "max_send": 1,
+        "copied_bytes": 10045266
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2420,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 30,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.083,
+          "p95_us": 113.928,
+          "p99_us": 162.358,
+          "elapsed_us": 7878.005,
+          "correct_per_s": 16247.7683119013
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8071,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 121,
+          "p50_us": 1211.851,
+          "p95_us": 1860.209,
+          "p99_us": 2870.393,
+          "elapsed_us": 188133.633,
+          "correct_per_s": 42900.3568968447
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2400,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5792,
+          "p50_us": 45223.919,
+          "p95_us": 47114.962,
+          "p99_us": 47395.622,
+          "elapsed_us": 155245.551,
+          "correct_per_s": 15459.380217601212
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 48.632,
+          "p95_us": 149.427,
+          "p99_us": 175.664,
+          "elapsed_us": 2327.139,
+          "correct_per_s": 13750.790133292425
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 485.293,
+        "p95_us": 574.205,
+        "p99_us": 664.778,
+        "elapsed_us": 1225.739,
+        "correct_per_s": 26106.699713397385
+      },
+      "counters": {
+        "calls": 16560,
+        "received": 16280,
+        "replied": 16278,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16278,
+        "max_send": 1,
+        "copied_bytes": 10358985
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2392,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 31,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.714,
+          "p95_us": 67.76,
+          "p99_us": 107.487,
+          "elapsed_us": 7405.342,
+          "correct_per_s": 17284.819526228497
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1169.63,
+          "p95_us": 1660.065,
+          "p99_us": 3139.54,
+          "elapsed_us": 86056.543,
+          "correct_per_s": 95193.22662078118
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 43196.796,
+          "p95_us": 44521.946,
+          "p99_us": 44673.538,
+          "elapsed_us": 152354.836,
+          "correct_per_s": 15772.390710328355
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.48,
+          "p95_us": 103.143,
+          "p99_us": 186.26,
+          "elapsed_us": 2043.444,
+          "correct_per_s": 15659.837020246212
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 206.227,
+        "p95_us": 282.364,
+        "p99_us": 292.933,
+        "elapsed_us": 490.664,
+        "correct_per_s": 65217.745748618196
+      },
+      "counters": {
+        "calls": 5552,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 10041,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2400,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 32,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.802,
+          "p95_us": 109.207,
+          "p99_us": 121.708,
+          "elapsed_us": 8241.196,
+          "correct_per_s": 15531.726220320448
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 6523,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 1669,
+          "p50_us": 2614.781,
+          "p95_us": 6401.044,
+          "p99_us": 7752.932,
+          "elapsed_us": 2173523.617,
+          "correct_per_s": 3001.1176087441613
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2456,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5736,
+          "p50_us": 137466.06,
+          "p95_us": 170976.433,
+          "p99_us": 171448.924,
+          "elapsed_us": 295289.556,
+          "correct_per_s": 8317.259957544858
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.787,
+          "p95_us": 87.278,
+          "p99_us": 174.997,
+          "elapsed_us": 2104.97,
+          "correct_per_s": 15202.116894777599
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 272.194,
+        "p95_us": 328.902,
+        "p99_us": 371.635,
+        "elapsed_us": 646.314,
+        "correct_per_s": 49511.537735527934
+      },
+      "counters": {
+        "calls": 6000,
+        "received": 10846,
+        "replied": 10844,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 10844,
+        "max_send": 1,
+        "copied_bytes": 6906871
+      },
+      "cpu_ticks": 12,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2452,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 33,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.528,
+          "p95_us": 94.291,
+          "p99_us": 656.693,
+          "elapsed_us": 10702.223,
+          "correct_per_s": 11960.132021169808
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7356,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 836,
+          "p50_us": 1389.634,
+          "p95_us": 5088.912,
+          "p99_us": 6609.603,
+          "elapsed_us": 1027684.937,
+          "correct_per_s": 7157.835767714478
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 48156.646,
+          "p95_us": 49035.059,
+          "p99_us": 49224.972,
+          "elapsed_us": 156853.231,
+          "correct_per_s": 15320.054197672218
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 60.65,
+          "p95_us": 90.925,
+          "p99_us": 156.012,
+          "elapsed_us": 2317.898,
+          "correct_per_s": 13805.611808630061
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 570.277,
+        "p95_us": 620.814,
+        "p99_us": 663.497,
+        "elapsed_us": 916.533,
+        "correct_per_s": 34914.18203163443
+      },
+      "counters": {
+        "calls": 3856,
+        "received": 15742,
+        "replied": 15740,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 15740,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 11,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2360,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 34,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.742,
+          "p95_us": 63.436,
+          "p99_us": 85.684,
+          "elapsed_us": 7243.9,
+          "correct_per_s": 17670.03961954196
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1203.846,
+          "p95_us": 1498.714,
+          "p99_us": 3242.669,
+          "elapsed_us": 86965.867,
+          "correct_per_s": 94197.87650711284
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 46938.09,
+          "p95_us": 48498.318,
+          "p99_us": 48650.721,
+          "elapsed_us": 156156.159,
+          "correct_per_s": 15388.442027445104
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.741,
+          "p95_us": 75.773,
+          "p99_us": 152.499,
+          "elapsed_us": 1994.779,
+          "correct_per_s": 16041.877320745807
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 212.819,
+        "p95_us": 252.617,
+        "p99_us": 292.432,
+        "elapsed_us": 506.144,
+        "correct_per_s": 63223.1143706139
+      },
+      "counters": {
+        "calls": 3277,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2396,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 35,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.492,
+          "p95_us": 78.326,
+          "p99_us": 153.351,
+          "elapsed_us": 7948.516,
+          "correct_per_s": 16103.634942673576
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8071,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 121,
+          "p50_us": 1169.79,
+          "p95_us": 1444.369,
+          "p99_us": 2990.605,
+          "elapsed_us": 183369.941,
+          "correct_per_s": 44014.847558902795
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45212.366,
+          "p95_us": 46675.712,
+          "p99_us": 46760.544,
+          "elapsed_us": 154286.501,
+          "correct_per_s": 15574.920582326253
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.104,
+          "p95_us": 119.541,
+          "p99_us": 189.309,
+          "elapsed_us": 2332.639,
+          "correct_per_s": 13718.36790862195
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 470.155,
+        "p95_us": 548.004,
+        "p99_us": 615.896,
+        "elapsed_us": 842.171,
+        "correct_per_s": 37997.03385654457
+      },
+      "counters": {
+        "calls": 3666,
+        "received": 16457,
+        "replied": 16455,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16455,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2420,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 36,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.99,
+          "p95_us": 72.176,
+          "p99_us": 149.436,
+          "elapsed_us": 7641.24,
+          "correct_per_s": 16751.207919133543
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1182.514,
+          "p95_us": 1488.884,
+          "p99_us": 2690.668,
+          "elapsed_us": 84997.417,
+          "correct_per_s": 96379.3993881014
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2402,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5790,
+          "p50_us": 48804.911,
+          "p95_us": 50266.773,
+          "p99_us": 50386.866,
+          "elapsed_us": 158282.845,
+          "correct_per_s": 15175.365340444821
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.33,
+          "p95_us": 154.036,
+          "p99_us": 221.689,
+          "elapsed_us": 2471.241,
+          "correct_per_s": 12948.95965225569
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 203.923,
+        "p95_us": 228.691,
+        "p99_us": 259.218,
+        "elapsed_us": 467.249,
+        "correct_per_s": 68485.96786723995
+      },
+      "counters": {
+        "calls": 3215,
+        "received": 16505,
+        "replied": 16503,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16503,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2440,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 37,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 41.159,
+          "p95_us": 66.077,
+          "p99_us": 98.319,
+          "elapsed_us": 12446.188,
+          "correct_per_s": 10284.273385553874
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7542,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 650,
+          "p50_us": 1409.482,
+          "p95_us": 3375.796,
+          "p99_us": 7327.699,
+          "elapsed_us": 897998.756,
+          "correct_per_s": 8398.675331795226
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2395,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5797,
+          "p50_us": 137745.098,
+          "p95_us": 171087.864,
+          "p99_us": 171773.618,
+          "elapsed_us": 291387.861,
+          "correct_per_s": 8219.28542864042
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.812,
+          "p95_us": 226.476,
+          "p99_us": 1670.594,
+          "elapsed_us": 3862.332,
+          "correct_per_s": 8285.150007819111
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 4086.591,
+        "p95_us": 4137.028,
+        "p99_us": 4193.307,
+        "elapsed_us": 4389.959,
+        "correct_per_s": 7289.361927981559
+      },
+      "counters": {
+        "calls": 4674,
+        "received": 11564,
+        "replied": 11562,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 11562,
+        "max_send": 1,
+        "copied_bytes": 7359581
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2448,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 38,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 46.45,
+          "p95_us": 69.893,
+          "p99_us": 149.738,
+          "elapsed_us": 8196.08,
+          "correct_per_s": 15617.221891440786
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7721,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 471,
+          "p50_us": 1355.599,
+          "p95_us": 6178.419,
+          "p99_us": 8143.164,
+          "elapsed_us": 924830.77,
+          "correct_per_s": 8348.554406337496
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 50325.97,
+          "p95_us": 51497.05,
+          "p99_us": 51575.595,
+          "elapsed_us": 159573.54,
+          "correct_per_s": 15058.88758249018
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 55.45,
+          "p95_us": 91.858,
+          "p99_us": 176.721,
+          "elapsed_us": 2190.396,
+          "correct_per_s": 14609.23047704616
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 4995.923,
+        "p95_us": 5151.643,
+        "p99_us": 5162.883,
+        "elapsed_us": 5583.102,
+        "correct_per_s": 5731.580759226681
+      },
+      "counters": {
+        "calls": 5263,
+        "received": 16107,
+        "replied": 16105,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 8647,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2472,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 39,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 64.368,
+          "p95_us": 85.422,
+          "p99_us": 125.441,
+          "elapsed_us": 9866.205,
+          "correct_per_s": 12973.580013794564
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1288.594,
+          "p95_us": 1538.009,
+          "p99_us": 2921.783,
+          "elapsed_us": 90983.378,
+          "correct_per_s": 90038.4243812095
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2391,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5801,
+          "p50_us": 46528.237,
+          "p95_us": 48436.729,
+          "p99_us": 48581.568,
+          "elapsed_us": 156413.776,
+          "correct_per_s": 15286.377332901931
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.353,
+          "p95_us": 96.968,
+          "p99_us": 146.115,
+          "elapsed_us": 2014.769,
+          "correct_per_s": 15882.7140977452
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 239.982,
+        "p95_us": 273.998,
+        "p99_us": 313.965,
+        "elapsed_us": 570.328,
+        "correct_per_s": 56108.064131517305
+      },
+      "counters": {
+        "calls": 16122,
+        "received": 15924,
+        "replied": 15922,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 15922,
+        "max_send": 1,
+        "copied_bytes": 10147063
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2436,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 40,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.748,
+          "p95_us": 82.736,
+          "p99_us": 115.551,
+          "elapsed_us": 7797.772,
+          "correct_per_s": 16414.945192036907
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1238.904,
+          "p95_us": 1479.517,
+          "p99_us": 2551.95,
+          "elapsed_us": 87160.705,
+          "correct_per_s": 93987.30769788977
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2390,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5802,
+          "p50_us": 46375.923,
+          "p95_us": 48503.749,
+          "p99_us": 48626.113,
+          "elapsed_us": 156061.419,
+          "correct_per_s": 15314.483331719546
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 55.576,
+          "p95_us": 119.315,
+          "p99_us": 170.931,
+          "elapsed_us": 2472.197,
+          "correct_per_s": 12943.952282119912
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 520.472,
+        "p95_us": 562.281,
+        "p99_us": 596.138,
+        "elapsed_us": 811.401,
+        "correct_per_s": 39437.9597757459
+      },
+      "counters": {
+        "calls": 16498,
+        "received": 16300,
+        "replied": 16298,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16298,
+        "max_send": 1,
+        "copied_bytes": 10378853
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2396,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 41,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.961,
+          "p95_us": 70.671,
+          "p99_us": 114.536,
+          "elapsed_us": 7887.018,
+          "correct_per_s": 16229.200947683903
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7982,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 210,
+          "p50_us": 1202.063,
+          "p95_us": 1976.352,
+          "p99_us": 2283.363,
+          "elapsed_us": 285109.286,
+          "correct_per_s": 27996.28209934909
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45145.837,
+          "p95_us": 46410.63,
+          "p99_us": 46501.926,
+          "elapsed_us": 154220.705,
+          "correct_per_s": 15581.565393570208
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.023,
+          "p95_us": 101.996,
+          "p99_us": 177.459,
+          "elapsed_us": 2174.575,
+          "correct_per_s": 14715.519124426612
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 177.291,
+        "p95_us": 218.74,
+        "p99_us": 254.349,
+        "elapsed_us": 446.058,
+        "correct_per_s": 71739.54956530317
+      },
+      "counters": {
+        "calls": 2753,
+        "received": 16368,
+        "replied": 16366,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16366,
+        "max_send": 1,
+        "copied_bytes": 10401786
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2408,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 42,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.194,
+          "p95_us": 77.519,
+          "p99_us": 113.118,
+          "elapsed_us": 7655.445,
+          "correct_per_s": 16720.125348689722
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1184.849,
+          "p95_us": 2023.974,
+          "p99_us": 2916.512,
+          "elapsed_us": 85029.17,
+          "correct_per_s": 96343.40779758287
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 46093.64,
+          "p95_us": 47757.381,
+          "p99_us": 47934.933,
+          "elapsed_us": 155610.783,
+          "correct_per_s": 15442.37458145815
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.283,
+          "p95_us": 93.546,
+          "p99_us": 167.254,
+          "elapsed_us": 2116.01,
+          "correct_per_s": 15122.801877117783
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 229.552,
+        "p95_us": 262.836,
+        "p99_us": 318.724,
+        "elapsed_us": 522.436,
+        "correct_per_s": 61251.521717492666
+      },
+      "counters": {
+        "calls": 3582,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2400,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 43,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.483,
+          "p95_us": 88.059,
+          "p99_us": 110.922,
+          "elapsed_us": 7647.061,
+          "correct_per_s": 16738.456774439226
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1248.231,
+          "p95_us": 1631.82,
+          "p99_us": 2012.442,
+          "elapsed_us": 87943.029,
+          "correct_per_s": 93151.2149757771
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45958.819,
+          "p95_us": 47574.739,
+          "p99_us": 47694.519,
+          "elapsed_us": 156394.722,
+          "correct_per_s": 15364.968646448311
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 55.047,
+          "p95_us": 129.498,
+          "p99_us": 177.844,
+          "elapsed_us": 2436.92,
+          "correct_per_s": 13131.329711274888
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 242.295,
+        "p95_us": 284.387,
+        "p99_us": 335.105,
+        "elapsed_us": 581.049,
+        "correct_per_s": 55072.80797316577
+      },
+      "counters": {
+        "calls": 2945,
+        "received": 16569,
+        "replied": 16567,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16567,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2504,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 44,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.492,
+          "p95_us": 82.174,
+          "p99_us": 105.972,
+          "elapsed_us": 8011.548,
+          "correct_per_s": 15976.937291020413
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1203.956,
+          "p95_us": 1541.677,
+          "p99_us": 2426.894,
+          "elapsed_us": 86119.916,
+          "correct_per_s": 95123.17685028861
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 48618.747,
+          "p95_us": 50118.593,
+          "p99_us": 50237.964,
+          "elapsed_us": 161784.386,
+          "correct_per_s": 14853.102078713579
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 61.535,
+          "p95_us": 106.654,
+          "p99_us": 160.252,
+          "elapsed_us": 2326.403,
+          "correct_per_s": 13755.14044643168
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 207.84,
+        "p95_us": 253.568,
+        "p99_us": 290.82,
+        "elapsed_us": 500.103,
+        "correct_per_s": 63986.81871534464
+      },
+      "counters": {
+        "calls": 6774,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 11044,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2444,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 45,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.655,
+          "p95_us": 74.965,
+          "p99_us": 125.965,
+          "elapsed_us": 7900.528,
+          "correct_per_s": 16201.448814560243
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8069,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 123,
+          "p50_us": 1260.124,
+          "p95_us": 1691.41,
+          "p99_us": 2317.479,
+          "elapsed_us": 188194.332,
+          "correct_per_s": 42875.892776621986
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 46298.324,
+          "p95_us": 47864.928,
+          "p99_us": 47994.739,
+          "elapsed_us": 157420.835,
+          "correct_per_s": 15264.815486463402
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 55.887,
+          "p95_us": 137.199,
+          "p99_us": 169.446,
+          "elapsed_us": 2587.278,
+          "correct_per_s": 12368.210915100735
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 206.868,
+        "p95_us": 255.843,
+        "p99_us": 293.636,
+        "elapsed_us": 503.028,
+        "correct_per_s": 63614.749079574096
+      },
+      "counters": {
+        "calls": 5768,
+        "received": 16455,
+        "replied": 16453,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 9998,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2424,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 46,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.529,
+          "p95_us": 105.944,
+          "p99_us": 118.193,
+          "elapsed_us": 7851.51,
+          "correct_per_s": 16302.596570595975
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1274.232,
+          "p95_us": 1577.636,
+          "p99_us": 2848.561,
+          "elapsed_us": 91368.42,
+          "correct_per_s": 89658.98720805284
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2399,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5793,
+          "p50_us": 48083.594,
+          "p95_us": 49832.88,
+          "p99_us": 49972.498,
+          "elapsed_us": 158770.953,
+          "correct_per_s": 15109.816718175143
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 59.729,
+          "p95_us": 130.261,
+          "p99_us": 132.678,
+          "elapsed_us": 2440.535,
+          "correct_per_s": 13111.879157643712
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 210.405,
+        "p95_us": 250.191,
+        "p99_us": 289.648,
+        "elapsed_us": 522.245,
+        "correct_per_s": 61273.92315867074
+      },
+      "counters": {
+        "calls": 2411,
+        "received": 16480,
+        "replied": 16478,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16478,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2404,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 47,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.688,
+          "p95_us": 89.832,
+          "p99_us": 111.699,
+          "elapsed_us": 7398.074,
+          "correct_per_s": 17301.80044157439
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8173,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 19,
+          "p50_us": 1325.39,
+          "p95_us": 2272.32,
+          "p99_us": 4914.385,
+          "elapsed_us": 198275.889,
+          "correct_per_s": 41220.34222728917
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 53121.924,
+          "p95_us": 55588.547,
+          "p99_us": 55953.409,
+          "elapsed_us": 166645.876,
+          "correct_per_s": 14419.798783379434
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 65.836,
+          "p95_us": 119.354,
+          "p99_us": 199.556,
+          "elapsed_us": 2504.559,
+          "correct_per_s": 12776.700409133904
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 505.493,
+        "p95_us": 532.424,
+        "p99_us": 563.184,
+        "elapsed_us": 790.401,
+        "correct_per_s": 40485.77873762811
+      },
+      "counters": {
+        "calls": 4769,
+        "received": 16559,
+        "replied": 16557,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16557,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2492,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 48,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.933,
+          "p95_us": 73.685,
+          "p99_us": 120.712,
+          "elapsed_us": 7494.256,
+          "correct_per_s": 17079.747475933567
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 7974,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 218,
+          "p50_us": 1412.204,
+          "p95_us": 2092.712,
+          "p99_us": 3221.88,
+          "elapsed_us": 299668.128,
+          "correct_per_s": 26609.43642294852
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2397,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5795,
+          "p50_us": 62236.702,
+          "p95_us": 68194.11,
+          "p99_us": 68360.802,
+          "elapsed_us": 181834.94,
+          "correct_per_s": 13182.284988792582
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 60.065,
+          "p95_us": 111.686,
+          "p99_us": 163.304,
+          "elapsed_us": 2610.298,
+          "correct_per_s": 12259.136696269929
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 182.691,
+        "p95_us": 219.472,
+        "p99_us": 258.608,
+        "elapsed_us": 445.166,
+        "correct_per_s": 71883.29746656303
+      },
+      "counters": {
+        "calls": 1949,
+        "received": 13756,
+        "replied": 13754,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 13754,
+        "max_send": 1,
+        "copied_bytes": 8752597
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2328,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 49,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.897,
+          "p95_us": 78.221,
+          "p99_us": 150.085,
+          "elapsed_us": 8208.481,
+          "correct_per_s": 15593.628102446726
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1269.523,
+          "p95_us": 1844.268,
+          "p99_us": 3185.45,
+          "elapsed_us": 92301.101,
+          "correct_per_s": 88753.00414888875
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2392,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5800,
+          "p50_us": 47764.397,
+          "p95_us": 49732.094,
+          "p99_us": 49893.104,
+          "elapsed_us": 158230.655,
+          "correct_per_s": 15117.17182741865
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 62.111,
+          "p95_us": 89.622,
+          "p99_us": 152.01,
+          "elapsed_us": 2536.755,
+          "correct_per_s": 12614.54101795404
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 254.8,
+        "p95_us": 306.473,
+        "p99_us": 347.629,
+        "elapsed_us": 610.434,
+        "correct_per_s": 52421.71962898528
+      },
+      "counters": {
+        "calls": 16364,
+        "received": 16119,
+        "replied": 16117,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16117,
+        "max_send": 1,
+        "copied_bytes": 10271582
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2436,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 50,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.252,
+          "p95_us": 68.374,
+          "p99_us": 78.023,
+          "elapsed_us": 7329.499,
+          "correct_per_s": 17463.676575984253
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1175.161,
+          "p95_us": 1409.582,
+          "p99_us": 2790.008,
+          "elapsed_us": 83598.245,
+          "correct_per_s": 97992.48776095718
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 44939.347,
+          "p95_us": 47635.504,
+          "p99_us": 47929.35,
+          "elapsed_us": 156926.017,
+          "correct_per_s": 15312.94839401933
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.282,
+          "p95_us": 82.74,
+          "p99_us": 141.828,
+          "elapsed_us": 1999.797,
+          "correct_per_s": 16001.624164852732
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 213.45,
+        "p95_us": 259.97,
+        "p99_us": 309.195,
+        "elapsed_us": 518.064,
+        "correct_per_s": 61768.4301553476
+      },
+      "counters": {
+        "calls": 15974,
+        "received": 15775,
+        "replied": 15773,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 15773,
+        "max_send": 1,
+        "copied_bytes": 10039847
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2436,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 51,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.093,
+          "p95_us": 64.613,
+          "p99_us": 76.228,
+          "elapsed_us": 7203.09,
+          "correct_per_s": 17770.15142112621
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1164.351,
+          "p95_us": 1410.394,
+          "p99_us": 2908.557,
+          "elapsed_us": 83141.538,
+          "correct_per_s": 98530.77290920455
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 48251.927,
+          "p95_us": 49887.826,
+          "p99_us": 50010.512,
+          "elapsed_us": 158350.812,
+          "correct_per_s": 15175.16689462887
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.81,
+          "p95_us": 112.443,
+          "p99_us": 173.857,
+          "elapsed_us": 2282.18,
+          "correct_per_s": 14021.681024283798
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 229.272,
+        "p95_us": 271.942,
+        "p99_us": 302.402,
+        "elapsed_us": 514.109,
+        "correct_per_s": 62243.6098181514
+      },
+      "counters": {
+        "calls": 3833,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2368,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 52,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.387,
+          "p95_us": 105.096,
+          "p99_us": 179.656,
+          "elapsed_us": 8763.764,
+          "correct_per_s": 14605.596408118703
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1230.858,
+          "p95_us": 1791.898,
+          "p99_us": 2616.803,
+          "elapsed_us": 88878.238,
+          "correct_per_s": 92171.04416493945
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 48228.854,
+          "p95_us": 49476.698,
+          "p99_us": 49627.408,
+          "elapsed_us": 159023.149,
+          "correct_per_s": 15111.007517528156
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 58.401,
+          "p95_us": 116.706,
+          "p99_us": 163.115,
+          "elapsed_us": 2393.281,
+          "correct_per_s": 13370.765906719687
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 213.05,
+        "p95_us": 252.075,
+        "p99_us": 290.719,
+        "elapsed_us": 505.664,
+        "correct_per_s": 63283.12871788381
+      },
+      "counters": {
+        "calls": 3954,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2440,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 53,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.115,
+          "p95_us": 72.056,
+          "p99_us": 93.112,
+          "elapsed_us": 7743.803,
+          "correct_per_s": 16529.346110690058
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1296.515,
+          "p95_us": 1609.985,
+          "p99_us": 3162.524,
+          "elapsed_us": 92955.671,
+          "correct_per_s": 88128.02825122955
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 48479.758,
+          "p95_us": 50019.658,
+          "p99_us": 50264.34,
+          "elapsed_us": 159998.561,
+          "correct_per_s": 15018.885076097653
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.494,
+          "p95_us": 78.426,
+          "p99_us": 145.307,
+          "elapsed_us": 2054.138,
+          "correct_per_s": 15578.310707459772
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 191.358,
+        "p95_us": 238.551,
+        "p99_us": 252.676,
+        "elapsed_us": 456.579,
+        "correct_per_s": 70086.44725228274
+      },
+      "counters": {
+        "calls": 6279,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 10654,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2524,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 54,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.891,
+          "p95_us": 65.588,
+          "p99_us": 86.129,
+          "elapsed_us": 7294.678,
+          "correct_per_s": 17547.039087948775
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1178.808,
+          "p95_us": 1407.308,
+          "p99_us": 2419.745,
+          "elapsed_us": 83628.823,
+          "correct_per_s": 97956.65783793226
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45969.58,
+          "p95_us": 47013.969,
+          "p99_us": 47078.543,
+          "elapsed_us": 155165.46,
+          "correct_per_s": 15486.69401038092
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.735,
+          "p95_us": 103.63,
+          "p99_us": 159.15,
+          "elapsed_us": 2247.117,
+          "correct_per_s": 14240.46900984684
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 217.147,
+        "p95_us": 253.507,
+        "p99_us": 292.713,
+        "elapsed_us": 518.377,
+        "correct_per_s": 61731.133904474926
+      },
+      "counters": {
+        "calls": 3176,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 10534048
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2496,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 55,
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.734,
+          "p95_us": 69.17,
+          "p99_us": 76.364,
+          "elapsed_us": 7820.886,
+          "correct_per_s": 16366.4321408086
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1162.367,
+          "p95_us": 1433.66,
+          "p99_us": 2092.336,
+          "elapsed_us": 82980.805,
+          "correct_per_s": 98721.62604351692
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45401.017,
+          "p95_us": 46722.39,
+          "p99_us": 46819.346,
+          "elapsed_us": 154795.667,
+          "correct_per_s": 15523.690336887788
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 51.081,
+          "p95_us": 82.701,
+          "p99_us": 144.717,
+          "elapsed_us": 1977.572,
+          "correct_per_s": 16181.458879878963
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 213.632,
+        "p95_us": 250.672,
+        "p99_us": 290.489,
+        "elapsed_us": 507.106,
+        "correct_per_s": 63103.177639389
+      },
+      "counters": {
+        "calls": 3671,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16576,
+        "max_send": 1,
+        "copied_bytes": 10534048
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2488,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 56,
+      "variant": [
+        "recvmmsg",
+        "grouped"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.275,
+          "p95_us": 78.975,
+          "p99_us": 114.784,
+          "elapsed_us": 7875.626,
+          "correct_per_s": 16252.676295192281
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1171.535,
+          "p95_us": 1416.045,
+          "p99_us": 1981.533,
+          "elapsed_us": 83068.865,
+          "correct_per_s": 98616.97279720868
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45127.882,
+          "p95_us": 46372.016,
+          "p99_us": 46457.77,
+          "elapsed_us": 154893.981,
+          "correct_per_s": 15513.837170987295
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 53.681,
+          "p95_us": 83.238,
+          "p99_us": 174.6,
+          "elapsed_us": 2168.924,
+          "correct_per_s": 14753.859517438139
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 208.411,
+        "p95_us": 256.253,
+        "p99_us": 291.973,
+        "elapsed_us": 495.012,
+        "correct_per_s": 64644.89749743441
+      },
+      "counters": {
+        "calls": 5535,
+        "received": 16578,
+        "replied": 16576,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 9929,
+        "max_send": 8,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 8,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2492,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 57,
+      "variant": [
+        "recvmmsg",
+        "single"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.997,
+          "p95_us": 82.845,
+          "p99_us": 161.637,
+          "elapsed_us": 7900.124,
+          "correct_per_s": 16202.277331343153
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8069,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 123,
+          "p50_us": 1233.724,
+          "p95_us": 1613.073,
+          "p99_us": 2273.434,
+          "elapsed_us": 185879.758,
+          "correct_per_s": 43409.78322125855
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2403,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5789,
+          "p50_us": 45868.807,
+          "p95_us": 47339.296,
+          "p99_us": 47411.326,
+          "elapsed_us": 155474.884,
+          "correct_per_s": 15455.872602548461
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 49.721,
+          "p95_us": 67.931,
+          "p99_us": 129.975,
+          "elapsed_us": 1937.845,
+          "correct_per_s": 16513.188619316817
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 220.003,
+        "p95_us": 260.943,
+        "p99_us": 308.223,
+        "elapsed_us": 544.969,
+        "correct_per_s": 58718.93630646881
+      },
+      "counters": {
+        "calls": 2900,
+        "received": 16455,
+        "replied": 16453,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16453,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2444,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 58,
+      "variant": [
+        "recvmmsg",
+        "in-place"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 50.838,
+          "p95_us": 66.991,
+          "p99_us": 82.556,
+          "elapsed_us": 7480.108,
+          "correct_per_s": 17112.052392826412
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1292.688,
+          "p95_us": 1694.48,
+          "p99_us": 3186.922,
+          "elapsed_us": 94873.279,
+          "correct_per_s": 86346.75734144279
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2400,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5792,
+          "p50_us": 48594.844,
+          "p95_us": 49923.961,
+          "p99_us": 50064.461,
+          "elapsed_us": 158255.907,
+          "correct_per_s": 15165.31070148301
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 54.084,
+          "p95_us": 80.945,
+          "p99_us": 161.562,
+          "elapsed_us": 2094.472,
+          "correct_per_s": 15278.313579747068
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 209.282,
+        "p95_us": 253.949,
+        "p99_us": 293.936,
+        "elapsed_us": 505.102,
+        "correct_per_s": 63353.540473013374
+      },
+      "counters": {
+        "calls": 2294,
+        "received": 16382,
+        "replied": 16380,
+        "rejected": 3,
+        "max_batch": 16,
+        "send_attempts": 16380,
+        "max_send": 1,
+        "copied_bytes": 0
+      },
+      "cpu_ticks": 9,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2460,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    },
+    {
+      "sequence": 59,
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "profiles": {
+        "low": {
+          "sent": 128,
+          "correct": 128,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 52.563,
+          "p95_us": 101.738,
+          "p99_us": 212.834,
+          "elapsed_us": 8454.796,
+          "correct_per_s": 15139.336300958652
+        },
+        "saturation": {
+          "sent": 8192,
+          "correct": 8192,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 1302.557,
+          "p95_us": 1595.74,
+          "p99_us": 3420.333,
+          "elapsed_us": 93211.613,
+          "correct_per_s": 87886.04484293175
+        },
+        "overload": {
+          "sent": 8192,
+          "correct": 2393,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 5799,
+          "p50_us": 46765.041,
+          "p95_us": 48535.348,
+          "p99_us": 48636.192,
+          "elapsed_us": 156605.237,
+          "correct_per_s": 15280.459618345969
+        },
+        "recovery": {
+          "sent": 32,
+          "correct": 32,
+          "bad": 0,
+          "duplicate": 0,
+          "stray": 0,
+          "loss": 0,
+          "p50_us": 56.985,
+          "p95_us": 111.728,
+          "p99_us": 173.865,
+          "elapsed_us": 2372.993,
+          "correct_per_s": 13485.079812709098
+        }
+      },
+      "warm": {
+        "sent": 32,
+        "correct": 32,
+        "bad": 0,
+        "duplicate": 0,
+        "stray": 0,
+        "loss": 0,
+        "p50_us": 525.191,
+        "p95_us": 576.399,
+        "p99_us": 613.291,
+        "elapsed_us": 827.022,
+        "correct_per_s": 38693.04565053892
+      },
+      "counters": {
+        "calls": 16375,
+        "received": 16173,
+        "replied": 16171,
+        "rejected": 3,
+        "max_batch": 1,
+        "send_attempts": 16171,
+        "max_send": 1,
+        "copied_bytes": 10298741
+      },
+      "cpu_ticks": 10,
+      "clock_ticks_per_s": 100,
+      "peak_rss_kib": 2432,
+      "native_exit": 0,
+      "effective_receive_buffer": 425984
+    }
+  ]
+}
