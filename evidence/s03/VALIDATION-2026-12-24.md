@@ -27,6 +27,11 @@ logs are retained under ignored `.reference/s03-final-*`,
 `.reference/client-admission-*` and `.reference/tls-first-flight-refresh.log`.
 The functional suites include the final handshake-stall regression.
 
+After merging concurrent evidence changes from `8a02cd07` at `7c614b6e`, all
+seven affected checker modules passed 110 tests. The incoming native-integration
+checker already separates archived observations from current-runtime credit.
+The merge changes evidence and tools only; it adds no production Rust change.
+
 The complete earlier reference-checker discovery was not a pass: 1,051 tests
 reported 228 failures and 58 errors, including stale source-region, observer
 and runtime bindings. The scoped mutation-test repair does not close that
