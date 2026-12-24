@@ -19,13 +19,15 @@ from runtime_source import capture_runtime_source, validate_runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_FOLDER = ROOT / 'evidence/s05/doq-views-lifecycle'
 ARCHIVE_SHA = '92a2185604489a91f8208e282f47d262816a930fbce4a931d0420bca680cad05'
-FOLDER = ROOT / 'evidence/s05/doq-views-admission-refresh'
+PREVIOUS = ROOT / 'evidence/s05/doq-views-admission-refresh'
+FOLDER = ROOT / 'evidence/s05/doq-views-accounting-refresh'
 INPUT = 'evidence/s05/resolver-doq-views-inputs.json'
 REFERENCE = 'evidence/s05/resolver-doq-views-reference.json'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 DRIVER = 'tools/reference/replay_doq_views.py'
 CONTROL_COMMIT = '791420d2f055d803d8c62b51fcb0790678a83472'
-GROUP_SHA = 'b86a58686e5bc9d4e7abcc8a2319a02ca2cf425faca2a62480e59c72723742c1'
+PREVIOUS_SHA = 'b86a58686e5bc9d4e7abcc8a2319a02ca2cf425faca2a62480e59c72723742c1'
+GROUP_SHA = '16a3e6247e47c4b214a7cfd371a318976ebb0d29b12fb753d49d2954b508e97c'
 MODES = (False, True, True, False)
 SOURCES = (INPUT, REFERENCE, PARENT, DRIVER, 'tools/reference/doq_views_evidence.py',
            'evidence/s05/resolver-doq-views-rust-68700e9.json',
@@ -54,7 +56,7 @@ def source(commit, current=False, parents=None):
     paths = SOURCES
     if parents is not None:
         refs = parent.references(ROOT, parents, dict(daemon=PARENT))
-        paths = parent.source_paths((*SOURCES, (FOLDER / "inputs.json").relative_to(ROOT).as_posix()), refs)
+        paths = parent.source_paths((*SOURCES, (PREVIOUS / "inputs.json").relative_to(ROOT).as_posix()), refs)
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
               for p in paths}
     require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'DoQ producer source is dirty')
@@ -67,7 +69,7 @@ def original():
     require(sha(ROOT / REFERENCE) == '6754686a11687aba89eadd9b8a038bbae7eab1e5f441ed7633eebbfe901b250f',
             'DoQ original capture changed')
     verify_record(reference, inputs)
-    require(inputs == (FOLDER / 'inputs.json').read_bytes(), 'DoQ frozen inputs changed')
+    require(inputs == (PREVIOUS / 'inputs.json').read_bytes() == (FOLDER / 'inputs.json').read_bytes(), 'DoQ frozen inputs changed')
     return json.loads(inputs), reference
 
 
@@ -273,6 +275,9 @@ def verify_archive():
 def verify():
     from reviewed_evidence import verify_group
     require(verify_archive() == 8, 'DoQ archived matrix incomplete')
+    verify_group(ROOT, [PREVIOUS / 'inputs.json', PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous doq views replay')
+    require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 8,
+            'previous doq views matrix incomplete')
     require(GROUP_SHA is not None, 'DoQ lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'DoQ lifecycle view replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

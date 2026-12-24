@@ -26,13 +26,15 @@ from runtime_source import capture_runtime_source, validate_runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_FOLDER = ROOT / 'evidence/s05/cache-maintenance-lifecycle'
 ARCHIVE_SHA = 'd855d26f9902c6eb1ec990c7a47e831f984b2a36bac1db21a3d456860bc69234'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-admission-refresh'
+PREVIOUS = ROOT / 'evidence/s05/cache-maintenance-admission-refresh'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-accounting-refresh'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 LIBRARY_PARENT = 'evidence/s05/native-waiter-lifecycle-encrypted-refresh/report.json'
 SELF = 'tools/reference/cache_maintenance_evidence.py'
-GROUP_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
+PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
+GROUP_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -59,7 +61,7 @@ def source(commit, current=False, parents=None):
     paths = SOURCES
     if parents is not None:
         refs = parent.references(ROOT, parents, dict(daemon=DAEMON_PARENT, library=LIBRARY_PARENT))
-        paths = parent.source_paths((*SOURCES, (FOLDER / "inputs.json").relative_to(ROOT).as_posix()), refs)
+        paths = parent.source_paths((*SOURCES, (PREVIOUS / "inputs.json").relative_to(ROOT).as_posix()), refs)
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
               for p in paths}
     require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'cache-pressure producer is dirty')
@@ -74,7 +76,7 @@ def fixtures():
     verify_group(ROOT, paths, '17c7a0899e9d9d03671b635c58e7b785a53dcbd91cf15754eab9469330d103d5',
                  'original DoQ and pressure observations')
     inputs = (ROOT / INPUT).read_bytes(); reference = json.loads((ROOT / REFERENCE).read_bytes())
-    require(inputs == (FOLDER / 'inputs.json').read_bytes(), 'cache-pressure frozen inputs differ')
+    require(inputs == (PREVIOUS / 'inputs.json').read_bytes() == (FOLDER / 'inputs.json').read_bytes(), 'cache-pressure frozen inputs differ')
     verify_record(reference, inputs)
     local, = [r for r in verify_authority() if r['id'] == 41003]
     return json.loads(inputs), reference['trial']['rows'], local
@@ -282,6 +284,9 @@ def verify_archive():
 def verify():
     from reviewed_evidence import verify_group
     require(verify_archive() == 8, 'cache-pressure archived matrix incomplete')
+    verify_group(ROOT, [PREVIOUS / 'inputs.json', PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous cache maintenance replay')
+    require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 8,
+            'previous cache maintenance matrix incomplete')
     require(GROUP_SHA is not None, 'cache-pressure lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'cache maintenance lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

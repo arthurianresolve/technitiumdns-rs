@@ -8,15 +8,25 @@ from compare_policy_lists import require
 import forwarding_index_evidence as evidence
 from reviewed_evidence import verify_group
 
-FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-current'
-GROUP_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
+PREVIOUS = evidence.ROOT / 'evidence/s05/forwarding-index-current'
+FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-accounting-refresh'
+PREVIOUS_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
+GROUP_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
 
 
 def verify():
+    verify_group(evidence.ROOT, [PREVIOUS / 'inputs.json', PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous forwarding index replay')
+    require(evidence.validate(json.loads((PREVIOUS / 'report.json').read_bytes()), current=False) == 10,
+            'previous forwarding index matrix incomplete')
+    require((PREVIOUS / 'inputs.json').read_bytes() == (FOLDER / 'inputs.json').read_bytes(),
+            'forwarding-index refresh changed the frozen inputs')
     require(GROUP_SHA is not None, 'forwarding-index campaign not qualified')
     verify_group(evidence.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'],
                  GROUP_SHA, 'forwarding-index scoped comparison')
-    return evidence.validate(json.loads((FOLDER / 'report.json').read_bytes()))
+    report = json.loads((FOLDER / 'report.json').read_bytes())
+    require(evidence.case.sha(Path(__file__).with_name('collect_forwarding_candidates.py')) ==
+            report['collection_gate']['driver_sha256'], 'forwarding-index candidate driver differs')
+    return evidence.validate(report)
 
 
 if __name__ == '__main__':
