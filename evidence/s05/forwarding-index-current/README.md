@@ -53,3 +53,14 @@ The paired original selector observations also show that an uppercase configured
 rule falls through to the catch-all for the lowercase question. The fixture
 retains this observed legacy behavior and adds a lowercase positive control.
 These observations are reference evidence, not Rust-derived expected values.
+
+At producer `b34d9a0c`, the corrected capture completed both original parent
+controls, all ten selector processes and both 769-exchange daemon matrices.
+The original common-input and selector checks pass. The first physical-row
+normalization attempt rejects root query `44025` as `input drift`: both retained
+requests match the case encoder and contain a single root label, while the
+shared response checker's root encoding differs. This comparator blocker must
+be resolved before original qualification and Rust replay. No index, prior-scan
+or observer candidate executions have started. Raw auditing, report generation
+and rejection controls remain outstanding; this folder still contains no
+qualified execution report. All earlier attempts remain retained privately.

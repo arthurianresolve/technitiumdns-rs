@@ -7,16 +7,18 @@ Rust behavior, implementation, regressions and review status.
 
 The queue has **80 entries: 41 with no additional row-specific evidence listed
 and 39 with row-specific evidence gaps**. These counts describe the recorded
-campaigns. An em dash in Remaining evidence does not close the common
-current-source, integration, coverage or independent-review requirements below.
+campaigns, not approval readiness. An em dash in Remaining evidence means no
+additional measurement is listed for that row; the [common requirements](#common-requirements-before-a-decision)
+still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
-Reviewed against published `dev` at `89e98dd4` and the candidate reports below.
-All six campaign scopes now have current source-bound refreshes, including the
-shared client-admission runtime and the complete crate snapshot. The library
-also has an independently audited replication at `5ab8d138` with identical
-binaries and non-PID snapshots; both reports are retained and checked.
+Source review baseline: published `dev` at `4456e101` and forwarding-capture
+producer `b34d9a0c`. The S03 additions change evidence and checkers; the
+production runtime still matches all six campaign scopes below, including the
+shared client-admission runtime and complete crate snapshot. The library also
+has a separately audited replication at `5ab8d138` with identical binaries and
+non-PID snapshots; both reports are retained and checked.
 
 | Campaign | Producer revision | Observations | Scope |
 | --- | --- | --- | --- |
@@ -47,10 +49,32 @@ comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
 none of the 41 rows is thereby ready for approval.
 
-The [later S03 validation](../s03/VALIDATION-2026-12-24.md) records passing
-workspace and scoped checker tests, including current-source rejection controls.
-Those passes preserve the freshness checks; they do not supply the missing
-S05/S06 comparisons or current-build MC/DC evidence.
+The [S03 validation](../s03/VALIDATION-2026-12-24.md) records workspace and scoped
+checker results, including current-source rejection controls. The
+[admission-option follow-up](../s03/client-admission-cli/README.md) adds four
+source-matched candidate condition pairs and raw-profile verification. Accepted
+pair credit remains zero. The [operational follow-up](../s03/OPERATIONAL-FOLLOWUP-2026-12-24.md)
+also records failures in broader historical test discovery. These scoped
+passes do not supply the missing S05/S06 comparisons or complete current-build
+MC/DC evidence.
+
+### Forwarding-index comparison status
+
+The [new comparison campaign](forwarding-index-current/README.md) targets
+`S05-FORWARD-001` / Q033 against the pinned original and the prior Rust linear
+scanner within the current daemon. Its physical layer uses UDP and
+nonvalidating targets; mixed transport/validation descriptors provide no TLS
+or DNSSEC execution credit.
+
+At producer `b34d9a0c`, original collection completed both parent controls,
+ten selector processes and two 769-exchange daemon matrices. The common-input and selector
+checks pass. Physical-row normalization first rejects root query `44025` as
+`input drift`: the retained request matches the synthetic case encoder, but
+the shared response checker's root encoding differs. Resolve that comparator
+blocker, validate both originals, then run the index, prior-scan and observer
+candidates and audit the raw artifacts. No Rust candidate executions or
+qualified report exist for this campaign. The earlier failed captures and
+diagnostic observations remain retained; the forwarding-index gap stays open.
 
 ## Evidence by tested revision
 
@@ -81,8 +105,9 @@ Integrated S05/S06 acceptance remains open.
   The six stricter forwarding refusals and two unbound child referrals are
   tracked as pending `S06-FWD-RECURSION-PERMISSION` and
   `S06-EXPLICIT-DELEGATION-BINDING` decisions. These native results do not qualify
-  the separate [legacy forwarding index](FORWARDING-INDEX.md): its daemon,
-  pinned-original and prior-linear-scan comparison remains open. Independent
+  the separate [legacy forwarding index](FORWARDING-INDEX.md). Its
+  [new original-first campaign](#forwarding-index-comparison-status) is blocked
+  in physical-row normalization before Rust replay. Independent
   compatibility review and broader integrated acceptance also remain open.
 - **Q043, ECS.** [Six signed DoT and DoH/2 schedules](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection)
   covered overlap, expiry, exact sources and zero caps across 512 stock and
@@ -154,6 +179,18 @@ These observations close the stated cache gaps. The
 resolves the omitted original DO field and repeats the semantic-denial
 schedules beside live authority. Other matrix and qualification requirements
 remain open.
+
+## Common requirements before a decision
+
+These requirements apply to affected rows even when Remaining evidence is an
+em dash. The row counts do not count these shared obligations separately.
+
+| Requirement | Remaining evidence or action |
+| --- | --- |
+| Current integrated comparisons | Refresh affected comparisons beyond the six qualified scopes, including the forwarding-index campaign. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
+| Operational qualification | Specify Q042 service limits and a representative workload before qualifying load, longer soak, lock/admission cost or session capacity. Existing host measurements support only their recorded workloads. |
+| Structural coverage | Measure actual current-build condition occurrences and review the proposed pairs and complete critical denominator. The four S03 CLI candidates do not discharge S05 runtime decisions. |
+| Independent review and acceptance | Record the reviewer, candidate, exact original/Rust observations, field-level disposition and applicable integrated rerun. Keep every deviation pending and link a reviewed slice acceptance record before acceptance. |
 
 ## Decisions for independent review
 

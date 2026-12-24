@@ -262,6 +262,14 @@ measured decision coverage. Row-specific gaps, independent compatibility review
 and integrated S03/S05/S06 acceptance remain open. Historical results below retain
 their recorded scope.
 
+The [forwarding-index campaign](../evidence/s05/forwarding-index-current/README.md)
+has collected paired originals for the pinned selector and 16 daemon
+configurations at `b34d9a0c`. Common-input and selector checks pass; physical-row
+normalization stops at root query `44025` with an input-drift rejection caused
+by differing query encoders. Original qualification, index/prior-scan daemon
+comparisons, raw audits and a qualified report remain open. This campaign
+provides no additional integration, performance or acceptance credit yet.
+
 The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse
 and reconstructs the malformed-packet regression. Two signed runs each exercise a
