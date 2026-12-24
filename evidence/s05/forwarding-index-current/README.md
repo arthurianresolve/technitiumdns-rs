@@ -11,10 +11,10 @@ The planned comparison has two layers:
   fixtures through the imported Rust policy with the index and the exact prior
   linear scanner. Compare selected rule, target transport, endpoint, validation
   flag, view and local-authority callback against fresh original observations.
-- Run 15 imported daemon configurations and two physical client views against
+- Run 16 imported daemon configurations and two physical client views against
   distinct loopback peer answers. Compare replies, actual peer sockets, private
   cache partitions, warm work and selected-route observer fields. Each execution
-  has 721 client exchanges, including the default-forwarder control.
+  has 769 client exchanges, including the default-forwarder control.
 
 [Inputs](inputs.json) ·
 [Case and overlays](../../../tools/reference/forwarding_index_case.py) ·
@@ -36,3 +36,20 @@ comparison. Retain all attempts and raw artifacts privately. Review and qualify
 the observations before replacing any gate or freshness claim. The global
 integrated-evidence guard, other route/lifecycle cases, performance, structural
 coverage and independent acceptance remain open.
+
+The first attempt at `d7aecd54` completed both parent daemon controls and all
+96 existing selector observations twice, matching the frozen reference. Its
+expanded daemon runs both stopped at client ID 44301. A focused reproduction
+identified a separate service-internal callback: ID 0 and client `0.0.0.0:0`
+over the internal TCP API. It was not the physical client's event. Pinned
+`ResolverDnsCache.QueryAsync` performs internal authoritative cache probes;
+`DnsApplicationQueryClosestDelegationAsync` separately walks NS suffixes. The corrected observer retains these
+callbacks separately and validates their protocol, question, recursion state
+and absent response. Physical-client correlation remains mandatory. Headers,
+questions and client endpoints are also snapshotted at observation time. All
+failed and diagnostic artifacts remain private and unchanged.
+
+The paired original selector observations also show that an uppercase configured
+rule falls through to the catch-all for the lowercase question. The fixture
+retains this observed legacy behavior and adds a lowercase positive control.
+These observations are reference evidence, not Rust-derived expected values.

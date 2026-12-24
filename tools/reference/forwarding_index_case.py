@@ -152,6 +152,52 @@ def original_source(text):
         'peer = peers[index - clients.Length], source = packet.RemoteEndPoint.ToString(),\n'
         '                destination = all[index].Client.LocalEndPoint!.ToString(),\n'
         '                query_hex = Convert.ToHexStringLower(packet.Buffer),')
+    text = replace_once(text,
+        'sealed class Observer(App app, DnsServer server) : IDnsAuthoritativeRequestHandler, IDnsRequestBlockingHandler\n{',
+        'sealed class Observer(App app, DnsServer server) : IDnsAuthoritativeRequestHandler, IDnsRequestBlockingHandler\n{\n'
+        '    static readonly MethodInfo SnapshotMethod = typeof(DnsDatagram).GetMethod("CloneHeadersAndQuestions",\n'
+        '        BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidDataException("snapshot method missing");\n'
+        '    static DnsDatagram Snapshot(DnsDatagram request) => (DnsDatagram)SnapshotMethod.Invoke(request, null)!;')
+    text = replace_once(text, 'Routes.Enqueue((request, remoteEP, response));',
+        'Routes.Enqueue((Snapshot(request), new IPEndPoint(remoteEP.Address, remoteEP.Port),\n'
+        '            response?.Clone(authority: response.Authority.ToArray()), protocol, isRecursionAllowed));')
+    text = replace_once(text, 'Dispatches.Enqueue((request, remoteEP, Cached(request)));',
+        'Dispatches.Enqueue((Snapshot(request), new IPEndPoint(remoteEP.Address, remoteEP.Port), Cached(request)));')
+    text = replace_once(text,
+        'public ConcurrentQueue<(DnsDatagram Request, IPEndPoint Client, DnsDatagram? Response)> Routes',
+        'public ConcurrentQueue<(DnsDatagram Request, IPEndPoint Client, DnsDatagram? Response, DnsTransportProtocol Protocol, bool RecursionAllowed)> Routes')
+    text = replace_once(text, '        var app = new List<object>();',
+        '        var app = new List<object>();\n        var internalApp = new List<object>();')
+    text = replace_once(text, '            Correlate(route.Request, route.Client);', '''            if (route.Client.Address.Equals(IPAddress.Any) && route.Client.Port == 0)
+            {
+                var internalQuestion = route.Request.Question.Single();
+                bool cacheProbe = internalQuestion.Type == RecordType.A && route.RecursionAllowed
+                    && name.Equals(internalQuestion.Name, StringComparison.OrdinalIgnoreCase);
+                bool delegationProbe = internalQuestion.Type == RecordType.NS && !route.RecursionAllowed
+                    && (name.Equals(internalQuestion.Name, StringComparison.OrdinalIgnoreCase)
+                        || name.EndsWith("." + internalQuestion.Name, StringComparison.OrdinalIgnoreCase));
+                if (route.Request.Identifier != 0 || internalQuestion.Class != DnsClass.IN || !(cacheProbe || delegationProbe)
+                    || route.Protocol != DnsTransportProtocol.Tcp || !route.Request.RecursionDesired
+                    || route.Response is not null || route.Request.GetEDnsClientSubnetOption() is not null)
+                    throw new InvalidDataException($"Unrecognized internal cache/delegation callback for {id}");
+                internalApp.Add(new {
+                    id = route.Request.Identifier, name = internalQuestion.Name, kind = (int)internalQuestion.Type,
+                    dns_class = (int)internalQuestion.Class, client = route.Client.ToString(), protocol = route.Protocol.ToString(),
+                    recursion_allowed = route.RecursionAllowed, response_present = route.Response is not null,
+                    query_hex = Convert.ToHexStringLower(Wire(route.Request)),
+                    query_sha256 = Convert.ToHexStringLower(SHA256.HashData(Wire(route.Request))),
+                });
+                continue;
+            }
+            Correlate(route.Request, route.Client);''')
+    text = replace_once(text,
+        'upstream, dispatch_ids = dispatch, cache_before = before, cache_after = observer.Cached(cacheKey), app',
+        'upstream, dispatch_ids = dispatch, cache_before = before, cache_after = observer.Cached(cacheKey), app, internal_app = internalApp')
+    text = replace_once(text,
+        '// Each configured forwarding contains a single domain. Read the\n'
+        '            // match again from that group and cross-check the actual target.',
+        '// Read the matched domain from the live group and cross-check\n'
+        '            // the actual target, including multi-domain rules.')
     return text
 
 

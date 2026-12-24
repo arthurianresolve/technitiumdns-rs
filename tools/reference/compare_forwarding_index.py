@@ -5,6 +5,7 @@ import ipaddress
 import json
 import math
 import re
+import struct
 
 from compare_authority import provenance, response
 from compare_forwarding import validate_forwarding
@@ -77,7 +78,8 @@ def required_controls(rows):
         ('duplicate-catchall', 'q00-1'): 'first',
         ('root-only', 'q06-1'): 'second',
         ('root-and-catchall', 'q06-1'): 'first',
-        ('configured-case', 'q07-1'): 'second',
+        ('configured-case', 'q07-1'): 'first',
+        ('configured-case-lower', 'q07-1'): 'second',
         ('literal-star', 'q11-1'): 'second',
     }
     targets = {p['name']: p['forwarderAddresses'][0] for p in case.inputs()['forwarders']}
@@ -104,6 +106,38 @@ def original_selector_pair(work, fixture):
         result.append(selector_rows(rows, data))
     require(actors[0]['pid'] != actors[1]['pid'] and same(*result), 'forwarding-index original selector runs disagree')
     return actors, result[0]
+
+
+def internal_requests(row, choice):
+    events = row.get('internal_app')
+    require(type(events) is list, 'forwarding-index internal callback observations missing')
+    fallback = row['order'] != 'setup' and choice['routes'] is None
+    require(fallback or not events, 'forwarding-index unexpected internal delegation callback')
+    labels = row['name'].split('.') if row['name'] else ['']
+    names = ['.'.join(labels[i:]) for i in range(len(labels))]
+    seen = []; retained = []
+    for event in events:
+        require(set(event) == {'id', 'name', 'kind', 'dns_class', 'client', 'protocol',
+                              'recursion_allowed', 'response_present', 'query_sha256', 'query_hex'} and
+                all(type(event[key]) is int for key in ('id', 'kind', 'dns_class')) and
+                event['id'] == 0 and event['dns_class'] == 1 and event['kind'] in (1, 2) and
+                event['client'] == '0.0.0.0:0' and event['protocol'] == 'Tcp' and
+                event['recursion_allowed'] is (event['kind'] == 1) and event['response_present'] is False and
+                event['name'] in (names if event['kind'] == 2 else [row['name']]),
+                'forwarding-index internal callback identity differs')
+        name = b''.join(bytes([len(part)]) + part.encode('ascii') for part in event['name'].split('.') if part) + b'\0'
+        plain = struct.pack('!6H', 0, 0x100, 1, 0, 0, 0) + name + struct.pack('!HH', event['kind'], 1)
+        edns = struct.pack('!6H', 0, 0x100, 1, 0, 0, 1) + plain[12:] + struct.pack('!BHHIH', 0, 41, 1232, 0, 0)
+        wire = bytes.fromhex(event['query_hex'])
+        require(wire in ([plain, edns] if event['kind'] == 1 else [plain]) and
+                event['query_sha256'] == hashlib.sha256(wire).hexdigest(), 'forwarding-index internal query differs')
+        if event['kind'] == 2: seen.append(event['name'])
+        retained.append({key: value for key, value in event.items() if key != 'query_hex'})
+    require(len(seen) % len(names) == 0 and seen == names * (len(seen) // len(names)),
+            'forwarding-index internal NS suffix walk is incomplete or reordered')
+    require(not fallback or row['phase'] != 'cold' or any(e['kind'] == 1 for e in events),
+            'forwarding-index cold fallthrough lost internal cache observations')
+    return retained
 
 
 def physical_rows(rows, selected, *, role):
@@ -140,7 +174,9 @@ def physical_rows(rows, selected, *, role):
             require(row['app'] == app and row['dispatch_ids'] == [ident] and
                     row['cache_before'] == (None if phase == 'cold' else ADDRESSES[peer]) and
                     row['cache_after'] == ADDRESSES[peer], 'forwarding-index original route/view/cache state differs')
+            internal = internal_requests(row, choice)
         else:
+            internal = None
             require(type(row['daemon_pid']) is int and row['daemon_pid'] > 0 and
                     type(row['quiet_ms']) in (int, float) and math.isfinite(row['quiet_ms']) and
                     row['quiet_ms'] >= case.QUIET_MS, 'forwarding-index daemon identity or quiet window missing')
@@ -153,7 +189,7 @@ def physical_rows(rows, selected, *, role):
                 require(not selections, 'unmodified stock/linear daemon emitted observer events')
         normalized.append(dict(id=ident, snapshot=snapshot, query=query['id'], phase=phase, peer=peer,
                                reply_sha256=hashlib.sha256(bytes.fromhex(row['response_hex'])).hexdigest(),
-                               peer_queries=len(row['upstream']), cached=ADDRESSES[peer]))
+                               peer_queries=len(row['upstream']), address=ADDRESSES[peer], reference_internal_callbacks=internal))
     return normalized
 
 

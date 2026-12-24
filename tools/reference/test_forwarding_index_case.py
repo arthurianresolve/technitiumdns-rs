@@ -1,6 +1,7 @@
 """Reject wrong peers, inferred warm work and unbound development overlays."""
 
 import copy
+import hashlib
 import struct
 import unittest
 from unittest.mock import patch
@@ -10,6 +11,7 @@ import capture_forwarding_index as capture
 import forwarding_index_case as case
 from policy_report_wire import read_name
 from replay_forwarding_index import query_wire
+from replay_authority import query as authority_query
 
 
 class ForwardingIndexControls(unittest.TestCase):
@@ -35,6 +37,12 @@ class ForwardingIndexControls(unittest.TestCase):
             case.observer_source(text.replace('        Some(ForwardRoute {', '        Some (ForwardRoute {'))
         with self.assertRaisesRegex(ValueError, 'overlay anchor changed'):
             case.original_source((case.ROOT / case.ORIGINAL).read_text().replace('args.Length != 4', 'args.Length != 9'))
+
+    def test_original_events_freeze_headers_questions_and_client_endpoints(self):
+        source = case.original_source((case.ROOT / case.ORIGINAL).read_text())
+        self.assertIn('CloneHeadersAndQuestions', source)
+        self.assertEqual(source.count('Enqueue((Snapshot(request), new IPEndPoint('), 2)
+        self.assertNotIn('Enqueue((request, remoteEP', source)
 
     def test_root_and_literal_star_are_valid_independent_wire_inputs(self):
         for name in ('', 'a.*.b'):
@@ -79,6 +87,39 @@ class ForwardingIndexControls(unittest.TestCase):
             row = copy.deepcopy(original); change(row)
             with patch.object(case, 'cases', return_value=iter(context)), self.assertRaises(ValueError):
                 compare.physical_rows([row], [], role='index')
+
+    def internal_row(self):
+        names = ['x.lab.example.com', 'lab.example.com', 'example.com', 'com']
+        return dict(order='empty-target', phase='cold', name=names[0], internal_app=[dict(
+            id=0, name=names[0], kind=1, dns_class=1, client='0.0.0.0:0', protocol='Tcp',
+            recursion_allowed=True, response_present=False,
+            query_hex=authority_query(0, names[0], 1, 0x100, edns=False).hex(),
+            query_sha256=hashlib.sha256(authority_query(0, names[0], 1, 0x100, edns=False)).hexdigest()), *[dict(
+            id=0, name=name, kind=2, dns_class=1, client='0.0.0.0:0', protocol='Tcp',
+            recursion_allowed=False, response_present=False,
+            query_hex=authority_query(0, name, 2, 0x100, edns=False).hex(),
+            query_sha256=hashlib.sha256(authority_query(0, name, 2, 0x100, edns=False)).hexdigest())
+            for name in names]])
+
+    def test_internal_cache_and_delegation_callbacks_retain_their_own_identity(self):
+        row = self.internal_row()
+        self.assertEqual(compare.internal_requests(row, dict(routes=None)),
+                         [{k: v for k, v in e.items() if k != 'query_hex'} for e in row['internal_app']])
+        for field, value in (('id', False), ('kind', 28), ('client', '127.0.0.1:50000'),
+                             ('protocol', 'Udp'), ('recursion_allowed', False), ('response_present', True),
+                             ('query_sha256', '0' * 64)):
+            changed = copy.deepcopy(row); changed['internal_app'][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                compare.internal_requests(changed, dict(routes=None))
+
+    def test_internal_suffix_walk_cannot_be_omitted_reordered_or_misattributed(self):
+        for change in (lambda r: r['internal_app'].pop(), lambda r: r.update(internal_app=[]),
+                       lambda r: r.update(internal_app=None), lambda r: r['internal_app'].reverse()):
+            row = self.internal_row(); change(row)
+            with self.assertRaises(ValueError):
+                compare.internal_requests(row, dict(routes=None))
+        with self.assertRaises(ValueError):
+            compare.internal_requests(self.internal_row(), dict(routes=[{}]))
 
 
 if __name__ == '__main__':
