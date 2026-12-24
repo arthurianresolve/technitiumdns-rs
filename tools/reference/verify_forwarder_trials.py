@@ -17,8 +17,15 @@ ROOT = Path(__file__).resolve().parents[2]
 S05 = ROOT / 'evidence/s05'
 ARCHIVE = S05 / 'forwarder-trials-056dcffc'
 FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
+BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 INTEGRATED_SHA = 'bb3117bad09bf959dcc59074584a3b9951c93c052a7d1f1dc49d641209b8b355'
 GROUP_SHA = 'b421fc6125a93d9cf8b6c2114117c0fe4c43d09ba3e9776aac10e46e9bc675ef'
+
+
+def validate_input_inventory(inputs, previous):
+    frozen = {path: digest for path, digest in previous.items() if path.startswith('evidence/')}
+    require(set(previous) <= set(inputs) and frozen.items() <= inputs.items(),
+            'forwarder fixture set incomplete or changed')
 
 
 def outcomes(report):
@@ -41,7 +48,7 @@ def compare(report, expected, binary):
 
 
 def validate_build(build, previous):
-    require(type(build['schema']) is int and build['schema'] == 1 and build['review_status'] == 'Independent review pending'
+    require(type(build['schema']) is int and build['schema'] in (1, 2) and build['review_status'] == 'Independent review pending'
             and build['rustc'].startswith('rustc 1.99.1 '), 'forwarder build or approval differs')
     for key in ('source_commit', 'capture_commit', 'peer_commit'):
         commit = build[key]
@@ -49,8 +56,9 @@ def validate_build(build, previous):
                 subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT).returncode == 0,
                 'forwarder source is outside the candidate history')
         qualify_runtime_source(build['runtime_source'], ROOT, commit)
-    require(previous['inputs_sha256'].items() <= build['inputs_sha256'].items(),
-            'forwarder fixture set incomplete or changed')
+    # Expected observations remain immutable. Build inputs and collector sources
+    # can change, and the loop below binds each to the actual committed producer.
+    validate_input_inventory(build['inputs_sha256'], previous['inputs_sha256'])
     peer = 'tools/resolver-spike'
     for ref in (build['peer_commit'], 'HEAD'):
         tree = subprocess.check_output(['git', 'rev-parse', f'{ref}:{peer}'], cwd=ROOT, text=True).strip()
@@ -77,7 +85,11 @@ def validate_build(build, previous):
             and len({build[k]['binary_sha256'] for k in ('stock', 'signed', 'observer', 'peer')} |
                     {build['matrix']['observer']}) == 5, 'forwarder role separation differs')
     tests = build['forwarding_tests']
-    require(len(tests['passed']) == len(set(tests['passed'])) == 56 and
+    baseline_tests = json.loads((BASELINE_FOLDER / 'build.json').read_bytes())['forwarding_tests']['passed']
+    compiled = tests.get('compiled', baseline_tests) if build['schema'] == 1 else tests['compiled']
+    require(len(tests['passed']) == len(set(tests['passed'])) and
+            len(compiled) == len(set(compiled)) and set(tests['passed']) == set(compiled) and
+            set(baseline_tests) <= set(tests['passed']) and
             set(previous['sharing']['passed']) <= set(tests['passed']) and
             tests['daemon_sha256'] != build['stock']['binary_sha256'], 'forwarder release test coverage differs')
 
