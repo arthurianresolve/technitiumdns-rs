@@ -14,8 +14,10 @@ ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
 ARCHIVE_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
 POOL_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-pool-refresh'
 ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, POOL_FOLDER: '0b951d00452edc2a74f05cc74cb06cd1102b92df9880f464e7e5a4937ec2f321'}
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-encrypted-refresh'
-GROUP_SHA = '6a496cdb81cad8af2019c2f6636e89e9e6eda379bd1e02834c54f39743e6d56e'
+ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-encrypted-refresh'
+ARCHIVES[ENCRYPTED_FOLDER] = '6a496cdb81cad8af2019c2f6636e89e9e6eda379bd1e02834c54f39743e6d56e'
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-admission-refresh'
+GROUP_SHA = None
 
 
 def finite(value):

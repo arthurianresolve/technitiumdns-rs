@@ -57,6 +57,14 @@ if (spec.GetProperty("mode").GetString() == "common")
 
 
 def pool_source(text):
+    bindings = (
+        ('let (mut receiver, _permit, stale) = {', 'let (receiver, permit, stale) = {'),
+        ('let (mut receiver, _permit, _client_waiter, stale) = {',
+         'let (receiver, permit, _client_waiter, stale) = {'),
+    )
+    matches = [pair for pair in bindings if text.count(pair[0]) == 1]
+    require(len(matches) == 1, 'deadline native waiter binding anchor changed')
+    binding, = matches
     edits = (
         ('struct Flight {\n', 'struct Flight {\n    deadline_sender: watch::Sender<Option<Result<Arc<Answer>, Failure>>>,\n'),
         ('        let mut owner = Owner {', '        let deadline_sender = sender.clone();\n        let mut owner = Owner {'),
@@ -65,7 +73,7 @@ def pool_source(text):
          'self.lookup_with_address(key, None, ingress_deadline, None).await'),
         ('        ingress_deadline: Instant,\n    ) -> Result<Hit, Failure>',
          '        ingress_deadline: Instant,\n        observer_client: Option<std::net::IpAddr>,\n    ) -> Result<Hit, Failure>'),
-        ('let (mut receiver, _permit, stale) = {', 'let (receiver, permit, stale) = {'),
+        binding,
         ('        let until = if stale {',
          '        let mut receiver = DeadlineWaiter::new(self, key.clone(), observer_client, receiver, permit);\n        let until = if stale {'),
         ('                return Ok(hit);',

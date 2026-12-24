@@ -17,8 +17,10 @@ COUNTER_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-counter-refresh'
 ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, COUNTER_FOLDER: 'ba434ef4a9c31862d7d3daf939227398efd69a0557ed93c23eb7a993afbd2c5b'}
 POOL_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-pool-refresh'
 ARCHIVES[POOL_FOLDER] = '7c2ef027581602353a84d54a32dd326f441b93be2a0f77c111c10879e846a076'
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-encrypted-refresh'
-GROUP_SHA = 'e747793998faabeff0c305be93afc12432c43bc1ea6cb292ab65e09688a44e4b'
+ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-encrypted-refresh'
+ARCHIVES[ENCRYPTED_FOLDER] = 'e747793998faabeff0c305be93afc12432c43bc1ea6cb292ab65e09688a44e4b'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-admission-refresh'
+GROUP_SHA = None
 MARKER = 'synthetic-deadline-state '
 
 
