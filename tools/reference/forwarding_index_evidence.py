@@ -53,7 +53,8 @@ def source_manifest(commit, paths, *, current=False):
 def validate_build(record, *, current=True):
     require(type(current) is bool, 'forwarding-index qualification mode must be boolean')
     require(type(record) is dict and type(record['runtime_source']) is dict and
-            record['runtime_source'].get('schema') == 1 and record['schema'] == 1 and
+            type(record['runtime_source'].get('schema')) is int and record['runtime_source']['schema'] == 1 and
+            type(record['schema']) is int and record['schema'] == 1 and
             record['approval'] == 'pending independent review' and
             record['cargo_args'] == stock.CARGO_ARGS and record['environment'] == stock.BUILD_ENV and
             record['rustc'].startswith('rustc 1.99.1 '), 'forwarding-index build contract differs')
@@ -62,7 +63,7 @@ def validate_build(record, *, current=True):
             'forwarding-index producer source manifest differs')
     validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=current)
     stock.validate(record['stock'], require_current=current)
-    require(parent.load_build(ROOT, record['parent'], record['source_sha256'])['stock'] == record['stock'],
+    require(compare.same(parent.load_build(ROOT, record['parent'], record['source_sha256'])['stock'], record['stock']),
             'forwarding-index stock parent differs')
     require(record['reference_pins'] == {r['assembly'].split(',')[0]: r['digest']
             for r in compare.provenance('NativeRoutes')['assemblies']}, 'forwarding-index reference pins differ')
@@ -207,7 +208,7 @@ def audit_trials(work):
 
 def validate(report, *, current=True):
     require(type(report) is dict and set(report) == {'schema', 'case', 'input_sha256', 'build', 'verification',
-            'scope', 'observations', 'raw_build_sha256', 'collection_gate'} and report['schema'] == 1 and
+            'scope', 'observations', 'raw_build_sha256', 'collection_gate'} and type(report['schema']) is int and report['schema'] == 1 and
             report['case'] == 'S05-FORWARD-001' and compare.same(report['scope'], LIMITS),
             'forwarding-index report scope or schema differs')
     require(report['input_sha256'] == case.sha(ROOT / case.INPUT), 'forwarding-index input digest differs')
