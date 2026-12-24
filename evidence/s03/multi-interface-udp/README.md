@@ -103,3 +103,18 @@ assess the original link-local source difference, these topology and observer
 contracts, and current release/source mapping. This campaign supplies functional
 candidate evidence, without MC/DC pairs, exclusions or a coverage percentage.
 The pinned C# server has not been captured on this two-interface topology.
+
+## Current client-admission runtime refresh
+
+A third source-pinned campaign at `1773846f0769d4642aa1a82e06cb0e51c7d38d47`
+repeated the same topology and schedule after shared encrypted-client admission.
+The [submitted record](report-after-client-admission.json) passed all 16 reply
+checks, four fresh daemon processes, both completion orders, scoped IPv6
+identity, listener policy, exact UDP counter deltas, clean shutdown and rebinding.
+All seven mutation controls passed. It used the ordinary Rust 1.99.1 default
+feature daemon; the binary digest is retained in the record. Raw observations
+and build output remain under `.reference/multi-interface-udp-admission-refresh`.
+No runtime or observer change was necessary. The verifier checks all three
+records, and the same five unit controls apply to each cohort. These functional
+observations do not supply MC/DC pairs, an original two-interface comparison or
+independent Q045 approval.

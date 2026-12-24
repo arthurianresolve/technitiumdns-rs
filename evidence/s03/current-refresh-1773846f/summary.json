@@ -1,0 +1,129 @@
+{
+  "schema": "technitiumdns-rs.s03-refresh-inventory.v1",
+  "status": "inventory only; current critical denominator and every new pair remain unaccepted",
+  "review_status": "pending independent source, tool, mapping and observer review",
+  "occurrence_status": "LLVM-export branch indices; multiple CFG records remain unresolved and uncredited",
+  "release_critical_denominator": null,
+  "release_coverage_percent": null,
+  "historical_pair_credit": 0,
+  "new_pair_credit": 0,
+  "linked_totals": {
+    "counters": 99669,
+    "profile_records": 49908
+  },
+  "totals": {
+    "ambiguous_mapping_functions": 4,
+    "branch_functions": 726,
+    "compiled_occurrences": 2925,
+    "counterless_functions": 120,
+    "emitted_project_files": 74,
+    "llvm_file_records": 3216,
+    "named_folded_records": 291,
+    "retained_compiler_inputs": 77,
+    "source_facts": 23129,
+    "source_files": 175,
+    "source_kinds": {
+      "async_block": 353,
+      "attribute": 1221,
+      "boolean_return": 126,
+      "boolean_value": 378,
+      "break": 70,
+      "closure": 1597,
+      "condition_pattern": 559,
+      "conditional_method": 901,
+      "for_loop": 842,
+      "function": 2220,
+      "function_body": 2218,
+      "if_condition": 1592,
+      "let_else": 240,
+      "loop": 91,
+      "macro": 6361,
+      "match": 433,
+      "match_guard": 153,
+      "match_pattern": 1405,
+      "negation": 48,
+      "propagation": 1202,
+      "repeat_region": 1026,
+      "while_condition": 93
+    },
+    "spans": 2242,
+    "unresolved_file_records": 0
+  },
+  "source_commit": "1773846f0769d4642aa1a82e06cb0e51c7d38d47",
+  "binary_sha256": "63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c",
+  "inventory_sha256": "9d045ff50e013bbf3b11bc3abd83bdabb6a4367c0a9e382d4d6f3c42a8ebba1a",
+  "raw_reconstruction": "passed against retained build, ELF, parser, LLVM exports and named-fold annotations; independent review pending",
+  "ambiguous_mappings": [
+    {
+      "name": "_RNvMs2_Csd62wxMX1rE9_11tdns_policyNtB5_11DomainZones12has_patterns",
+      "source_paths": [
+        "crates/tdns-policy/src/lib.rs"
+      ],
+      "mapping_count": 2,
+      "counter_record_count": 1
+    },
+    {
+      "name": "_RNvMs3_NtNtCsfkExrUCaBPz_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum",
+      "source_paths": [
+        "crates/tdns-resolver/src/pool.rs"
+      ],
+      "mapping_count": 2,
+      "counter_record_count": 2
+    },
+    {
+      "name": "_RNvNtCscbZ4quBpkJY_14tdns_transport3doh17validate_dns_size",
+      "source_paths": [
+        "crates/tdns-transport/src/doh.rs"
+      ],
+      "mapping_count": 2,
+      "counter_record_count": 2
+    },
+    {
+      "name": "_RNvNtCsd62wxMX1rE9_11tdns_policy8selector14socket_matches",
+      "source_paths": [
+        "crates/tdns-policy/src/selector.rs"
+      ],
+      "mapping_count": 2,
+      "counter_record_count": 1
+    }
+  ],
+  "new_ownership_files": {
+    "crates/tdns-transport/src/admission.rs": {
+      "source_facts": 108,
+      "llvm_file_records": 8,
+      "exported_branch_records": 8,
+      "named_folded_records": 0,
+      "isolated_condition_pairs": null
+    },
+    "crates/tdns-transport/src/connection_pool.rs": {
+      "source_facts": 58,
+      "llvm_file_records": 16,
+      "exported_branch_records": 16,
+      "named_folded_records": 0,
+      "isolated_condition_pairs": null
+    },
+    "crates/tdns-transport/src/connection_pool/exclusive.rs": {
+      "source_facts": 80,
+      "llvm_file_records": 126,
+      "exported_branch_records": 108,
+      "named_folded_records": 18,
+      "isolated_condition_pairs": null
+    },
+    "crates/tdns-transport/src/doq_client/pool.rs": {
+      "source_facts": 126,
+      "llvm_file_records": 108,
+      "exported_branch_records": 108,
+      "named_folded_records": 0,
+      "isolated_condition_pairs": null
+    }
+  },
+  "retained_log_sha256": {
+    "build.log": "bc2a11324769f74230d13b1a2491ec3d1c000be1a8f7c300707c4437e873a5f5",
+    "parser-test.log": "012a24daa63b72e7b2073f79cf3012e3319533dad2d546d61ee3c8579339e19b",
+    "parser-build.log": "0cb498af6b72a848c015b8027b8a2d2109504d77619f198e3106aade69bc4da9",
+    "linked-reader-tests.log": "d9d734ee1c2de67b748aeef1c4126433aa438ad8375ca953916f12b1df11414d",
+    "verify-final.log": "661b28a823d05a7fdb7f88ec4ddd7604125c7c890b3324ea000ca940cca4ba2d",
+    "verify-controls.log": "c2795cf8dbd97251812d0074138d305de50b83492ccf9977b15adeab751e1783",
+    "collect-initial-strict.log": "b19ad334251cc0258ffe423df2a2862a35900525377b5ebe83434b20d542d5c7"
+  }
+}

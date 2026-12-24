@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Validate the new inventory without transferring historical pair credit."""
+import argparse
+from collections import Counter, defaultdict
+import copy
+from functools import lru_cache
+import gzip
+from hashlib import md5, sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from runtime_source import validate_runtime_source
+from s03_pattern_syntax import PATTERNS, check_shape
+from s03_source_syntax import DECISIONS, KINDS, Source, check_detail, check_tree, record_id
+
+ROOT = Path(__file__).resolve().parents[2]
+REPORT = ROOT/'evidence/s03/current-refresh-1773846f/inventory.json.gz'
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def uint(value):
+    return type(value) is int and value >= 0
+
+
+@lru_cache(maxsize=256)
+def source(commit, path):
+    return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
+
+
+def validate(report, *, require_current=True):
+    require(set(report) == {'schema', 'build', 'collector_sha256', 'parser_sha256', 'parser_source_sha256',
+                           'helper_sha256', 'status', 'review_status', 'occurrence_status', 'release_critical_denominator',
+                           'release_coverage_percent', 'historical_pair_credit', 'new_pair_credit', 'retained_compiler_inputs',
+                           'dep_info_sha256', 'files', 'vendor_files', 'sites', 'functions', 'linked_totals', 'totals'} and
+            report['schema'] == 'technitiumdns-rs.s03-refresh-inventory.v1' and
+            report['status'] == 'inventory only; current critical denominator and every new pair remain unaccepted' and
+            report['review_status'] == 'pending independent source, tool, mapping and observer review' and
+            report['occurrence_status'] == 'LLVM-export branch indices; multiple CFG records remain unresolved and uncredited' and
+            report['release_critical_denominator'] is report['release_coverage_percent'] is None and
+            type(report['historical_pair_credit']) is type(report['new_pair_credit']) is int and
+            report['historical_pair_credit'] == report['new_pair_credit'] == 0, 'coverage or review claim differs')
+    build = report['build']; commit = build['source_commit']
+    require(type(build['schema']) is int and build['schema'] == 1 and
+            type(build['runtime_source']['schema']) is int, 'build schema requires integers')
+    validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
+    require(build['flags'] == '-C instrument-coverage -Z coverage-options=condition' and
+            build['configuration'] == 'Linux x86_64 default-feature optimized tdnsd; optional condition mapper; no pair or denominator credit' and
+            build['compiler'].startswith('rustc 1.102.0-nightly (5b7b37aef 2026-11-08)'), 'configuration or compiler differs')
+    require(report['collector_sha256'] == sha256((ROOT/'tools/decision-coverage/s03_refresh_inventory.py').read_bytes()).hexdigest(),
+            'collector source differs')
+    expected_helpers = {'tools/decision-coverage/s03_reconcile.py', 'tools/reference/s03_linked_counters.py',
+                        'tools/reference/s03_source_syntax.py', 'tools/reference/runtime_source.py'}
+    parser_root = ROOT/'tools/decision-coverage/source-inventory'
+    expected_parser = {str(p.relative_to(ROOT)) for p in parser_root.rglob('*') if p.is_file()
+                       and 'target' not in p.relative_to(parser_root).parts and p.suffix in ('.rs', '.toml', '.lock')}
+    require(set(report['helper_sha256']) == expected_helpers and set(report['parser_source_sha256']) == expected_parser,
+            'tool source inventory missing')
+    for group in ('helper_sha256', 'parser_source_sha256'):
+        for path, digest in report[group].items():
+            require(digest == sha256((ROOT/path).read_bytes()).hexdigest(), 'tool source input differs')
+    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--', 'crates'], cwd=ROOT, text=True).splitlines()
+    require(set(report['files']) == {p for p in paths if p.endswith('.rs')}, 'source file universe differs')
+    retained = report['retained_compiler_inputs']
+    require(retained == sorted(set(retained)) and set(retained) <= set(report['files']) and
+            re.fullmatch('[a-f0-9]{64}', report['dep_info_sha256']), 'compiler input inventory differs')
+    require(set(report['linked_totals']) == {'profile_records', 'counters'} and
+            all(uint(v) and v > 0 for v in report['linked_totals'].values()), 'linked totals require positive integers')
+    kinds = Counter(); sources = {}; ids = set()
+    for path, file in report['files'].items():
+        content = source(commit, path); src = Source(content); sources[path] = src
+        require(file['source_sha256'] == sha256(content).hexdigest() and
+                (file['llvm_file_records'] is None or uint(file['llvm_file_records'])) and
+                type(file['retained_compiler_input']) is bool and file['retained_compiler_input'] == (path in retained) and
+                (file['llvm_file_records'] is None or file['retained_compiler_input']) and
+                file['classification'] == 'unreviewed pre-cfg source; no exclusion or pair credit' and
+                file['proposed_owners'], 'source snapshot or classification differs')
+        previous = None
+        functions = {tuple(r['location']['bytes']): r for r in file['source_facts'] if r['kind'] == 'function'}
+        bodies = set()
+        for row in file['source_facts']:
+            require(set(row) == {'id', 'kind', 'location', 'detail', 'source_sha256'} and row['kind'] in KINDS,
+                    'source fact schema differs')
+            start, end = src.location(row['location']); order = start, end, row['kind']
+            require((previous is None or order > previous) and row['id'] == record_id(path, row) and row['id'] not in ids,
+                    'source fact identity/order differs')
+            previous = order; ids.add(row['id']); kinds[row['kind']] += 1
+            require(row['source_sha256'] == sha256(content[start:end]).hexdigest(), 'source occurrence differs')
+            if row['kind'] in DECISIONS:
+                require(row['detail']['location'] == row['location'], 'decision span differs')
+                check_tree(src, row['detail'])
+            else:
+                check_detail(row['kind'], row['detail'])
+                if row['kind'] in PATTERNS:
+                    check_shape(src, row['detail']['shape'])
+                    require(row['detail']['shape']['location'] == row['location'], 'pattern root differs')
+                if row['kind'] == 'propagation':
+                    require(content[start:end] == b'?', 'propagation token differs')
+                if row['kind'] == 'function_body':
+                    signature = src.location(row['detail']['signature'])
+                    require(signature in functions and signature not in bodies and
+                            functions[signature]['detail']['name'] == row['detail']['name'] and
+                            signature[1] <= start and content[start:end].startswith(b'{') and content[start:end].endswith(b'}'),
+                            'function body binding differs')
+                    bodies.add(signature)
+    require(report['vendor_files'], 'vendor boundary inventory missing')
+    for path, file in report['vendor_files'].items():
+        require(path.startswith('vendor/') and '..' not in Path(path).parts and
+                file['source_sha256'] == sha256(source(commit, path)).hexdigest() and uint(file['llvm_file_records']) and
+                file['classification'] == 'vendor/project-owned patch boundary review required', 'vendor input or ownership claim differs')
+    occurrences = defaultdict(list); physical = set(); ranges = []
+    for name, function in report['functions'].items():
+        require(function['name_ref'] == md5(name.encode(), usedforsecurity=False).digest()[:8].hex() and
+                uint(function['startup_entries']), 'function identity or entries differ')
+        linked = function['linked']; mappings = linked['mappings']; records = linked['counter_records']
+        require(mappings and all(re.fullmatch('0x[0-9a-f]{16}', m['cfg']) and uint(m['section_offset']) and
+                                re.fullmatch('[0-9a-f]{64}', m['mapping_sha256']) for m in mappings), 'coverage mapping metadata differs')
+        require(len({m['section_offset'] for m in mappings}) == len(mappings), 'mapping record was merged or duplicated')
+        expected = ('ambiguous; exported branches are not assigned to a CFG copy' if len(mappings) != 1 else
+                    'single coverage record; no pair credit')
+        require(linked['attribution'] == expected, 'CFG attribution claim differs')
+        expected = ('startup only; no isolated behavior or independence credit' if records else
+                    'no linked counter record; not measured zero or excluded')
+        require(function['measurement_status'] == expected, 'missing counter claimed as coverage')
+        for record in records:
+            require(any(record['cfg'] == m['cfg'] for m in mappings) and
+                    all(uint(record[k]) for k in ('first_counter', 'count', 'physical_record')) and record['count'] > 0 and
+                    record['physical_record'] < report['linked_totals']['profile_records'] and record['physical_record'] not in physical and
+                    record['first_counter']+record['count'] <= report['linked_totals']['counters'], 'counter record identity/range differs')
+            physical.add(record['physical_record']); ranges.append((record['first_counter'], record['count']))
+        indices = set()
+        for branch in function['branches']:
+            require(uint(branch['branch_index']) and branch['branch_index'] not in indices and
+                    len(branch['span']) == 4 and all(type(n) is int and n >= 1 for n in branch['span']) and
+                    uint(branch['startup_true']) and uint(branch['startup_false']), 'branch occurrence/count differs')
+            indices.add(branch['branch_index'])
+            occurrences[branch['path'], *branch['span']].append([name, branch['branch_index']])
+    cursor = 0
+    for first, count in sorted(ranges):
+        require(first >= cursor, 'selected counter ranges overlap'); cursor = first+count
+    sites = set(); file_counts = Counter()
+    for site in report['sites']:
+        key = site['path'], *site['span']
+        require(key not in sites and len(site['span']) == 4 and all(type(v) is int and v >= 1 for v in site['span']), 'site identity differs')
+        sites.add(key); path = site['path']; span = site['span']; src = sources[path]
+        require(span[0] <= span[2] <= len(src.lines), 'site exceeds source')
+        start, end = src.lines[span[0]-1]+span[1]-1, src.lines[span[2]-1]+span[3]-1
+        src.location(dict(bytes=[start, end], span=span))
+        require(site['compiled_occurrences'] == sorted(occurrences[key]) and
+                len(site['named_folded_records']) == len(set(site['named_folded_records'])) and
+                uint(site['llvm_file_records']) and uint(site['unresolved_file_records']) and
+                site['llvm_file_records'] == len(site['compiled_occurrences'])+len(site['named_folded_records'])+site['unresolved_file_records'],
+                'file/function/fold reconciliation differs')
+        file_counts[path] += site['llvm_file_records']
+    require(set(occurrences) <= sites, 'exported occurrence missing from file inventory')
+    for path, file in report['files'].items():
+        require(file_counts[path] == (file['llvm_file_records'] or 0), 'file census differs')
+    totals = dict(source_files=len(report['files']), source_facts=sum(kinds.values()), source_kinds=dict(kinds),
+                  retained_compiler_inputs=len(retained),
+                  emitted_project_files=sum(f['llvm_file_records'] is not None for f in report['files'].values()),
+                  llvm_file_records=sum(s['llvm_file_records'] for s in report['sites']), spans=len(sites),
+                  compiled_occurrences=sum(len(s['compiled_occurrences']) for s in report['sites']),
+                  named_folded_records=sum(len(s['named_folded_records']) for s in report['sites']),
+                  unresolved_file_records=sum(s['unresolved_file_records'] for s in report['sites']),
+                  branch_functions=len(report['functions']),
+                  ambiguous_mapping_functions=sum(len(f['linked']['mappings']) != 1 for f in report['functions'].values()),
+                  counterless_functions=sum(not f['linked']['counter_records'] for f in report['functions'].values()))
+    require(all(uint(n) for n in report['totals'].values() if type(n) is not dict) and report['totals'] == totals,
+            'inventory totals differ')
+    return totals
+
+
+def controls(report):
+    validate(report)
+    file = next(iter(report['files']))
+    with_counter = next(name for name, f in report['functions'].items() if f['linked']['counter_records'])
+    ambiguous = next(name for name, f in report['functions'].items() if len(f['linked']['mappings']) > 1)
+    vendor = next(iter(report['vendor_files']))
+    changes = [lambda r: r.update(new_pair_credit=1),
+               lambda r: r.update(historical_pair_credit=False),
+               lambda r: r.update(release_critical_denominator=0),
+               lambda r: r.update(release_coverage_percent=0),
+               lambda r: r.update(independent_review='approved'),
+               lambda r: r['files'].pop(file),
+               lambda r: r['files'][file].update(source_sha256='0'*64),
+               lambda r: r['files'][file].update(retained_compiler_input=1),
+               lambda r: r['sites'][0].update(unresolved_file_records=True),
+               lambda r: r['sites'][0]['compiled_occurrences'].append(['invented function', 0]),
+               lambda r: r['functions'][with_counter]['linked']['counter_records'][0].update(count=True),
+               lambda r: r['functions'][ambiguous]['linked'].update(attribution='single coverage record; no pair credit'),
+               lambda r: r['vendor_files'][vendor].update(classification='excluded'),
+               lambda r: r.update(helper_sha256={}),
+               lambda r: r['linked_totals'].update(profile_records=True)]
+    for change in changes:
+        altered = copy.deepcopy(report); change(altered)
+        try:
+            validate(altered)
+        except ValueError:
+            continue
+        raise ValueError('inventory mutation was credited')
+    return len(changes)
+
+
+def verify():
+    summary = json.loads((REPORT.parent/'summary.json').read_bytes())
+    require(sha256(REPORT.read_bytes()).hexdigest() == summary['inventory_sha256'], 'submitted inventory digest differs')
+    report = json.loads(gzip.decompress(REPORT.read_bytes()))
+    totals = validate(report)
+    require(summary['source_commit'] == report['build']['source_commit'] and
+            summary['binary_sha256'] == report['build']['binary_sha256'], 'summary source or binary identity differs')
+    mirrored = ('schema', 'status', 'review_status', 'occurrence_status', 'release_critical_denominator',
+                'release_coverage_percent', 'historical_pair_credit', 'new_pair_credit', 'linked_totals', 'totals')
+    require(json.dumps({k: summary[k] for k in mirrored}, sort_keys=True) ==
+            json.dumps({k: report[k] for k in mirrored}, sort_keys=True), 'summary coverage or review claim differs')
+    require(totals == summary['totals'] and report['build'] == json.loads((REPORT.parent/'build.json').read_bytes()),
+            'submitted build or summary differs')
+    return totals
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('report', type=Path); parser.add_argument('--work', type=Path)
+    parser.add_argument('--controls', action='store_true')
+    args = parser.parse_args(); report = json.loads(gzip.decompress(args.report.read_bytes()))
+    print(json.dumps(validate(report), sort_keys=True))
+    if args.controls:
+        print(controls(report), 'inventory rejection controls passed; no pair or denominator credit')
+    if args.work:
+        sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
+        from s03_refresh_inventory import collect
+        require(collect(args.work.resolve()) == report, 'raw inventory reconstruction differs')
+        print('Raw build, ELF, parser, LLVM exports and named-fold reconstruction match; independent review remains open')
