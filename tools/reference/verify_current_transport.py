@@ -437,8 +437,7 @@ def validate_pair_observations(pairs, reports):
                     require(calls > 0 and observed[state] > 0, 'S03 trace contradicts profile')
 
 
-def ledger(root, base, reports, destination, census):
-    validate_map(root, base)
+def _ledger_from_validated_map(root, base, reports, destination, census):
     validate_reports(root, base, reports)
     missing = validate_counters(root, base, reports, census)
     (main, streams, admission, upstreams, listeners, sections, pressure, cold,
@@ -528,6 +527,8 @@ def derive(root):
         return json.loads((folder / f'{name}.json').read_bytes())
 
     base = read('map')
+    # Span checks must use the exact source layout recorded by the map.
+    validate_map(root, base)
     audit = read('scopes')
     validate_audit(root, base, audit)
     check_views(root, base, read('doq-views'))
@@ -540,7 +541,7 @@ def derive(root):
     transport = read('transport-extensions')
     shared = read('shared-inventory')
     validate_shared_inventory(root, base, audit, transport, linked, shared)
-    result = ledger(root, base, list(reports.values()), read('destination'), census)
+    result = _ledger_from_validated_map(root, base, list(reports.values()), read('destination'), census)
     extension = review_extensions(
         root, base, audit, transport, reports, linked,
         http=read('http'), proxy=read('proxy'), http_upstream=read('http-upstream'),

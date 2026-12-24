@@ -13,6 +13,10 @@ still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
+The [accounting refresh](ACCOUNTING-REFRESH.md) repeated these nine campaigns
+against the runtime through `d217494f`. Validation reuse and adaptive forwarding
+changed the runtime again. Those measurements remain tied to their producers.
+
 The nine campaigns below were qualified against the runtime published at
 `9ccb37ea`. S05-A changes resolver sources and **reopens their current-source
 qualification**. They remain preserved baseline evidence, with their original
