@@ -77,3 +77,10 @@ source inputs. All file records reconcile, while multiple CFG mappings and
 counterless functions remain explicit. No historical pair transfers and no new
 MC/DC acceptance follows. Source-matched isolated operational cases and the
 complete critical denominator remain required.
+
+The [client-admission native waiter replay](../s05/native-waiter-lifecycle-client-admission-refresh/README.md)
+restores one integrated freshness cell: 26 fresh library processes, 2,128
+snapshots, rebuilt stock/observer executables and a passing raw-overlay audit.
+It preserves library callers without encrypted task-local scope. It does not
+replace physical-ingress fairness cases, the five remaining integrated replay
+refreshes, structural coverage or independent review.

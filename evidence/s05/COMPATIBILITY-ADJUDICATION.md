@@ -12,23 +12,26 @@ current-source, integration, coverage or independent-review requirements below.
 
 ## Current-source freshness
 
-Reviewed against published `dev` at `1773846f`. The [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
+Reviewed against published `dev` at `1c88bd37`. The [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
 at `f621db4c` changes ingress, dispatch and native waiter ownership. The
-following committed campaigns qualify their recorded earlier runtime; all six
+native library campaign now has a current source-bound refresh at `1c88bd37`.
+The other five campaigns below still qualify their recorded earlier runtime and
 require replay. Replacement reports must bind the current merged source
 manifest, including the crate example added at `1fe60f4b`.
 
 | Campaign | Producer revision | Observations | Scope |
 | --- | --- | --- | --- |
-| [Native library lifecycle](native-waiter-lifecycle-encrypted-refresh/README.md) | `6948d1ba` | 26 processes; 2,128 snapshots | Library limits, future cancellation and deadlines. |
+| [Native library lifecycle](native-waiter-lifecycle-client-admission-refresh/README.md) | `1c88bd37` | 26 fresh processes; 2,128 snapshots | Current library limits, future cancellation and deadlines; no encrypted quota or physical ingress claim. |
 | [Paired caller deadlines](waiter-deadlines-encrypted-refresh/README.md) | `6948d1ba` | 32 processes; 104 replies | Four UDP/TCP caller pairings; 6,000 ms worker. |
 | [Default-worker retry deadlines](waiter-retry-deadlines-encrypted-refresh/README.md) | `b9c7f5c5`, native builds at `6948d1ba` | 56 processes; 176 replies | Four caller pairings, 4,000 ms default worker and both late-EDNS orders. |
 | [DoQ private views](doq-views-lifecycle/README.md) | `1fd3cae4`, stock build at `6948d1ba` | Eight daemons; 56 replies | Seven original steps; default and opt-in reuse; two views. |
 | [Native cache maintenance](cache-maintenance-lifecycle/README.md) | `c8e39f84`, stock builds at `6948d1ba` | Two daemons; six library processes | Original pressure replies, co-hosted local authority and separate eviction assertions. |
 | [Native routing and referrals](../s06/native-integration-lifecycle/README.md) | `5ab366b5`, stock build at `6948d1ba` | 38 daemons; 450 client observations | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
 
-All six default verifiers reject these snapshots with `runtime source differs
-from current committed source`. Historical validation preserves their recorded
+Five remaining default verifiers reject the earlier snapshots with `runtime
+source differs from current committed source`. The native library verifier now
+passes the refreshed record and preserves all four historical groups. Historical
+validation preserves their recorded
 scope and grants no current-source or acceptance credit. The waiter campaigns
 exercise UDP peers and library APIs. The DoQ view replay covers default pool
 settings, with separate idle/age, capacity and cancellation obligations. The
@@ -57,7 +60,7 @@ records the integrated daemon at `68700e9`; later targeted campaigns supplement
 that run. Each result applies to the build and schedule in its report.
 Integrated S05/S06 acceptance remains open.
 
-- **Q025/Q026, caller capacity and deadlines.** The [recorded native library matrix](native-waiter-lifecycle-encrypted-refresh/README.md)
+- **Q025/Q026, caller capacity and deadlines.** The [current native library matrix](native-waiter-lifecycle-client-admission-refresh/README.md)
   records attachment, limits 1/2/4/512, future cancellation and deadlines.
   [Original continuations](original-waiter-lifecycle/README.md) prove attachment
   through 513 callers. The [6,000 ms worker replay](waiter-deadlines-encrypted-refresh/README.md)
@@ -66,7 +69,7 @@ Integrated S05/S06 acceptance remains open.
   adds 48 deadline trials and eight controls with 2,000 ms callers and the
   actual 4,000 ms native worker default. Both late-EDNS response orders preserve
   the survivor and warm `.73` answer; all 56 original/stock paired replies match
-  byte-for-byte on the recorded pre-admission runtime. Current-source replay,
+  byte-for-byte on the recorded pre-admission runtime. Paired daemon current-source replay,
   original capacity beyond 513, other expiry schedules, daemon socket cancellation,
   representative load and structural coverage remain open.
 - **Q027, stale answers.** The [admission checks](resolver-admission-cache-68700e9.json)
@@ -207,7 +210,7 @@ Report deliberate differences separately from compatibility matches.
 | S05-STALE-SCOPE | Rust preserves [disjoint entries](resolver-ecs-stale-zero-ttl-daemon-candidate-a.json) and invalidates contradictory overlaps after TTL-zero refresh. It [refetched `192.0.2.9`](resolver-stale-broad-fallback-native-current-a.json) after a broad refresh. For a changed CNAME, [Technitium](resolver-stale-cname-scope-reference.json) served the old answer `192.0.2.16` while [corrected Rust](resolver-stale-cname-scope-native-post-fix-a.json) waited for `192.0.2.99`. Both used `[1,2,1]` peer requests. [Broad-refresh](cache-state/stale_broad_fallback.json) and [changed-CNAME](cache-state/stale_cname_scope.json) snapshots confirmed removal before fresh publication.  [Pinned source review](cache-state/SOURCE-SELECTION.md) explains shortest-prefix selection before freshness and CNAME lookup within one scope bucket. | — | Should overlapping stale data be invalidated even when that delays the changed CNAME answer? |
 | S05-STALE-ZERO-DENIAL | The [UDP](signed-zero-denial/README.md) and [288-process encrypted comparisons](encrypted-zero-denial/README.md) cover both denials, ECS families and validation settings. Rust preserves TTL 0 and the caller prefix and removes overlapping broad state. Technitium returns TTL 30, echoes the capped prefix and retains expired broad and negative records. Both refetch covered data and keep the disjoint answer warm. | — | Which of TTL 0, the client prefix and overlapping-entry invalidation should Rust retain? |
 | S05-STALE-ZERO-DENIAL-DO | Across the [signed UDP and encrypted routes](encrypted-zero-denial/README.md#results), nonvalidating original peer requests clear DO while Rust sets it and retains supplied proofs. Validating routes set DO and AD on both servers. Including DNSKEY warm-up, nonvalidating processes make five requests each; validating processes make 12 original versus 27 Rust requests. | — | Does shared signature storage justify setting DO on nonvalidating refreshes? |
-| S05-WAITER-CAP | The [native library replay](native-waiter-lifecycle-encrypted-refresh/README.md) records limits 1/2/4/512, future cancellation and deadlines in 26 processes and 2,128 snapshots. The [original](original-waiter-lifecycle/README.md) reaches 513 attached callers. The [paired replay](waiter-deadlines-encrypted-refresh/README.md) covers a 6,000 ms worker; the [default-worker replay](waiter-retry-deadlines-encrypted-refresh/README.md) adds both late-EDNS orders and all caller transport pairings, with 56 matching paired replies. The survivor succeeds and warm reads add no peer request. | Original capacity beyond 513; other caller/worker expiry and all-callers-expired retry; daemon socket cancellation; representative mixed TCP/UDP load and structural coverage. | Should Rust enforce a bounded waiter count under overload? |
+| S05-WAITER-CAP | The [native library replay](native-waiter-lifecycle-client-admission-refresh/README.md) records limits 1/2/4/512, future cancellation and deadlines in 26 processes and 2,128 snapshots. The [original](original-waiter-lifecycle/README.md) reaches 513 attached callers. The [paired replay](waiter-deadlines-encrypted-refresh/README.md) covers a 6,000 ms worker; the [default-worker replay](waiter-retry-deadlines-encrypted-refresh/README.md) adds both late-EDNS orders and all caller transport pairings, with 56 matching paired replies. The survivor succeeds and warm reads add no peer request. | Original capacity beyond 513; other caller/worker expiry and all-callers-expired retry; daemon socket cancellation; representative mixed TCP/UDP load and structural coverage. | Should Rust enforce a bounded waiter count under overload? |
 | S05-INGRESS-PEER-CAP | Rust drops the seventeenth concurrent request from one source by default and allows a configured limit up to 128. Technitium admitted 51 tasks from one address in the one-worker trial. | — | Is the configurable default of 16 appropriate for high-concurrency sources? |
 | S05-MULTI-CAP | Rust accepts up to 64 concurrent targets per route and rejects 65 before readiness. Technitium queried all targets at both sizes. | Dedicated-host load measurements. | Should the ceiling stay at 64 despite the original’s 65-target behavior? |
 | S05-MULTI-STALE | Rust caches only the selected peer’s answer and partitions stale data by target set and unsigned query. Six schedules replayed. | Other schedules, exact-query cache partition and integrated comparison. | Should the selected answer and retry window be shared at route level? |

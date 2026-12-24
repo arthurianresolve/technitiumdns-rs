@@ -138,3 +138,11 @@ bash tools/reference/capture_native_waiter_cap.sh
 python3 -B tools/reference/replay_native_waiter_cap.py \
   --compare evidence/s05/resolver-waiter-cap-native-a.json evidence/s05/resolver-waiter-cap-native-b.json
 ```
+
+The [client-admission native-library refresh](native-waiter-lifecycle-client-admission-refresh/README.md)
+at `1c88bd37` restores that declared library scope with 26 fresh processes and
+2,128 snapshots. All non-PID snapshot fields match the encrypted-runtime campaign.
+Actual stock/observer binaries and raw overlays pass audit. The default verifier
+requires the new source snapshot and keeps all four earlier groups historical.
+This closes the library freshness cell only; the five other integrated campaigns,
+physical ingress/cancellation, structural coverage and independent review remain open.
