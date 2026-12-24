@@ -6,12 +6,20 @@ import unittest
 from unittest.mock import patch
 
 import compare_forwarding_index as compare
+import capture_forwarding_index as capture
 import forwarding_index_case as case
 from policy_report_wire import read_name
 from replay_forwarding_index import query_wire
 
 
 class ForwardingIndexControls(unittest.TestCase):
+    def test_producer_inventory_uses_the_actual_reference_project_files(self):
+        self.assertIn('packages.lock.json', capture.PROJECT_FILES['NativeRoutes'])
+        self.assertNotIn('packages.lock.json', capture.PROJECT_FILES['Forwarding'])
+        for path in capture.SOURCES:
+            with self.subTest(path=path):
+                self.assertTrue((case.ROOT / path).is_file())
+
     def test_linear_control_retains_the_exact_prior_scanner(self):
         text = (case.ROOT / case.POLICY).read_text()
         identities = case.scanner_identity(text)

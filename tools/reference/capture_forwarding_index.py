@@ -19,6 +19,8 @@ from runtime_source import capture_runtime_source, validate_runtime_source
 
 ROOT = case.ROOT
 SELF = 'tools/reference/capture_forwarding_index.py'
+PROJECT_FILES = {'NativeRoutes': ('Program.cs', 'NativeRoutes.csproj', 'packages.lock.json'),
+                 'Forwarding': ('Program.cs', 'Forwarding.csproj')}
 SOURCES = (SELF, case.INPUT, case.PROBE, case.ORIGINAL, case.POLICY,
            'tools/reference/forwarding_index_case.py', 'tools/reference/replay_forwarding_index.py',
            'tools/reference/compare_forwarding_index.py',
@@ -31,8 +33,7 @@ SOURCES = (SELF, case.INPUT, case.PROBE, case.ORIGINAL, case.POLICY,
            'tools/reference/compare_resolver_stale.py',
            'evidence/s06/native-routes-reference.json', 'evidence/s00/review-2026-12-15/reproduction.json',
            'evidence/s04/core-wire-reference.json', 'evidence/s04/forwarding-reference.json',
-           *[f'tools/reference/{name}/{file}' for name in ('NativeRoutes', 'Forwarding')
-             for file in ('Program.cs', 'packages.lock.json', name + '.csproj')],
+           *[f'tools/reference/{name}/{file}' for name, files in PROJECT_FILES.items() for file in files],
            *[base + suffix for base in case.FIXTURES for suffix in ('-inputs.json', '-reference.json')])
 
 
@@ -75,7 +76,7 @@ def prepare(work, reference_root, app, stock, target):
     builds = {}
     for role, name in (('legacy', 'NativeRoutes'), ('original', 'NativeRoutes'), ('reflection', 'Forwarding')):
         folder = work / role; folder.mkdir(); project = folder / 'project'; project.mkdir()
-        for file in ('Program.cs', name + '.csproj', 'packages.lock.json'):
+        for file in PROJECT_FILES[name]:
             shutil.copy2(ROOT / 'tools/reference' / name / file, project / file)
         if role == 'original':
             (project / 'Program.cs').write_text(case.original_source((ROOT / case.ORIGINAL).read_text()))
