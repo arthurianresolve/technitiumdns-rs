@@ -5,17 +5,18 @@ The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-De
 maps each ID to its case, pinned Technitium observation or evidence gap, intended
 Rust behavior, implementation, regressions and review status.
 
-The queue has **80 entries: 41 with complete row-specific campaign evidence
-and 39 with row-specific evidence gaps**. An em dash in Remaining evidence
-means the recorded campaign covers that cell. Current-source replay,
-independent review, required integration and slice acceptance remain separate.
+The queue has **80 entries: 41 with no additional row-specific evidence listed
+and 39 with row-specific evidence gaps**. These counts describe the recorded
+campaigns. An em dash in Remaining evidence does not close the common
+current-source, integration, coverage or independent-review requirements below.
 
 ## Current-source freshness
 
-Reconciled with remote `dev` at `6c48161d`. The [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
+Reviewed against published `dev` at `1773846f`. The [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
 at `f621db4c` changes ingress, dispatch and native waiter ownership. The
-following campaigns qualify their recorded earlier runtime, including the
-prior encrypted lifecycle changes; they require replay after this update.
+following committed campaigns qualify their recorded earlier runtime; all six
+require replay. Replacement reports must bind the current merged source
+manifest, including the crate example added at `1fe60f4b`.
 
 | Campaign | Producer revision | Observations | Scope |
 | --- | --- | --- | --- |
@@ -24,11 +25,11 @@ prior encrypted lifecycle changes; they require replay after this update.
 | [Default-worker retry deadlines](waiter-retry-deadlines-encrypted-refresh/README.md) | `b9c7f5c5`, native builds at `6948d1ba` | 56 processes; 176 replies | Four caller pairings, 4,000 ms default worker and both late-EDNS orders. |
 | [DoQ private views](doq-views-lifecycle/README.md) | `1fd3cae4`, stock build at `6948d1ba` | Eight daemons; 56 replies | Seven original steps; default and opt-in reuse; two views. |
 | [Native cache maintenance](cache-maintenance-lifecycle/README.md) | `c8e39f84`, stock builds at `6948d1ba` | Two daemons; six library processes | Original pressure replies, co-hosted local authority and separate eviction assertions. |
-| [Native routing and referrals](../s06/native-integration-lifecycle/README.md) | `5ab366b5`, stock build at `6948d1ba` | 38 daemons; 450 replies | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
+| [Native routing and referrals](../s06/native-integration-lifecycle/README.md) | `5ab366b5`, stock build at `6948d1ba` | 38 daemons; 450 client observations | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
 
-All six default verifiers retain mandatory current-runtime checks; they reject
-these earlier snapshots after `f621db4c`. Historical validation grants no
-current-source or acceptance credit. Earlier reports remain immutable evidence for their recorded sources. The waiter campaigns
+All six default verifiers reject these snapshots with `runtime source differs
+from current committed source`. Historical validation preserves their recorded
+scope and grants no current-source or acceptance credit. The waiter campaigns
 exercise UDP peers and library APIs. The DoQ view replay covers default pool
 settings, with separate idle/age, capacity and cancellation obligations. The
 cache-maintenance replay keeps library state assertions separate from its
@@ -37,11 +38,17 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-Other affected comparisons and structural coverage still require fresh runs.
-The integrated forwarder comparison remains pinned to `68700e9`, so the full
-evidence verifier still rejects current `dev`. This common freshness gap also
-applies to affected rows with an em dash in Remaining evidence. The 41 complete
-row-specific cells do not mean 41 rows are ready for current-source approval.
+The full evidence verifier currently stops at the stale default-worker retry
+report. Its separate integrated-forwarder freshness guard remains pinned to
+`68700e9`; refreshing the six campaigns alone will not close that gate. Other
+affected comparisons and measured structural coverage still require fresh runs.
+These common gaps also apply to affected rows with an em dash in Remaining
+evidence; none of the 41 rows is thereby ready for approval.
+
+The [later S03 validation](../s03/VALIDATION-2026-12-24.md) records passing
+workspace and scoped checker tests, including current-source rejection controls.
+Those passes preserve the freshness checks; they do not supply the missing
+S05/S06 comparisons or current-build MC/DC evidence.
 
 ## Evidence by tested revision
 
@@ -50,7 +57,7 @@ records the integrated daemon at `68700e9`; later targeted campaigns supplement
 that run. Each result applies to the build and schedule in its report.
 Integrated S05/S06 acceptance remains open.
 
-- **Q025/Q026, caller capacity and deadlines.** The [latest native library matrix](native-waiter-lifecycle-encrypted-refresh/README.md)
+- **Q025/Q026, caller capacity and deadlines.** The [recorded native library matrix](native-waiter-lifecycle-encrypted-refresh/README.md)
   records attachment, limits 1/2/4/512, future cancellation and deadlines.
   [Original continuations](original-waiter-lifecycle/README.md) prove attachment
   through 513 callers. The [6,000 ms worker replay](waiter-deadlines-encrypted-refresh/README.md)
@@ -59,9 +66,9 @@ Integrated S05/S06 acceptance remains open.
   adds 48 deadline trials and eight controls with 2,000 ms callers and the
   actual 4,000 ms native worker default. Both late-EDNS response orders preserve
   the survivor and warm `.73` answer; all 56 original/stock paired replies match
-  byte-for-byte. These reports match the current runtime. Original capacity
-  beyond 513, other expiry schedules, daemon socket cancellation, representative
-  load and structural coverage remain open.
+  byte-for-byte on the recorded pre-admission runtime. Current-source replay,
+  original capacity beyond 513, other expiry schedules, daemon socket cancellation,
+  representative load and structural coverage remain open.
 - **Q027, stale answers.** The [admission checks](resolver-admission-cache-68700e9.json)
   covered positive and negative cache entries. At `b270ae2`, Rust retained
   stale A after an incomplete referral and [cleared retry on replacement](resolver-stale-referral-recovery-b270ae2.json)
@@ -69,8 +76,9 @@ Integrated S05/S06 acceptance remains open.
 - **Q033, forwarding.** The [DoQ snapshot](doq-views-lifecycle/README.md)
   matches 56 replies in eight daemons. The [native routing/referral snapshot](../s06/native-integration-lifecycle/README.md)
   repeats 80 cold/warm routing pairs per pass and both referral profiles.
-  The six stricter forwarding refusals and two unbound child referrals now
-  have pending S06 deviation entries. These native results do not qualify
+  The six stricter forwarding refusals and two unbound child referrals are
+  tracked as pending `S06-FWD-RECURSION-PERMISSION` and
+  `S06-EXPLICIT-DELEGATION-BINDING` decisions. These native results do not qualify
   the separate [legacy forwarding index](FORWARDING-INDEX.md): its daemon,
   pinned-original and prior-linear-scan comparison remains open. Repeat
   affected scopes after `f621db4c`, then complete independent review and S06
@@ -123,10 +131,19 @@ Integrated S05/S06 acceptance remains open.
   and rollovers with divergent policy verdicts still need coverage.
 
 The [synergy assessment](EVIDENCE-SYNERGIES.md) identifies shared ECS, caller/session,
-signed-data, resource-cost and coverage campaigns. Reuse their fixtures and
-observers while retaining a separate qualified result for each remaining gap.
-Transport-counter snapshots can supplement future lifecycle and load campaigns
-when correlated with workload, task and cache observations.
+signed-data, resource-cost and coverage campaigns. Apply that reuse in this order:
+
+1. Freeze one current source manifest and stock build set; replay and audit the
+   six campaigns above, retaining separate reports and exact build-parent links.
+2. Share controlled peer events and caller/task/cache observers across new
+   cancellation, saturation and session-race schedules. Each row still needs its
+   own original comparison and candidate result.
+3. Agree Q042 service limits and a workload profile before resource-cost
+   qualification. Keep measured decision coverage in separately instrumented
+   builds, tied to actual current-source condition occurrences.
+
+Shared setup reduces duplicate work; it does not close unexecuted schedules,
+transfer coverage or supply independent review.
 
 The [cache and authority-integrated follow-up](cache-state/README.md) records
 13 stock/observer schedules, literal UDP port reuse and the reconstructed malformed-packet regression.
@@ -138,16 +155,17 @@ remain open.
 
 ## Decisions for independent review
 
-The Decision column lists the questions reviewers must resolve. An em dash means only the
-common approval requirements apply. For each ID, record the reviewer, candidate
+The Remaining evidence column lists additional measurements or comparisons.
+The Decision column lists the judgments reviewers must resolve after the
+applicable evidence is qualified. For each ID, record the reviewer, candidate
 commit, exact original and Rust observations or explicit original evidence gap,
 field-level decision and passing integrated rerun before changing its status.
 Report deliberate differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
-| S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [current Rust replay](doq-views-lifecycle/README.md) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
-| S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [VM108 pair](../s15/vm108-cache-qualification/README.md) verified 557,056 replies over four 256-cycle processes, with zero candidate hot refetches and an 8-KiB RSS range per process. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [current pressure replay](cache-maintenance-lifecycle/README.md) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
+| S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [recorded Rust replay](doq-views-lifecycle/README.md) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
+| S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [VM108 pair](../s15/vm108-cache-qualification/README.md) verified 557,056 replies over four 256-cycle processes, with zero candidate hot refetches and an 8-KiB RSS range per process. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [recorded pressure replay](cache-maintenance-lifecycle/README.md) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
 | S05-NATIVE-ECS-PRIVATE-WARM | Rust preserves scope-zero client ECS on cold and warm replies, while [Technitium](RESOLVER-ECS-PRIVATE.md) omitted warm ECS. The [completed route matrix](private-additional-routes/README.md) covers 180 private-source cases per executable across all default, conditional and named UDP/TCP/DoT/DoH positions, with both validation modes and direct cache observations. [Startup controls](iterative-cache-boundary/README.md) reject ECS for iterative and DNSCrypt routes. | — | Should Rust answer with a consistent warm echo despite RFC 7871 §7.5 recommending REFUSED? |
 | S05-NATIVE-ECS-INFER-SPECIAL | The [combined campaign](special-source-cap-routes/README.md) verifies 26 inferred source classes at all 12 native positions with validation off/on. Original infers ECS for 14 classes that Rust suppresses, including documentation, benchmarking, protocol/anycast exceptions and transition ranges. Distinct signed peer answers expose original scoped `.85` versus native unscoped `.84` reuse. Direct observations bind source keys, actual selection and accounting. | — | Does the privacy benefit justify sharing the unscoped answer across these sources? |
 | S05-NATIVE-ECS-CAP0 | The [64-profile original/Rust comparison](native-zero-coexistence/README.md#matching-pinned-original) measures both entry classes together and independent expiry. For explicit source zero, Technitium selects the unscoped `.10`/`.11`; Rust selects covering `.20`/`.21`. Cold and refreshed covering replies use original source `/0` versus Rust’s caller prefix. Both keep the live sibling usable and refetch the expired class. | — | Should Rust preserve the caller’s cold prefix and select the covering `/0` answer for explicit source zero despite the original’s unscoped choice? |
