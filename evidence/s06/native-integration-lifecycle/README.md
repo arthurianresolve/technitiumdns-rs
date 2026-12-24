@@ -1,5 +1,9 @@
 # Native routing and referral integration snapshot
 
+**Freshness:** this report retains its recorded runtime. The later
+[client-admission update](../../s03/CLIENT-FAIRNESS.md) at `f621db4c` requires a new
+current-source replay. Default freshness checks remain enabled.
+
 Producer: **`5ab366b5`**. Stock daemon: **`6948d1ba`**, matching the runtime
 through `4402e2e5`. This is a source-bound snapshot. Later client-admission
 changes require a new current-source replay; archive verification grants no
@@ -47,7 +51,8 @@ An earlier recorder attempt failed after collecting the routing profile because
 socket tuples had not yet been converted to JSON lists. That failure log is
 retained; its full raw observations were not saved, so that attempt receives
 no replay credit. The corrected recorder emits JSON endpoint lists and retains
-partial observations before validation. Only the complete audited repeats
+partial observations before validation. A controlled driver interruption also
+retains its partial record and is rejected as incomplete. Only the complete audited repeats
 enter this report.
 
 ```sh
@@ -61,3 +66,11 @@ The default verifier still requires current runtime identity. This native
 the prior linear scan, encrypted lifecycle limits, other S05/S06 comparisons,
 representative load, independent disposition or integrated acceptance. The
 older integrated-forwarder source guard remains unchanged.
+
+After reconciliation with `6c48161d`, the 17 recorded-scope verifier tests,
+three deviation-ledger tests and archived raw audit passed. All six default
+source-bound campaign verifiers rejected the newer runtime mismatch. The API
+plan passed against pinned server source, and the 92-entry register remains
+structurally consistent with the 80-row S05 adjudication queue. The full
+verifier now stops at the stale waiter-retry snapshot; the older integrated
+source guard also remains unchanged.

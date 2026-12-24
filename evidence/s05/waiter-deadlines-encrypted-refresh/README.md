@@ -1,5 +1,9 @@
 # Paired caller deadlines after encrypted lifecycle integration
 
+**Freshness:** this report retains its recorded runtime. The later
+[client-admission update](../../s03/CLIENT-FAIRNESS.md) at `f621db4c` requires a new
+current-source replay. Default freshness checks remain enabled.
+
 `S05-WAITER-CAP`, Q025/Q026. Producer/runtime source: **`6948d1ba`**, including
 explicit DoQ lifecycle, opt-in native DoT/DoH lifecycle and the HTTP-Age socket
 regressions through `74753050`. All **32 fresh processes** passed on VM108 in separate loopback-only namespaces.

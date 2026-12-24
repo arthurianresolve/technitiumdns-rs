@@ -161,13 +161,18 @@ retain only their recorded scope; Q025/Q026 answers and independent acceptance r
 The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
 [paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
 [default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
-replays restore their declared current-source scopes in 26, 32 and 56 fresh
+replays requalified their declared scopes on the recorded runtime in 26, 32 and 56 fresh
 processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
 the new paired report as its build parent. These UDP-peer/library campaigns
 include the new encrypted implementation in their source snapshot without
 claiming coverage of its lifecycle behavior. Other schedules, integrated
 replay, structural coverage, representative load and independent review remain
 open.
+
+The subsequent [client-admission update](../evidence/s03/CLIENT-FAIRNESS.md)
+at `f621db4c` reopens freshness for these snapshots. Replay the affected
+current ingress and resolver/waiter paths before granting current-source
+credit; historical comparisons and pending decisions remain separate.
 
 ## S05 minimized NS negative results
 

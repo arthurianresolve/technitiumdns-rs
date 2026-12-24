@@ -219,7 +219,7 @@ remaining 39 row-specific gaps without their own observations.
 The [encrypted-runtime library](native-waiter-lifecycle-encrypted-refresh/README.md),
 [paired deadline](waiter-deadlines-encrypted-refresh/README.md) and
 [default-worker retry](waiter-retry-deadlines-encrypted-refresh/README.md)
-replays restore their declared current-source scopes in 26, 32 and 56 fresh
+replays requalified their declared scopes on the recorded runtime in 26, 32 and 56 fresh
 processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
 the new paired report as its build parent. These UDP-peer/library campaigns
 include the new encrypted implementation in their source snapshot without
@@ -281,3 +281,14 @@ while preserving separate test configurations and evidence scopes. This
 refreshes functional evidence; the queue remains 41 complete row-specific
 cells and 39 gaps. Representative load, isolated lock/admission cost,
 structural coverage and independent review remain separate obligations.
+
+## Admission update and routing/referral snapshots
+
+The [native integration snapshot](../s06/native-integration-lifecycle/README.md)
+records 38 daemons and 450 client observations, retaining the route matrix and
+known referral differences independently. Missing compatibility-register
+entries for forwarding permission and explicit child bindings are now pending
+review. The subsequent [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
+at `f621db4c` reopens current-source replay for this and the earlier waiter,
+DoQ and cache-maintenance snapshots. Reuse the frozen inputs and audited stock
+build recipe while producing new qualified runs on the updated runtime.

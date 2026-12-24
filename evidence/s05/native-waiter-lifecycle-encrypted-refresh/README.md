@@ -1,5 +1,9 @@
 # Native waiter lifecycle after encrypted lifecycle integration
 
+**Freshness:** this report retains its recorded runtime. The later
+[client-admission update](../../s03/CLIENT-FAIRNESS.md) at `f621db4c` requires a new
+current-source replay. Default freshness checks remain enabled.
+
 `S05-WAITER-CAP`, `S05-ADMISSION-001`, `S05-ADMISSION-002` and library
 cancellation under `S05-SHARING-002`, Q025/Q026. Producer/runtime source:
 **`6948d1ba`**, including explicit DoQ lifecycle, opt-in native

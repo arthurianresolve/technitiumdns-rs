@@ -1,5 +1,9 @@
 # Cache maintenance beside local authority after lifecycle integration
 
+**Freshness:** this report retains its recorded runtime. The later
+[client-admission update](../../s03/CLIENT-FAIRNESS.md) at `f621db4c` requires a new
+current-source replay. Default freshness checks remain enabled.
+
 `S05-CACHE-MAINTENANCE-001`, `S06-LOCAL-002` and the existing
 `S05-NATIVE-EXPIRED-EVICTION` decision. Producer: **`c8e39f84`**. Both stock
 executables are from **`6948d1ba`**, with source snapshots matching the current
