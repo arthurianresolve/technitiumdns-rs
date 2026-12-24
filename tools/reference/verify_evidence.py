@@ -286,7 +286,7 @@ print(verify_s03_mapping_dispositions(), 'S03 mapping metadata reconciled; dupli
 print(verify_s03_client_admission_cli(), 'current-source admission-option candidate pairs verified; no accepted coverage credit; independent review remains open.')
 print(verify_s03_listener_socket(), 'listener socket candidate pairs verified. Independent review remains open.')
 print(verify_s03_http_physical(), 'HTTP physical candidates verified. POST upper bound and review remain open.')
-for checker in ('check_udp_reply_evidence.py', 'verify_udp_queue.py', 'verify_udp_adaptive.py'):
+for checker in ('check_udp_reply_evidence.py', 'verify_udp_queue.py', 'verify_udp_adaptive.py', 'verify_udp_waitone.py'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport' / checker)], check=True)
 udp_folder = ROOT/'evidence/s03/multi-interface-udp'
 for report in (udp_folder/'report.json', udp_folder/'report-after-doq-lifecycle.json',
