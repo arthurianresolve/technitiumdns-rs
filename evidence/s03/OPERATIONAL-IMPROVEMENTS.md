@@ -58,3 +58,15 @@ connection, request and resolver-waiter limits, including DNSCrypt. Socket,
 daemon and release-pressure checks pass for the recorded modified candidate.
 Original comparison, current structural coverage and independent review remain
 open. TLS first-flight improvement and UDP batching evaluation remain open.
+
+The [TLS first-flight assessment](TLS-FIRST-FLIGHT.md) confirms the latest
+published rustls has no suitable server-selection policy. Upstream main exposes
+a relevant API, but release availability and qualification remain prerequisites.
+P-384 support and required-hybrid enforcement are retained. The candidate's four
+TLS policy/identity tests pass; no policy adoption or new coverage is claimed.
+
+The [bounded UDP prototype evaluation](udp-batch-evaluation/README.md) completed
+24 matched processes. No variant met the predeclared paired throughput threshold.
+Production batching/reusable-buffer integration is deferred; the daemon UDP
+path is unchanged. The retained prototype, observations and verifier carry no
+production, comparative-ranking or structural coverage acceptance.

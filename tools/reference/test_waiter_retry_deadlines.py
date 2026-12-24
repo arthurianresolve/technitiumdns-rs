@@ -3,6 +3,9 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
+
+import runtime_source
 
 import verify_waiter_retry_deadlines as evidence
 
@@ -16,8 +19,19 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         return copy.deepcopy(next(r for r in self.report['results'] if r['role'] == role and
                                   r['mode'] == 'deadline' and r['order'] == order and r['transports'] == ['tcp', 'tcp']))
 
+    def test_default_verification_still_requires_the_current_runtime(self):
+        actual = runtime_source.objects
+        def changed(root, commit):
+            snapshot = actual(root, commit)
+            if commit == 'HEAD':
+                snapshot = {**snapshot, 'crates': '0' * 40}
+            return snapshot
+        with patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                evidence.verify()
+
     def test_complete_source_bound_default_worker_matrix(self):
-        self.assertEqual(evidence.verify(), 56)
+        self.assertEqual(evidence.validate(self.report, require_current=False), 56)
         self.assertEqual(self.report['comparison']['paired_replies'], 56)
         self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
 
@@ -40,7 +54,7 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         report = copy.deepcopy(self.report)
         report['build']['source_sha256'][parent['path']] = '0' * 64
         with self.assertRaises(ValueError):
-            evidence.validate(report)
+            evidence.validate(report, require_current=False)
 
     def test_first_edns_and_plain_retry_are_both_required(self):
         for change in (lambda v: v['peer']['requests'].pop(),
@@ -140,14 +154,14 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         for change in (lambda r: r['build']['stock'].update(binary_sha256='0' * 64),
                        lambda r: r['build']['source_sha256'].pop(evidence.case.BODY)):
             report = copy.deepcopy(self.report); change(report)
-            with self.assertRaises(ValueError): evidence.validate(report)
+            with self.assertRaises(ValueError): evidence.validate(report, require_current=False)
 
     def test_missing_profiles_reused_processes_and_fabricated_approval_fail(self):
         for change in (lambda r: r['results'].pop(),
                        lambda r: r['results'][1]['observation'].update(pid=r['results'][0]['observation']['pid']),
                        lambda r: r['comparison'].update(approval='approved')):
             report = copy.deepcopy(self.report); change(report)
-            with self.assertRaises(ValueError): evidence.validate(report)
+            with self.assertRaises(ValueError): evidence.validate(report, require_current=False)
 
 
 if __name__ == '__main__':

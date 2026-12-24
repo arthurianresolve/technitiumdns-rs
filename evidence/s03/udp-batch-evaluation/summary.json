@@ -1,0 +1,516 @@
+{
+  "case": "S03-UDP-BATCH-001",
+  "variants": [
+    {
+      "variant": [
+        "recvmsg",
+        "copy"
+      ],
+      "samples": 6,
+      "metrics": {
+        "saturation_correct_per_s": {
+          "median": 99462.77534167,
+          "minimum": 91242.21023249978,
+          "maximum": 103519.23574295794
+        },
+        "low_p99_us": {
+          "median": 161.436,
+          "minimum": 144.646,
+          "maximum": 212.302
+        },
+        "cpu_ms": {
+          "median": 90.0,
+          "minimum": 90.0,
+          "maximum": 100.0
+        },
+        "rss_kib": {
+          "median": 2366.0,
+          "minimum": 2328,
+          "maximum": 2480
+        },
+        "receive_calls": {
+          "median": 16120.0,
+          "minimum": 15866,
+          "maximum": 16251
+        },
+        "payload_buffer_constructions": {
+          "median": 15920.0,
+          "minimum": 15666,
+          "maximum": 16053
+        },
+        "saturation_loss": {
+          "median": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "overload_loss": {
+          "median": 5799.5,
+          "minimum": 5796,
+          "maximum": 5803
+        }
+      },
+      "median_ratios_to_baseline": {
+        "saturation_correct_per_s": 1.0,
+        "low_p99_us": 1.0,
+        "cpu_ms": 1.0
+      }
+    },
+    {
+      "variant": [
+        "recvmmsg",
+        "copy"
+      ],
+      "samples": 6,
+      "metrics": {
+        "saturation_correct_per_s": {
+          "median": 101825.38875336337,
+          "minimum": 44657.36131744717,
+          "maximum": 103252.99883663919
+        },
+        "low_p99_us": {
+          "median": 153.76,
+          "minimum": 111.329,
+          "maximum": 209.322
+        },
+        "cpu_ms": {
+          "median": 90.0,
+          "minimum": 80.0,
+          "maximum": 90.0
+        },
+        "rss_kib": {
+          "median": 2554.0,
+          "minimum": 2392,
+          "maximum": 2584
+        },
+        "receive_calls": {
+          "median": 2394.5,
+          "minimum": 2047,
+          "maximum": 2926
+        },
+        "payload_buffer_constructions": {
+          "median": 16592.0,
+          "minimum": 16404,
+          "maximum": 16592
+        },
+        "saturation_loss": {
+          "median": 0.0,
+          "minimum": 0,
+          "maximum": 123
+        },
+        "overload_loss": {
+          "median": 5789.0,
+          "minimum": 5789,
+          "maximum": 5789
+        }
+      },
+      "median_ratios_to_baseline": {
+        "saturation_correct_per_s": 1.0237537450928493,
+        "low_p99_us": 0.952451745583389,
+        "cpu_ms": 1.0
+      },
+      "pairs": [
+        {
+          "sequences": [
+            0,
+            1
+          ],
+          "throughput_ratio": 1.1265744285153867,
+          "low_p99_ratio": 0.6736433827088778,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -9,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            7,
+            6
+          ],
+          "throughput_ratio": 0.9974281407275859,
+          "low_p99_ratio": 0.9660550585567523,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -7,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            8,
+            9
+          ],
+          "throughput_ratio": 0.44154058354840325,
+          "low_p99_ratio": 0.8617138723922643,
+          "cpu_ratio": 0.888888888888889,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 123,
+            "overload": -10,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            15,
+            14
+          ],
+          "throughput_ratio": 1.0412200094065955,
+          "low_p99_ratio": 0.9859633917720982,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -11,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            16,
+            17
+          ],
+          "throughput_ratio": 1.0317113691833515,
+          "low_p99_ratio": 1.2160502889479092,
+          "cpu_ratio": 0.8999999999999999,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -14,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            23,
+            22
+          ],
+          "throughput_ratio": 1.004702628261863,
+          "low_p99_ratio": 0.8491350951951983,
+          "cpu_ratio": 0.888888888888889,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -11,
+            "recovery": 0
+          }
+        }
+      ],
+      "paired_medians": {
+        "throughput_ratio": 1.0182069987226072,
+        "low_p99_ratio": 0.9138844654745083,
+        "cpu_ratio": 0.95
+      },
+      "adapter_margin_met": false
+    },
+    {
+      "variant": [
+        "recvmsg",
+        "reuse"
+      ],
+      "samples": 6,
+      "metrics": {
+        "saturation_correct_per_s": {
+          "median": 97860.51102292794,
+          "minimum": 44676.71217548791,
+          "maximum": 101431.92734591513
+        },
+        "low_p99_us": {
+          "median": 169.845,
+          "minimum": 145.211,
+          "maximum": 180.82
+        },
+        "cpu_ms": {
+          "median": 90.0,
+          "minimum": 90.0,
+          "maximum": 100.0
+        },
+        "rss_kib": {
+          "median": 2454.0,
+          "minimum": 2372,
+          "maximum": 2488
+        },
+        "receive_calls": {
+          "median": 16124.5,
+          "minimum": 16020,
+          "maximum": 16436
+        },
+        "payload_buffer_constructions": {
+          "median": 2.0,
+          "minimum": 2,
+          "maximum": 2
+        },
+        "saturation_loss": {
+          "median": 0.0,
+          "minimum": 0,
+          "maximum": 121
+        },
+        "overload_loss": {
+          "median": 5797.5,
+          "minimum": 5795,
+          "maximum": 5803
+        }
+      },
+      "median_ratios_to_baseline": {
+        "saturation_correct_per_s": 0.9838908142947144,
+        "low_p99_us": 1.0520887534378949,
+        "cpu_ms": 1.0
+      },
+      "pairs": [
+        {
+          "sequences": [
+            0,
+            2
+          ],
+          "throughput_ratio": 1.0538571641059586,
+          "low_p99_ratio": 1.0379453480491818,
+          "cpu_ratio": 1.1111111111111112,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -3,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            7,
+            5
+          ],
+          "throughput_ratio": 0.9617996540343182,
+          "low_p99_ratio": 1.0092985633892402,
+          "cpu_ratio": 1.1111111111111112,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": 1,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            8,
+            10
+          ],
+          "throughput_ratio": 0.999861951766246,
+          "low_p99_ratio": 1.073587635145424,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -2,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            15,
+            13
+          ],
+          "throughput_ratio": 0.46584189092002554,
+          "low_p99_ratio": 0.8517112415332875,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 121,
+            "overload": 3,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            16,
+            18
+          ],
+          "throughput_ratio": 1.0372882436718804,
+          "low_p99_ratio": 0.9690165094024851,
+          "cpu_ratio": 0.8999999999999999,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -1,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            23,
+            21
+          ],
+          "throughput_ratio": 0.44547111113288546,
+          "low_p99_ratio": 0.8627994777169348,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 5,
+            "overload": -2,
+            "recovery": 0
+          }
+        }
+      ],
+      "paired_medians": {
+        "throughput_ratio": 0.9808308029002821,
+        "low_p99_ratio": 0.9891575363958627,
+        "cpu_ratio": 1.0
+      },
+      "adapter_margin_met": false
+    },
+    {
+      "variant": [
+        "recvmmsg",
+        "reuse"
+      ],
+      "samples": 6,
+      "metrics": {
+        "saturation_correct_per_s": {
+          "median": 102241.21779941945,
+          "minimum": 94086.34907914478,
+          "maximum": 103530.04728980086
+        },
+        "low_p99_us": {
+          "median": 153.4865,
+          "minimum": 90.485,
+          "maximum": 199.471
+        },
+        "cpu_ms": {
+          "median": 80.0,
+          "minimum": 80.0,
+          "maximum": 90.0
+        },
+        "rss_kib": {
+          "median": 2456.0,
+          "minimum": 2428,
+          "maximum": 2576
+        },
+        "receive_calls": {
+          "median": 2657.5,
+          "minimum": 1924,
+          "maximum": 4189
+        },
+        "payload_buffer_constructions": {
+          "median": 17.0,
+          "minimum": 17,
+          "maximum": 17
+        },
+        "saturation_loss": {
+          "median": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "overload_loss": {
+          "median": 5789.0,
+          "minimum": 5789,
+          "maximum": 5789
+        }
+      },
+      "median_ratios_to_baseline": {
+        "saturation_correct_per_s": 1.0279344955759084,
+        "low_p99_us": 0.9507575757575758,
+        "cpu_ms": 0.8888888888888888
+      },
+      "pairs": [
+        {
+          "sequences": [
+            0,
+            3
+          ],
+          "throughput_ratio": 1.105763554534634,
+          "low_p99_ratio": 0.7804785071158873,
+          "cpu_ratio": 0.888888888888889,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -9,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            7,
+            4
+          ],
+          "throughput_ratio": 0.9088779336891999,
+          "low_p99_ratio": 1.1134493867787565,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -7,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            8,
+            11
+          ],
+          "throughput_ratio": 1.023632300399105,
+          "low_p99_ratio": 1.1446309831988224,
+          "cpu_ratio": 1.0,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -10,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            15,
+            12
+          ],
+          "throughput_ratio": 1.0735431957266393,
+          "low_p99_ratio": 0.9395625100093263,
+          "cpu_ratio": 0.888888888888889,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -11,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            16,
+            19
+          ],
+          "throughput_ratio": 1.0388899114846535,
+          "low_p99_ratio": 0.6038210524910913,
+          "cpu_ratio": 0.7999999999999999,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -14,
+            "recovery": 0
+          }
+        },
+        {
+          "sequences": [
+            23,
+            20
+          ],
+          "throughput_ratio": 1.0059706715742898,
+          "low_p99_ratio": 0.7384687794163791,
+          "cpu_ratio": 0.888888888888889,
+          "loss_deltas": {
+            "low": 0,
+            "saturation": 0,
+            "overload": -11,
+            "recovery": 0
+          }
+        }
+      ],
+      "paired_medians": {
+        "throughput_ratio": 1.0312611059418793,
+        "low_p99_ratio": 0.8600205085626068,
+        "cpu_ratio": 0.888888888888889
+      },
+      "adapter_margin_met": false
+    }
+  ],
+  "disposition": "Adapter-only descriptive results; production optimization remains deferred. Payload constructions exclude other heap allocations; CPU uses process ticks. No daemon, multi-interface, MC/DC or general performance acceptance."
+}

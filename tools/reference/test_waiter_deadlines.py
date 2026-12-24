@@ -3,6 +3,9 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
+
+import runtime_source
 
 import verify_waiter_deadlines as evidence
 
@@ -16,8 +19,19 @@ class WaiterDeadlineControls(unittest.TestCase):
         return copy.deepcopy(next(r['observation'] for r in self.report['results']
                                   if r['role'] == role and r['mode'] == 'deadline' and r['transports'] == ['tcp', 'tcp']))
 
+    def test_default_verification_still_requires_the_current_runtime(self):
+        actual = runtime_source.objects
+        def changed(root, commit):
+            snapshot = actual(root, commit)
+            if commit == 'HEAD':
+                snapshot = {**snapshot, 'crates': '0' * 40}
+            return snapshot
+        with patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                evidence.verify()
+
     def test_complete_source_bound_matrix(self):
-        self.assertEqual(evidence.verify(), 32)
+        self.assertEqual(evidence.validate(self.report, require_current=False), 32)
         self.assertEqual(self.report['comparison']['paired_replies'], 32)
         self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
 
@@ -45,7 +59,7 @@ class WaiterDeadlineControls(unittest.TestCase):
             row = next(r for r in report['results'] if r['role'] == role)
             row['observation']['cleanup'][field] = altered
             with self.subTest(role=role, field=field), self.assertRaisesRegex(ValueError, 'cleanup differs'):
-                evidence.validate(report)
+                evidence.validate(report, require_current=False)
 
     def test_peer_must_remain_held_until_first_timeout_is_observed(self):
         value = self.observation(); value['held']['clocks']['release_ms'] = value['held']['clocks']['first_reply_ms'] - 1
@@ -110,19 +124,19 @@ class WaiterDeadlineControls(unittest.TestCase):
                        lambda r: r['build']['observer'].update(pool_sha256='0' * 64)):
             report = copy.deepcopy(self.report); change(report)
             with self.assertRaises(ValueError):
-                evidence.validate(report)
+                evidence.validate(report, require_current=False)
 
     def test_processes_and_profiles_cannot_be_substituted(self):
         for change in (lambda r: r['results'].pop(),
                        lambda r: r['results'][1]['observation'].update(pid=r['results'][0]['observation']['pid'])):
             report = copy.deepcopy(self.report); change(report)
             with self.assertRaises(ValueError):
-                evidence.validate(report)
+                evidence.validate(report, require_current=False)
 
     def test_measured_comparison_is_not_inferred_from_empty_data(self):
         report = copy.deepcopy(self.report); report['comparison']['paired_replies'] = 0
         with self.assertRaises(ValueError):
-            evidence.validate(report)
+            evidence.validate(report, require_current=False)
 
 
 if __name__ == '__main__':

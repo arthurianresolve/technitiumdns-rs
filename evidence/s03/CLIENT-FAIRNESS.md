@@ -96,3 +96,19 @@ their own recorded source until refreshed. Q045, original comparisons and
 independent review remain open; the implementation agent grants no independent
 approval. TLS first-flight improvement and controlled UDP batching evaluation
 remain separate work items.
+
+After merging `4402e2e5`, the complete reference-checker discovery ran 1,051
+tests and reported 228 failures and 58 errors. These include stale runtime,
+source-region and observer-input bindings: historical coverage and replay
+fixtures no longer match current files, so mutation assertions can encounter a
+freshness rejection before their intended invariant. This is not a passing
+reference suite. The default evidence verifier also rejects the older waiter
+retry replay because the runtime differs. Preserve both failed logs and refresh
+the affected evidence; do not remove the freshness guard to make it pass.
+
+The six changed lifecycle/view/cache checker modules separately pass 93 tests
+after their mutation tests explicitly select historical validation. Five new
+controls simulate a changed HEAD and require default qualification to reject
+it. Historical validation still checks the exact recorded commit, source
+snapshot, observations and metadata; it grants no current-runtime credit.
+`verify_evidence.py` continues to use current qualification by default.

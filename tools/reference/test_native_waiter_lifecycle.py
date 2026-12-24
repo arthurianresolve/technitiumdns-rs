@@ -3,6 +3,9 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
+
+import runtime_source
 
 import verify_native_waiter_lifecycle as evidence
 
@@ -15,8 +18,19 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
     def row(self, mode='capacity-2'):
         return copy.deepcopy(next(row for row in self.record['results'] if row['mode'] == mode))
 
+    def test_default_verification_still_requires_the_current_runtime(self):
+        actual = runtime_source.objects
+        def changed(root, commit):
+            snapshot = actual(root, commit)
+            if commit == 'HEAD':
+                snapshot = {**snapshot, 'crates': '0' * 40}
+            return snapshot
+        with patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                evidence.verify()
+
     def test_complete_source_bound_matrix(self):
-        self.assertEqual(evidence.verify(), 26)
+        self.assertEqual(evidence.validate(self.record, require_current=False), 26)
         self.assertEqual(sum(len(row['observations']) for row in self.record['results']), 2128)
 
     def test_historical_evidence_does_not_grant_current_runtime_credit(self):
@@ -41,7 +55,7 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
     def test_namespace_witness_requires_a_boolean(self):
         record = copy.deepcopy(self.record); record['results'][0]['process']['isolated_loopback'] = 1
         with self.assertRaisesRegex(ValueError, 'native waiter execution identity differs'):
-            evidence.validate(record)
+            evidence.validate(record, require_current=False)
 
     def test_each_attachment_needs_its_actual_receiver(self):
         row = self.row(); row['observations'][1]['receivers'] -= 1
@@ -94,14 +108,14 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
                        lambda r: r['build']['variants']['observer'].update(pool_source_sha256='0' * 64)):
             record = copy.deepcopy(self.record); change(record)
             with self.assertRaises(ValueError):
-                evidence.validate(record)
+                evidence.validate(record, require_current=False)
 
     def test_processes_and_profiles_cannot_be_reused_or_dropped(self):
         for change in (lambda r: r['results'].pop(),
                        lambda r: r['results'][1]['process'].update(pid=r['results'][0]['process']['pid'])):
             record = copy.deepcopy(self.record); change(record)
             with self.assertRaises(ValueError):
-                evidence.validate(record)
+                evidence.validate(record, require_current=False)
 
     def test_zero_tests_or_stock_substitution_cannot_pass(self):
         for change in (lambda r: r['results'][0].update(tests_passed=0),
@@ -109,7 +123,7 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
                            binary_sha256=r['build']['variants']['stock']['binary_sha256'])):
             record = copy.deepcopy(self.record); change(record)
             with self.assertRaises(ValueError):
-                evidence.validate(record)
+                evidence.validate(record, require_current=False)
 
 
 if __name__ == '__main__':
