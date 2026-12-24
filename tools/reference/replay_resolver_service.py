@@ -56,13 +56,14 @@ def forwarding_zone(origin):
 
 
 @contextlib.contextmanager
-def daemon(peer, views=None, environment=None, processes=None, zone=None, manifest=None, **limits):
+def daemon(peer, views=None, environment=None, processes=None, zone=None, manifest=None, binary=None, **limits):
     if views is None:
         views = [dict(clients='127.0.0.1/32', default=target(peer))]
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'resolver.json'
         path.write_text(json.dumps(dict(views=views, limits=limits)))
-        cmd = [sys.argv[1], '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:0',
+        cmd = [str(binary) if binary is not None else sys.argv[1],
+               '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:0',
                '--resolver-config', str(path)]
         if zone is not None:
             require(manifest is None, 'duplicate authority configuration')

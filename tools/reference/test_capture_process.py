@@ -33,8 +33,8 @@ class CaptureProcessTests(unittest.TestCase):
     def test_native_output_and_nonzero_exit_are_retained(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name); log = folder / 'worker.log'
-            run_trial([sys.executable, '-c', 'print("captured")'], cwd=folder, log=log)
-            self.assertIn('captured', log.read_text())
+            pid = run_trial([sys.executable, '-c', 'import os;print("captured",os.getpid())'], cwd=folder, log=log)
+            self.assertEqual(log.read_text().strip(), f'captured {pid}')
             with self.assertRaises(subprocess.CalledProcessError) as error:
                 run_trial([sys.executable, '-c', 'raise SystemExit(7)'], cwd=folder, log=log)
             self.assertEqual(error.exception.returncode, 7)

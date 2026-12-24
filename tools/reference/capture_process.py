@@ -28,6 +28,7 @@ def run_trial(command, *, cwd, log, timeout=25):
             status = process.wait()
     if status:
         raise subprocess.CalledProcessError(status, command)
+    return process.pid
 
 
 def collect_profiles(profiles, capture, workers=1):
