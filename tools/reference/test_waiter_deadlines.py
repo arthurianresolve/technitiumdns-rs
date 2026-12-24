@@ -35,6 +35,14 @@ class WaiterDeadlineControls(unittest.TestCase):
         self.assertEqual(self.report['comparison']['paired_replies'], 32)
         self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
 
+    def test_stock_rebuild_evidence_cannot_be_removed_or_reused(self):
+        for change in (lambda stock: stock.pop('recipe_source_sha256'),
+                       lambda stock: stock['project_artifacts'][0].update(fresh=True),
+                       lambda stock: stock.update(binary_sha256=self.report['build']['observer']['binary_sha256'])):
+            report = copy.deepcopy(self.report); change(report['build']['stock'])
+            with self.assertRaises(ValueError):
+                evidence.validate(report, require_current=False)
+
     def test_historical_evidence_does_not_grant_current_runtime_credit(self):
         for folder in evidence.ARCHIVES:
             archived = json.loads((folder / 'report.json').read_bytes())

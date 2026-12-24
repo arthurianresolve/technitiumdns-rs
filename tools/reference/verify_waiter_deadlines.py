@@ -20,7 +20,7 @@ ARCHIVES[POOL_FOLDER] = '7c2ef027581602353a84d54a32dd326f441b93be2a0f77c111c1087
 ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-encrypted-refresh'
 ARCHIVES[ENCRYPTED_FOLDER] = 'e747793998faabeff0c305be93afc12432c43bc1ea6cb292ab65e09688a44e4b'
 FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-admission-refresh'
-GROUP_SHA = None
+GROUP_SHA = 'c0eaf2c0291920a78614544b102227a78623aab83c9bd0c7a5b6ad1c1cba0e78'
 MARKER = 'synthetic-deadline-state '
 
 
@@ -240,9 +240,6 @@ def comparison(rows):
 def validate(report, *, require_current=True):
     import capture_waiter_deadlines as capture
     build = report['build']; commit = build['source_commit']
-    if 'recipe_source_sha256' in build['stock']:
-        from native_stock_build import validate as validate_stock_build
-        validate_stock_build(build['stock'], require_current=require_current)
     require((report['schema'], report['case'], report['schedule']) == (1, case.spec()['case'], case.spec()['schedule']), 'deadline campaign identity differs')
     require(build['source_sha256'] == capture.source(commit, current=False), 'deadline capture source identity differs')
     reference = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())
@@ -259,6 +256,9 @@ def validate(report, *, require_current=True):
     validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
     validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'],
                             require_current=require_current)
+    if subprocess.check_output(['git', 'ls-tree', commit, '--', 'tools/reference/native_stock_build.py'], cwd=case.ROOT):
+        from native_stock_build import validate as validate_stock_build
+        validate_stock_build(build['stock'], require_current=require_current)
     for path, key, modifier in ((case.POOL, 'pool_sha256', case.pool_source), (case.NATIVE, 'native_sha256', case.native_source)):
         original = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=case.ROOT, text=True)
         require(hashlib.sha256(modifier(original).encode()).hexdigest() == build['observer'][key], 'deadline native overlay differs')

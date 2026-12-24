@@ -28,8 +28,13 @@ allowing external dependency-cache reuse. The paired preparation audits the
 stock build before use and rejects identical stock/observer binaries before
 starting any client trials. Historical reports retain their recorded scope.
 
-Repeat the complete paired capture with the corrected build before qualifying
-its report or running dependent retry, DoQ, cache-maintenance or S06 campaigns.
+The [complete corrected paired capture](waiter-deadlines-admission-refresh/README.md)
+at `9dc5d471` passed all 32 fresh processes and raw audit. All 32 original/stock
+paired reply hashes match, with zero measured TTL difference. Stock emitted
+no observer-state events. The corrected stock hash is
+`f86a5be7916058cc48df1bce3ea9d01099ba62bf4c3f7142b355d5e112eecd7f`;
+its 12 repository compiler artifacts were all rebuilt. Dependent campaigns
+must use this qualified build parent and retain their own fresh observations.
 The separate library run at `5ab8d138` rebuilt its resolver test artifact for
 both variants; its distinct binaries, 26 processes and 2,128 snapshots passed
 raw audit and current-source verification.
