@@ -82,6 +82,10 @@ impl Fixture {
     }
 
     fn start(&self, load_candidate: bool) -> Daemon {
+        self.start_control(load_candidate, false)
+    }
+
+    fn start_control(&self, load_candidate: bool, control: bool) -> Daemon {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_tdnsd"));
         cmd.args([
             "--admin-listen",
@@ -93,6 +97,9 @@ impl Fixture {
         .arg(self.dir.join("resolver.json"))
         .arg("--authority-state")
         .arg(self.dir.join("state"));
+        if control {
+            cmd.arg("--authority-control");
+        }
         if load_candidate {
             cmd.arg("--authority-config")
                 .arg(self.dir.join("candidate.json"));
@@ -134,6 +141,105 @@ impl Fixture {
             events,
         }
     }
+}
+
+#[test]
+fn s06_publish_001_online_review_keeps_dns_serving_and_rejects_stale_approval() {
+    use sha2::{Digest, Sha256};
+    use std::os::unix::{fs::PermissionsExt, net::UnixStream};
+    let fixture = Fixture::new();
+    let state = fixture.dir.join("state");
+    fs::set_permissions(&state, fs::Permissions::from_mode(0o700)).unwrap();
+    fixture.candidate(1, "lab.example.com.", "192.0.2.2");
+    let mut initial: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture.dir.join("candidate.json")).unwrap()).unwrap();
+    let mut scoped = initial["zones"].clone();
+    scoped[0]["records"][1]["value"] = json!("192.0.2.8");
+    initial["views"] = json!([{"name":"private","clients":["127.0.0.2/32"],"zones":scoped}]);
+    fs::write(fixture.dir.join("candidate.json"), initial.to_string()).unwrap();
+    let daemon = fixture.start_control(true, true);
+    assert_eq!(
+        fs::metadata(state.join("authority-control.sock"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o600
+    );
+    let check = |address| {
+        let reply = receive(&daemon.send(73, WWW)).0;
+        assert!(reply.metadata.authoritative);
+        assert_eq!(reply.answers[0].data, RData::A(A::new(192, 0, 2, address)));
+    };
+    check(2);
+    let client = UdpSocket::bind("127.0.0.2:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    client
+        .send_to(&query(74, WWW).to_vec().unwrap(), daemon.addr)
+        .unwrap();
+    assert_eq!(
+        receive(&client).0.answers[0].data,
+        RData::A(A::new(192, 0, 2, 8))
+    );
+    // A partial operator frame cannot hold the DNS dispatcher or authority reader.
+    let mut partial = UnixStream::connect(state.join("authority-control.sock")).unwrap();
+    partial.write_all(&[0, 0]).unwrap();
+    check(2);
+    drop(partial);
+    let command = |operation: &str, extra: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+            .args(["authority", operation, "--online", "--state"])
+            .arg(&state)
+            .arg("--manifest")
+            .arg(fixture.dir.join("candidate.json"))
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    initial["generation"] = json!(2);
+    initial["zones"][0]["serial"] = json!(2);
+    initial["zones"][0]["records"][1]["value"] = json!("192.0.2.3");
+    let bytes = serde_json::to_vec(&initial).unwrap();
+    fs::write(fixture.dir.join("candidate.json"), &bytes).unwrap();
+    let digest = Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>();
+    let preview = command("preview", &[]);
+    assert!(
+        preview.status.success(),
+        "{}",
+        String::from_utf8_lossy(&preview.stderr)
+    );
+    let preview = String::from_utf8(preview.stdout).unwrap();
+    assert!(preview.contains(&digest) && preview.contains("192.0.2.3"));
+    check(2);
+    assert!(
+        !command("approve", &["--sha256", "wrong", "--base-generation", "1"])
+            .status
+            .success()
+    );
+    check(2);
+    let approve = command("approve", &["--sha256", &digest, "--base-generation", "1"]);
+    assert!(
+        approve.status.success(),
+        "{}",
+        String::from_utf8_lossy(&approve.stderr)
+    );
+    check(3);
+    assert!(
+        !command("approve", &["--sha256", &digest, "--base-generation", "1"])
+            .status
+            .success()
+    );
+    check(3);
+    drop(daemon);
+    let daemon = fixture.start_control(false, true);
+    assert_eq!(
+        receive(&daemon.send(75, WWW)).0.answers[0].data,
+        RData::A(A::new(192, 0, 2, 3))
+    );
+    drop(daemon);
 }
 
 impl Daemon {

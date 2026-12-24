@@ -61,10 +61,24 @@ impl fmt::Display for FeedStatus {
 
 /// Coordinates one configured feed. Each feed has its own sequential writer.
 pub struct ManagedFeed {
-    source: FeedUrl,
-    writer: Arc<Mutex<FeedCache>>,
+    path: PathBuf,
+    writer: Arc<Mutex<FeedState>>,
+    refresh_gate: Mutex<()>,
     readers: watch::Sender<Option<Arc<DomainZones>>>,
     rejected_cache: Option<io::Error>,
+}
+
+struct FeedState {
+    source: Arc<FeedUrl>,
+    format: FeedFormat,
+    cache: FeedCache,
+    generation: u64,
+    enabled: bool,
+}
+
+pub struct FeedReconfiguration {
+    pub generation: u64,
+    pub rejected_cache: Option<io::Error>,
 }
 
 impl ManagedFeed {
@@ -75,11 +89,18 @@ impl ManagedFeed {
         byte_limit: usize,
     ) -> io::Result<Self> {
         let (cache, rejected_cache) =
-            FeedCache::open_for_source(path, format, byte_limit, source.digest())?;
+            FeedCache::open_for_source(path.clone(), format, byte_limit, source.digest())?;
         let (readers, _) = watch::channel(cache.published().map(|feed| Arc::clone(feed.rules())));
         Ok(Self {
-            source,
-            writer: Arc::new(Mutex::new(cache)),
+            path,
+            writer: Arc::new(Mutex::new(FeedState {
+                source: Arc::new(source),
+                format,
+                cache,
+                generation: 1,
+                enabled: true,
+            })),
+            refresh_gate: Mutex::new(()),
             readers,
             rejected_cache,
         })
@@ -93,13 +114,73 @@ impl ManagedFeed {
         self.writer
             .lock()
             .await
+            .cache
             .published()
             .map(|feed| feed.accepted_at())
     }
 
     pub async fn status(&self) -> FeedStatus {
         let writer = self.writer.lock().await;
-        FeedStatus::from_cache(&writer)
+        FeedStatus::from_cache(&writer.cache)
+    }
+
+    /// Replace the source/parser or enable state without waiting for HTTP.
+    /// A response for an older generation cannot update the cache or readers.
+    /// Group assignments belong to the policy snapshot, not to the download.
+    pub async fn reconfigure(
+        &self,
+        source: FeedUrl,
+        format: FeedFormat,
+        enabled: bool,
+    ) -> io::Result<FeedReconfiguration> {
+        let mut writer = Arc::clone(&self.writer).lock_owned().await;
+        let same_source = writer.source.digest() == source.digest() && writer.format == format;
+        if same_source && writer.enabled == enabled {
+            return Ok(FeedReconfiguration {
+                generation: writer.generation,
+                rejected_cache: None,
+            });
+        }
+        let generation = writer
+            .generation
+            .checked_add(1)
+            .ok_or_else(|| io::Error::other("feed configuration generation exhausted"))?;
+        let path = self.path.clone();
+        let readers = self.readers.clone();
+        tokio::task::spawn_blocking(move || {
+            let rejected_cache = if same_source {
+                None
+            } else {
+                let (cache, rejected) = FeedCache::open_for_source(
+                    path,
+                    format,
+                    writer.cache.byte_limit(),
+                    source.digest(),
+                )?;
+                writer.cache = cache;
+                writer.source = Arc::new(source);
+                writer.format = format;
+                rejected
+            };
+            writer.enabled = enabled;
+            writer.generation = generation;
+            readers.send_replace(
+                enabled
+                    .then(|| {
+                        writer
+                            .cache
+                            .published()
+                            .map(|feed| Arc::clone(feed.rules()))
+                    })
+                    .flatten(),
+            );
+            Ok(FeedReconfiguration {
+                generation,
+                rejected_cache,
+            })
+        })
+        .await
+        .map_err(io::Error::other)?
     }
 
     /// Readers can clone the current immutable rules without waiting for HTTP or disk work.
@@ -108,12 +189,36 @@ impl ManagedFeed {
     }
 
     pub async fn refresh(&self, downloader: &FeedDownloader) -> io::Result<FeedRefresh> {
-        let mut writer = Arc::clone(&self.writer).lock_owned().await;
-        let validator = writer.published().and_then(|feed| feed.last_modified());
-        let downloaded = downloader
-            .fetch(&self.source, validator, writer.byte_limit())
-            .await;
+        let _refresh = self.refresh_gate.lock().await;
+        let (source, generation, validator, byte_limit) = {
+            let writer = self.writer.lock().await;
+            if !writer.enabled {
+                return Ok(FeedRefresh {
+                    outcome: RefreshOutcome::Disabled,
+                    fetch_error: None,
+                    status: FeedStatus::from_cache(&writer.cache),
+                });
+            }
+            (
+                Arc::clone(&writer.source),
+                writer.generation,
+                writer
+                    .cache
+                    .published()
+                    .and_then(|feed| feed.last_modified()),
+                writer.cache.byte_limit(),
+            )
+        };
+        let downloaded = downloader.fetch(&source, validator, byte_limit).await;
         let checked_at = SystemTime::now();
+        let mut writer = Arc::clone(&self.writer).lock_owned().await;
+        if writer.generation != generation {
+            return Ok(FeedRefresh {
+                outcome: RefreshOutcome::Superseded,
+                fetch_error: downloaded.err(),
+                status: FeedStatus::from_cache(&writer.cache),
+            });
+        }
         let readers = self.readers.clone();
         // After staging starts, keep the writer until the file and published rules agree.
         tokio::task::spawn_blocking(move || {
@@ -129,16 +234,16 @@ impl ManagedFeed {
                 Err(FeedFetchError::TooLarge) => Fetch::Rejected(FeedError::TooLarge),
                 Err(_) => Fetch::Failed,
             };
-            let outcome = writer.refresh(fetch, checked_at);
+            let outcome = writer.cache.refresh(fetch, checked_at);
             let outcome = share_refresh_result(
                 &readers,
-                writer.published().map(|feed| feed.rules()),
+                writer.cache.published().map(|feed| feed.rules()),
                 outcome,
             )?;
             Ok(FeedRefresh {
                 outcome,
                 fetch_error: downloaded.err(),
-                status: FeedStatus::from_cache(&writer),
+                status: FeedStatus::from_cache(&writer.cache),
             })
         })
         .await

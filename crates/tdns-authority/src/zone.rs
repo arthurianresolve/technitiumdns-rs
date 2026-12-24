@@ -1,11 +1,13 @@
 //! An immutable, unsigned authority. The manifest is a complete replacement.
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
+use std::net::IpAddr;
 use std::sync::Arc;
 
 use hickory_proto::rr::rdata::{A, AAAA, CNAME, NS, NULL, PTR, SOA, TXT};
 use hickory_proto::rr::{DNSClass, Name, RData, Record, RecordType};
 use hickory_proto::serialize::binary::{BinDecoder, Restrict};
+use ipnet::IpNet;
 use serde::Deserialize;
 use tdns_wire::datagram::{Datagram, ResponseCode};
 
@@ -31,6 +33,25 @@ struct Manifest {
     locally_served_zones: bool,
     generation: u64,
     zones: Vec<ZoneInput>,
+    #[serde(default)]
+    views: Vec<ViewInput>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ViewInput {
+    name: String,
+    clients: Vec<String>,
+    #[serde(default)]
+    locally_served_zones: bool,
+    zones: Vec<ZoneInput>,
+}
+
+#[derive(Debug)]
+struct View {
+    name: String,
+    clients: Vec<IpNet>,
+    snapshot: Snapshot,
 }
 
 #[derive(Deserialize)]
@@ -172,6 +193,7 @@ pub struct Snapshot {
     generation: u64,
     index: SuffixIndex<Name>,
     zones: BTreeMap<Name, Zone>,
+    views: Vec<View>,
 }
 
 /// Routing metadata from the same immutable parent as the public referral.
@@ -245,6 +267,7 @@ impl Snapshot {
             }
             let rrsets = rrset_changes(Some(old), new);
             changes.push(crate::ZoneChange {
+                view: None,
                 origin: origin.to_ascii(),
                 before: Some(version(old)),
                 after: new.map(version),
@@ -254,12 +277,38 @@ impl Snapshot {
         for (origin, new) in &next.zones {
             if !self.zones.contains_key(origin) {
                 changes.push(crate::ZoneChange {
+                    view: None,
                     origin: origin.to_ascii(),
                     before: None,
                     after: Some(version(new)),
                     rrsets: rrset_changes(None, Some(new)),
                 });
             }
+        }
+        // Views form complete namespaces. A view's removal includes every zone.
+        for name in self
+            .views
+            .iter()
+            .chain(&next.views)
+            .map(|view| &view.name)
+            .collect::<BTreeSet<_>>()
+        {
+            let empty = Snapshot::default();
+            let old = self
+                .views
+                .iter()
+                .find(|view| &view.name == name)
+                .map_or(&empty, |view| &view.snapshot);
+            let new = next
+                .views
+                .iter()
+                .find(|view| &view.name == name)
+                .map_or(&empty, |view| &view.snapshot);
+            let (mut diff, _) = old.diff(new);
+            for change in &mut diff {
+                change.view = Some(name.clone());
+            }
+            changes.extend(diff);
         }
         let local = (self.locally_served_zones, next.locally_served_zones);
         (changes, local)
@@ -279,22 +328,95 @@ impl Snapshot {
         }
         let manifest: Manifest =
             serde_json::from_slice(bytes).map_err(|_| invalid("invalid authority manifest"))?;
-        if manifest.generation == 0 || manifest.zones.len() > 4096 {
+        if manifest.generation == 0
+            || manifest.views.len() > 128
+            || manifest.zones.len()
+                + manifest
+                    .views
+                    .iter()
+                    .map(|view| view.zones.len())
+                    .sum::<usize>()
+                > 4096
+        {
             return Err(invalid("invalid generation or zone count"));
         }
+        let mut remaining = MAX_NAMES;
+        let mut snapshot = Self::build(
+            manifest.generation,
+            manifest.locally_served_zones,
+            manifest.zones,
+            &mut remaining,
+            check,
+        )?;
+        let mut names = BTreeSet::new();
+        let mut networks = BTreeSet::new();
+        let mut clients = 0;
+        for view in manifest.views {
+            check()?;
+            clients += view.clients.len();
+            if view.name.is_empty()
+                || view.name.len() > 64
+                || !view
+                    .name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+                || !names.insert(view.name.clone())
+                || view.clients.is_empty()
+                || clients > 1024
+            {
+                return Err(invalid("invalid authority view identity or client count"));
+            }
+            let view_clients = view
+                .clients
+                .iter()
+                .map(|text| {
+                    text.parse::<IpNet>()
+                        .map_err(|_| invalid("invalid authority view network"))
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            for net in &view_clients {
+                if net.addr() != net.network()
+                    || net.addr() != net.addr().to_canonical()
+                    || !networks.insert(*net)
+                {
+                    return Err(invalid("noncanonical or duplicate authority view network"));
+                }
+            }
+            let child = Self::build(
+                manifest.generation,
+                view.locally_served_zones,
+                view.zones,
+                &mut remaining,
+                check,
+            )?;
+            snapshot.views.push(View {
+                name: view.name,
+                clients: view_clients,
+                snapshot: child,
+            });
+        }
+        Ok(snapshot)
+    }
+
+    fn build(
+        generation: u64,
+        locally_served_zones: bool,
+        zones: Vec<ZoneInput>,
+        remaining: &mut usize,
+        check: &impl Fn() -> io::Result<()>,
+    ) -> io::Result<Self> {
         let mut snapshot = Self {
-            generation: manifest.generation,
-            locally_served_zones: manifest.locally_served_zones,
+            generation,
+            locally_served_zones,
             ..Self::default()
         };
-        let mut remaining = MAX_NAMES;
-        for input in manifest.zones {
+        for input in zones {
             check()?;
             let origin = absolute(&input.origin)?;
             if origin.is_wildcard() || snapshot.zones.contains_key(&origin) {
                 return Err(invalid("duplicate or wildcard zone"));
             }
-            let zone = Zone::build(&origin, input, &mut remaining, check)?;
+            let zone = Zone::build(&origin, input, remaining, check)?;
             snapshot
                 .index
                 .insert(&origin.iter().collect::<Vec<_>>(), origin.clone())
@@ -317,6 +439,13 @@ impl Snapshot {
     /// Validate route availability against the immutable resolver configuration
     /// before making a candidate visible, including on recovery.
     pub fn check_forwarders(&self, available: impl Fn(&str) -> bool) -> io::Result<()> {
+        self.check_routes(&available)
+    }
+
+    fn check_routes(&self, available: &impl Fn(&str) -> bool) -> io::Result<()> {
+        for view in &self.views {
+            view.snapshot.check_routes(available)?;
+        }
         for zone in self.zones.values() {
             if let Source::Forward(name) = &zone.source
                 && !available(name)
@@ -331,6 +460,39 @@ impl Snapshot {
 
     pub fn generation(&self) -> u64 {
         self.generation
+    }
+
+    pub(crate) fn view_configuration(&self, name: &str) -> Option<crate::ViewConfiguration> {
+        self.views
+            .iter()
+            .find(|view| view.name == name)
+            .map(|view| crate::ViewConfiguration {
+                clients: view.clients.iter().map(ToString::to_string).collect(),
+                locally_served_zones: view.snapshot.locally_served_zones,
+            })
+    }
+
+    /// Longest client prefix wins. Unmatched clients use the default namespace.
+    /// A selected view never falls back to default authority for a missing zone.
+    pub fn for_client(&self, client: IpAddr) -> &Self {
+        let client = client.to_canonical();
+        self.views
+            .iter()
+            .flat_map(|view| view.clients.iter().map(move |net| (net, view)))
+            .filter(|(net, _)| net.contains(&client))
+            .max_by_key(|(net, _)| net.prefix_len())
+            .map_or(self, |(_, view)| &view.snapshot)
+    }
+
+    pub fn view_names(&self) -> impl Iterator<Item = &str> {
+        self.views.iter().map(|view| view.name.as_str())
+    }
+
+    pub fn view_clients(&self, name: &str) -> Option<&[IpNet]> {
+        self.views
+            .iter()
+            .find(|view| view.name == name)
+            .map(|view| view.clients.as_slice())
     }
 
     pub fn validate_successor(&self, proposed: &Self) -> io::Result<()> {
@@ -358,6 +520,13 @@ impl Snapshot {
             let delta = new.serial.wrapping_sub(old.serial);
             if delta >= 1 << 31 || (delta == 0 && !old.same_records(new)) {
                 return Err(invalid("zone serial must advance"));
+            }
+        }
+        for view in &proposed.views {
+            if let Some(previous) = self.views.iter().find(|old| old.name == view.name) {
+                previous
+                    .snapshot
+                    .validate_successor_checked(&view.snapshot, check)?;
             }
         }
         Ok(())

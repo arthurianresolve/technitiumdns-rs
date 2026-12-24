@@ -23,6 +23,210 @@ const OLD: &str = "Mon, 14 Dec 2026 10:00:00 GMT";
 const NEW: &str = "Mon, 14 Dec 2026 11:00:00 GMT";
 const FORMAT: FeedFormat = FeedFormat::Core(Action::Block);
 
+#[tokio::test]
+async fn s04_lists_001_configuration_change_discards_a_held_download_and_recovers() {
+    timeout(Duration::from_secs(8), async {
+        let scratch = Scratch::new();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let source = |path| format!("http://{address}/{path}").parse().unwrap();
+        let feed = ManagedFeed::open(source("a"), scratch.0.join("feed"), FORMAT, 1024).unwrap();
+        let rules = feed.subscribe();
+        let downloader = FeedDownloader::new(Duration::from_secs(3)).unwrap();
+        let refresh = feed.refresh(&downloader);
+        tokio::pin!(refresh);
+        let stream = tokio::select! {
+            stream = request(&listener, "/a", None) => stream,
+            _ = &mut refresh => panic!("download finished before peer replied"),
+        };
+        assert_eq!(
+            feed.reconfigure(source("b"), FORMAT, true)
+                .await
+                .unwrap()
+                .generation,
+            2
+        );
+        // A -> B -> A cannot make the old A download current again.
+        assert_eq!(
+            feed.reconfigure(source("a"), FORMAT, true)
+                .await
+                .unwrap()
+                .generation,
+            3
+        );
+        reply(stream, "200 OK", Some(OLD), "obsolete.lab.example.com\n").await;
+        assert_eq!(refresh.await.unwrap().outcome, RefreshOutcome::Superseded);
+        assert!(rules.current().is_none());
+        assert_eq!(feed.status().await.active_digest, None);
+        let served = async {
+            reply(
+                request(&listener, "/a", None).await,
+                "200 OK",
+                Some(NEW),
+                "current.lab.example.com\n",
+            )
+            .await;
+        };
+        let (result, ()) = tokio::join!(feed.refresh(&downloader), served);
+        assert_eq!(result.unwrap().outcome, RefreshOutcome::Published);
+        assert_rules(
+            &rules,
+            &["current.lab.example.com"],
+            &["obsolete.lab.example.com"],
+        );
+        let digest = feed.status().await.active_digest;
+        assert_eq!(
+            feed.reconfigure(source("a"), FORMAT, false)
+                .await
+                .unwrap()
+                .generation,
+            4
+        );
+        assert!(rules.current().is_none());
+        assert_eq!(
+            feed.refresh(&downloader).await.unwrap().outcome,
+            RefreshOutcome::Disabled
+        );
+        assert!(
+            timeout(Duration::from_millis(50), listener.accept())
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            feed.reconfigure(source("a"), FORMAT, true)
+                .await
+                .unwrap()
+                .generation,
+            5
+        );
+        assert_eq!(
+            feed.reconfigure(source("a"), FORMAT, true)
+                .await
+                .unwrap()
+                .generation,
+            5
+        );
+        assert_rules(
+            &rules,
+            &["current.lab.example.com"],
+            &["obsolete.lab.example.com"],
+        );
+        assert_eq!(feed.status().await.active_digest, digest);
+        let recovered =
+            ManagedFeed::open(source("a"), scratch.0.join("feed"), FORMAT, 1024).unwrap();
+        assert_eq!(recovered.status().await.active_digest, digest);
+        assert_rules(
+            &recovered.subscribe(),
+            &["current.lab.example.com"],
+            &["obsolete.lab.example.com"],
+        );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn s04_lists_001_parser_replacement_does_not_reinterpret_cached_bytes() {
+    let scratch = Scratch::new();
+    let source = || "http://127.0.0.1:9/feed".parse().unwrap();
+    let feed = ManagedFeed::open(source(), scratch.0.join("feed"), FORMAT, 1024).unwrap();
+    let read = feed.subscribe();
+    let new_format = FeedFormat::Core(Action::Allow);
+    assert_eq!(
+        feed.reconfigure(source(), new_format, true)
+            .await
+            .unwrap()
+            .generation,
+        2
+    );
+    assert!(read.current().is_none());
+    assert!(feed.status().await.active_digest.is_none());
+    assert_eq!(
+        feed.reconfigure(source(), new_format, true)
+            .await
+            .unwrap()
+            .generation,
+        2
+    );
+}
+
+#[tokio::test]
+async fn s04_lists_001_replacement_url_uses_its_own_validator_rules_and_recovery_file() {
+    timeout(Duration::from_secs(8), async {
+        let scratch = Scratch::new();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let source = |path| format!("http://{address}/{path}").parse().unwrap();
+        let feed = ManagedFeed::open(source("a"), scratch.0.join("feed"), FORMAT, 1024).unwrap();
+        let read = feed.subscribe();
+        let downloader = FeedDownloader::new(Duration::from_secs(3)).unwrap();
+        let serve = async {
+            reply(
+                request(&listener, "/a", None).await,
+                "200 OK",
+                Some(OLD),
+                "old.lab.example.com\n",
+            )
+            .await;
+        };
+        assert_eq!(
+            tokio::join!(feed.refresh(&downloader), serve)
+                .0
+                .unwrap()
+                .outcome,
+            RefreshOutcome::Published
+        );
+        let pending = feed.refresh(&downloader);
+        tokio::pin!(pending);
+        let held = tokio::select! {
+            held = request(&listener,"/a",Some(OLD)) => held,
+            _ = &mut pending => panic!("refresh completed before response"),
+        };
+        feed.reconfigure(source("b"), FORMAT, true).await.unwrap();
+        assert!(read.current().is_none());
+        reply(held, "200 OK", Some(NEW), "obsolete.lab.example.com\n").await;
+        assert_eq!(pending.await.unwrap().outcome, RefreshOutcome::Superseded);
+        let serve = async {
+            reply(
+                request(&listener, "/b", None).await,
+                "200 OK",
+                Some(NEW),
+                "replacement.lab.example.com\n",
+            )
+            .await;
+        };
+        assert_eq!(
+            tokio::join!(feed.refresh(&downloader), serve)
+                .0
+                .unwrap()
+                .outcome,
+            RefreshOutcome::Published
+        );
+        assert_rules(
+            &read,
+            &["replacement.lab.example.com"],
+            &["old.lab.example.com", "obsolete.lab.example.com"],
+        );
+        let recovered =
+            ManagedFeed::open(source("b"), scratch.0.join("feed"), FORMAT, 1024).unwrap();
+        assert_rules(
+            &recovered.subscribe(),
+            &["replacement.lab.example.com"],
+            &["old.lab.example.com", "obsolete.lab.example.com"],
+        );
+        // The separate A recovery file keeps its last accepted generation.
+        let recovered =
+            ManagedFeed::open(source("a"), scratch.0.join("feed"), FORMAT, 1024).unwrap();
+        assert_rules(
+            &recovered.subscribe(),
+            &["old.lab.example.com"],
+            &["obsolete.lab.example.com"],
+        );
+    })
+    .await
+    .unwrap();
+}
+
 async fn request(listener: &TcpListener, path: &str, validator: Option<&str>) -> TcpStream {
     let (stream, _) = timeout(Duration::from_secs(3), listener.accept())
         .await

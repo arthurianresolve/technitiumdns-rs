@@ -368,3 +368,7 @@ The plan includes [ten operational resilience cases](technitiumdns-rs/Technitium
 The [16 DNS policy and resolver cases](technitiumdns-rs/Technitium-Rust-DNS-Checks.md) for Q021–Q028 cover packet sizing, list updates, policy explanations, configuration changes, overload, shared requests, stale cache recovery and blocked-answer attribution. The operator preview is optional.
 
 For S09, use the [287 management API cases](technitiumdns-rs/Technitium-Rust-API-Contracts.tsv) and [eight regression scenarios](technitiumdns-rs/Technitium-Rust-API-Checks.md). Run `python3 tools/check_api_plan.py` from the repository root to check the API matrix and scenario links. [Compare local upstream sources](technitiumdns-rs/Technitium-Rust-API-Checks.md#offline-drift-check) before accepting a new baseline. Runtime compatibility remains unverified.
+
+### Client-specific authority and online approval
+
+The authority manifest supports optional client-prefix views. Add `--authority-control` with a private durable authority directory to enable local online review. Use `tdnsd authority preview --online` and `tdnsd authority approve --online` with the reviewed digest and base generation. [Configuration, examples and implementation limits](technitiumdns-rs/Technitium-Material-Improvements.md). These extensions await independent review.

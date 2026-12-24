@@ -1,4 +1,5 @@
 mod authority;
+mod authority_control;
 mod blocking;
 #[cfg(feature = "dnscrypt")]
 mod crypt_admin;
@@ -13,6 +14,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -24,7 +26,7 @@ use tokio::task::JoinSet;
 
 use lifecycle::{Config, serve};
 
-const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT]\n\
+const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-listen IP:PORT] [--resource-report]\n\
     [--dot-listen IP:PORT] [--doh2-listen IP:PORT] [--doh3-listen IP:PORT] [--doq-listen IP:PORT]\n\
     [--tls-cert PEM_PATH --tls-key PEM_PATH] [--tls-require-hybrid]\n\
     [--proxy-udp-listen IP:PORT] [--proxy-tcp-listen IP:PORT] [--proxy-trust RULE]...\n\
@@ -36,17 +38,19 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dns-request-timeout-ms 100..60000]\n\
     [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse] [--forwarder-doq-reuse]
     [--forwarder-edns-padding]\n\
-    [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR]\n\
-    tdnsd authority preview --state DIR --manifest JSON_PATH [--resolver-config JSON_PATH]\n\
+    [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR] [--authority-control]\n\
+    tdnsd authority preview --state DIR --manifest JSON_PATH [--online] [--resolver-config JSON_PATH]\n\
     tdnsd authority approve --state DIR --manifest JSON_PATH --sha256 HEX --base-generation N\n\
-        [--confirm-remove ZONE]... [--resolver-config JSON_PATH]";
+        [--confirm-remove ZONE]... [--online] [--resolver-config JSON_PATH]";
 
 struct Args {
+    resource_report: bool,
     admin: Config,
     dns: dns::Config,
     blocking: Option<PathBuf>,
     resolver: Option<PathBuf>,
     authority: Option<PathBuf>,
+    authority_control: bool,
     state: Option<PathBuf>,
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
@@ -75,12 +79,14 @@ struct Args {
 }
 
 fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String> {
+    let mut resource_report = false;
     #[cfg(feature = "dnscrypt")]
     let mut access = None;
     let mut admin = None;
     let mut blocking = None;
     let mut resolver = None;
     let mut authority = None;
+    let mut authority_control = false;
     let mut state = None;
     let mut forwarding = None;
     let mut forwarding_ca = None;
@@ -181,6 +187,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--authority-state" if state.is_none() => {
                 state = Some(args.next().ok_or(USAGE)?.into());
             }
+            "--authority-control" if !authority_control => authority_control = true,
+            "--resource-report" if !resource_report => resource_report = true,
             "--resolver-config" if resolver.is_none() => {
                 resolver = Some(args.next().ok_or(USAGE)?.into());
             }
@@ -335,6 +343,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         return Err("--forwarding-ca requires --forwarding-config".into());
     }
     let native_mode = resolver.is_some() || authority.is_some() || state.is_some();
+    if authority_control && state.is_none() {
+        return Err("--authority-control requires --authority-state".into());
+    }
     if native_mode
         && (forwarding.is_some()
             || dns.upstream_udp.is_some()
@@ -399,11 +410,13 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         return Err("encrypted client limits require an encrypted DNS listener".into());
     }
     Ok(Some(Args {
+        resource_report,
         admin: admin.unwrap_or_default(),
         dns,
         blocking,
         resolver,
         authority,
+        authority_control,
         state,
         forwarding,
         forwarding_ca,
@@ -517,8 +530,10 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
     let mut expected_digest = None;
     let mut expected_base_generation = None;
     let mut confirmed_removals = BTreeSet::new();
+    let mut online = false;
     while let Some(flag) = args.next() {
         match flag.as_str() {
+            "--online" if !online => online = true,
             "--state" if state.is_none() => {
                 state = Some(PathBuf::from(
                     args.next().ok_or_else(missing_operator_argument)?,
@@ -591,6 +606,25 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
+    if online {
+        if resolver.is_some() {
+            return Err(invalid_operator_argument(
+                "online commands use the daemon's resolver configuration",
+            ));
+        }
+        let output = authority_control::client(
+            &state,
+            &authority_control::Request {
+                operation,
+                expected_digest,
+                expected_base_generation,
+                confirmed_removals,
+            },
+            &bytes,
+        )?;
+        println!("{output}");
+        return Ok(());
+    }
     let store = tdns_authority::Store::open(&state)?;
     let preview = store.preview(&bytes)?;
     let (base_generation, candidate_generation) = preview.generations();
@@ -608,6 +642,12 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
         println!("Authority publication preview");
         println!("manifest sha256: {digest}");
         println!("generation: {base_generation} -> {candidate_generation}");
+        for change in preview.view_changes() {
+            println!(
+                "View {}: {:?} -> {:?}",
+                change.name, change.before, change.after
+            );
+        }
         let (old_local, new_local) = preview.locally_served_zones();
         if old_local != new_local {
             println!("locally served zones: {old_local} -> {new_local}");
@@ -616,6 +656,9 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
             println!("No zone contents changed.");
         }
         for change in preview.changes() {
+            if let Some(view) = &change.view {
+                println!("View {view}");
+            }
             match (&change.before, &change.after) {
                 (Some(before), None) => {
                     println!("Remove zone {} (serial {}).", change.origin, before.serial)
@@ -669,7 +712,7 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
         {
             println!(
                 "Add --confirm-remove {} to approve this zone removal.",
-                change.origin
+                change.confirmation_name()
             );
         }
         return Ok(());
@@ -691,7 +734,7 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
         .changes()
         .iter()
         .filter(|change| change.after.is_none())
-        .map(|change| change.origin.clone())
+        .map(|change| change.confirmation_name())
         .collect::<BTreeSet<_>>();
     if removals != confirmed_removals {
         return Err(io::Error::new(
@@ -789,6 +832,10 @@ async fn run(config: Args) -> io::Result<()> {
         None
     };
     let resolver_counters = native_setup.as_ref().map(|setup| setup.service.counters());
+    let resources = native_setup
+        .as_ref()
+        .filter(|_| config.resource_report)
+        .map(|setup| setup.service.resource_monitor());
     let blocking = config
         .blocking
         .map(|path| {
@@ -824,6 +871,7 @@ async fn run(config: Args) -> io::Result<()> {
     }
     let (stop, watch) = watch::channel(false);
     let mut services = JoinSet::new();
+    let authority_state = config.state.clone();
     let native_authority = if native_mode {
         Some(authority::load(
             config.authority,
@@ -839,6 +887,25 @@ async fn run(config: Args) -> io::Result<()> {
     } else {
         None
     };
+    if config.authority_control {
+        let Some(authority::Authority::Durable(store)) = &native_authority else {
+            return Err(invalid_operator_argument(
+                "authority control requires durable authority",
+            ));
+        };
+        authority_control::start(
+            Arc::clone(store),
+            authority_state
+                .as_deref()
+                .ok_or_else(missing_operator_argument)?,
+            native_setup
+                .as_ref()
+                .map(|setup| setup.forwarder_names.clone())
+                .unwrap_or_default(),
+            &mut services,
+            watch.clone(),
+        )?;
+    }
     #[cfg(feature = "dnscrypt")]
     if let Some(access) = management {
         services.spawn(lifecycle::managed(
@@ -895,6 +962,9 @@ async fn run(config: Args) -> io::Result<()> {
                 let mut stderr = io::stderr().lock();
                 let _ = tdns_transport::transport_counters().write(&mut stderr);
                 if let Some(counters) = &resolver_counters { let _ = counters.snapshot().write(&mut stderr); }
+                if config.resource_report {
+                    let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), "running");
+                }
             }
             _ = client_stats.recv() => {
                 let _ = clients.snapshot().write(&mut io::stderr().lock());
@@ -911,7 +981,54 @@ async fn run(config: Args) -> io::Result<()> {
     while let Some(exit) = services.join_next().await {
         result = result.and(exit.map_err(io::Error::other).and_then(|exit| exit));
     }
+    if let Some(monitor) = &resources {
+        let until = tokio::time::Instant::now() + Duration::from_millis(100);
+        while !monitor.snapshot().quiescent() && tokio::time::Instant::now() < until {
+            tokio::task::yield_now().await;
+        }
+    }
+    if config.resource_report {
+        let _ = write_resource_report(
+            &mut io::stderr().lock(),
+            ingress_limits,
+            &clients,
+            resources.as_ref(),
+            "shutdown",
+        );
+    }
     result
+}
+
+fn write_resource_report(
+    out: &mut impl io::Write,
+    ingress: IngressLimits,
+    clients: &tdns_transport::ClientAdmission,
+    native: Option<&tdns_resolver::ResourceMonitor>,
+    phase: &str,
+) -> io::Result<()> {
+    let limits = clients.limits();
+    writeln!(
+        out,
+        "resource_budget version=1 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_requests={} encrypted_waiters={} rss_budget=unconfigured",
+        ingress.slots,
+        ingress.slots_per_peer,
+        ingress.max_request_bytes,
+        limits.connections.total(),
+        limits.streams.total(),
+        limits.resolver_waiters.total()
+    )?;
+    clients.snapshot().write(out)?;
+    if let Some(monitor) = native {
+        let snapshot = monitor.snapshot();
+        writeln!(
+            out,
+            "native_resource_budget version=1 quiescent={} {snapshot:?}",
+            snapshot.quiescent()
+        )?;
+    } else {
+        writeln!(out, "native_resource_budget unavailable=true")?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

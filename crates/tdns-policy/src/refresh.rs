@@ -28,6 +28,10 @@ pub enum Fetch<'a> {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RefreshOutcome {
+    /// The configuration changed after the download began.
+    Superseded,
+    /// This feed is disabled and no HTTP request was made.
+    Disabled,
     Published,
     Unchanged,
     NotModified,

@@ -30,7 +30,7 @@ pub use counters::{ResolverCounters, ResolverEvent, ResolverSnapshot};
 pub mod dnssec;
 mod health;
 pub mod native;
-pub use native::{ForwarderNames, Service, Setup};
+pub use native::{ForwarderNames, ResourceMonitor, ResourceSnapshot, Service, Setup};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct QuestionKey {

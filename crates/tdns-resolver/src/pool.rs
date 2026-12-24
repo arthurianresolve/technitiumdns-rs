@@ -544,10 +544,70 @@ impl Drop for Owner {
     }
 }
 
+/// A read-only resource monitor. Each semaphore is sampled separately from
+/// cache state, so concurrent observations are not a transaction.
+#[derive(Clone)]
+pub struct ResourceMonitor {
+    state: Arc<Mutex<State>>,
+    workers: Arc<Semaphore>,
+    waiters: Arc<Semaphore>,
+    background: Arc<Semaphore>,
+    limits: Limits,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ResourceSnapshot {
+    pub worker_limit: usize,
+    pub workers_in_use: usize,
+    pub queue_limit: usize,
+    pub flights: usize,
+    pub waiter_limit: usize,
+    pub waiters_in_use: usize,
+    pub background_limit: usize,
+    pub background_in_use: usize,
+    pub cache_entry_limit: usize,
+    pub cache_entries: usize,
+    pub cache_byte_limit: usize,
+    pub cache_reserved_bytes: usize,
+    pub failure_entries: usize,
+}
+
+impl ResourceSnapshot {
+    pub fn quiescent(&self) -> bool {
+        self.flights == 0
+            && self.workers_in_use == 0
+            && self.waiters_in_use == 0
+            && self.background_in_use == 0
+    }
+}
+
+impl ResourceMonitor {
+    pub fn snapshot(&self) -> ResourceSnapshot {
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        ResourceSnapshot {
+            worker_limit: self.limits.workers,
+            workers_in_use: self.limits.workers - self.workers.available_permits(),
+            queue_limit: self.limits.queue,
+            flights: state.flights.len(),
+            waiter_limit: self.limits.waiters,
+            waiters_in_use: self.limits.waiters - self.waiters.available_permits(),
+            background_limit: self.limits.workers - self.limits.foreground_reserved,
+            background_in_use: self.limits.workers
+                - self.limits.foreground_reserved
+                - self.background.available_permits(),
+            cache_entry_limit: self.limits.entries,
+            cache_entries: state.cache.len(),
+            cache_byte_limit: self.limits.cache_bytes,
+            cache_reserved_bytes: state.bytes,
+            failure_entries: state.failures.len(),
+        }
+    }
+}
+
 pub(super) struct Pool {
     backends: Vec<Arc<Backend>>,
     state: Arc<Mutex<State>>,
-    waiters: Semaphore,
+    waiters: Arc<Semaphore>,
     workers: Arc<Semaphore>,
     background: Arc<Semaphore>,
     prefetch: Arc<Semaphore>,
@@ -565,6 +625,15 @@ impl Drop for Pool {
 }
 
 impl Pool {
+    pub fn resource_monitor(&self) -> ResourceMonitor {
+        ResourceMonitor {
+            state: Arc::clone(&self.state),
+            workers: Arc::clone(&self.workers),
+            waiters: Arc::clone(&self.waiters),
+            background: Arc::clone(&self.background),
+            limits: self.limits,
+        }
+    }
     pub fn new(backends: Vec<Backend>, limits: Limits) -> Self {
         let counters = backends
             .first()
@@ -581,7 +650,7 @@ impl Pool {
             )),
             backends: backends.into_iter().map(Arc::new).collect(),
             state: Arc::default(),
-            waiters: Semaphore::new(limits.waiters),
+            waiters: Arc::new(Semaphore::new(limits.waiters)),
             workers: Arc::new(Semaphore::new(limits.workers)),
             limits,
         }

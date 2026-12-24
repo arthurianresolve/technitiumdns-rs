@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+ipnet.workspace = true
 hickory-proto.workspace = true
 serde.workspace = true
 serde_json.workspace = true

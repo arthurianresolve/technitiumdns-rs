@@ -1,0 +1,78 @@
+# Material improvements outside S03 and S05
+
+The implementation starts from published `dev` at `9a58c9bb`. The complete request covers the sixteen recommendations below. This record tracks implementation and verification separately from slice acceptance.
+
+The architecture requires fresh S05/S06 integrated review before advancing to S07. That review remains open. Later slice implementations remain subject to their prerequisites, original-server comparisons and independent review. No accepted historical slice is reclassified by this work.
+
+| Slice | Recommendation | Implementation in this increment | Remaining work |
+|---|---|---|---|
+| S00 | Identify campaigns affected by input changes | [Freshness report](../tools/reference/evidence_freshness.py), five registered campaigns, changed committed and working inputs, missing paths and ignored Cargo configuration | Register the remaining campaigns and build environment identities. An unchanged input report grants no execution or approval credit. |
+| S01 | Consolidate resource budgets and shutdown reconciliation | Native worker/waiter/background ownership, flights and charged cache bytes are sampled with encrypted-client usage and configured ingress limits with `--resource-report` on SIGUSR1 and shutdown | Global process RSS enforcement, legacy-forwarder gauges and accounting for every application task remain open. |
+| S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
+| S04 | Preserve edits during refresh | ManagedFeed configuration generations reject obsolete downloads after URL, parser or enabled-state changes, including A-to-B-to-A edits | The S09 management transaction must atomically publish group membership and durable configuration. The new library API does not provide that management endpoint. |
+| S04 | Read-only policy simulation | Existing policy reports and impact fixtures retained | Full group/rule/CNAME simulation and the operator interface remain open for S08/S09 integration. |
+| S06 | Client-specific authoritative views | Immutable per-view zones, longest-prefix selection, IPv4/IPv6 clients, atomic persistence and per-view diff/removal review | Listener/key selection, current integrated compatibility comparison and independent review remain open. |
+| S06 | Online zone review and publication | Opt-in private Unix control socket serves preview and digest/base-generation approval through the existing durable writer | Operator identity and RBAC integration belong to S09. Rejected reviews leave active data intact. |
+| S07 | Transactional transfers and deadline-aware refresh | Original transfer and UPDATE evidence retained | Implement after S05/S06 integrated review. Include serial arithmetic, TSIG, interrupted transfers, expiry and restart. |
+| S08 | Bounded query provenance and history | Transport and resolver diagnostics remain available | Record real decision attribution, redact before persistence, and verify retention, cardinality, pagination and drop counts. |
+| S09 | Transactional configuration | Existing authority transactions and new local online controls form an input | Complete v15 API contracts, permissions, activation, listener rollback, import and cold-restart recovery. |
+| S10 | Durable signing-key lifecycle | Resolver validation evidence retained | Implement authoritative signing, parent-DS confirmation, rollover, retirement and controlled recovery after prerequisites. |
+| S11 | Lease-owned DNS reconciliation | Ownership scenarios retained in Q032 | Implement isolated DHCPv4 leases and A/PTR ownership reconciliation after prerequisites. |
+| S12 | Versioned app contracts and isolation | Native hook ordering retained | Complete first-party contracts, quotas, cancellation and extension failure handling after prerequisites. |
+| S13 | Generation-based replication and recovery | Q030 scenarios retained | Implement shared/local field ownership, atomic checkpoints, idempotent retry, promotion and mixed-version trials. |
+| S14 | Installed-service recovery on both architectures | Existing disposable install-root tests retained | Verify booted x86-64/ARM64 systemd hosts, interrupted migration, resolver state, upgrade and rollback. |
+| S15 | Automated release qualification | CI emits the campaign freshness report and runs its mutation tests | Complete current-source replays, independent deviation decisions, measured condition coverage and target-host performance budgets. |
+
+## Authority views
+
+An optional `views` array extends the existing authority manifest. A view has a unique name, canonical client prefixes, its own `zones` and an optional `locally_served_zones` flag. The default `zones` apply to unmatched clients. A matched view supplies the whole authoritative namespace for that client. An absent zone in that view can continue through the existing recursive path. It cannot expose a default authoritative zone.
+
+```json
+{
+  "generation": 1,
+  "zones": [],
+  "views": [
+    {
+      "name": "office",
+      "clients": ["192.0.2.0/24", "2001:db8::/32"],
+      "zones": [
+        {
+          "origin": "example.org.",
+          "serial": 1,
+          "primary": "ns.example.org.",
+          "records": [
+            {"name": "host.example.org.", "type": "A", "ttl": 60, "value": "192.0.2.8"}
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+The longest matching prefix wins regardless of declaration order. IPv4-mapped clients use IPv4 identity. Duplicate prefixes and names, prefixes with host bits, empty client sets and invalid identifiers are rejected. The complete manifest is limited to 8 MiB, 128 views, 1,024 prefixes, 4,096 zones and the existing shared name budget. No TSIG-based view selection is claimed.
+
+One publication commits the default namespace and all views. Existing serial and ownership checks apply within each retained view. Queries that pin an older snapshot retain that complete generation. Preview identifies view assignment and local-zone changes, plus per-view RRset changes. Removing a scoped zone requires `--confirm-remove VIEW/ZONE` during approval.
+
+## Online authority review
+
+Start the daemon with its existing DNS configuration, a private durable authority directory and `--authority-control`. The directory must have mode 0700. The socket `authority-control.sock` has mode 0600. It is local to the daemon host and uses the daemon's configured forwarder identities.
+
+```sh
+tdnsd authority preview --online --state STATE_DIR --manifest CANDIDATE_JSON
+tdnsd authority approve --online --state STATE_DIR --manifest CANDIDATE_JSON --sha256 REVIEWED_DIGEST --base-generation REVIEWED_GENERATION
+```
+
+Use the digest and base printed by preview. Include every requested removal confirmation. Preview stages no durable data, so abandoning it leaves the active generation intact. A changed candidate, stale base or missing confirmation fails approval. The existing publication writer rechecks snapshot identity under its lock, admits the rename only after validation and finishes durability after admission. DNS readers continue on immutable snapshots during the operation.
+
+Control input and output are bounded and use read/write deadlines. The daemon joins the publication writer even when the operator disconnects. If a complete approval loses its reply, inspect the active generation before retrying. Regular files and symlinks at the socket path are preserved and cause startup rejection. Clean shutdown removes only the socket inode owned by this service. A stale socket can be recovered after the exclusive store lock has been acquired.
+
+## Feed configuration and resource diagnostics
+
+`ManagedFeed::reconfigure` is the candidate library boundary for S09. It uses the same source/parser-specific cache files as ordinary refresh. Editing the configuration does not wait for HTTP. A download records its configuration generation and checks it again under the writer lock before publication. Disabling a feed removes it from readers while retaining its last usable cache. Re-enabling the same source restores those rules. Replacing the source selects its separate validator and cache. Persistence of the configuration itself belongs to the future management transaction.
+
+With `--resource-report`, SIGUSR1 emits configured ingress and encrypted-client limits, observed client ownership and native resolver resources. Shutdown samples the same resources after joining services and allows up to 100 ms for aborted worker cleanup. `quiescent=false` exposes remaining ownership. Semaphore samples and cache state are not one multi-field transaction. Cache reserved bytes describe admission accounting. Process RSS has no configured hard budget and is reported as unconfigured. A daemon without the native resolver reports native data as unavailable.
+
+## Verification and acceptance
+
+The [implementation evidence](../evidence/material-improvements/README.md) records commands, observed results and failures. Candidate-only tests supply no new original-server observations. Intended extensions are pending entries in the compatibility register. Condition-level measurements and independent review remain open. The next production slice remains S07 after the required S05/S06 integrated review.

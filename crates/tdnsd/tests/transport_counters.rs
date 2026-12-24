@@ -25,6 +25,65 @@ fn signal(daemon: &Daemon, name: &str) {
     );
 }
 
+#[test]
+fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown() {
+    let mut daemon = Daemon(
+        Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+            .args(["--admin-listen", "127.0.0.1:0", "--resource-report"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (ready, readiness) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if line.starts_with("admin listening on ") {
+                let _ = ready.send(());
+                break;
+            }
+        }
+    });
+    let stderr = daemon.0.stderr.take().unwrap();
+    let (output, lines) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if output.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    readiness.recv_timeout(Duration::from_secs(3)).unwrap();
+    let read_report = |phase: &str| {
+        loop {
+            let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+            if line.starts_with("resource_budget version=1 ") {
+                assert!(line.contains(&format!("phase={phase}")));
+                assert!(line.contains("rss_budget=unconfigured"));
+                break;
+            }
+        }
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "client_admission version=1 registered_clients=0"
+        );
+        for name in ["connection", "stream", "resolver_waiter"] {
+            let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+            assert!(line.starts_with(&format!("resource={name} active=0 ")));
+        }
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "native_resource_budget unavailable=true"
+        );
+    };
+    signal(&daemon, "-USR1");
+    read_report("running");
+    signal(&daemon, "-TERM");
+    read_report("shutdown");
+    assert!(daemon.0.wait().unwrap().success());
+}
+
 fn snapshot(daemon: &Daemon, lines: &Receiver<String>) -> BTreeMap<(String, String), u64> {
     signal(daemon, "-USR1");
     let next = || lines.recv_timeout(Duration::from_secs(3)).unwrap();

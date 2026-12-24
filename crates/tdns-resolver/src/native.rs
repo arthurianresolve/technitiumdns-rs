@@ -14,6 +14,7 @@ use hickory_resolver::proto::{
     rr::Name,
 };
 use ipnet::IpNet;
+pub use pool::{ResourceMonitor, ResourceSnapshot};
 use reply::Failure;
 use std::{collections::BTreeMap, future::Future, net::IpAddr, sync::Arc};
 use tdns_engine::{Delegation, ForwardRoute, Resolve, SilentDrop};
@@ -95,6 +96,9 @@ pub struct Service {
 }
 
 impl Service {
+    pub fn resource_monitor(&self) -> ResourceMonitor {
+        self.pool.resource_monitor()
+    }
     pub fn counters(&self) -> crate::ResolverCounters {
         self.pool.counters.clone()
     }

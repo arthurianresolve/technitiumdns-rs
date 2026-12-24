@@ -12,10 +12,20 @@ pub struct ZoneVersion {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ZoneChange {
+    pub view: Option<String>,
     pub origin: String,
     pub before: Option<ZoneVersion>,
     pub after: Option<ZoneVersion>,
     pub rrsets: Vec<RrsetChange>,
+}
+
+impl ZoneChange {
+    pub fn confirmation_name(&self) -> String {
+        self.view.as_ref().map_or_else(
+            || self.origin.clone(),
+            |view| format!("{view}/{}", self.origin),
+        )
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -26,17 +36,51 @@ pub struct RrsetChange {
     pub after: Vec<String>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct ViewConfiguration {
+    pub clients: Vec<String>,
+    pub locally_served_zones: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct ViewChange {
+    pub name: String,
+    pub before: Option<ViewConfiguration>,
+    pub after: Option<ViewConfiguration>,
+}
+
 /// The originating live snapshot also distinguishes stores with equal generation numbers.
 pub struct Preview {
     base: Arc<Snapshot>,
     bytes: Box<[u8]>,
     generation: u64,
     changes: Vec<ZoneChange>,
+    views: Vec<ViewChange>,
     local: (bool, bool),
     exact_replay: bool,
 }
 
 impl Preview {
+    pub fn view_changes(&self) -> &[ViewChange] {
+        &self.views
+    }
+
+    fn compare_views(base: &Snapshot, candidate: &Snapshot) -> Vec<ViewChange> {
+        let names: std::collections::BTreeSet<_> =
+            base.view_names().chain(candidate.view_names()).collect();
+        names
+            .into_iter()
+            .filter_map(|name| {
+                let before = base.view_configuration(name);
+                let after = candidate.view_configuration(name);
+                (before != after).then(|| ViewChange {
+                    name: name.into(),
+                    before,
+                    after,
+                })
+            })
+            .collect()
+    }
     pub fn generations(&self) -> (u64, u64) {
         (self.base.generation(), self.generation)
     }
@@ -61,11 +105,13 @@ impl Store {
         let (base, exact_replay) = self.preview_base(bytes)?;
         let candidate = Snapshot::parse(bytes)?;
         let (changes, local) = base.diff(&candidate);
+        let views = Preview::compare_views(&base, &candidate);
         Ok(Preview {
             base,
             bytes: bytes.into(),
             generation: candidate.generation(),
             changes,
+            views,
             local,
             exact_replay,
         })

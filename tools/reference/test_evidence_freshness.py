@@ -1,0 +1,93 @@
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from evidence_freshness import assess
+
+
+class FreshnessTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git('init', '-q')
+        self.git('config', 'user.email', 'synthetic@example.invalid')
+        self.git('config', 'user.name', 'Synthetic test')
+        (self.root / 'crates').mkdir()
+        (self.root / 'crates/source.rs').write_text('baseline')
+        (self.root / 'Cargo.lock').write_text('baseline lock')
+        (self.root / '.gitignore').write_text('.cargo/\n')
+        self.commit()
+        self.base = self.git('rev-parse', 'HEAD').strip()
+        self.registry = {'schema': 1, 'campaigns': [{
+            'id': 'synthetic', 'slice': 'S00', 'cases': ['S00-BUILD-001'],
+            'baseline': self.base, 'inputs': ['crates', 'Cargo.lock'], 'checker': 'fixture',
+        }]}
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root, text=True)
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('commit', '-qm', 'synthetic fixture')
+
+    def result(self, **kwargs):
+        return assess(self.root, self.registry, **kwargs)['campaigns'][0]
+
+    def test_equal_commits_and_unrelated_document_changes(self):
+        self.assertEqual(self.result()['status'], 'unchanged_inputs')
+        (self.root / 'notes.md').write_text('unrelated')
+        self.commit()
+        self.assertEqual(self.result()['status'], 'unchanged_inputs')
+
+    def test_runtime_changes_include_exact_files(self):
+        (self.root / 'crates/source.rs').write_text('changed')
+        self.commit()
+        result = self.result()
+        self.assertEqual(result['status'], 'requalification_required')
+        self.assertEqual(result['changed'], ['crates/source.rs'])
+
+    def test_dirty_and_staged_inputs_are_both_reported(self):
+        (self.root / 'Cargo.lock').write_text('changed lock')
+        self.git('add', 'Cargo.lock')
+        (self.root / 'crates/source.rs').unlink()
+        self.assertEqual(self.result()['uncommitted'], ['Cargo.lock', 'crates/source.rs'])
+
+    def test_new_source_and_ignored_cargo_config(self):
+        (self.root / 'crates/new.rs').write_text('new')
+        (self.root / '.cargo').mkdir()
+        (self.root / '.cargo/config.toml').write_text('[build]\n')
+        self.assertEqual(self.result()['uncommitted'], ['.cargo/config.toml', 'crates/new.rs'])
+
+    def test_fixed_snapshot_can_exclude_working_tree(self):
+        (self.root / 'crates/source.rs').unlink()
+        self.assertEqual(self.result(candidate=self.base, working_tree=False)['status'],
+                         'unchanged_inputs')
+
+    def test_missing_or_glob_input_cannot_silently_certify_freshness(self):
+        for path in ['missing-input', 'crates/*']:
+            self.registry['campaigns'][0]['inputs'] = [path]
+            self.assertEqual(self.result()['missing_inputs'], [path])
+            self.assertEqual(self.result()['status'], 'requalification_required')
+
+    def test_missing_revision_is_an_error(self):
+        self.registry['campaigns'][0]['baseline'] = 'missing-revision'
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.result()
+
+    def test_registry_rejects_duplicate_ids_and_pathspecs(self):
+        self.registry['campaigns'] *= 2
+        with self.assertRaises(ValueError):
+            self.result()
+        self.registry['campaigns'].pop()
+        for invalid in [[], ['../outside'], [':(exclude)crates'], ['/outside'], ['crates//file']]:
+            self.registry['campaigns'][0]['inputs'] = invalid
+            with self.assertRaises(ValueError):
+                self.result()
+
+    def test_report_is_json_without_acceptance_claim(self):
+        report = json.loads(json.dumps(assess(self.root, self.registry)))
+        self.assertFalse(any('accepted' in key for key in report))
+        self.assertEqual(report['campaigns'][0]['baseline'], self.base)

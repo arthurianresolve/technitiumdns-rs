@@ -1041,10 +1041,18 @@ async fn wait_for(pool: &Pool, workers: usize, waiters: usize) {
 async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_no_orphan() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let pool = test_pool(&socket, 0, 2, 4000);
+    let monitor = pool.resource_monitor();
+    assert!(monitor.snapshot().quiescent());
     let first = ask(&pool, "a.example.");
     let request = held(&socket).await;
     let joined = ask(&pool, "a.example.");
     wait_for(&pool, 1, 2).await;
+    let active = monitor.snapshot();
+    assert_eq!(
+        (active.flights, active.workers_in_use, active.waiters_in_use),
+        (1, 1, 2)
+    );
+    assert!(!active.quiescent());
     assert!(matches!(
         ask(&pool, "a.example.").await.unwrap(),
         Err(Failure::Busy)
@@ -1059,8 +1067,18 @@ async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_n
     first.abort();
     assert!(first.await.is_err());
     wait_for(&pool, 1, 0).await;
+    let abandoned = monitor.snapshot();
+    assert_eq!(
+        (
+            abandoned.flights,
+            abandoned.workers_in_use,
+            abandoned.waiters_in_use
+        ),
+        (1, 1, 0)
+    );
     release(&socket, request).await;
     wait_for(&pool, 0, 0).await;
+    assert!(monitor.snapshot().quiescent());
     assert!(ask(&pool, "a.example.").await.unwrap().is_ok());
     let retry = ask(&pool, "b.example.");
     let request = held(&socket).await;
@@ -1068,11 +1086,15 @@ async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_n
     release(&socket, request).await;
     assert!(retry.await.unwrap().is_ok());
     wait_for(&pool, 0, 0).await;
+    let recovered = monitor.snapshot();
+    assert!(recovered.quiescent());
+    assert_eq!(recovered.cache_entries, 1);
     let state = pool.state.lock().unwrap();
     assert_eq!(state.cache.len(), 1);
     assert_eq!(state.order.len(), 1);
     assert!(!state.cache.contains_key(&key("a.example.")));
     assert_eq!(state.bytes, state.cache[&key("b.example.")].charge);
+    assert_eq!(recovered.cache_reserved_bytes, state.bytes);
 }
 
 #[test]

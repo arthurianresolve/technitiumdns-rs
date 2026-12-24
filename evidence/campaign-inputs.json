@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "campaigns": [
+    {
+      "id": "native-lifecycle",
+      "slice": "S05",
+      "cases": [
+        "S05-ADMISSION-001",
+        "S05-ADMISSION-002"
+      ],
+      "baseline": "1c88bd371d5967749ec42e8526723ad12ebc74c4",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/verify_native_waiter_lifecycle.py"
+      ],
+      "checker": "tools/reference/verify_native_waiter_lifecycle.py"
+    },
+    {
+      "id": "native-admission",
+      "slice": "S05",
+      "cases": [
+        "S05-STALE-001",
+        "S05-POS-EDE-ADMISSION"
+      ],
+      "baseline": "6733d6adf7c76d5386f8aed819f67a48bae115ac",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/verify_admission_cache_refresh.py"
+      ],
+      "checker": "tools/reference/verify_admission_cache_refresh.py"
+    },
+    {
+      "id": "authority-routing",
+      "slice": "S06",
+      "cases": [
+        "S06-LOCAL-001",
+        "S06-LOCAL-002"
+      ],
+      "baseline": "9dc5d471079991f30952a2d6a28e34ccf2a58b46",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/native_integration_evidence.py"
+      ],
+      "checker": "tools/reference/native_integration_evidence.py"
+    },
+    {
+      "id": "caller-deadlines",
+      "slice": "S05",
+      "cases": [
+        "S05-SHARING-001",
+        "S05-SHARING-002"
+      ],
+      "baseline": "9dc5d471079991f30952a2d6a28e34ccf2a58b46",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/verify_waiter_deadlines.py"
+      ],
+      "checker": "tools/reference/verify_waiter_deadlines.py"
+    },
+    {
+      "id": "forwarding-index",
+      "slice": "S04",
+      "cases": [
+        "S05-FORWARD-001"
+      ],
+      "baseline": "b34d9a0c19053f6cc768220888c29ebc5a733296",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/verify_forwarding_index.py"
+      ],
+      "checker": "tools/reference/verify_forwarding_index.py"
+    }
+  ]
+}

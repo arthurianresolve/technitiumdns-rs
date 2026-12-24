@@ -29,13 +29,18 @@ impl Lookup for Authority {
     async fn lookup_route(
         &self,
         query: &Datagram,
-        _: Ingress,
+        ingress: Ingress,
         recursion_available: bool,
     ) -> LookupResult {
         match self {
             Self::Disabled => LookupResult::Miss,
-            Self::Static(snapshot) => snapshot.lookup(query, recursion_available),
-            Self::Durable(store) => store.snapshot().lookup(query, recursion_available),
+            Self::Static(snapshot) => snapshot
+                .for_client(ingress.peer.ip())
+                .lookup(query, recursion_available),
+            Self::Durable(store) => store
+                .snapshot()
+                .for_client(ingress.peer.ip())
+                .lookup(query, recursion_available),
         }
     }
 }

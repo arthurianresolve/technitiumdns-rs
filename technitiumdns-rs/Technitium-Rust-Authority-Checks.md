@@ -189,3 +189,7 @@ For AF_XDP record kernel, driver, queue pairs, CPU affinity, copy mode and privi
 **Control.** Exchange two answer identities while preserving aggregate totals. Separately report a dropped request as a successful response.
 
 Keep TCP Fast Open outside the baseline. For S14 record supported distributions, architectures, kernels and library versions from clean package, upgrade and rollback tests on Linux x86-64 and ARM64. [Knot's packaging changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L134-L142) do not determine this project's support matrix. Ordinary packages must work without XDP privileges, Knot utilities or a .NET runtime.
+
+## Authority view and online publication extensions
+
+Q048 and Q049 track the [new S06 candidate](Technitium-Material-Improvements.md). Extend `S06-LOCAL-001/002` with distinct client-specific authoritative data, empty views, IPv4/IPv6 prefixes and declaration-order changes. Extend `S06-PUBLISH-001/002` with exact view diffs, scoped removal confirmations, concurrent DNS through local preview/approval, stale digest/base rejection and restart. Preserve the earlier pinned comparisons. Original extension observations, current integrated review and measured condition pairs remain open.

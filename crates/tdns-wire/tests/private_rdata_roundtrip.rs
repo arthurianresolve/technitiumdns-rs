@@ -242,6 +242,51 @@ fn forwarder_total_size_boundary() {
 }
 
 #[test]
+fn s02_decode_001_seeded_private_record_properties_preserve_fields_and_opaque_extensions() {
+    // Fixed seed and count make a failing generated example reproducible.
+    let mut state = 0x4d59_5df4_d0f3_3173u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    for iteration in 0..10_000 {
+        let length = (next() % 63 + 1) as usize;
+        let label: String = (0..length)
+            .map(|_| (b'a' + (next() % 26) as u8) as char)
+            .collect();
+        let name = Name::from_ascii(format!("{label}.example.org.")).unwrap();
+        assert_round_trip(&PrivateRdata::Aname(name));
+        let extension: Vec<_> = (0..next() % 512).map(|_| next() as u8).collect();
+        let transport = match next() % 6 {
+            0 => ForwardTransport::Udp,
+            1 => ForwardTransport::Tcp,
+            2 => ForwardTransport::Tls,
+            3 => ForwardTransport::Https,
+            4 => ForwardTransport::Quic,
+            _ => ForwardTransport::Other(200),
+        };
+        let target = format!("{label}.example.org");
+        assert_round_trip(&fwd(
+            transport,
+            &target,
+            Some(settings(
+                ForwardProxy::Default,
+                Some(next() as u8),
+                &extension,
+            )),
+        ));
+        let data = format!("synthetic-{iteration}-{}-λ", next());
+        assert_round_trip(&PrivateRdata::Application(App {
+            name: &label,
+            class_path: "Fixture.Handler",
+            data: &data,
+        }));
+    }
+}
+
+#[test]
 fn debug_output_never_contains_proxy_credentials() {
     let ep = endpoint("h", "alice", "hunter2");
     let value = fwd(
