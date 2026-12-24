@@ -2010,6 +2010,7 @@ dependencies = [
  "reqwest",
  "rustls",
  "sha2",
+ "tdns-config",
  "tokio",
  "tokio-rustls",
 ]
