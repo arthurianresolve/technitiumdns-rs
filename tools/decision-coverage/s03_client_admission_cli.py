@@ -15,8 +15,7 @@ import s03_cli as cli
 import s03_cli_cases as cases
 from runtime_source import capture_runtime_source
 
-INVENTORY = 'evidence/s03/current-refresh-1773846f/inventory.json.gz'
-ORDINARY = 'evidence/s03/multi-interface-udp/report-after-client-admission.json'
+from s03_cohort import INVENTORY, ORDINARY
 SOURCE = 'crates/tdnsd/src/main.rs'
 SPANS = [(394, 9, 394, 51), (395, 12, 395, 50), (396, 12, 396, 50), (397, 12, 397, 31)]
 EXPRESSIONS = ['encrypted_connections_per_client.is_some()', 'encrypted_streams_per_client.is_some()',
@@ -93,8 +92,9 @@ def collect(work, instrumented, ordinary):
             'use a private user/network namespace containing only lo')
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
     work.mkdir()
-    inventory = json.loads(gzip.decompress((ROOT/INVENTORY).read_bytes()))
-    baseline = json.loads((ROOT/ORDINARY).read_bytes())
+    inventory = json.loads(gzip.decompress((INVENTORY).read_bytes()))
+    baseline = json.loads((ORDINARY).read_bytes())
+    require(baseline['source_commit'] == inventory['build']['source_commit'], 'ordinary source cohort differs')
     require(sha(instrumented) == inventory['build']['binary_sha256'] and sha(ordinary) == baseline['binary_sha256'],
             'executable identities differ')
     runtime = capture_runtime_source(ROOT, inventory['build']['source_commit'])
@@ -113,7 +113,7 @@ def collect(work, instrumented, ordinary):
     llvm = Path(subprocess.check_output(['rustc', '+nightly-2026-11-09', '--print', 'sysroot'], text=True).strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin'
     require(all(sha(llvm/tool) == digest for tool, digest in inventory['build']['llvm_sha256'].items()), 'LLVM changed')
     report = dict(schema=1, case='S03-CLIENT-FAIRNESS-001/cli', build_source_commit=inventory['build']['source_commit'],
-                  runtime_source=runtime, inventory_sha256=sha(ROOT/INVENTORY), ordinary_record_sha256=sha(ROOT/ORDINARY),
+                  runtime_source=runtime, inventory_sha256=sha(INVENTORY), ordinary_record_sha256=sha(ORDINARY),
                   binary_sha256=dict(instrumented=sha(instrumented), ordinary=sha(ordinary)),
                   collector_sha256=sha(Path(__file__)), helper_sha256=cases.inputs(ROOT), source_sha256=sha256(source).hexdigest(),
                   spans=[list(s) for s in SPANS], expressions=EXPRESSIONS, indices=indices, compiled_occurrence=name, linked=linked,

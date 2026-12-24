@@ -26,9 +26,9 @@ SCHEDULE = [(n, f'{proto}/{kind}', role) for n in range(2) for proto in PROTOCOL
             for kind in KINDS for role in ('ordinary', 'instrumented')]
 PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
 PAIRS = [
-    dict(record=11908, branch=0, cases=['get-short', 'get-minimum']),
-    dict(record=11908, branch=1, cases=['get-maximum', 'decoded-limit']),
-    dict(record=4800, branch=0, cases=['post-short', 'post-minimum']),
+    dict(record=11186, branch=0, cases=['get-short', 'get-minimum']),
+    dict(record=11186, branch=1, cases=['get-maximum', 'decoded-limit']),
+    dict(record=4804, branch=0, cases=['post-short', 'post-minimum']),
 ]
 
 
@@ -36,7 +36,7 @@ def bindings():
     inventory, disposition, ordinary, *_ = listener.binding()
     name, = [name for name in disposition['functions'] if name.endswith('17validate_dns_size')]
     row = disposition['functions'][name]
-    require([b['physical_record'] for b in row['physical_counter_records']] == [4800, 11908] and
+    require([b['physical_record'] for b in row['physical_counter_records']] == [4804, 11186] and
             [r['span'] for r in row['live_mapping']['regions'] if r['kind'] == 4] ==
             [[227, 8, 227, 25], [230, 8, 230, 22]], 'HTTP size mapping differs')
     tools = ('tools/decision-coverage/s03_http_physical.py', 'tools/reference/s03_physical_profile.py',
@@ -45,12 +45,12 @@ def bindings():
         build_source_commit=inventory['build']['source_commit'], mapping_sha256=listener.sha(listener.mapping.REPORT),
         sources={**http.inputs(ROOT), **{p: listener.sha(ROOT/p) for p in tools}},
         binary_sha256=dict(ordinary=ordinary['binary_sha256'], instrumented=inventory['build']['binary_sha256']),
-        pairs=PAIRS, open_blocks=[dict(record=4800, branch=1, missing='true')],
+        pairs=PAIRS, open_blocks=[dict(record=4804, branch=1, missing='true')],
         review='pending independent observer, mapping and source review', accepted_pair_credit=0)
     return metadata, disposition, inventory
 
 
-def crosscheck(raw, llvm, symbol, copies, cfg):
+def crosscheck(raw, llvm, symbol, copies, cfg, records):
     result = subprocess.run([llvm/'llvm-profdata', 'show', '--counts', '--function='+symbol, raw],
                             capture_output=True, check=True, text=True, timeout=30)
     expected = 'Counters:\n'
@@ -59,7 +59,7 @@ def crosscheck(raw, llvm, symbol, copies, cfg):
         expected += (f'  {symbol}:\n    Hash: {cfg}\n    Counters: 3\n'
                      f'    Function count: {entries}\n    Block counts: {rest}\n')
     require(not result.stderr and result.stdout.startswith(expected+'Instrumentation level: Front-end\n'
-            'Functions shown: 2\nTotal functions: 49908\n'), 'LLVM physical block cross-check differs')
+            f'Functions shown: 2\nTotal functions: {records}\n'), 'LLVM physical block cross-check differs')
 
 
 def observe(folder, binary, case, role, raw):
@@ -113,7 +113,7 @@ def collect(work, binaries, parent):
             if role == 'instrumented':
                 data = raw.read_bytes()
                 blocks = physical.read(data, disposition)[symbol]
-                crosscheck(raw, llvm, symbol, blocks, cfg)
+                crosscheck(raw, llvm, symbol, blocks, cfg, inventory['linked_totals']['profile_records'])
                 archive = work/(stem+'.profraw.gz')
                 archive.write_bytes(gzip.compress(data, compresslevel=5, mtime=0))
                 require(gzip.decompress(archive.read_bytes()) == data, 'profile archive differs')

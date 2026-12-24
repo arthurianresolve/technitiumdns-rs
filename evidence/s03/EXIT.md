@@ -37,11 +37,18 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+The [4ca5ab89 refresh](current-refresh-4ca5ab89/README.md) replaces the stale
+source inventory and reruns the three campaigns below on matching builds.
+The 3,244 LLVM project branch records reconcile with zero unexplained
+residuals. All 58 profiles reconstructed and the corresponding 58 ordinary
+controls passed. All 16 multi-interface replies matched. The 11 candidate
+pairs, Q045 and the critical denominator await review.
+
 The [historical HTTP size campaign](http-physical-pairs/README.md) separates both
 physical records in 36 isolated raw profiles. Three candidate pairs have
 matching ordinary controls. Completed POST bodies still lack an observed
-upper-bound rejection in the helper. Rebuild and replay after the resolver
-changes in `02bb63aa`. No pair has independent approval.
+upper-bound rejection in the helper. The same gap remains after the replay.
+No pair has independent approval.
 
 The [listener socket campaign](listener-socket-pairs/README.md)
 uses the unique physical block for `socket_matches` to link four candidate
@@ -59,7 +66,7 @@ proofs and mutation tests reproducible while default qualification still rejects
 stale runtime evidence. It does not add accepted condition-pair or review credit.
 
 The [admission-option campaign](client-admission-cli/README.md) adds four
-current-source candidates with ten reconstructed raw profiles and ordinary
+candidates on its recorded build with ten reconstructed raw profiles and ordinary
 process controls. It grants no accepted coverage credit. Operational admission
 and lifecycle gates, the critical denominator and independent review remain open.
 

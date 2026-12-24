@@ -12,7 +12,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-REPORT = ROOT/'evidence/s03/client-admission-cli/report.json'
+from s03_cohort import CURRENT
+REPORT = CURRENT/'client-admission-cli.json'
 sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_client_admission_cli as capture
 from runtime_source import validate_runtime_source
@@ -41,14 +42,14 @@ def validate(report):
             report['review_status'] == 'candidate observations only; independent review pending' and
             report['fixed_value_status'] == 'source-bounded pure-value proposal; independent source and mapping review pending',
             'acceptance, denominator or source-proof claim differs')
-    inventory = json.loads(gzip.decompress((ROOT/capture.INVENTORY).read_bytes()))
-    ordinary = json.loads((ROOT/capture.ORDINARY).read_bytes())
-    require(report['inventory_sha256'] == capture.sha(ROOT/capture.INVENTORY) and
-            report['ordinary_record_sha256'] == capture.sha(ROOT/capture.ORDINARY) and
+    inventory = json.loads(gzip.decompress(capture.INVENTORY.read_bytes()))
+    ordinary = json.loads(capture.ORDINARY.read_bytes())
+    require(report['inventory_sha256'] == capture.sha(capture.INVENTORY) and
+            report['ordinary_record_sha256'] == capture.sha(capture.ORDINARY) and
             report['collector_sha256'] == capture.sha(ROOT/'tools/decision-coverage/s03_client_admission_cli.py') and
             report['helper_sha256'] == capture.cases.inputs(ROOT) and
             report['source_sha256'] == capture.sha(ROOT/capture.SOURCE), 'collector, source or input binding differs')
-    require(report['build_source_commit'] == inventory['build']['source_commit'] and
+    require(report['build_source_commit'] == ordinary['source_commit'] == inventory['build']['source_commit'] and
             report['runtime_source'] == inventory['build']['runtime_source'] and
             report['binary_sha256'] == dict(instrumented=inventory['build']['binary_sha256'], ordinary=ordinary['binary_sha256']),
             'actual executable or source snapshot differs')
@@ -180,7 +181,7 @@ def audit(report, work, binary):
     validate(report)
     require(capture.sha(binary) == report['binary_sha256']['instrumented'], 'raw audit executable differs')
     llvm = Path(subprocess.check_output(['rustc', '+nightly-2026-11-09', '--print', 'sysroot'], text=True).strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin'
-    inventory = json.loads(gzip.decompress((ROOT/capture.INVENTORY).read_bytes()))
+    inventory = json.loads(gzip.decompress(capture.INVENTORY.read_bytes()))
     require(all(capture.sha(llvm/tool) == digest for tool, digest in inventory['build']['llvm_sha256'].items()),
             'raw audit LLVM identity differs')
     reconstructed = 0
