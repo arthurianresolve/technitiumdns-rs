@@ -28,6 +28,13 @@ LIMITS = dict(physical_transport='Udp', validation=False, tls_execution=False,
               integrated_acceptance=False, independent_review='pending')
 
 
+def original_logs():
+    return ([f'{role}-common-{repeat}.log' for role, repeat in (('legacy', 'a'), ('original', 'b'))] +
+            [f'reflection-{Path(fixture).name}-{repeat}.log'
+             for fixture in (*case.FIXTURES, 'index-current') for repeat in ('a', 'b')] +
+            [f'original-index-current-{repeat}.log' for repeat in ('a', 'b')])
+
+
 def sha_value(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
@@ -44,7 +51,9 @@ def source_manifest(commit, paths, *, current=False):
 
 
 def validate_build(record, *, current=True):
-    require(type(record) is dict and record['schema'] == 1 and
+    require(type(current) is bool, 'forwarding-index qualification mode must be boolean')
+    require(type(record) is dict and type(record['runtime_source']) is dict and
+            record['runtime_source'].get('schema') == 1 and record['schema'] == 1 and
             record['approval'] == 'pending independent review' and
             record['cargo_args'] == stock.CARGO_ARGS and record['environment'] == stock.BUILD_ENV and
             record['rustc'].startswith('rustc 1.99.1 '), 'forwarding-index build contract differs')
@@ -107,12 +116,8 @@ def summarize(work):
     pids = [a['pid'] for a in actors] + daemons
     require(len(pids) == len(set(pids)) and len(actors) == 24 and len(daemons) == 102,
             'forwarding-index execution identities overlap or are incomplete')
-    original_logs = [f'{role}-common-{repeat}.log' for role, repeat in (('legacy', 'a'), ('original', 'b'))]
-    original_logs += [f'reflection-{Path(fixture).name}-{repeat}.log'
-                      for fixture in (*case.FIXTURES, 'index-current') for repeat in ('a', 'b')]
-    original_logs += [f'original-index-current-{repeat}.log' for repeat in ('a', 'b')]
     return dict(original=original, candidates=executions,
-                original_raw_sha256={name: case.sha(work / name) for name in original_logs},
+                original_raw_sha256={name: case.sha(work / name) for name in original_logs()},
                 selector_sha256=sha_value(expected_selectors), physical_sha256=sha_value(expected_physical),
                 upstream_do=dict(original=False, index=False, linear=False, observer=False,
                                  peer_queries_per_pass=385))
@@ -226,6 +231,11 @@ def validate(report, *, current=True):
                     'forwarding-index retained original selector differs from frozen parent')
     selectors = [dict(fixture=fixture, **row) for fixture, rows in original['selectors'].items() for row in rows]
     observations = report['observations']
+    require(set(observations['original_raw_sha256']) == set(original_logs()) and
+            all(re.fullmatch('[a-f0-9]{64}', digest) is not None
+                for digest in observations['original_raw_sha256'].values()) and
+            re.fullmatch('[a-f0-9]{64}', report['raw_build_sha256']) is not None,
+            'forwarding-index raw artifact manifest differs')
     require(observations['selector_sha256'] == sha_value(selectors) and
             observations['physical_sha256'] == sha_value(comparable(original['physical'])) and
             compare.same(observations['upstream_do'], dict(original=False, index=False, linear=False, observer=False, peer_queries_per_pass=385)),
@@ -243,6 +253,11 @@ def validate(report, *, current=True):
                 type(row['peer_queries']) is int and row['peer_queries'] == (1 if phase == 'cold' else 0) and
                 type(row['reference_internal_callbacks']) is list,
                 'forwarding-index physical baseline or internal-callback evidence differs')
+        callbacks = row['reference_internal_callbacks']
+        fallback = snapshot != 'setup' and selected['routes'] is None
+        require(fallback or not callbacks, 'forwarding-index internal callback attached to a selected route')
+        require(not fallback or phase != 'cold' or any(e['kind'] == 1 for e in callbacks),
+                'forwarding-index cold fallthrough lost internal callback evidence')
     executions = observations['candidates']
     require([(r['role'], r['suite'], r['repeat']) for r in executions] == PROFILES,
             'forwarding-index candidate execution schedule differs')
