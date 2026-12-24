@@ -1,0 +1,917 @@
+{
+  "schema": 1,
+  "case": "S03-CLIENT-FAIRNESS-001/cli",
+  "build_source_commit": "1773846f0769d4642aa1a82e06cb0e51c7d38d47",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "966616097dadc6d05e7fa48070cfacb43864452c",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "ab720b143a6cde4d1f557df5107064af7d449fe9",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "inventory_sha256": "9d045ff50e013bbf3b11bc3abd83bdabb6a4367c0a9e382d4d6f3c42a8ebba1a",
+  "ordinary_record_sha256": "e6575dcd72ba75b540d3fd50717138833d31bbf37f0cb937ab0f917170a69b4f",
+  "binary_sha256": {
+    "instrumented": "63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c",
+    "ordinary": "65b9505e6ce7707803d28b96c8716e03d00e35bc126d203f994abdedf00a7fa2"
+  },
+  "collector_sha256": "4156576bfb2fe187e406f0b73db4b41ee575ec61ac01073827a2fe9c873c8e91",
+  "helper_sha256": {
+    "tools/decision-coverage/s03_cli.py": "695f175f258b5336ee73971ea876025ba7b02ce9a3d7258ee3e2827a7b7caa88",
+    "tools/reference/s03_cli_cases.py": "5495fe2920a7360989ab65f6b012d32eca78c082e162602bd68d8eb5bdc39d03",
+    "tools/reference/s03_cli_review.py": "a70a932b04e7f577667b51c47a120053768a2aa7ec116584f123b47845c7e0fa",
+    "tools/decision-coverage/s03_matrix.py": "b4938112ce2e1d247bfb56522f85e6e75376dadb9cf7f36692b78174f5d70268",
+    "tools/reference/verify_s03_matrix.py": "53f62a04b4fe17d20ce0c9bc705e073359ee15c643adb44567bb13e396e6094d",
+    "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4",
+    "tools/decision-coverage/s03_daemon_loopback_policy.py": "d02bedb1709e3ef4165395efdb2698a238fade803e72928823e23265b6a545ff"
+  },
+  "source_sha256": "c09a14f096c1b4cd901348295a9ede1d169b5d308e9cd2b0a3bbf373148e032c",
+  "spans": [
+    [
+      394,
+      9,
+      394,
+      51
+    ],
+    [
+      395,
+      12,
+      395,
+      50
+    ],
+    [
+      396,
+      12,
+      396,
+      50
+    ],
+    [
+      397,
+      12,
+      397,
+      31
+    ]
+  ],
+  "expressions": [
+    "encrypted_connections_per_client.is_some()",
+    "encrypted_streams_per_client.is_some()",
+    "encrypted_waiters_per_client.is_some()",
+    "!encrypted_listener"
+  ],
+  "indices": [
+    93,
+    94,
+    95,
+    96
+  ],
+  "compiled_occurrence": "_RINvCs36S0Iz3WDPt_5tdnsd9argumentsINtNtNtNtCsjv3H08wFURA_4core4iter8adapters8peekable8PeekableINtNtBB_4skip4SkipNtNtCs2OcTkEc8lAp_3std3env4ArgsEEEB2_",
+  "linked": {
+    "attribution": "single coverage record; no pair credit",
+    "counter_records": [
+      {
+        "cfg": "0x5d5adce8dcdef09b",
+        "count": 181,
+        "first_counter": 21310,
+        "physical_record": 11562
+      }
+    ],
+    "mappings": [
+      {
+        "cfg": "0x5d5adce8dcdef09b",
+        "mapping_sha256": "c5834cb329c828ca809b3dafd8437c261cad762388cc9d736c5727f2310ae82a",
+        "section_offset": 759976
+      }
+    ]
+  },
+  "namespace": "net:[4026532641]",
+  "definitions": {
+    "base": {
+      "options": [],
+      "error": null,
+      "exit": 0,
+      "trace": [
+        false,
+        false,
+        false,
+        null
+      ],
+      "fixed_inputs": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "outcome": false
+    },
+    "connection": {
+      "options": [
+        "--encrypted-connections-per-client",
+        "1"
+      ],
+      "error": "encrypted client limits require an encrypted DNS listener",
+      "exit": 2,
+      "trace": [
+        true,
+        null,
+        null,
+        true
+      ],
+      "fixed_inputs": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "outcome": true
+    },
+    "stream": {
+      "options": [
+        "--encrypted-streams-per-client",
+        "1"
+      ],
+      "error": "encrypted client limits require an encrypted DNS listener",
+      "exit": 2,
+      "trace": [
+        false,
+        true,
+        null,
+        true
+      ],
+      "fixed_inputs": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "outcome": true
+    },
+    "waiter": {
+      "options": [
+        "--encrypted-resolver-waiters-per-client",
+        "1"
+      ],
+      "error": "encrypted client limits require an encrypted DNS listener",
+      "exit": 2,
+      "trace": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "fixed_inputs": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "outcome": true
+    },
+    "listener": {
+      "options": [
+        "--encrypted-connections-per-client",
+        "1",
+        "--dot-listen",
+        "127.0.0.1:0",
+        "--tls-cert",
+        "missing-cert.pem",
+        "--tls-key",
+        "missing-key.pem"
+      ],
+      "error": "missing TLS input",
+      "exit": 1,
+      "trace": [
+        true,
+        null,
+        null,
+        false
+      ],
+      "fixed_inputs": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "outcome": false
+    }
+  },
+  "observations": [
+    {
+      "repeat": 0,
+      "case": "base",
+      "role": "instrumented",
+      "pid": 1396964,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0"
+      ],
+      "application": {
+        "exit": 0,
+        "stderr": "",
+        "readiness": [
+          "admin",
+          "DNS"
+        ]
+      },
+      "outcome": false,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "366a714e588c6735dcaf931acb26e3cf0afcd13f527f0549a31d0c3f61c049b6",
+      "export_sha256": "4cc0a028c1e3a3ba4725321f20ab413fb04db662e6f09011f47eba7884016fd3",
+      "raw_archive_sha256": "4f6f729b30a48a3db4edaf50075daeae6d38f5bed324cb2dbfd7ec504de5052b"
+    },
+    {
+      "repeat": 0,
+      "case": "base",
+      "role": "ordinary",
+      "pid": 1396969,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0"
+      ],
+      "application": {
+        "exit": 0,
+        "stderr": "",
+        "readiness": [
+          "admin",
+          "DNS"
+        ]
+      },
+      "outcome": false,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "connection",
+      "role": "instrumented",
+      "pid": 1396970,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "b54ce795b9cfe2121c05bc39acad616e9214632a4074967111daa202edb3135c",
+      "export_sha256": "831e492c563c6f903ade24edbe7c98afe3df57fd09d8feeef57d2256b3b88ea2",
+      "raw_archive_sha256": "b3ef4dd1cdeb39823bd6843a5f4c29e4555a6582abb4cfbcd01065753d62aa5a"
+    },
+    {
+      "repeat": 0,
+      "case": "connection",
+      "role": "ordinary",
+      "pid": 1396975,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "stream",
+      "role": "instrumented",
+      "pid": 1396976,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-streams-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "a2be107a7d1db65b011ea165669e1b7e087a4a299fc8203510406ff53a971739",
+      "export_sha256": "65205e2fb035cbb9456665726ca3a9c93a0ab890df01379945ae553d29706d14",
+      "raw_archive_sha256": "7b4a099cd91ba6a9d9564b7d0069a4450dd489db189bd615ddc49585199719d8"
+    },
+    {
+      "repeat": 0,
+      "case": "stream",
+      "role": "ordinary",
+      "pid": 1396983,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-streams-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "waiter",
+      "role": "instrumented",
+      "pid": 1396984,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-resolver-waiters-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "166b533981de1b852f3cf1cdcc1f2ea0317b5115b7ce15f4dbb20f81dab4260d",
+      "export_sha256": "155151d578463fa190e26f438ae27882b4b469a354fddea1d7f52fec9f25e553",
+      "raw_archive_sha256": "1258498d2f4e56fe7b560dd5e621b0bdbae30f49c028ec7f3d4cc6130ec19cec"
+    },
+    {
+      "repeat": 0,
+      "case": "waiter",
+      "role": "ordinary",
+      "pid": 1396989,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-resolver-waiters-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "listener",
+      "role": "instrumented",
+      "pid": 1396990,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1",
+        "--dot-listen",
+        "127.0.0.1:0",
+        "--tls-cert",
+        "missing-cert.pem",
+        "--tls-key",
+        "missing-key.pem"
+      ],
+      "application": {
+        "exit": 1,
+        "stderr": "tdnsd: TLS certificate: No such file or directory (os error 2)\n",
+        "readiness": []
+      },
+      "outcome": false,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "raw_sha256": "b62f3e34ed9abf6ad55d39a0e3263a3c10391aae4d3eb7bca8743d7b6d2a7e16",
+      "export_sha256": "bf1a462038bff578f44a876beacbcb477a147898fdbd17b970e1068fb6990e81",
+      "raw_archive_sha256": "8a15bfd2bf62b3da7e88611184d182c79379c52193e88f81fdc76ac9875702c2"
+    },
+    {
+      "repeat": 0,
+      "case": "listener",
+      "role": "ordinary",
+      "pid": 1396995,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1",
+        "--dot-listen",
+        "127.0.0.1:0",
+        "--tls-cert",
+        "missing-cert.pem",
+        "--tls-key",
+        "missing-key.pem"
+      ],
+      "application": {
+        "exit": 1,
+        "stderr": "tdnsd: TLS certificate: No such file or directory (os error 2)\n",
+        "readiness": []
+      },
+      "outcome": false,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "base",
+      "role": "instrumented",
+      "pid": 1396996,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0"
+      ],
+      "application": {
+        "exit": 0,
+        "stderr": "",
+        "readiness": [
+          "admin",
+          "DNS"
+        ]
+      },
+      "outcome": false,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "894322057f715e0c11978d8baee8b44c0cdb7d25fd4c3a78205e06bb094959c1",
+      "export_sha256": "eac4b9394eed7994057064da5e3de51fba61c543af02433f600975fc2e0e75a2",
+      "raw_archive_sha256": "136c69cfd59faa4ff7dfe2efb28875af8bda7461bb2789864436184bd5bf7783"
+    },
+    {
+      "repeat": 1,
+      "case": "base",
+      "role": "ordinary",
+      "pid": 1397003,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0"
+      ],
+      "application": {
+        "exit": 0,
+        "stderr": "",
+        "readiness": [
+          "admin",
+          "DNS"
+        ]
+      },
+      "outcome": false,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "connection",
+      "role": "instrumented",
+      "pid": 1397004,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "5bd1b0864a8f9e369b537cc3a04a1542b5729e9c84933c8f9982c2a58079de47",
+      "export_sha256": "831e492c563c6f903ade24edbe7c98afe3df57fd09d8feeef57d2256b3b88ea2",
+      "raw_archive_sha256": "30ce2d6f09ee507bdb1e0dbd5ab0dacbe9b07e205254fcffc947e11fd5ccb8e4"
+    },
+    {
+      "repeat": 1,
+      "case": "connection",
+      "role": "ordinary",
+      "pid": 1397015,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "stream",
+      "role": "instrumented",
+      "pid": 1397016,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-streams-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "965ad9ed94d73d796910bd9949b1dda0784b59b6d291b2dd19e9c6858905fd24",
+      "export_sha256": "65205e2fb035cbb9456665726ca3a9c93a0ab890df01379945ae553d29706d14",
+      "raw_archive_sha256": "d3149c44f94880c724d21996830458d56dd4c6f9e7d508e1f06e3381ac6f5ed7"
+    },
+    {
+      "repeat": 1,
+      "case": "stream",
+      "role": "ordinary",
+      "pid": 1397021,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-streams-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "waiter",
+      "role": "instrumented",
+      "pid": 1397022,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-resolver-waiters-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "f1479ab0d0ed9635f538c50a432220ab803516ee99c12f2791045c28b90ff7cb",
+      "export_sha256": "155151d578463fa190e26f438ae27882b4b469a354fddea1d7f52fec9f25e553",
+      "raw_archive_sha256": "bc8001e268714d0339e28b9e5deea0ffa800adf10e311eeb34c1f8004404c59c"
+    },
+    {
+      "repeat": 1,
+      "case": "waiter",
+      "role": "ordinary",
+      "pid": 1397027,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-resolver-waiters-per-client",
+        "1"
+      ],
+      "application": {
+        "exit": 2,
+        "stderr": "tdnsd: encrypted client limits require an encrypted DNS listener\n",
+        "readiness": []
+      },
+      "outcome": true,
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "listener",
+      "role": "instrumented",
+      "pid": 1397028,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1",
+        "--dot-listen",
+        "127.0.0.1:0",
+        "--tls-cert",
+        "missing-cert.pem",
+        "--tls-key",
+        "missing-key.pem"
+      ],
+      "application": {
+        "exit": 1,
+        "stderr": "tdnsd: TLS certificate: No such file or directory (os error 2)\n",
+        "readiness": []
+      },
+      "outcome": false,
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "raw_sha256": "19d49aca064dc59128f1e5d5ca5baee8a656eb1d8e482366f1e5c432317bfea4",
+      "export_sha256": "bf1a462038bff578f44a876beacbcb477a147898fdbd17b970e1068fb6990e81",
+      "raw_archive_sha256": "69381cc1daa631161b6aea4ea9fa43caa5f18a17a51539b7ce536510ad8fa6a9"
+    },
+    {
+      "repeat": 1,
+      "case": "listener",
+      "role": "ordinary",
+      "pid": 1397035,
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:0",
+        "--encrypted-connections-per-client",
+        "1",
+        "--dot-listen",
+        "127.0.0.1:0",
+        "--tls-cert",
+        "missing-cert.pem",
+        "--tls-key",
+        "missing-key.pem"
+      ],
+      "application": {
+        "exit": 1,
+        "stderr": "tdnsd: TLS certificate: No such file or directory (os error 2)\n",
+        "readiness": []
+      },
+      "outcome": false,
+      "case_verdict": "pass"
+    }
+  ],
+  "pairs": [
+    {
+      "cases": [
+        "base",
+        "connection"
+      ],
+      "condition": 0,
+      "rule": "unique-cause-compatible candidate; skipped values require source-proof review"
+    },
+    {
+      "cases": [
+        "base",
+        "stream"
+      ],
+      "condition": 1,
+      "rule": "unique-cause-compatible candidate; skipped values require source-proof review"
+    },
+    {
+      "cases": [
+        "base",
+        "waiter"
+      ],
+      "condition": 2,
+      "rule": "unique-cause-compatible candidate; skipped values require source-proof review"
+    },
+    {
+      "cases": [
+        "connection",
+        "listener"
+      ],
+      "condition": 3,
+      "rule": "unique-cause-compatible candidate; skipped values require source-proof review"
+    }
+  ],
+  "common_argv": [
+    "--admin-listen",
+    "127.0.0.1:0",
+    "--dns-listen",
+    "127.0.0.1:0"
+  ],
+  "fixed_value_status": "source-bounded pure-value proposal; independent source and mapping review pending",
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null,
+  "review_status": "candidate observations only; independent review pending"
+}

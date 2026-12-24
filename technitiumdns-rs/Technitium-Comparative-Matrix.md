@@ -157,4 +157,9 @@ resource and rejection reason. [Implementation and limits](../evidence/s03/CLIEN
 This closes the candidate implementation item only. No matched comparative
 ranking, original equivalence, independent approval or MC/DC acceptance follows.
 
+The [admission-option observations](../evidence/s03/client-admission-cli/README.md)
+add four current-source CLI candidates with raw profile reconstruction and
+ordinary-process controls. Operational condition pairs and independent review
+remain open; the historical coverage totals are unchanged.
+
 `S03-UDP-BATCH-001` now has a [four-variant adapter evaluation](../evidence/s03/udp-batch-evaluation/README.md): 24 processes, fixed inputs, capped batches and six paired ratios per candidate. The combined variant's paired median throughput gain was 3.1%, below the predeclared 5% threshold. Production integration remains deferred. The experiment is not a DNS daemon or OxiDNS speed comparison.

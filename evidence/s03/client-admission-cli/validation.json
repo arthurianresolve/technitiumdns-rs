@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "case": "S03-OPERATIONAL-FOLLOWUP-2026-12-24",
+  "checkpoint_commit": "4f0bfafdc205fbb15214ac4bffaad6469790867e",
+  "runtime_source_commit": "1773846f0769d4642aa1a82e06cb0e51c7d38d47",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "966616097dadc6d05e7fa48070cfacb43864452c",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "ab720b143a6cde4d1f557df5107064af7d449fe9",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "rust_test_checkout_commit": "35871e03a8b8b312d50c57d3f57d0380f99de112",
+  "rust_test_checkout_comparison": "git diff --exit-code 4f0bfafd HEAD -- crates vendor Cargo.toml Cargo.lock rust-toolchain.toml .cargo: no differences",
+  "changes": "evidence, collector, verifier and tests only; no production Rust change",
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "host": "Linux x86_64",
+  "lock_sha256": "91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a",
+  "rust_build_environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "observations": [
+    {
+      "command": "cargo +1.99.1 test -p tdns-transport -p tdns-config --lib --locked --offline",
+      "status": "pass",
+      "target_summaries": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 41,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "retained_log": ".reference/transport-config-unit.log",
+      "sha256": "627d54aa8c551df5c1a74c7b0da9116f640239e36e96c03c5e3a630aafe0c125"
+    },
+    {
+      "command": "cargo +1.99.1 test -p tdns-transport --locked --offline --test counters --test pool_lifecycle --test client_fairness",
+      "status": "pass",
+      "target_summaries": [
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "retained_log": ".reference/transport-regressions.log",
+      "sha256": "724c112bf2f69f2a7a5775079207fe6c2e066aa96328eff615ca839efb0bba96"
+    },
+    {
+      "command": "cargo +1.99.1 test -p tdnsd --locked --offline --test connection_pool --test client_fairness --test transport_counters --test resolver_tls_policy",
+      "status": "pass",
+      "target_summaries": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "retained_log": ".reference/daemon-regressions.log",
+      "sha256": "b69d770e0be2f3de6cc040c43dfa7860f08e8e2ee35fa0d58e56c747429f0fbc"
+    },
+    {
+      "command": "two fresh private user/network namespaces: cargo +1.99.1 test -p tdns-transport --test counters --locked --offline s03_transport_counters_001_source_bind_failures_are_counted -- --ignored --exact",
+      "status": "pass",
+      "target_summaries": [
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "retained_log": ".reference/source-counter-replays.log",
+      "sha256": "09605518bfc234135a268d7a2443433a5d39d307f48f3dda0151db73cc0987d4"
+    },
+    {
+      "observation": "6 tests passed",
+      "retained_log": ".reference/admission-cli-tests.log",
+      "sha256": "3c44efaf4663604553e8cbce7429aa3e132129ab15994f75b614911ee11d5083"
+    },
+    {
+      "observation": "4 candidate pairs, 26 rejection controls and 10 raw reconstructions passed",
+      "retained_log": ".reference/admission-cli-audit.log",
+      "sha256": "03088560007f93e31c4230ed500a6c985bbff31ec7acf8af0b3998905047ae62"
+    },
+    {
+      "observation": "15 rejection controls passed",
+      "retained_log": ".reference/inventory-controls.log",
+      "sha256": "c2795cf8dbd97251812d0074138d305de50b83492ccf9977b15adeab751e1783"
+    },
+    {
+      "observation": "24 tests passed",
+      "retained_log": ".reference/targeted-reference.log",
+      "sha256": "ece61b119e2f0cca6ac12d81871f5d3882509729f5f92bf1d257f419ea176f97"
+    },
+    {
+      "observation": "24 retained samples and 14 mutation controls passed",
+      "retained_log": ".reference/batching-verifier.log",
+      "sha256": "c07a312be07936b9f0c16fd84e954475303236eb049eab31d492df0ae999d5ee"
+    },
+    {
+      "observation": "plan consistent; optional client/upstream source comparisons skipped",
+      "retained_log": ".reference/api-plan.log",
+      "sha256": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8"
+    },
+    {
+      "observation": "baseline discovery failed: 1104 tests, 224 failures, 53 errors",
+      "retained_log": ".reference/reference-discovery.log",
+      "sha256": "9a88ee63de4b7677d1e60ea8d5a5f5a1d69336a49f9a6b6840e1ca405c00b62f"
+    },
+    {
+      "observation": "fresh scoped records pass; older integrated-forwarder runtime guard rejects; complete verification remains failed",
+      "retained_log": ".reference/evidence-with-admission-cli.log",
+      "sha256": "4503f35671a2190eb516b223677a37fad65699bb050c4d79d455527cb45095b7"
+    }
+  ],
+  "rust_ordinary_cases_passed": 65,
+  "source_bind_case_namespace_repetitions_passed": 2,
+  "new_candidate_pairs": 4,
+  "accepted_pair_credit": 0,
+  "review_status": "pending independent review",
+  "release_critical_denominator": null,
+  "release_coverage_percent": null,
+  "remaining": [
+    "Q045 and original two-interface comparison",
+    "TLS first-flight upstream dependency",
+    "operational source-matched decision pairs and complete critical denominator",
+    "independent source, observer and mapping review",
+    "integrated-forwarder and remaining source-pinned evidence refresh"
+  ]
+}

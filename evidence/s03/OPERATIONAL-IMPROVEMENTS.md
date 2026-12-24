@@ -20,6 +20,12 @@ review, performance and measured structural coverage separate.
 
 ## Structural coverage and review
 
+The [admission-option campaign](client-admission-cli/README.md) reuses the
+fresh inventory, ordinary daemon identity and retained isolated profiles to
+supply four current-source CLI candidates. Its verifier is part of the main
+evidence gate. Raw reconstruction, skipped-value proofs, independent review
+and full critical coverage remain distinct obligations.
+
 The historical six-scope ledger contains 265 candidates and 125 open slots,
 including 67 egress and 37 early-data/admission slots. The transport supplement
 has 66 candidates and 28 open slots. These are separate ledgers, not an overall
@@ -57,7 +63,8 @@ The [encrypted client owner](CLIENT-FAIRNESS.md) implements separate shared
 connection, request and resolver-waiter limits, including DNSCrypt. Socket,
 daemon and release-pressure checks pass for the recorded modified candidate.
 Original comparison, current structural coverage and independent review remain
-open. TLS first-flight improvement and UDP batching evaluation remain open.
+open. TLS first-flight adoption and the UDP batching evaluation have the
+separate dispositions below.
 
 The [TLS first-flight assessment](TLS-FIRST-FLIGHT.md) confirms the latest
 published rustls has no suitable server-selection policy. Upstream main exposes

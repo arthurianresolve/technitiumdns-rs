@@ -262,6 +262,7 @@ from doq_views_evidence import verify as verify_doq_views_lifecycle
 from cache_maintenance_evidence import verify as verify_cache_maintenance_lifecycle
 from native_integration_evidence import verify as verify_native_integration_lifecycle
 from verify_waiter_retry_deadlines import verify as verify_waiter_retry_deadlines
+from verify_s03_client_admission_cli import verify as verify_s03_client_admission_cli
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -271,6 +272,7 @@ from replay_native_ecs_v6_cap import (
 )
 
 print(verify_s03_refresh_inventory(), 'current-source S03 inventory verified; no pair or denominator credit; independent review remains open.')
+print(verify_s03_client_admission_cli(), 'current-source admission-option candidate pairs verified; no accepted coverage credit; independent review remains open.')
 for report in ('report.json', 'report-after-doq-lifecycle.json', 'report-after-client-admission.json'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                     'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)

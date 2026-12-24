@@ -108,6 +108,12 @@ inventory, while continuing to reject stale integrated replay reports.
 
 ## Acceptance work remaining
 
+The separate [admission-option campaign](../client-admission-cli/README.md)
+now supplies four source-matched CLI candidates and ten reproducible raw
+profiles for this cohort. Its skipped-value proofs and independent review
+remain pending. The inventory's pair-credit fields remain zero; no historical
+pair transfers and no complete denominator follow from the new campaign.
+
 This inventory closes the new cohort's unexplained file-record reconciliation
 and preserves the remaining attribution problems. It does not close the S03
 critical decision coverage gap. Classify the complete critical denominator,
