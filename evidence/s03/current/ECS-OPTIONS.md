@@ -95,11 +95,10 @@ implicit-condition mapping and pairs. The new single-ECS response also
 exposes both outcomes at `373.0`, the non-EDE code guard. Its enclosing OR
 also contains a guarded variant/code macro. The skipped right operand is not
 independently held fixed, and callback attribution remains open. The source census
-keeps those structural parts visible. The new shared totals are 101 candidate
-pairs and 671 open slots, including other slice owners. Ten open shared slots
-have both outcomes; two affect S03. The primary ledger remains 265 / 125 and
-the S03 supplement remains 66 / 28. No release denominator or percentage is
-asserted.
+keeps those structural parts visible. At this checkpoint the ledger had
+101 candidates and 671 open slots. The later [EDE trials](EDE-OPTIONS.md)
+added ten profiles and a candidate at `375.0`. See the [combined ledger](README.md#shared-slot-measurements-and-isolated-pairs)
+for the remaining gaps.
 
 The later [hardware-observer campaign](ECS-PATTERN-HARDWARE.md) separately
 maps the archived daemon's two pattern checks and adds a length-condition

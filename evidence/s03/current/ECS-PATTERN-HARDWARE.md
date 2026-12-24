@@ -128,8 +128,9 @@ These child observations overlap aggregate slot `334.0`. They must not be
 added to the 772-slot shared inventory or counted again for each slice owner.
 The 1,140 earlier profiles supply no child observations here. Their reports,
 all 101 existing aggregate candidates and the primary/supplementary ledgers
-are unchanged. The shared ledger remains 101 candidates / 671 open, and S03
-acceptance remains open.
+are unchanged. At this checkpoint the shared ledger had 101 candidates
+and 671 open slots. The later [EDE campaign](EDE-OPTIONS.md) extended that
+ledger separately. S03 acceptance remains open.
 
 ## Reproduction and retention
 

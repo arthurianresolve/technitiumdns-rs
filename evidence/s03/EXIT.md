@@ -20,8 +20,10 @@ connection, request and resolver-waiter budgets across encrypted listeners.
 Its functional and pressure results do not close structural or independent review.
 The [24 December validation](VALIDATION-2026-12-24.md) records current functional
 checks, the [UDP prototype evaluation](udp-batch-evaluation/README.md) and the
-[upstream TLS dependency](TLS-FIRST-FLIGHT.md). Production batching remains
-deferred. Current structural coverage and independent review remain open.
+[upstream TLS dependency](TLS-FIRST-FLIGHT.md). The [first 120 reply trials](udp-reply-evaluation/README.md)
+and [120 concurrent samples](udp-reply-evaluation/CONCURRENT.md) both support
+deferring production batching. Current structural coverage and independent
+review remain open.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on
@@ -55,10 +57,10 @@ and lifecycle gates, the critical denominator and independent review remain open
 The [1773846f refresh](current-refresh-1773846f/README.md) binds the changed
 operational runtime to a fresh source/compiler/ELF inventory. It reconciles
 3,216 project file records with zero unexplained residuals, while retaining
-four ambiguous mapping names and 120 counterless functions. It grants no
+four duplicate names and 120 counterless functions. It grants no
 new condition-pair or denominator credit. The ledgers below remain historical.
 
-The [default Linux release evidence](current/README.md) supersedes this
+The [archived `b83dc4c1` release evidence](current/README.md) supersedes this
 record's early decision observations. The primary ledger has 265 candidate
 pairs and 125 open slots. The S03 transport supplement has 66 candidates
 and 28 open slots. The [shared ledger](current/README.md#shared-slot-measurements-and-isolated-pairs)

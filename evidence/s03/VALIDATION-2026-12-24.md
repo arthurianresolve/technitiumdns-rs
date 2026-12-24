@@ -43,9 +43,23 @@ condition pairs and independent review remain open.
 
 The complete earlier reference-checker discovery was not a pass: 1,051 tests
 reported 228 failures and 58 errors, including stale source-region, observer
-and runtime bindings. The scoped mutation-test repair does not close that
-broader evidence refresh. The default evidence verifier still rejects the
-stale waiter retry report; its current-source guard remains enabled.
+and runtime bindings. At that checkpoint, the default verifier
+stopped at the stale waiter retry report.
+
+The [checker repair](EVIDENCE-QUALIFICATION.md) restored the historical tests
+without relaxing current-source checks. The [waiter retry refresh](../s05/waiter-retry-deadlines-admission-refresh/README.md)
+now passes. The [integrated evidence gate](../s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+still rejects the older `68700e9a` runtime. The [listener observations](listener-socket-pairs/README.md)
+and [admission cases](client-admission-cli/README.md) each supply four candidate
+pairs pending independent review. The [later UDP reply evaluation](udp-reply-evaluation/README.md)
+and [concurrent receive trial](udp-reply-evaluation/CONCURRENT.md) both
+retained the existing production path.
+
+With the [forwarder replay checks](../s05/ETCHDNS-FORWARDING.md#release-replay-at-056dcffc)
+included, the full reference checker suite passed 1,166 tests. The archived
+daemon verifier also passed in a clean `28f672ad` checkout. Its ledger
+remains historical. The live integrated check still stops at the runtime
+guard described above.
 
 S03 remains open. Required work includes refreshed source-pinned integrated
 replays, actual current-build critical decision inventory/mapping and isolated

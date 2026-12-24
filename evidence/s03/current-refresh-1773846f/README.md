@@ -63,9 +63,12 @@ and each matching physical record and CFG hash. A missing record is not a
 measured zero. No counter is borrowed from a similar function.
 
 The four multiple-mapping names occur in policy `lib.rs`, policy `selector.rs`,
-resolver `pool.rs` and transport `doh.rs`. Each has two coverage records. Their
-CFG records remain separate and unassigned to exported branch copies. They
-are explicitly ambiguous and receive no runtime or pair credit.
+resolver `pool.rs` and transport `doh.rs`. The original inventory kept both records for each name
+without assigning branch copies. The [mapping supplement](MAPPING-DISPOSITIONS.md)
+distinguishes the counter-bearing CFG from its unlinked placeholder in all
+four cases. Two symbols have a unique physical block. The two copies each
+of `Pool::ecs_maximum` and `doh::validate_dns_size` still need separate
+attribution. None of the placeholders represents a measured zero.
 
 The original selected-scope reader rejected the expanded corpus because it
 requires one coverage record per selected name. That failure remains in
@@ -129,9 +132,10 @@ pair transfers and no complete denominator follow from the new campaign.
 This inventory closes the new cohort's unexplained file-record reconciliation
 and preserves the remaining attribution problems. It does not close the S03
 critical decision coverage gap. Classify the complete critical denominator,
-review source-only/generated/vendor obligations, resolve the four CFG mappings
-and 120 counterless functions, and collect source-matched isolated passing
-cases for actual compiled condition occurrences. Do not copy the historical
+review source-only, generated and vendor obligations, attribute the two
+duplicated symbols per physical copy, and investigate the 120 counterless
+functions. Collect isolated passing cases for the remaining compiled
+condition occurrences. Do not copy the historical
 265 primary candidates or infer skipped values. Keep unsupported sites visible.
 
 Refresh source-pinned S05 integrated replays, original comparisons, Q045 and

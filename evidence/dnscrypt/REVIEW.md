@@ -253,3 +253,32 @@ digests changed. The administration section also has new input and
 instrumented and plain executable digests. The 57 protocol and 18
 administration site maps and event digests are unchanged. Independent
 review of the candidate pairs remains open.
+
+### Decision replay at `056dcffc`
+
+On 24 December 2026 both input checks failed against the [previous report](https://github.com/arthurianresolve/technitiumdns-rs/blob/0486d568/evidence/dnscrypt/decisions.json).
+The lockfile changed for both sections. Administration also covers the
+changed daemon and transport manifests, ingress and startup code.
+
+A locked offline Rust 1.99.1 release capture on Linux x86_64 rebuilt
+the plain and instrumented cases for each section. A second invocation in
+a fresh target directory reproduced both [decision reports](decisions.json).
+The 57 protocol and 18 administration site maps, event digests, rule,
+compiler and profile match `0486d568`. Only the input, workspace and two
+executable digests in each section changed. The executable digests identify
+the first capture. The independent replay compares the inputs, rule, sites,
+events, profile and compiler. No extra coverage or approval follows.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.99.1 CARGO_NET_OFFLINE=true
+mkdir -p .reference
+python3 -B tools/decision-coverage/dnscrypt.py --release > .reference/dnscrypt-primary.json
+python3 -B tools/decision-coverage/dnscrypt.py --release --check
+python3 -B tools/decision-coverage/dnscrypt.py --freshness
+python3 -B tools/decision-coverage/dnscrypt_freshness_test.py
+python3 -B tools/transport/dnscrypt/paired.py evidence/dnscrypt/paired.json --check
+```
+
+The published report preserves the previous key order. Its parsed JSON
+matches the primary capture. The reviewed file SHA-256 is
+`45de66086fb7a91b9ab6c3f039efa120eeac24f0d86826336510b05f13a81dcb`.
