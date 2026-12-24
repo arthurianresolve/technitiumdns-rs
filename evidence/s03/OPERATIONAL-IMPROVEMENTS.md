@@ -57,7 +57,8 @@ The [encrypted client owner](CLIENT-FAIRNESS.md) implements separate shared
 connection, request and resolver-waiter limits, including DNSCrypt. Socket,
 daemon and release-pressure checks pass for the recorded modified candidate.
 Original comparison, current structural coverage and independent review remain
-open. TLS first-flight improvement and UDP batching evaluation remain open.
+open. TLS first-flight adoption and the UDP batching evaluation have the
+separate dispositions below.
 
 The [TLS first-flight assessment](TLS-FIRST-FLIGHT.md) confirms the latest
 published rustls has no suitable server-selection policy. Upstream main exposes
