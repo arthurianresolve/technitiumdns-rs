@@ -29,6 +29,7 @@ mod counters;
 pub use counters::{ResolverCounters, ResolverEvent, ResolverSnapshot};
 pub mod dnssec;
 mod health;
+pub use health::HealthSettings;
 pub mod native;
 pub use native::{ForwarderNames, Service, Setup};
 
@@ -1608,6 +1609,9 @@ impl PeerForwarder {
             } else {
                 None
             };
+            let recovery = self.recovery_lease(namespace)?;
+            let exchange_started = Instant::now();
+            let observation_guard = self.exchange_observation(namespace);
             let mut sent = false;
             let result = self
                 .exchange(
@@ -1624,7 +1628,11 @@ impl PeerForwarder {
             {
                 observation.record(true);
             }
-            self.observe_exchange(namespace, result.as_ref().err());
+            self.observe_exchange(namespace, result.as_ref().err(), exchange_started.elapsed());
+            if let Some(guard) = observation_guard {
+                guard.complete();
+            }
+            drop(recovery);
             let (mut response, mut size) = result?;
             if !response.is_answer_to(&upstream_query) || response.is_truncated() {
                 return Err(ResolveError::InvalidResponse);

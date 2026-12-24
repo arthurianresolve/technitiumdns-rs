@@ -5,8 +5,8 @@ The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-De
 maps each ID to its case, pinned Technitium observation or evidence gap, intended
 Rust behavior, implementation, regressions and review status.
 
-The queue has **84 entries: 41 with no additional row-specific evidence listed
-and 43 with row-specific evidence gaps**. These counts describe the recorded
+The queue has **85 entries: 41 with no additional row-specific evidence listed
+and 44 with row-specific evidence gaps**. These counts describe the recorded
 campaigns, not approval readiness. An em dash in Remaining evidence means no
 additional measurement is listed for that row; the [common requirements](#common-requirements-before-a-decision)
 still apply. It does not mean measured zero activity or completed acceptance.
@@ -242,6 +242,7 @@ Report deliberate differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
+| S05-ADAPTIVE-UPSTREAM | Opt-in latency preference, bounded recovery and retry spacing with physical peer and daemon controls. | Original configured comparison, operational workload and integrated replay. | Pending independent review. |
 | S05-VALIDATION-TTL-CAP | Secure RRsets retain newly received data/signature and remaining proof lifetimes; signed failing/corrected regression. | Original server comparison and integrated replay of the correction. | Pending independent review. |
 | S05-AUTHENTICATED-REUSE | Bounded opt-in positive DS/DNSKEY reuse with route/view isolation and signed candidate checks. | Original configured comparison, complete policy matrix and current integrated replay. | Pending independent review. |
 | S05-BACKGROUND-RESERVATION | Configurable foreground seats and independent background caps; held-peer candidate checks. | Original configured comparison, daemon load and current integrated replay. | Pending independent review. |

@@ -525,11 +525,10 @@ impl Backend {
             .then(|| tls::client_config(tls_policy))
             .transpose()?;
         #[cfg(feature = "fixture-roots")]
-        let anchors = fixture_anchor(&target)?;
-        #[cfg(not(feature = "fixture-roots"))]
-        let anchors = None;
-        let anchors = anchors
+        let anchors = fixture_anchor(&target)?
             .unwrap_or_else(|| Arc::new(hickory_resolver::proto::dnssec::TrustAnchors::default()));
+        #[cfg(not(feature = "fixture-roots"))]
+        let anchors = Arc::new(hickory_resolver::proto::dnssec::TrustAnchors::default());
         let validation = ValidationContext {
             cache: (target.validate && limits.validation_reuse_entries > 0).then(|| {
                 hickory_net::dnssec::AuthenticatedCache::new(

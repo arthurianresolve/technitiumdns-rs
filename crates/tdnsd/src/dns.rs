@@ -592,6 +592,7 @@ pub(crate) struct DispatchLimits {
 
 pub(crate) struct ResolverConfig {
     pub(crate) health: bool,
+    pub(crate) adaptive_health: Option<tdns_resolver::HealthSettings>,
     pub(crate) sieve: bool,
     pub(crate) question_backoff: bool,
     pub(crate) doh_reuse: bool,
@@ -618,6 +619,7 @@ pub(crate) fn start(
 ) -> io::Result<()> {
     let ResolverConfig {
         health,
+        adaptive_health,
         sieve,
         question_backoff,
         doh_reuse,
@@ -678,6 +680,12 @@ pub(crate) fn start(
             .with_doh_reuse(doh_reuse)
             .with_doq_reuse(doq_reuse)
             .with_edns_padding(edns_padding);
+            let forwarder = match adaptive_health {
+                Some(settings) => forwarder
+                    .with_adaptive_endpoint_health(settings)
+                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?,
+                None => forwarder,
+            };
             match stale_window {
                 Some(window) => forwarder
                     .with_stale_policy(StalePolicy {

@@ -6636,3 +6636,75 @@ fn s05_stale_001_routed_negative_answer_keeps_soa_and_ede_on_warm_read() {
     );
     stop(&mut daemon);
 }
+
+#[test]
+fn s05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits() {
+    let scratch = Scratch::new();
+    let path = scratch.0.join("forwarding.json");
+    let health = scratch.0.join("health.json");
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let config = serde_json::json!({"networkGroupMap":{"127.0.0.1/32":"one"},
+        "forwarders":[{"name":"peer","forwarderProtocol":"Udp","forwarderAddresses":[peer.local_addr().unwrap().to_string()],"dnssecValidation":false}],
+        "groups":[{"name":"one","forwardings":[{"domains":["adaptive.example"],"forwarders":["peer"]}]}]});
+    std::fs::write(&path, config.to_string()).unwrap();
+    std::fs::write(&health, "{}").unwrap();
+    let (mut daemon, listener) = start_with_options(
+        &path,
+        None,
+        None,
+        &["--forwarder-adaptive-health", health.to_str().unwrap()],
+    );
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut query = Message::query();
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("adaptive.example.").unwrap(),
+        RecordType::A,
+    ));
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let mut buffer = [0; 2048];
+    let (n, source) = peer.recv_from(&mut buffer).unwrap();
+    let upstream = Message::from_vec(&buffer[..n]).unwrap();
+    let mut response = Message::response(upstream.metadata.id, OpCode::Query);
+    response.add_query(upstream.queries[0].clone());
+    response.add_answer(Record::from_rdata(
+        upstream.queries[0].name().clone(),
+        30,
+        RData::A(A([192, 0, 2, 1].into())),
+    ));
+    peer.send_to(&response.to_vec().unwrap(), source).unwrap();
+    let n = client.recv(&mut buffer).unwrap();
+    let reply = Message::from_vec(&buffer[..n]).unwrap();
+    assert_eq!(reply.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(reply.answers.len(), 1);
+    stop(&mut daemon);
+    std::fs::write(&health, "{\"retry_min_ms\":0}").unwrap();
+    let rejected = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--forwarding-config",
+        ])
+        .arg(&path)
+        .arg("--forwarder-adaptive-health")
+        .arg(&health)
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success());
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("adaptive health"));
+    let conflict = Command::new(DAEMON)
+        .args(["--forwarding-config"])
+        .arg(&path)
+        .args(["--forwarder-health", "--forwarder-adaptive-health"])
+        .arg(&health)
+        .output()
+        .unwrap();
+    assert!(!conflict.status.success());
+    assert!(String::from_utf8_lossy(&conflict.stderr).contains("replaces --forwarder-health"));
+}
