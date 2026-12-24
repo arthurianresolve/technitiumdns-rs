@@ -31,9 +31,30 @@ then rejected the integrated-forwarder runtime guard pinned to `68700e9a`.
 That is an outstanding evidence refresh, not a passing complete evidence suite.
 The guard must remain enabled.
 
-Follow-up work will audit retained admission-option profiles against their
-actual executable and publish source-matched isolated observations, regression
-controls and reproducible commands. Candidate observations remain separate
-from reviewed MC/DC acceptance. Q045, source classifications, mapping
-ambiguities, counterless functions and the complete critical denominator
-remain open. S03 is not accepted for the current extended scope.
+The [admission-option follow-up](client-admission-cli/README.md) now publishes
+four source-matched CLI candidates, 26 rejection controls, six verifier unit
+tests and ten byte-matching raw profile/export reconstructions. The retained
+capture was audited rather than duplicated. Its ordinary and instrumented
+processes agree on all five prescribed application outcomes in both repetitions.
+The default evidence gate checks this report before retaining its existing
+integrated-forwarder freshness rejection.
+
+The [run record](client-admission-cli/validation.json) retains source identity,
+compiler, lockfile, commands, results and log digests. Rust regression checks
+used the existing cached build checkout at `35871e03`; its complete runtime
+and Rust test sources matched this checkpoint exactly. On Rust 1.99.1,
+65 ordinary cases passed across transport/configuration unit tests, socket
+counters/fairness/pools and daemon fairness/lifecycle/TLS/counters. The isolated
+source-bind counter case also passed in two fresh network namespaces. Workspace
+formatting and API-plan consistency passed; optional external API-source checks
+were not run.
+
+Complete baseline reference discovery ran 1,104 tests and reported 224 failures
+and 53 errors, including stale source/mapping bindings. This was not a passing
+suite, and the scoped additions do not repair all historical evidence. The
+default evidence verifier still rejects the older integrated-forwarder runtime.
+
+Candidate observations remain separate from reviewed MC/DC acceptance. Q045,
+source classifications, mapping ambiguities, counterless functions and the
+complete critical denominator remain open. S03 is not accepted for the current
+extended scope.

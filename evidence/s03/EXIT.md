@@ -32,6 +32,11 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+The [admission-option campaign](client-admission-cli/README.md) adds four
+current-source candidates with ten reconstructed raw profiles and ordinary
+process controls. It grants no accepted coverage credit. Operational admission
+and lifecycle gates, the critical denominator and independent review remain open.
+
 The [1773846f refresh](current-refresh-1773846f/README.md) binds the changed
 operational runtime to a fresh source/compiler/ELF inventory. It reconciles
 3,216 project file records with zero unexplained residuals, while retaining
