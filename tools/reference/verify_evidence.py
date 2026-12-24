@@ -36,7 +36,7 @@ from check_mtl_rollover import verify as verify_rollover
 from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
 from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
-from runtime_source import validate_runtime_source, objects
+from runtime_source import validate_runtime_source
 from verify_s03_refresh_inventory import verify as verify_s03_refresh_inventory
 from check_iterative_nxdomain import (
     verify_pair as verify_iterative_negative_pair, controls as iterative_negative_controls,
@@ -264,11 +264,12 @@ from native_integration_evidence import verify as verify_native_integration_life
 from verify_waiter_retry_deadlines import verify as verify_waiter_retry_deadlines
 from verify_s03_client_admission_cli import verify as verify_s03_client_admission_cli
 from verify_s03_listener_socket import verify as verify_s03_listener_socket
+from verify_s03_http_physical import verify as verify_s03_http_physical
 from s03_mapping_dispositions import verify as verify_s03_mapping_dispositions
 from verify_forwarding_index import verify as verify_forwarding_index
 from verify_admission_cache_refresh import verify as verify_admission_cache_refresh
 from verify_cache_state_refresh import verify as verify_cache_state_refresh
-from verify_forwarder_trials import verify as verify_forwarder_trials
+from verify_integrated_forwarder import verify as verify_integrated_forwarder
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -277,11 +278,15 @@ from replay_native_ecs_v6_cap import (
     validate_report as validate_native_ecs_v6_cap_report,
 )
 
+# Reopen the integrated replay on any change to the measured runtime.
+print(verify_integrated_forwarder(), 'integrated forwarder replay verified. Independent review remains open.')
 print(verify_s03_refresh_inventory(), 'current-source S03 inventory verified; no pair or denominator credit; independent review remains open.')
 print(verify_s03_mapping_dispositions(), 'S03 mapping metadata reconciled; duplicate physical copies remain open; no accepted coverage credit.')
 print(verify_s03_client_admission_cli(), 'current-source admission-option candidate pairs verified; no accepted coverage credit; independent review remains open.')
 print(verify_s03_listener_socket(), 'listener socket candidate pairs verified. Independent review remains open.')
-subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/check_udp_reply_evidence.py')], check=True)
+print(verify_s03_http_physical(), 'HTTP physical candidates verified. POST upper bound and review remain open.')
+for checker in ('check_udp_reply_evidence.py', 'verify_udp_queue.py', 'verify_udp_adaptive.py'):
+    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport' / checker)], check=True)
 for report in ('report.json', 'report-after-doq-lifecycle.json', 'report-after-client-admission.json'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                     'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
@@ -294,13 +299,6 @@ print(verify_native_integration_lifecycle(), 'current-source native routing/refe
 print(verify_forwarding_index(), 'current-source forwarding-index comparison verified; independent review remains open.')
 print(verify_admission_cache_refresh(), 'current-source positive/negative cache-admission replay verified; independent review remains open.')
 print(verify_cache_state_refresh(), 'current-source cache-state schedules verified; signed integration and independent review remain open.')
-
-verify_forwarder_trials()
-print('Two same-binary cache and retry replays verified. Integrated review remains open.')
-
-# Reopen the runtime review on any subsequent change to the measured source.
-if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):
-    raise ValueError('runtime sources differ from the integrated forwarder evidence')
 
 folder = ROOT / 'evidence/s00'
 
@@ -655,7 +653,7 @@ verify_native_zero_denial_export(zero_denial_native_current_dir,
 for revision, expected_digest, current in [
         ('67341aa', 'd75cbe6bb58026c7a781275b49ae4baf6fa6df426a114c6ef70cc768f4328082', False),
         ('bee5a1e', '8d08a13495b1cd56a69cfeef5f490b129fdacf77f40a67e11847eb92f957dc7c', False),
-        ('68700e9', 'a231f0f5c2c870f45e16a0cbfc95c0c86f8a9f29cc5a14104a67810715240ef9', True)]:
+        ('68700e9', 'a231f0f5c2c870f45e16a0cbfc95c0c86f8a9f29cc5a14104a67810715240ef9', False)]:
     denial_publication = s05 / f'resolver-ecs-zero-denial-native-current-{revision}'
     denial_files = [denial_publication / name for name in
                     ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')]
@@ -4322,7 +4320,7 @@ signed_ecs_profiles = (
     ('f81a7e32ed880c0b0cdca7ba3b3667b4126a1f05', ('overlap', 'exact', 'zero-cap'),
      'ac8b1ae7ba7faf4662b0c71b8605e0a093014e6a36b88440ffce5bb5cfe2313d', False),
     ('68700e9a678ef7210f8fe5c0a155d46631fb4cff', ('overlap', 'exact', 'zero-cap'),
-     '5d2e974d0108d07bb68810f9e0ab2a4edd4fda7d077c6d02aadb1f1cf786809d', True),
+     '5d2e974d0108d07bb68810f9e0ab2a4edd4fda7d077c6d02aadb1f1cf786809d', False),
 )
 for revision, schedules, digest, current in signed_ecs_profiles:
     profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]

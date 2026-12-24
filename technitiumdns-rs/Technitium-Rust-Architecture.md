@@ -254,7 +254,8 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 **Material improvements reopen current-source qualification.** Native counters,
 foreground/background admission and optional stale TTL controls were published
-at `65210f39`; bounded authenticated validation reuse follows in the
+at `65210f39`; bounded authenticated validation reuse was committed at `07365661` and reopens
+that later integrated binding. See the
 [implementation ledger](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md). The campaigns
 below describe the preserved earlier runtime. Fresh applicable comparisons,
 complete current-build MC/DC and independent acceptance remain open. RFC 8198
@@ -262,7 +263,7 @@ has a [review dossier](../evidence/s05/RFC8198-REVIEW.md) with a designated revi
 and no decision yet.
 
 
-**Verification on 24 December 2026.** At `9e7819a3` the [offline verifier](../tools/reference/verify_evidence.py) passed the eight checks below. It then stopped because the runtime differs from the integrated-forwarder capture at `68700e9a`. Repeat that comparison on the current runtime before claiming a complete pass. The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks each producer and the remaining work. The [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md) records why the rebuilt executables and their exact parent revisions matter.
+**Verification on 24 December 2026.** At `9e7819a3` the [offline verifier](../tools/reference/verify_evidence.py) passed the eight checks below. The later [integrated-forwarder replay](../evidence/s05/integrated-forwarder-9a58c9bb/README.md) passed after S05-A changed the runtime. The full command then rejected the earlier S03 inventory. The checks below retain their original scope and require separate fresh runs. The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks each producer and the remaining work. The [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md) records why the rebuilt executables and their exact parent revisions matter.
 
 | Check on the shared client-admission runtime | Verified observations | Remaining limits |
 |---|---|---|

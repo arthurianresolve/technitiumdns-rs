@@ -1,0 +1,31 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -101,6 +101,19 @@
+         return Err(io::Error::other("requires an isolated loopback namespace"));
+     }
+     let socket = UdpSocket::bind("0.0.0.0:0").await?;
++    use nix::sys::socket::{getsockopt, setsockopt, sockopt::RcvBuf};
++    let expected = match std::env::var("S03_QUEUE").as_deref() {
++        Ok("default") => 212_992,
++        Ok("double") => {
++            setsockopt(&socket, RcvBuf, &212_992)?;
++            425_984
++        }
++        _ => return Err(io::ErrorKind::InvalidInput.into()),
++    };
++    let queue = getsockopt(&socket, RcvBuf)?;
++    if queue != expected {
++        return Err(io::Error::other("unexpected effective listener queue"));
++    }
+     let destination = Destination::new(&socket)?;
+     let port = socket.local_addr()?.port();
+     let width = if mode == Mode::Copy { 1 } else { WIDTH };
+@@ -214,7 +227,7 @@
+                 copied_bytes,
+             } = counts;
+             println!(
+-                "calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
++                "queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
+             );
+             return Ok(());
+         }

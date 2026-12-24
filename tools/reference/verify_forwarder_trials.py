@@ -3,17 +3,21 @@
 from copy import deepcopy
 from hashlib import sha256
 import json
+import re
+import subprocess
 from pathlib import Path
 
 from capture_forwarder_trials import validate_pair
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 S05 = ROOT / 'evidence/s05'
-FOLDER = S05 / 'forwarder-trials-056dcffc'
+ARCHIVE = S05 / 'forwarder-trials-056dcffc'
+FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
+INTEGRATED_SHA = 'bb3117bad09bf959dcc59074584a3b9951c93c052a7d1f1dc49d641209b8b355'
 GROUP_SHA = 'b421fc6125a93d9cf8b6c2114117c0fe4c43d09ba3e9776aac10e46e9bc675ef'
 
 
@@ -36,19 +40,63 @@ def compare(report, expected, binary):
     require(same_record(outcomes(report), expected), 'cache or retry observations differ')
 
 
-def verify():
-    verify_group(ROOT, sorted(FOLDER.glob('*.json')), GROUP_SHA, 'forwarder trial refresh')
-    build = json.loads((FOLDER / 'build.json').read_bytes())
-    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
+def validate_build(build, previous):
+    require(type(build['schema']) is int and build['schema'] == 1 and build['review_status'] == 'Independent review pending'
+            and build['rustc'].startswith('rustc 1.99.1 '), 'forwarder build or approval differs')
+    for key in ('source_commit', 'capture_commit', 'peer_commit'):
+        commit = build[key]
+        require(re.fullmatch('[a-f0-9]{40}', commit) and
+                subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT).returncode == 0,
+                'forwarder source is outside the candidate history')
+        qualify_runtime_source(build['runtime_source'], ROOT, commit)
+    require(previous['inputs_sha256'].items() <= build['inputs_sha256'].items(),
+            'forwarder fixture set incomplete or changed')
+    peer = 'tools/resolver-spike'
+    for ref in (build['peer_commit'], 'HEAD'):
+        tree = subprocess.check_output(['git', 'rev-parse', f'{ref}:{peer}'], cwd=ROOT, text=True).strip()
+        require(tree == build['peer']['tree'], 'forwarder validation peer changed')
+    require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--', peer],
+                                        cwd=ROOT), 'forwarder validation peer has local edits')
     for path, digest in build['inputs_sha256'].items():
-        require(sha256((ROOT / path).read_bytes()).hexdigest() == digest,
+        blob = subprocess.check_output(['git', 'show', build['peer_commit'] + ':' + path], cwd=ROOT)
+        require(sha256(blob).hexdigest() == digest == sha256((ROOT / path).read_bytes()).hexdigest(),
                 f'forwarder trial input changed: {path}')
+    for role, profile, features in [('stock', 'release', []), ('signed', 'dev', ['tdns-resolver/fixture-roots']),
+                                    ('observer', 'dev', []), ('peer', 'dev', ['validation'])]:
+        item = build[role]
+        require(item['profile'] == profile and item['features'] == features and
+                all(re.fullmatch('[a-f0-9]{64}', item[k]) for k in ('binary_sha256', 'compiler_messages_sha256')),
+                'forwarder binary or compiler identity differs')
+        if role != 'peer':
+            require(same_record(item['project_artifacts'], previous['stock']['project_artifacts']),
+                    'forwarder project or vendor rebuild differs')
+    expected = {r['target'] for r in previous['stock']['project_artifacts']} - {'tdnsd'}
+    require(sorted(build['peer']['artifacts']) == sorted(expected | {'tdns-resolver-spike'}),
+            'forwarder peer project rebuild differs')
+    require(build['signed']['binary_sha256'] == build['matrix']['stock']
+            and len({build[k]['binary_sha256'] for k in ('stock', 'signed', 'observer', 'peer')} |
+                    {build['matrix']['observer']}) == 5, 'forwarder role separation differs')
+    tests = build['forwarding_tests']
+    require(len(tests['passed']) == len(set(tests['passed'])) == 56 and
+            set(previous['sharing']['passed']) <= set(tests['passed']) and
+            tests['daemon_sha256'] != build['stock']['binary_sha256'], 'forwarder release test coverage differs')
+
+
+def verify():
+    verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), GROUP_SHA, 'archived forwarder trials')
+    verify_group(ROOT, sorted(FOLDER.glob('*.json')), INTEGRATED_SHA, 'integrated forwarder trials')
+    previous = json.loads((ARCHIVE / 'build.json').read_bytes())
+    qualify_runtime_source(previous['runtime_source'], ROOT, previous['source_commit'], require_current=False)
+    build = json.loads((FOLDER / 'build.json').read_bytes())
+    validate_build(build, previous)
     validate_pair(*(json.loads((S05 / f'forwarder-trials-reference-{part}.json').read_bytes())
                     for part in ('a', 'b')))
     prior = outcomes(json.loads((S05 / 'forwarder-trials-f81a7e3-same-binary.json').read_bytes()))
-    for part in ('a', 'b'):
-        compare(json.loads((FOLDER / f'run-{part}.json').read_bytes()), prior,
-                build['stock']['binary_sha256'])
+    for folder, evidence in ((ARCHIVE, previous), (FOLDER, build)):
+        for part in ('a', 'b'):
+            compare(json.loads((folder / f'run-{part}.json').read_bytes()), prior,
+                    evidence['stock']['binary_sha256'])
+    return build
 
 
 if __name__ == '__main__':

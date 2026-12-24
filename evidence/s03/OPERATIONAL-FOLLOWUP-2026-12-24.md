@@ -13,7 +13,7 @@ records remain the source of each result's scope.
 | P1 connection lifecycle | Explicit DoT/DoH/DoQ and opt-in native DoT/DoH settings implemented, including capacity retained through QUIC draining | Independent configuration/compatibility review and current condition pairs |
 | P1 client fairness | Shared connection, request and resolver-waiter ownership implemented across encrypted listeners | Current condition pairs and independent review |
 | P1 TLS first flight | Evaluated; adoption awaits suitable released upstream server-selection support | Preserve P-384 and hybrid controls; qualify upstream support before changing policy |
-| P2 UDP batching | Matched adapter evaluation completed; no variant met the adoption threshold | Production integration remains deferred; a later proposal requires daemon workloads |
+| P2 UDP batching | [Fixed receive batching and payload reuse](udp-adaptive-evaluation/README.md) exceeded 5% throughput in four further schedules, meeting the full rule in two | Production integration remains deferred; a later proposal requires daemon workloads |
 
 The unchanged production runtime matches the source snapshot used by the
 `1773846f` inventory and the client-admission multi-interface campaign. No

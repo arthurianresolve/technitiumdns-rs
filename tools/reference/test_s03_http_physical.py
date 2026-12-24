@@ -1,0 +1,76 @@
+"""Rejection controls for DoH physical records and skipped evaluations."""
+
+import copy
+import json
+import unittest
+from unittest.mock import patch
+
+import runtime_source
+
+import s03_physical_profile as physical
+import verify_s03_http_physical as verifier
+
+
+class PhysicalCounterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads(verifier.REPORT.read_bytes())
+        cls.metadata, disposition, _ = verifier.archived_bindings(cls.report)
+        cls.mapping = disposition['functions'][cls.report['symbol']]['live_mapping']
+
+    def test_submitted_report_and_mutations(self):
+        self.assertEqual(verifier.verify(require_current=False), 3)
+
+    def test_default_rejects_another_runtime(self):
+        actual = runtime_source.objects
+
+        def changed(root, commit):
+            original = actual(root, commit)
+            return {**original, 'crates': '0'*40} if commit == 'HEAD' else original
+
+        with patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+                verifier.verify()
+        with self.assertRaisesRegex(ValueError, 'qualification mode'):
+            verifier.verify(require_current=None)
+
+    def test_both_413_paths_have_different_counter_records(self):
+        for proto in ('h2', 'h3'):
+            rows = {r['case']: r for r in self.report['observations']
+                    if r['repeat'] == 0 and r['role'] == 'instrumented'}
+            streamed = rows[f'{proto}/post-limit']
+            declared = rows[f'{proto}/declared-limit']
+            self.assertEqual(streamed['outcome'], declared['outcome'])
+            self.assertEqual(streamed['outcome']['status'], 413)
+            self.assertEqual([b['counters'] for b in streamed['blocks']], [[0, 0, 0], [0, 0, 0]])
+            self.assertEqual([b['counters'] for b in declared['blocks']], [[0, 0, 0], [1, 0, 1]])
+
+    def test_counter_equations_preserve_skips(self):
+        for counts, expected in [([0, 0, 0], [[0, 0], [0, 0]]),
+                                 ([1, 1, 0], [[1, 0], [0, 0]]),
+                                 ([1, 0, 0], [[0, 1], [0, 1]]),
+                                 ([1, 0, 1], [[0, 1], [1, 0]])]:
+            self.assertEqual(physical.branches(self.mapping, counts), expected)
+        for counts in ([1, 1, 1], [0, 1, 0], [1, 0], [1, 0, 0, 0]):
+            with self.assertRaises(ValueError):
+                physical.branches(self.mapping, counts)
+
+    def test_invalid_or_cyclic_counter_reference(self):
+        for encoded in (2, 12, 17, 1002):
+            mapping = copy.deepcopy(self.mapping)
+            mapping['expressions'] = [[encoded, 0]]
+            mapping['regions'] = [dict(kind=4, true_counter=2, false_counter=0)]
+            with self.assertRaises(ValueError):
+                physical.branches(mapping, [1, 0, 0])
+
+    def test_unsupported_raw_header(self):
+        for raw in (b'', bytes(physical.HEADER.size), bytes(physical.HEADER.size+32)):
+            with self.assertRaises(ValueError):
+                physical.sections(raw)
+
+    def test_merged_counts_cannot_replace_individual_blocks(self):
+        altered = copy.deepcopy(self.report)
+        row = next(r for r in altered['observations'] if r['case'] == 'h2/get-maximum' and r['role'] == 'instrumented')
+        row['blocks'][0].update(counters=[1, 0, 0], branches=[[0, 1], [0, 1]])
+        with self.assertRaisesRegex(ValueError, 'attribution'):
+            verifier.validate(altered, self.metadata)
