@@ -1,6 +1,6 @@
 # Rust-native Technitium DNS architecture and implementation plan
 
-**Revision 0.31** · 23 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
+**Revision 0.32** · 24 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
 
 **S03, S05 and S06 remain open.** The [S03 acceptance](../evidence/s03/EXIT.md) covers the original transport scope. Q045 awaits independent review of the [link-local UDP reply source](../evidence/s03/FOLLOWUP-2026-12-22.md). The [S05 handoff](#s05-verification-and-s06-handoff) separates completed resolver replays from the remaining stale-answer, indexed-forwarding, ECS and validation checks. Repeat the [S06 integration checks](../evidence/s06/EXIT.md#reproduction-and-handoff) before advancing to S07. Q040 tracks independent signed-denial review in S10.
 
@@ -22,7 +22,7 @@ Target Linux x86_64 first and ARM64 second. Defer the Windows tray and installer
 |---|---|---|
 | DNS foundation | Hickory 0.26.4 Recursor and Resolver behind project adapters, with the [local patch sets](Technitium-Rust-Source-Audit.md#runtime-patch-supplement--20-december-2026) | Custom iterative resolver if demonstrable local delegation, view/ECS, DNSSEC/cache and forwarding requirements cannot be met without maintaining large forks |
 | Runtime | Tokio; bounded tasks, bounded channels, async I/O | Multi-runtime or io_uring only after measured benefit and operational review |
-| DNS transport | Portable sockets and one dispatcher for policy, authority and recursion | Profile payload reuse and bounded workers before batching. Gate an optional Linux AF_XDP trial on [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration). |
+| DNS transport | Portable sockets and one dispatcher for policy, authority and recursion | Keep the ordinary path after the [two adapter trials](Technitium-Comparative-Matrix.md#udp-batching). Require daemon measurements before adopting batching. Gate an optional Linux AF_XDP trial on [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration). |
 | State | In-process immutable read snapshots, serialized mutations; durable versioned state | A dedicated external database only if workload and transactional requirements warrant it |
 | Policy | First-party typed rule modules, independent cache identity | Extension-based policy only for third-party capabilities |
 | UI | Distinct administration UI and compatible management API | Keep API compatibility without promising visual identity |
@@ -226,14 +226,20 @@ The [current backend decision](../evidence/s05/RESOLVER-BACKEND-DECISION.md) def
 
 Explicit peers use FIFO eviction by default. `--forwarder-cache-sieve` gives fresh hits a second chance under the same entry and byte limits. With `--forwarding-config`, `--forwarder-question-backoff` tracks a peer’s failures for the same question and resolver namespace. Its retry window doubles from one second up to 30 seconds. The `--forwarder-health` option tracks endpoint health independently. Eligible unsigned A queries to multiple targets share work across changes in question case and ID. Each caller receives its own spelling and ID. [Forwarding trials and limits](../evidence/s05/ETCHDNS-FORWARDING.md)
 
+**Encrypted listeners.** DoT, HTTP/2 DoH, DoQ, HTTP/3 DoH and optional DNSCrypt share [three admission limits](../evidence/s03/CLIENT-FAIRNESS.md). The defaults allow 128 connections, 128 requests and 128 resolver waiters overall, with 16, 16 and 8 per client respectively. Listener and resolver limits still apply. The peer address identifies the client. Dedicated trusted-PROXY and plaintext listeners retain their existing paths.
+
+`SIGUSR1` writes [transport counters](../evidence/s03/TRANSPORT-COUNTERS.md) to standard error. `SIGUSR2` writes client-admission counts and also triggers a bundle reload when a DNSCrypt listener is configured. Neither snapshot identifies individual clients or destinations.
+
+**Upstream connections.** [Per-upstream settings](../evidence/s03/POOL-LIFECYCLE.md) bound connections, idle retention, idle timeout and age for explicit DoT, DoH and DoQ. For native TLS and HTTPS routes, [`connection_pool`](../evidence/s03/POOL-LIFECYCLE.md#native-route-configuration) opts into exclusive DoT and HTTP/2 leases. Omitting it keeps Hickory multiplexing. Configured native pools share a limit of 256 connections. Test concurrent workloads before enabling exclusive leases.
+
 **Explicit DoQ forwarding.** With `--forwarding-config`, opt-in
 `--forwarder-doq-reuse` multiplexes exchanges over authenticated connections
 whose keys preserve view, generation, endpoint, source and TLS identity.
-[Connection lifecycle settings](../evidence/s03/POOL-LIFECYCLE.md) bound seats,
+[Connection lifecycle settings](../evidence/s03/POOL-LIFECYCLE.md) bound connections,
 idle retention and absolute age. The pool retires sessions without terminating
 admitted sibling exchanges, and a closing endpoint retains capacity through
 Quinn draining. The registry holds at most 256 keys and defaults to 16 retained
-idle connections. The [current view replay](../evidence/s05/doq-views-lifecycle/README.md)
+idle connections. The [current view replay](../evidence/s05/doq-views-admission-refresh/README.md)
 matches 56 original replies while keeping reuse private to each view.
 [Earlier release observations](../evidence/s03/DOQ-CACHE-RELEASE.md) remain bound
 to their older source mappings.
@@ -246,42 +252,20 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-**Current-source freshness:** the [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-links six refreshed campaign scopes for the shared client-admission runtime:
-library lifecycle (26 processes), paired deadlines (32), default-worker retry
-(56), DoQ views (eight recorded daemons), cache maintenance (two daemons and six
-library processes) and native routing/referrals (38 recorded daemons). The
-library has a separate checked replication. All six default verifiers enforce
-current-runtime identity. Exact versioned build parents preserve source and
-binary bindings; the [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md)
-retains the rejected substitution and corrected replay.
+**Verification on 24 December 2026.** At `9e7819a3` the [offline verifier](../tools/reference/verify_evidence.py) passed the eight checks below. It then stopped because the runtime differs from the integrated-forwarder capture at `68700e9a`. Repeat that comparison on the current runtime before claiming a complete pass. The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks each producer and the remaining work. The [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md) records why the rebuilt executables and their exact parent revisions matter.
 
-The full verifier now reaches the separate integrated-forwarder freshness guard
-at `68700e9`. These scoped passes do not refresh other affected comparisons or
-measured decision coverage. Row-specific gaps, independent compatibility review
-and integrated S03/S05/S06 acceptance remain open. Historical results below retain
-their recorded scope.
+| Check on the shared client-admission runtime | Verified observations | Remaining limits |
+|---|---|---|
+| [Native library lifecycle](../evidence/s05/native-waiter-lifecycle-client-admission-refresh/README.md) | 26 processes and 2,128 snapshots cover waiter limits 1, 2, 4 and 512, cancellation, independent deadlines and cache publication. | Library cancellation does not establish socket disconnect behaviour or encrypted-listener capacity. |
+| [Paired caller deadlines](../evidence/s05/waiter-deadlines-admission-refresh/README.md) | 32 processes and 104 reply records cover four UDP/TCP caller pairings. A surviving caller and a warm read succeeded after the first timeout. | The worker budget was 6,000 ms. |
+| [Default-worker retries](../evidence/s05/waiter-retry-deadlines-admission-refresh/README.md) | 56 processes and 176 replies cover both late-EDNS orders with a 4,000 ms worker and 2,000 ms callers. All 56 paired reply hashes matched. | Other cancellation schedules and representative load remain open. |
+| [DoQ views](../evidence/s05/doq-views-admission-refresh/README.md) | Eight daemons matched 56 original replies. Each run used five connections by default or two with reuse, one per view. | Review capacity, draining and cancellation separately. |
+| [Cache maintenance](../evidence/s05/cache-maintenance-admission-refresh/README.md) | Two daemons matched eight pressure replies and two local answers. Six library processes checked expiry, byte pressure and FIFO fallback. | Only the library tests inspect internal eviction decisions. |
+| [Native routing and referrals](../evidence/s06/native-integration-admission-refresh/README.md) | 38 daemons produced 450 client observations. Each routing run included 80 cold/warm pairs. | Review six stricter forwarding refusals and two unbound child referrals separately. |
+| [Legacy forwarding index](../evidence/s05/forwarding-index-current/README.md) | The index and prior scan matched 480 original selector observations per pass and 769 exchanges per daemon run, including peers, views and warm work. | Physical traffic used UDP with validation off. Mixed descriptors do not exercise TLS or validation. Reload and load tests remain open. |
+| [Native cache admission](../evidence/s05/admission-cache-current/README.md) | Eight daemons produced 48 client replies and 24 direct snapshots for covering and unrelated SOAs and valid and malformed EDEs. | Preserve the recorded differences. Repeat during stale refresh and on additional routes. |
 
-The [forwarding-index campaign](../evidence/s05/forwarding-index-current/README.md)
-at producer `b34d9a0c`, verified at `decd26ab`, now compares paired originals
-with the current index and exact prior scanner: 480 selector observations per
-pass and 769 client exchanges per daemon run. All ten candidate runs match
-their original descriptors or physical UDP outcomes, including view separation,
-warm work and observer route fields. Retained binaries, overlays, compiler
-streams and raw logs pass audit. This closes the declared selector/UDP
-comparison gap; broader integration, reload/load qualification, measured
-structural coverage and independent acceptance remain open. The default
-verifier checks this seventh scope before its unchanged `68700e9` rejection.
-
-The [current native cache-admission replay](../evidence/s05/admission-cache-current/README.md)
-at `939b4683` adds an eighth required scope: eight daemons, 48 client replies and
-24 direct publication/read snapshots. A fresh stock rebuild at `6733d6ad`
-matches the qualified daemon byte-for-byte; the observer has a distinct
-executable and exact source overlay. Typed client/peer outcomes match the
-frozen common inputs, including the recorded original/Rust differences.
-Stale-state extensions, other routes, load, structural coverage and independent
-review remain open. Historical admission reports keep their fixed snapshots;
-current admission qualification uses the fresh source-bound record.
+The [pinned original](../evidence/s05/original-waiter-lifecycle/README.md) admitted all 513 callers in the largest trial. Capacity beyond that remains unknown. The [cache-state checks](../evidence/s05/cache-state/README.md) cover 13 schedules and the [explicit-peer diagnostic](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state) covers oversized SERVFAIL. These observations leave compatibility decisions, structural coverage and integrated acceptance open.
 
 The [current cache-state baseline](../evidence/s05/cache-state-current/README.md)
 adds 13 schedules, 52 isolated trials, 72 daemons and 108 direct snapshots at
@@ -298,89 +282,19 @@ adds direct state to 13 frozen native schedules, observes literal UDP source-por
 and reconstructs the malformed-packet regression. Two signed runs each exercise a
 working local zone in 47 daemon processes. Remaining matrix, qualification and
 independent review requirements stay open.
+<details>
+<summary>Earlier replays by runtime change</summary>
 
-The [native caller lifecycle campaign](../evidence/s05/native-waiter-lifecycle/README.md)
-adds 26 isolated library-test processes and 2,128 direct snapshots. Actual
-receiver counts distinguish attached callers from unanswered sockets; waiter
-limits 1/2/4/512, cancellation, independent caller deadlines and shared-worker
-survival are observed. Stock/observer controls repeat queue, worker-timeout
-and authority-publication tests. Original saturation, daemon socket lifecycle,
-load, structural coverage and independent approval remain separate.
+| Runtime | Library lifecycle | Paired deadlines | Default-worker retry |
+|---|---|---|---|
+| First captures | [Waiter limits](../evidence/s05/native-waiter-lifecycle/README.md) | [Surviving caller](../evidence/s05/waiter-deadlines/README.md) | [Late EDNS](../evidence/s05/waiter-retry-deadlines/README.md) |
+| Transport counters | [Library](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md) | [Daemon](../evidence/s05/waiter-deadlines-counter-refresh/README.md) | First capture above |
+| Explicit pools | [Library](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md) | [Daemon](../evidence/s05/waiter-deadlines-pool-refresh/README.md) | [Retry](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md) |
+| Encrypted routes | [Library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md) | [Daemon](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) | [Retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md) |
 
-The [native-library counter refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
-repeats all 26 processes at `7f9d550e`. Its 2,128 snapshots match the archived
-campaign after excluding process IDs. This requalifies library limit,
-cancellation and deadline evidence for that runtime; daemon socket and load
-scope remain separate. Historical validation retains its recorded source without current credit.
+The earlier [DoQ view](../evidence/s05/doq-views-lifecycle/README.md), [cache maintenance](../evidence/s05/cache-maintenance-lifecycle/README.md) and [routing and referral](../evidence/s06/native-integration-lifecycle/README.md) reports predate shared client admission. Use their captured builds for reproduction.
 
-The [original caller continuation campaign](../evidence/s05/original-waiter-lifecycle/README.md)
-adds 14 fresh processes on the unchanged pinned assemblies. Actual task
-continuations prove attachment through 513 same-key callers; all receive
-correlated answers with one peer request and no warm work. Calibrated runtime
-observation and fresh legacy/observer controls preserve the frozen original
-outcome. Capacity beyond 513 remains unmeasured; the paired matrix below adds
-its declared timeout scope.
-
-The [paired caller deadline matrix](../evidence/s05/waiter-deadlines/README.md)
-adds 32 original/stock/observer processes over all four UDP/TCP caller pairings.
-Matched 2,000 ms client limits and a 6,000 ms native worker budget produce
-32 identical original/stock client replies. Actual continuation/receiver
-state preserves shared work after the first timeout, and the survivor and
-warm cache read succeed. Default-budget EDNS retry, socket cancellation,
-representative load and independent acceptance remain separate.
-
-The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh/README.md)
-repeats the 32-process deadline matrix on runtime `bd76b9df`, matching all 104
-client reply records. It preserves the frozen report and enforces current-source
-identity for both new Rust binaries. Other affected campaigns still need replay.
-
-The [default-worker retry matrix](../evidence/s05/waiter-retry-deadlines/README.md)
-adds 56 fresh processes at `3db346c4`: 48 deadline trials and eight unchanged
-common controls. With 2,000 ms callers, the actual native 4,000 ms worker default
-and both late-EDNS response orders, all 56 paired client replies match exactly.
-Actual retry endpoints, surviving caller state and warm selection are recorded.
-Other expiry/cancellation schedules, load and structural coverage remain open.
-
-The [connection-pool library replay](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md)
-and [paired deadline replay](../evidence/s05/waiter-deadlines-pool-refresh/README.md)
-repeat 26 and 32 processes at `451cb1b8`, including the `d66c0185` runtime.
-The [default-worker replay](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
-adds 56 processes at `5525917f` using those pinned native builds. All declared
-caller/cache observations pass within their recorded scope. Subsequent DoQ
-and native DoT/DoH lifecycle changes at `0929a981` and `fceaca8f` reopen
-current-source replay for all three families. The [adjudication freshness record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-separates these historical results from current runtime and acceptance gaps.
-
-The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
-[paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
-[default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
-replays requalified their declared scopes on the recorded runtime in 26, 32 and 56 fresh
-processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
-the new paired report as its build parent. These UDP-peer/library campaigns
-include the new encrypted implementation in their source snapshot without
-claiming coverage of its lifecycle behavior. Other schedules, integrated
-replay, structural coverage, representative load and independent review remain
-open.
-
-The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
-repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
-snapshots show no retained answer or invalid-response entries or bytes and
-confirm shared-flight release. Its compatibility decision remains open.
-
-The [current cache-maintenance replay](../evidence/s05/cache-maintenance-lifecycle/README.md)
-at `c8e39f84` matches the original pressure packets in two stock daemons beside
-local authority. Six separate library processes repeat refreshed-expiry,
-bounded byte-pressure and FIFO-fallback assertions. Both stock builds are at
-`6948d1ba`. These socket and internal-state scopes remain distinct; integrated
-acceptance, representative load and structural coverage stay open.
-
-The [native routing/referral snapshot](../evidence/s06/native-integration-lifecycle/README.md)
-at `5ab366b5` repeats 450 client observations in 38 daemons. Routing matches
-include all 80 cold/warm pairs per run. Referral matches retain the six stricter
-forwarding refusals per profile and the two unbound child referrals. Both
-policies now have pending compatibility-register entries. This native matrix
-does not qualify the separate legacy forwarding index or grant integrated
-acceptance.
+</details>
 
 At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.
@@ -531,10 +445,10 @@ The [CD/checked route comparison at `1f91ba09`](../evidence/s05/checked-ecs-rout
 | Question | Status | Evidence | Required follow-up |
 | --- | --- | --- | --- |
 | Q010 | resolved | [Concurrent view isolation](../evidence/s05/RESOLVER-VIEWS.md#dispatcher-review) | Repeat with native authority and verify each selected peer even when answers match. |
-| Q025 | resolved | [Admission, queuing and memory](../evidence/s05/EXIT.md#q025-admission) | [S06 native admission](../evidence/s06/EXIT.md#q025-admission) covers local answers and publication. Size production workloads in S15. |
-| Q026 | resolved | [Caller deadlines and retained work](../evidence/s05/EXIT.md#q026-shared-work) and [mixed-case sharing](../evidence/s05/ETCHDNS-FORWARDING.md#s05-sharing-001) | Retest when worker ownership, timeouts or cancellation change. |
+| Q025 | resolved | [Admission, queuing and memory](../evidence/s05/EXIT.md#q025-admission) and [encrypted-client limits](Technitium-Rust-DNS-Checks.md#q025--admission-under-load) | [S06 native admission](../evidence/s06/EXIT.md#q025-admission) covers local answers and publication. Size production workloads in S15. |
+| Q026 | resolved | [Caller deadlines and retained work](../evidence/s05/EXIT.md#q026-shared-work) and [mixed-case sharing](../evidence/s05/ETCHDNS-FORWARDING.md#s05-sharing-001) | Repeat the [two worker budgets](Technitium-Rust-DNS-Checks.md#q026--client-deadlines-on-a-shared-lookup) when worker ownership, timeouts or cancellation change. |
 | Q027 | open | [Signed stale answers and retry intervals](../evidence/s05/RESOLVER-SIGNED-STALE.md), [TTL-zero refresh](../evidence/s05/CACHE-ADMISSION-REVIEW.md#pinned-ttl-zero-stale-refresh), [scoped denials](../evidence/s05/RESOLVER-STALE-ZERO-DENIAL.md) including [IPv6 DoT and DoH/2](../evidence/s05/ipv6-encrypted-zero-denial/README.md), [failure reuse](../evidence/s05/FAILURE-CACHE-REVIEW.md#pinned-original-comparison) and [both referral recovery deadline orders](../evidence/s05/resolver-stale-referral-recovery-b270ae2.json) | Compare [per-question backoff](../evidence/s05/ETCHDNS-FORWARDING.md#s05-failure-001-and-s05-forward-002) with the pinned server after a confirmed post-send timeout. Review differences in expired signatures, stale A versus empty NOERROR, TTL, ECS and DO. |
-| Q033 | open | [Earlier forwarding review](../evidence/s05/EXIT.md#q033-forwarding-and-validation), [S06 overlays](../evidence/s06/EXIT.md#q024-and-q033-routing), [DoT SNI](../evidence/s05/DOT-SNI.md), [1,200 indexed selections](../evidence/s05/FORWARDING-INDEX.md) and [DoQ reuse across two views](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md) | For `S05-FORWARD-005`, review session isolation and peer capacity across views, including connections still closing. Repeat `S05-FORWARD-001` through the daemon with the new index. Check rule precedence, target peer, validation, answer, cache view and warm peer count against the pinned server and prior scan. Repeat with native authority in S06. |
+| Q033 | open | [Earlier forwarding review](../evidence/s05/EXIT.md#q033-forwarding-and-validation), [S06 overlays](../evidence/s06/EXIT.md#q024-and-q033-routing), [DoT SNI](../evidence/s05/DOT-SNI.md), [Rust selector diagnostic](../evidence/s05/FORWARDING-INDEX.md), [original/index/prior-scan comparison](../evidence/s05/forwarding-index-current/README.md) and [DoQ view replay](../evidence/s05/doq-views-admission-refresh/README.md) | Extend `S05-FORWARD-001` beyond nonvalidating UDP. Exercise reload under traffic, validation and encrypted routes. For `S05-FORWARD-005`, review session isolation, cancellation and peer capacity through draining. Repeat with native authority in S06. |
 | Q043 | open | The [ECS guide](Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection) distinguishes [exact-source reuse](../evidence/s05/exact-overlap-routes/README.md), [both publication orders in one view](../evidence/s05/broad-first-routes/README.md), [source classification and caps](../evidence/s05/special-source-cap-routes/README.md) and [broad expiry](../evidence/s05/broad-expiry-routes/README.md). The two-view trials verified [narrow-first overlap](../evidence/s05/overlap-views/README.md) and [source-zero expiry](../evidence/s05/source-zero-views/README.md) on IPv4 and IPv6 upstream sockets at all 12 positions. | Test held broad-first publication and negative transitions across views. Vary [source-zero](../evidence/s05/source-zero-routes/README.md) publication order. Repeat [static view checks](../evidence/s05/short-source-views/README.md) through reconfiguration, including [absent peer ECS](../evidence/s05/absent-peer-ecs-views/README.md). Review disclosure, echo, scope choice and [validation work](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) separately. See [remaining Q043 checks](Technitium-Rust-DNS-Checks.md#remaining-q043-checks). |
 | Q044 | open | [Positive original baseline](../evidence/s05/pinned-pq-positive/README.md), [algorithm and policy suites](Technitium-Rust-PQ-DNSSEC.md#current-status), [BIND mixed-view rollover](../evidence/s05/PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md), [PowerDNS comparison](../evidence/s05/pq-dnssec-powerdns-recursor-68700e9.json) and [algorithm-19 KSK rollover](../evidence/s05/pq-dnssec-mtl-ksk-68700e9.json). The [ECS request and denial controls](Technitium-Rust-DNS-Checks.md#signed-denials-and-validation-schedules) use classical signatures. | Review AD with DO clear. Exercise invalid cross-zone proofs and divergent policy decisions during rollover. Complete applicable original comparisons, decision mapping and independent review. |
 
@@ -606,6 +520,8 @@ The [S04 addendum](../evidence/s04/REVIEW-02.md) reconciles the H3 fixtures and 
 
 Use `open` for the current unaccepted work, `planned` for later work, `blocked` for a named unmet prerequisite and `accepted` only with a linked review record. Update this table and its supporting record together. Keep the evidence for any reopened slice, explain what changed and reassess dependent slices. A prototype or successful command alone cannot change a status.
 
+The [24 December transport review](../evidence/s03/EXIT.md#current-structural-coverage-follow-up) separates the `1773846f` inventory from the older ledgers. The [decision coverage guide](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-1773846f) records four admission-option and four listener candidates. All eight await independent review. The [two-interface replay](../evidence/s03/multi-interface-udp/README.md#current-client-admission-runtime-refresh) verified 16 Rust replies. The corresponding original capture and Q045 decision remain open.
+
 The [23 December S00–S04 revalidation](../evidence/S00-S04-REVALIDATION.md) reproduced the 24 frozen TTL results, the Linux package and the codec checks. On the default Linux daemon built from `b83dc4c1`, all 373 transport cases ran twice under instrumentation and twice on the packaged MSRV build. The [primary S03 ledger](../evidence/s03/current/ledger.json) records 265 candidate pairs and 125 open slots. The [decision coverage review](Technitium-Rust-Decision-Coverage.md#dns-policy-and-resolver-decisions) counts 66 supplementary S03 transport candidates separately. The [shared-file ledger](../evidence/s03/current/shared-pairs.json) spans multiple owners and records 102 candidate pairs and 670 open slots. Of those open slots, 92 lack linked counters. The [EDE length campaign](../evidence/s03/current/EDE-OPTIONS.md) adds one source-slot candidate with separate pairs in both mapped retain copies. The [ECS length comparison](../evidence/s03/current/ECS-PATTERN-HARDWARE.md) overlaps an existing slot. The [construction review](../evidence/s03/current/ECS-CONSTRUCTION.md) leaves two unobserved outcomes pending independent review. Neither changes the totals. The [65-file release inventory](../evidence/s03/current/RELEASE-INVENTORY.md) covers 2,651 compiled slots. Independent review and the critical coverage denominator remain open.
 
 The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduced 13 test-build pairs. Four of five mapped release feed decisions had complementary outcomes. The daemon restored publication times and digests on restart. The [Q022 checks](Technitium-Rust-DNS-Checks.md#q022--partial-list-refresh) keep original clock evidence and concurrent S09 edits separate from those results.
@@ -615,7 +531,7 @@ The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduce
 | S00 | [accepted](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) | Build the matched .NET reference, record build provenance and licence/SBOM inventory, map source/API/RFC scope and capture the TTL pilot | Both projects build together with recorded source and assembly identities. Two captures agree on all 24 IDs and the comparator rejects all four negative controls. Review and freeze the results. Resolve Q001–Q007 and any further pilot requirements. |
 | S01 | [accepted](../evidence/s01/REVIEW.md) | Rust workspace, daemon lifecycle, Linux test package, CI, lints, resource budgets and offline fixture reader | Locked workspace builds and tests pass on 1.99.1. Offline self-tests reject invalid evidence and distinguish no events from missing observation (Q008). Run the [offline API check](Technitium-Rust-API-Checks.md#offline-drift-check) in plan CI. Verify bounded shutdown and private administration defaults. Define decision records and test the optional measurement process on small examples. Record any unavailable capabilities. |
 | S02 | [accepted](../evidence/s02/ACCEPTANCE.md) | TTL parser and formatter, DNS wire and private record codecs, suffix index and legacy reader skeleton | Replay the TTL pilot and independent boundary cases. Prepare the Q021 compressed SOA and response size fixtures. Verify private and unknown record bytes and binary version branches. Fuzz malformed inputs and reject panics. Compare the [TTL exercise](Technitium-Rust-Decision-Coverage.md#first-exercise-with-the-ttl-formatter) with actual Rust guards. Inventory legacy format decisions separately. |
-| S03 | open | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | The [original S03 review](../evidence/s03/EXIT.md) resolved Q009 ([recursion and call counts](Technitium-Rust-Decision-Coverage.md#first-dns-exercise)), Q021 (unsigned UDP and TCP replies) and Q031 (outbound source changes and reuse). Repeat Q009 in S05/S06, Q021 with signed replies and transfers in S07, and Q031 in S05/S09. Q045 awaits independent review of the [wildcard UDP comparison](../evidence/s03/WILDCARD-UDP.md). Check framing, truncation, retries, proxy trust, limits, cancellation, hook order and TLS, HTTP and QUIC behaviour over real sockets. Review the optional [TLS hybrid key-exchange policy](Technitium-Rust-TLS-PQ.md) separately. |
+| S03 | open | UDP/TCP/DoT/DoH/DoQ, request context and ordered hooks | The [original S03 review](../evidence/s03/EXIT.md) resolved Q009 ([recursion and call counts](Technitium-Rust-Decision-Coverage.md#first-dns-exercise)), Q021 (unsigned UDP and TCP replies) and Q031 (outbound source changes and reuse). Repeat Q009 in S05/S06, Q021 with signed replies and transfers in S07, and Q031 in S05/S09. Q045 requires review of the [wildcard UDP comparison](../evidence/s03/WILDCARD-UDP.md) and a pinned-original [two-interface replay](../evidence/s03/multi-interface-udp/README.md). Check framing, truncation, retries, proxy trust, limits, cancellation, hook order and TLS, HTTP and QUIC behaviour over real sockets. Review the optional [TLS hybrid key-exchange policy](Technitium-Rust-TLS-PQ.md) separately. |
 | S04 | [accepted](../evidence/s04/REVIEW-02.md) | Core policy, advanced blocking and forwarding, independent client groups, domain and regex lists | Import a synthetic configuration. Replay overlapping IPv4/IPv6 groups, listener precedence, allow/block and CNAME decisions. Vary listener port and address separately. Prepare the Q033 domain precedence fixtures. Resolve Q022, Q023 and Q024. Check per-feed recovery, rule attribution and before/after policy decisions. Review any difference from the proposed retention of the last valid rules. |
 | S05 | open | Resolver, forwarding, DNSSEC validation, delegation, negative cache, stale serving and prefetch | Recheck the selected Hickory adapter in the integrated candidate. Compare signed and unsigned chains, concurrent views, expiry, cancellation, validation failures and EDE. Vary view and validation state independently. Prove which peer handled each view even with identical answers (Q010). Recheck Q025 and Q026. Resolve Q027, Q033, Q043 and Q044, including [indexed forwarding](Technitium-Rust-Operational-Resilience.md#q033--forwarding-precedence-and-validation). Repeat Q009 and Q031 through the resolver. Verify memory and work limits, distinct deadlines and recovery after a stale answer. |
 | S06 | open | Authoritative zone types, special zones, lookup, metadata and catalog basics | Compare wildcards, delegations and negative answers. Round-trip zone files and rerun recursion and view tests with real local authority (Q011). Repeat Q024, Q025 and Q033 with real local data and native forwarding zones. Reassess the merged resolver and authority path before accepting the integrated candidate. See the [prior scoped review](../evidence/s06/EXIT.md) and [historical integrated rerun](../evidence/s05/INTEGRATION-2026-12-18-6CF6A41.md). |

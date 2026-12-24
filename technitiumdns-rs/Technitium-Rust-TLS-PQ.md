@@ -82,13 +82,25 @@ The runs verified the test certificate and hostname and agreed across both liste
 The TLS 1.3 retry adds one round trip. Network latency and client prevalence
 remain unmeasured. P-384-only is an explicit requirement in some TLS profiles,
 including [RFC 9151 §5.1](https://www.rfc-editor.org/rfc/rfc9151.html#section-5.1).
-[rustls 0.23.49](https://github.com/rustls/rustls/releases/tag/v/0.23.49)
-ranks P-384 ahead of X25519 at server selection, independently of provider
-list order. Revisit the default when an upstream server policy can negotiate
-X25519 from the first flight for the observed mixed classical offer while
-retaining P-384-only TLS 1.2 and 1.3 support. Repeat the pinned listener
-comparison and the default and required-hybrid controls in `S03-PQ-TLS-002/003`
-before adopting a policy change.
+
+The [24 December server policy review](../evidence/s03/TLS-FIRST-FLIGHT.md)
+found that [rustls 0.23.49](https://github.com/rustls/rustls/releases/tag/v/0.23.49)
+ranks P-384 ahead of X25519 independently of provider order. Its client-side
+selector cannot change server selection. The reviewed upstream development
+revision exposes a server selector with key-share information. Adoption
+awaits a supported release and review of its MSRV and dependencies.
+
+Keep P-384 fallback and hybrid preference. For `S03-PQ-TLS-006`, repeat the
+pinned DoT and HTTP/2 DoH comparison with the mixed classical offer, P-384
+alone on TLS 1.2 and 1.3, X25519 alone and hybrid alone. Check an advertised
+hybrid group without an initial share separately. Repeat the default and
+required-hybrid controls in `S03-PQ-TLS-002/003`, including rejection of
+classical-only offers under required-hybrid policy.
+
+The [native pool tests](../evidence/s03/POOL-LIFECYCLE.md#native-route-configuration)
+exercise source binding, TLS identity, certificate rejection, required-hybrid
+policy and capped ECS with and without explicit connection settings. Keep
+these upstream checks separate from listener first-flight negotiation.
 
 ## DNSSEC boundary
 

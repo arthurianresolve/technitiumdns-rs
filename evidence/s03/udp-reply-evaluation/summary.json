@@ -1,0 +1,185 @@
+{
+  "shared": {
+    "copy": {
+      "samples": 12,
+      "saturation": 387,
+      "overload": 69560,
+      "unsent": 5839,
+      "sent_but_missing": 64108,
+      "median_replies_s": 92012.86603954964,
+      "median_send_attempts": 16144.0
+    },
+    "reuse": {
+      "samples": 12,
+      "saturation": 3084,
+      "overload": 69430,
+      "unsent": 14124,
+      "sent_but_missing": 58390,
+      "median_replies_s": 43361.985966941065,
+      "median_send_attempts": 16464.5,
+      "throughput_range": [
+        0.06995553943666356,
+        3.449840960456846
+      ],
+      "paired_medians": {
+        "throughput": 0.706088104702143,
+        "low_p99": 0.7594170007951224,
+        "cpu": 0.9
+      },
+      "worst_loss_delta": 1548,
+      "adapter_margin_met": false
+    },
+    "in-place": {
+      "samples": 12,
+      "saturation": 3265,
+      "overload": 69483,
+      "unsent": 9198,
+      "sent_but_missing": 63550,
+      "median_replies_s": 91345.08256951283,
+      "median_send_attempts": 16530.0,
+      "throughput_range": [
+        0.12273394627989959,
+        1.0704252106861083
+      ],
+      "paired_medians": {
+        "throughput": 0.9873577064672434,
+        "low_p99": 0.928108046145627,
+        "cpu": 1.0
+      },
+      "worst_loss_delta": 1229,
+      "adapter_margin_met": false
+    },
+    "single": {
+      "samples": 12,
+      "saturation": 791,
+      "overload": 69484,
+      "unsent": 3634,
+      "sent_but_missing": 66641,
+      "median_replies_s": 90915.01568649615,
+      "median_send_attempts": 16522.5,
+      "throughput_range": [
+        0.2056948860989472,
+        2.2393737176338777
+      ],
+      "paired_medians": {
+        "throughput": 0.9658485779358958,
+        "low_p99": 0.9050561912174947,
+        "cpu": 0.9545454545454546
+      },
+      "worst_loss_delta": 346,
+      "adapter_margin_met": false
+    },
+    "grouped": {
+      "samples": 12,
+      "saturation": 1871,
+      "overload": 69468,
+      "unsent": 1871,
+      "sent_but_missing": 69468,
+      "median_replies_s": 91625.60255075908,
+      "median_send_attempts": 10019.5,
+      "throughput_range": [
+        0.06726742726547276,
+        3.6375437119069614
+      ],
+      "paired_medians": {
+        "throughput": 0.9225459992181149,
+        "low_p99": 0.878196303987251,
+        "cpu": 0.9
+      },
+      "worst_loss_delta": 750,
+      "adapter_margin_met": false
+    }
+  },
+  "separate": {
+    "copy": {
+      "samples": 12,
+      "saturation": 0,
+      "overload": 69482,
+      "unsent": 802,
+      "sent_but_missing": 68680,
+      "median_replies_s": 78226.49059369719,
+      "median_send_attempts": 16576.0
+    },
+    "reuse": {
+      "samples": 12,
+      "saturation": 1725,
+      "overload": 69468,
+      "unsent": 1785,
+      "sent_but_missing": 69408,
+      "median_replies_s": 77754.54893937056,
+      "median_send_attempts": 16576.0,
+      "throughput_range": [
+        0.06978069359367027,
+        1.1824735967025588
+      ],
+      "paired_medians": {
+        "throughput": 0.9856754442799811,
+        "low_p99": 1.185920650121056,
+        "cpu": 0.9615384615384616
+      },
+      "worst_loss_delta": 1027,
+      "adapter_margin_met": false
+    },
+    "in-place": {
+      "samples": 12,
+      "saturation": 0,
+      "overload": 69473,
+      "unsent": 18,
+      "sent_but_missing": 69455,
+      "median_replies_s": 78233.24227851837,
+      "median_send_attempts": 16576.0,
+      "throughput_range": [
+        0.8967740225692602,
+        1.1225339655788547
+      ],
+      "paired_medians": {
+        "throughput": 1.0393817655087738,
+        "low_p99": 0.9260902246940363,
+        "cpu": 0.9166666666666666
+      },
+      "worst_loss_delta": 5,
+      "adapter_margin_met": false
+    },
+    "single": {
+      "samples": 12,
+      "saturation": 0,
+      "overload": 69468,
+      "unsent": 0,
+      "sent_but_missing": 69468,
+      "median_replies_s": 77063.33576411876,
+      "median_send_attempts": 16576.0,
+      "throughput_range": [
+        0.8413964405150177,
+        1.1267053961161684
+      ],
+      "paired_medians": {
+        "throughput": 0.9927836440007534,
+        "low_p99": 1.0022700583218738,
+        "cpu": 1.0
+      },
+      "worst_loss_delta": 0,
+      "adapter_margin_met": false
+    },
+    "grouped": {
+      "samples": 12,
+      "saturation": 806,
+      "overload": 69471,
+      "unsent": 1108,
+      "sent_but_missing": 69169,
+      "median_replies_s": 77352.52885252671,
+      "median_send_attempts": 10903.0,
+      "throughput_range": [
+        0.08130543919199254,
+        1.1525149633278566
+      ],
+      "paired_medians": {
+        "throughput": 1.0134766845307974,
+        "low_p99": 1.0898845228961866,
+        "cpu": 0.9090909090909091
+      },
+      "worst_loss_delta": 767,
+      "adapter_margin_met": false
+    }
+  },
+  "receive_buffer_errors": 349893
+}

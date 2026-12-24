@@ -63,6 +63,10 @@ Each bundle record consists of a 124-byte signed certificate followed by its 32-
 
 Replace the file atomically and send SIGUSR2 to the running daemon. SIGHUP remains dedicated to authority reload. A rejected update leaves the last loaded bundle active. Retain all unexpired records unless deliberately withdrawing a key. Removing a record withdraws it immediately for new requests. A timer prunes expired records and cached shared keys. Remove expired material from disk separately. Monitor the schedule and provision successors before the last certificate expires. The service does not issue its own certificates. With no valid certificate the DNSCrypt listener stops answering until a valid reload.
 
+**Signal behaviour on Linux.** The [daemon](../crates/tdnsd/src/main.rs#L893-L898) prints transport counters on `SIGUSR1` and client-admission counts on `SIGUSR2`. With a [DNSCrypt listener](../crates/tdnsd/src/dns.rs#L106-L110), `SIGUSR2` also requests a key-bundle reload. Check the bundle before sending that signal. A snapshot alone does not confirm reload success.
+
+DNSCrypt UDP and TCP participate in [shared encrypted-client admission](../evidence/s03/CLIENT-FAIRNESS.md) alongside DoT, DoH and DoQ. The limits distinguish connections, requests and cold resolver waiters. Source ports do not create separate client identities.
+
 ### Local management
 
 Add `--dnscrypt-admin ACCESS_FILE` alongside the three listener arguments. Open [the loopback panel](http://127.0.0.1:8053/dnscrypt) on the daemon host, adjusting the numeric address and port for `--admin-listen`. Without the access file the panel and its API are unavailable. Use a trusted local machine. The listener speaks HTTP and must stay on loopback. Do not publish it through a proxy.
@@ -105,11 +109,13 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
+**24 December 2026.** On `9e7819a3`, `python3 -B tools/decision-coverage/dnscrypt.py --freshness` rejected both protocol and administration inputs. The lockfile changed for both sections. Administration also depends on the changed daemon and transport sources and manifests. The [record at `0486d568`](../evidence/dnscrypt/decisions.json) remains historical. Refresh both release profiles and run an independent `--release --check` replay before claiming current decision evidence. The [161 passing DNSCrypt-enabled daemon tests](../evidence/s03/VALIDATION-2026-12-24.md) establish functional results for that run only.
+
 The `S05-DC-002` regressions cover two checks that initially omitted DNSCrypt-only listeners during integration with `f2cea2a`, `60fcb21` and `08524f4`. Both passed after validation included those listeners for legacy UDP upstreams and custom ingress limits. The management fixture supplies default ingress limits to `Config::bind`. The [interoperability, signed-view and performance trials](../evidence/dnscrypt/REVIEW.md) apply to their recorded builds.
 
 The [DNSCrypt decision record](../evidence/dnscrypt/decisions.json) was refreshed for [vendored DNSSEC changes](../evidence/dnscrypt/SOURCE-REFRESH-999407E.md), [wildcard UDP](../evidence/dnscrypt/SOURCE-REFRESH-OXIDNS.md) and [EtchDNS forwarding at `f81a7e3`](../evidence/dnscrypt/DECISIONS.md). The [DoQ and native cache update](https://github.com/arthurianresolve/technitiumdns-rs/commit/0486d56823363fd01c7e7576663475c7f1dfcce2) changed both workspace digests. Only the administration section had different decision inputs and different digests for the plain and instrumented executables. Both event digests and all 75 site maps matched [the `1a2b87c` record](https://github.com/arthurianresolve/technitiumdns-rs/blob/1a2b87c8ef0d434866f767bb1caf19b033c1d12f/evidence/dnscrypt/decisions.json). See [decision coverage](Technitium-Rust-Decision-Coverage.md#scope-before-measurement) for the protocol and administration breakdown.
 
-Check the [decision inputs](../tools/decision-coverage/dnscrypt.py) with `python3 -B tools/decision-coverage/dnscrypt.py --freshness` after changes to the lockfile, manifests, vendored code, daemon or observer. Repeat the release capture and `--release --check` replay when a digest changes. Decision mapping, skipped-input proofs and independent review remain open.
+Repeat the [input check](../tools/decision-coverage/dnscrypt.py) after changes to the lockfile, manifests, vendored code, daemon or observer. Decision mapping, skipped-input proofs and independent review remain open.
 
 DNSCrypt and S05/S06 acceptance remain scoped to their separately reviewed evidence.
 

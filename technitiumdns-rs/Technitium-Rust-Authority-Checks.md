@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.13 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.14 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -80,6 +80,8 @@ The [default Linux daemon trials](../evidence/s03/current/README.md#additional-b
 
 **Control.** Retain the replies while reporting one unreleased permit. An absent observer cannot establish zero dispatch.
 
+The [shared encrypted-client tests](../evidence/s03/CLIENT-FAIRNESS.md) extend the resource checks across DoT, HTTP/2 DoH, DoQ, HTTP/3 DoH and optional DNSCrypt. Check connection, request and resolver-waiter ownership through cancellation and response writes. Keep the [admission-option candidates](../evidence/s03/client-admission-cli/README.md) separate from the operational checks and the original Q037 review.
+
 ## Q038 Updates and transfer recovery
 
 Follow [RFC 8945](https://www.rfc-editor.org/rfc/rfc8945.html), [request verification](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsDatagram.cs#L1473) and [Technitium update handling](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3043). Distinguish the [Knot TSIG regression](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L160-L169) from the [later configuration changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L6-L11).
@@ -139,6 +141,17 @@ Compare [Technitium deletion](https://github.com/TechnitiumSoftware/DnsServer/bl
 
 ## Q042 Socket performance and optional acceleration
 
+**Keep the existing socket path.** Two Linux loopback adapter trials evaluated batching. Neither met the 5% paired throughput target together with the CPU, tail-latency and loss requirements.
+
+| Trial | Result | Interpretation |
+|---|---|---|
+| [`S03-UDP-BATCH-001`](../evidence/s03/udp-batch-evaluation/README.md) | 24 processes, four variants. Combined receive batching and payload reuse gained 3.1% in paired median throughput. | The gain fell short of the target. |
+| [`S03-UDP-BATCH-002`](../evidence/s03/udp-reply-evaluation/README.md) | First 120 processes across shared and separate CPUs. With separate CPUs, in-place echo gained 3.94% and grouped sends 1.35%. Each increased loss in at least one pair. | No variant qualified. In the 60 separate-CPU runs, receive-buffer error deltas matched total client loss. Those totals cannot identify the socket or phase of each drop. |
+
+The first 120 `S03-UDP-BATCH-002` processes sent whole bursts before reading replies. A [further 120 processes](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) used concurrent receipt and per-socket drop counts. In the replication, all nine clients recorded zero drops. The single-send variant gained 12.07% in paired median throughput, but two pairs each lost 123 extra saturation datagrams at the listener. Grouped sends gained 10.96% and lost 1,088 extra overload datagrams in one pair. Both failed the loss requirement.
+
+Retain each schedule’s baseline. Timeout penalties and host activity affected the comparisons. Repeat the single-send and receive-queue tests on a dedicated host, then verify the daemon under representative loads before changing the production path.
+
 The [loopback diagnostic suite](../tools/perf/README.md) exercises the default
 16-per-IP and 128-total ingress boundaries with held cold requests. It records
 verified replies, unanswered IDs, peer work, CPU ticks, RSS, latency and elapsed
@@ -163,7 +176,7 @@ The [UDP ingress path](../crates/tdns-transport/src/ingress.rs) reuses the recei
 
   For each timed warm-cache row, prime a deterministic local peer and verify the positive answer or NXDOMAIN with SOA first. Require a measured zero peer-query delta throughout timing for each name. Reject the row if the observer is missing or sees a query. The [development-only daemon check](../tools/perf/check_warm_cache.py) exercises this gate for both answer types. The [two isolated runs at `bee5a1e`](../evidence/s15/WARM-CACHE-PEER.md) verified 100 warm reads per answer type per run. Injecting one peer query failed the control.
 
-  Test local authority, policy answers, warm hits and cold misses separately, then mixed. Hold views, limits, CPU allocation, hardware and inputs constant. Compare reusable payload buffers and bounded workers separately, then evaluate [`recvmmsg` and `sendmmsg` batching](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/server/udp-handler.c#L324-L387) using a safe Rust interface compatible with the MSRV and the workspace ban on unsafe code. Include short batches, partial sends, low-rate tail latency and cancellation. Keep the portable implementation available on every supported platform.
+  Test local authority, policy answers, warm hits and cold misses separately, then mixed. Hold views, limits, CPU allocation, hardware and inputs constant. Compare reusable payload buffers and bounded workers separately. If a daemon workload warrants revisiting [`recvmmsg` and `sendmmsg` batching](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/src/knot/server/udp-handler.c#L324-L387), use a safe Rust interface compatible with the MSRV and the workspace ban on unsafe code. Include short batches, partial sends, low-rate tail latency and cancellation. Keep the portable implementation available on every supported platform.
 
 - `S15-IO-002`. Decide whether profiling shows a remaining socket bottleneck. If ordinary sockets meet the budgets or the bottleneck lies elsewhere, record deferral. If socket overhead limits throughput after batching, consider an opt-in Linux AF_XDP trial on an isolated supported NIC. Limit the trial to a dedicated query-only UDP listener. Keep TCP, transfers, UPDATE and encrypted transports on ordinary sockets. Reuse the same dispatcher, policy, identity checks, limits, response budgets and telemetry. Test start failure, rollback and return to ordinary sockets without duplicate replies or lost policy checks.
 

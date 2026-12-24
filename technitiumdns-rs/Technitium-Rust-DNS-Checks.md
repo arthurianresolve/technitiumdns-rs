@@ -1,11 +1,11 @@
 # DNS policy and resolver verification
 
-**Revision 0.24 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.25 · Q021–Q028, Q043–Q045** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
 
-The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks the integrated daemon at `68700e9` and the recovery replay at `b270ae2`. Each observation applies to its recorded build and schedule.
+The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) lists the eight checks repeated after shared client admission. The integrated daemon at `68700e9` and recovery replay at `b270ae2` retain their own build and schedule. The full verifier still requires updated integrated-forwarder evidence.
 
 The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](../evidence/s06/EXIT.md#single-edits) and [Q025](../evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
@@ -45,6 +45,10 @@ sections. A bounded run supplements the socket cases and the S07 transfer rerun.
 The [follow-up](../evidence/s03/FOLLOWUP-2026-12-22.md) repeated the 12 replies per implementation and checked destination counts with a C# controller and a separate Rust ingress probe. These development-only counters measure handler calls. The daemon comparison uses listener policy to verify the Rust request context. Neither daemon exposes production destination statistics. See the [UDP decision inventory](../evidence/s03/UDP-DEST-SITE-INVENTORY.md) for the limits of the compiled observations.
 
 The [Rust revalidation](../evidence/S00-S04-REVALIDATION.md#s03-transport) repeated all five handler counts in two runs. Socket checks covered scoped IPv6 replies, port collisions and rebinding. The [D04 and D10 controls](../evidence/s03/current/README.md#additional-boundary-cases) simulated syscall results. The [D07 control](../evidence/s03/current/pktinfo.json) replaced the received IPv4 destination `127.0.0.1` with `0.0.0.0` in packet metadata. Both builds returned `REFUSED` for loopback and sent no reply for the simulated unspecified address. [Slot `106.0`](../evidence/s03/current/ledger.json) still lacks proof that the skipped IPv6 operand stays fixed on the IPv4 path. Q045 requires separate review of the observed link-local difference.
+
+`S03-UDP-DEST-002`. The [two-interface campaign](../evidence/s03/multi-interface-udp/README.md) used identical IPv6 link-local addresses on two links and distinct IPv4 networks. The [client-admission replay at `1773846f`](../evidence/s03/multi-interface-udp/report-after-client-admission.json) verified 16 replies across four daemons, both completion orders, scoped sources, selected listener groups, exact UDP counter changes and rebinding. The [transport snapshot](../evidence/s03/TRANSPORT-COUNTERS.md) counts events by transport, without destination labels.
+
+Capture the pinned server on this topology. Review the link-local difference independently. The [loopback listener candidates](../evidence/s03/listener-socket-pairs/README.md) isolate port, address and scope comparisons under `S03-LISTENER-SOCKET-001`. They do not establish link-local behaviour.
 
 ## Q022 · Partial list refresh
 
@@ -93,25 +97,11 @@ If S08/S09 adds an operator query diagnosis, use [Numa's presentation](https://g
 
 **Control.** Keep client replies unchanged and leave one occupied slot after cleanup. Require detection before the recovery run. A test double cannot establish reference overload behaviour.
 
-The [native library lifecycle capture](../evidence/s05/native-waiter-lifecycle/README.md)
-adds 26 isolated test processes and 2,128 direct snapshots. Each attached caller
-has an actual receiver and waiter permit at limits 1/2/4/512. Cancellation and
-the short caller's deadline preserve the shared worker; after all callers
-cancel, the held lookup still publishes a warm answer with exact retained
-accounting. Paired stock/observer controls repeat queue joining, late worker
-replies and authority publication at capacity. These support native library
-admission and Q026 lifetime checks. Original waiter attachment and saturation,
-paired timeout edges, daemon socket cancellation and mixed UDP/TCP load remain
-separate requirements; prior question statuses and acceptance do not change.
+The [current native library replay](../evidence/s05/native-waiter-lifecycle-client-admission-refresh/README.md) recorded 2,128 snapshots in 26 processes. At limits of 1, 2, 4 and 512 each attached caller held a receiver and waiter permit. The held worker survived cancellation and published a warm answer even after every caller left. The [pinned original](../evidence/s05/original-waiter-lifecycle/README.md) attached up to 513 callers to one task in 14 processes. That was the largest trial. Its capacity beyond 513 remains unknown.
 
-The [original continuation capture](../evidence/s05/original-waiter-lifecycle/README.md)
-adds fourteen fresh processes and a calibrated, read-only runtime observer.
-It observes 1/2/3/4/512/513 pending callers on one original task, with one peer
-request and no warm work. Fresh three-caller controls match the frozen parent.
-This establishes actual attachment and a bounded admission result; original
-capacity beyond 513 and daemon socket lifecycle remain open. The paired matrix
-below supplies its declared deadline scope; synthetic observer-delay calibration
-alone does not establish a DNS deadline.
+Check [encrypted-client admission](../evidence/s03/CLIENT-FAIRNESS.md) separately from native worker, queue and waiter capacity. Hold one client at each connection, request and resolver-waiter limit. Check progress for a second client, warm and local replies, rejection reasons, ownership through the response write and capacity after cancellation. Repeat with the separate trusted-PROXY path.
+
+The [cache-maintenance replay](../evidence/s05/cache-maintenance-admission-refresh/README.md) matched eight pressure replies and two local answers in two daemons. Six library processes checked refreshed expiry, byte-pressure eviction and FIFO fallback. Keep those internal observations separate from daemon packet results.
 
 ## Q026 · Client deadlines on a shared lookup
 
@@ -122,67 +112,22 @@ alone does not establish a DNS deadline.
 
 **Control.** Exchange client IDs or restart B's timeout at A's expiry. Both must fail even if the answer data matches.
 
-The [paired daemon deadline capture](../evidence/s05/waiter-deadlines/README.md)
-executes all four UDP/TCP caller pairings twice in original, stock and observer
-processes, with fresh common-input controls. The peer is released only after
-the first caller's actual timeout reply. Thirty-two paired client replies
-match byte-for-byte; both callers' separate deadlines and the surviving shared
-work are directly observed. Native waiter/receiver release and warm object
-selection are explicit. This schedule uses a 6,000 ms native worker budget
-to keep its first EDNS attempt live; default-budget plain-retry transitions,
-socket cancellation and representative mixed load remain open.
+Both current deadline schedules use 2,000 ms callers, all four UDP/TCP caller pairings and a controlled UDP peer. A later caller survives the first timeout and a warm read adds no peer work.
 
-The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh/README.md)
-repeats this schedule against runtime `bd76b9df` in 32 fresh processes. All 104
-client reply records match the historical campaign exactly. Its verifier keeps
-historical source validation separate from the mandatory current-runtime check.
-The [native-library refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
-supplies waiter-limit and library-cancellation replay for its recorded runtime:
-26 processes and 2,128 matching direct snapshots at `7f9d550e`. Other affected
-source-bound comparisons and physical socket cancellation remain open.
+| Schedule | Observation | Boundary |
+|---|---|---|
+| [6,000 ms worker](../evidence/s05/waiter-deadlines-admission-refresh/README.md) | 32 processes, 104 recorded replies. The first EDNS attempt remains live through the first caller’s timeout. | Verify receiver release and warm object selection separately. |
+| [4,000 ms default worker](../evidence/s05/waiter-retry-deadlines-admission-refresh/README.md) | 56 processes, 176 recorded replies. All 56 paired reply hashes matched across both late-EDNS orders. | Check EDNS and plain retry endpoints and IDs separately. |
 
-The [default-worker retry matrix](../evidence/s05/waiter-retry-deadlines/README.md)
-adds 56 processes with a frozen original-first recipe at `3db346c4`. It records
-the real EDNS and plain-retry IDs/endpoints and both late-response orders across
-all four UDP/TCP caller pairings. Deadline trials use 2,000 ms callers and omit
-native `worker_ms`; direct state observes the 4,000 ms default. All 56 paired
-client replies match byte-for-byte. Other expiry and cancellation schedules,
-representative load and structural coverage remain separate requirements.
-
-The later [library](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md),
-[paired deadline](../evidence/s05/waiter-deadlines-pool-refresh/README.md) and
-[default-worker retry](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
-replays qualify the `d66c0185` runtime in 26, 32 and 56 processes respectively.
-The native builds are pinned to `451cb1b8`; the retry producer is `5525917f`.
-After the `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes,
-those reports require replacement for current-source credit. Earlier results
-retain only their recorded scope; Q025/Q026 answers and independent acceptance remain separate.
-
-The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
-[paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
-[default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
-replays requalified their declared scopes on the recorded runtime in 26, 32 and 56 fresh
-processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
-the new paired report as its build parent. These UDP-peer/library campaigns
-include the new encrypted implementation in their source snapshot without
-claiming coverage of its lifecycle behavior. Other schedules, integrated
-replay, structural coverage, representative load and independent review remain
-open.
-
-The subsequent [client-admission update](../evidence/s03/CLIENT-FAIRNESS.md)
-at `f621db4c` reopened freshness for these snapshots. The
-[current adjudication](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-now links six qualified library, caller-deadline/retry, DoQ, cache-maintenance
-and native routing/referral refreshes with exact versioned build parents.
-Other affected ingress/resolver comparisons, measured coverage and independent
-acceptance remain open. Historical comparisons and pending decisions retain
-their separate scope.
+Repeat with a disconnected TCP caller, additional expiry orders and representative mixed load. Library future cancellation and daemon socket closure have different observations. The [earlier replay history](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) preserves the counter, pool and encrypted-route builds.
 
 ## S05 minimized NS negative results
 
 - `S05-NEG-MINIMIZED-001` (Q044). Preserve same-owner, same-class NS NXDOMAIN for the original question during QNAME minimization. Keep NS NODATA, different owners and different classes distinct. Cover both recursor negative-result variants, valid and invalid signatures and denials, validation off/on, cold/warm reads, CD, checked after CD and DO clear. Require a terminal NS lookup without a terminal A lookup, retained SOA/proofs and bounded warm peer work. The [original failure and fix](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md) were checked again at `68700e9`. The [pre-fix daemon](../evidence/s05/resolver-iterative-nxdomain-before-eca6ffa-peer-68700e9.json) reproduced SERVFAIL. The [first run](../evidence/s05/resolver-iterative-nxdomain-68700e9-a.json) and [repeat](../evidence/s05/resolver-iterative-nxdomain-68700e9-b.json) passed 36 scenarios each, with 360 replies in total. Functional evidence grants no MC/DC credit.
 
 ## Q027 · Stale answer followed by recovery
+
+The [native cache-admission comparison](../evidence/s05/admission-cache-current/README.md) covered eight daemons, 48 client replies and 24 observer snapshots over UDP with validation off. Rust cached covering-SOA denials for 20 seconds, kept unrelated-SOA denials out of the answer cache and reused failure backoff. It removed a one-byte EDE while retaining a valid A answer for 30 seconds. The original cached the unrelated denial and returned cached SERVFAIL for the malformed positive case. Repeat these transitions with eligible stale data, other routes and validation enabled. Check reply, retained object and retry state independently.
 
 **S05.** Adapt [Unbound's delayed reply sequence](https://github.com/NLnetLabs/unbound/blob/bb1fdb1c50bdfda3c5f75d1c57dbf6225e7061f9/testdata/serve_expired_client_timeout.rpl#L83-L130). Compare [short waits](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5026-L5057), [early failure](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5188-L5198) and [expiry reset and EDE](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs#L1042-L1066).
 

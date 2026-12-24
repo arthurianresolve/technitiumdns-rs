@@ -1,0 +1,14 @@
+[package]
+name = "udp-reply-trial"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+libc = "=0.2.191"
+nix = { version = "=0.30.1", features = ["net", "uio"] }
+tokio = { version = "=1.54.1", features = ["macros", "net", "rt"] }
