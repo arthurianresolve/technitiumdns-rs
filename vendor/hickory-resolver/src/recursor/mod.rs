@@ -437,6 +437,9 @@ impl<P: ConnectionProvider> ValidatingRecursor<P> {
             .negative_validation_ttl(ttl_config.negative_response_ttl_bounds(RecordType::RRSIG))
             .positive_validation_ttl(ttl_config.positive_response_ttl_bounds(RecordType::RRSIG));
 
+        if let Some(cache) = config.authenticated_cache {
+            handle = handle.authenticated_cache(cache);
+        }
         if let Some(validation_cache_size) = config.validation_cache_size {
             handle = handle.validation_cache_size(validation_cache_size);
         }
@@ -734,6 +737,7 @@ impl DnssecPolicy {
                 nsec3_hard_iteration_limit: *nsec3_hard_iteration_limit,
                 validation_cache_size: *validation_cache_size,
                 validation_policy: Default::default(),
+                authenticated_cache: None,
             }),
         })
     }
@@ -761,6 +765,8 @@ pub struct DnssecConfig {
     /// Validation cache size.  Controls how many DNSSEC validations are cached for future
     /// use.
     pub validation_cache_size: Option<usize>,
+    /// Optional route-scoped authenticated delegation/DNSKEY reuse.
+    pub authenticated_cache: Option<crate::net::dnssec::AuthenticatedCache>,
 }
 
 /// DNSSEC policy configuration

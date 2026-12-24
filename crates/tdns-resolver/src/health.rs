@@ -7,6 +7,10 @@ use tokio::time::Instant;
 
 use super::{Datagram, MultiTargetKey, Namespace, PeerForwarder, ResolveError};
 
+#[path = "health/adaptive.rs"]
+mod adaptive;
+pub use adaptive::HealthSettings;
+
 const MAX_TARGETS: usize = 1024;
 const RETRY: Duration = Duration::from_secs(10);
 const HEDGE: Duration = Duration::from_millis(50);
@@ -14,10 +18,15 @@ const HEDGE: Duration = Duration::from_millis(50);
 #[derive(Default)]
 pub(super) struct Health {
     failures: Mutex<HashMap<MultiTargetKey, (u8, Instant)>>,
+    adaptive: Option<adaptive::Adaptive>,
 }
 
 impl Health {
     fn observe(&self, key: MultiTargetKey, now: Instant, error: Option<&ResolveError>) {
+        if let Some(adaptive) = &self.adaptive {
+            adaptive.observe(key, now, error, None);
+            return;
+        }
         let mut failures = self.failures.lock().unwrap();
         match error {
             None => {
@@ -43,11 +52,35 @@ impl Health {
     }
 
     fn impaired(&self, key: &MultiTargetKey, now: Instant) -> bool {
+        if let Some(adaptive) = &self.adaptive {
+            return adaptive.impaired(key, now);
+        }
         self.failures
             .lock()
             .unwrap()
             .get(key)
             .is_some_and(|&(count, until)| count >= 3 && now < until)
+    }
+}
+
+pub(super) struct ExchangeObservation {
+    health: Arc<Health>,
+    key: MultiTargetKey,
+    started: Instant,
+    complete: bool,
+}
+impl ExchangeObservation {
+    pub fn complete(mut self) {
+        self.complete = true;
+    }
+}
+impl Drop for ExchangeObservation {
+    fn drop(&mut self) {
+        if !self.complete
+            && let Some(adaptive) = &self.health.adaptive
+        {
+            adaptive.cancelled(&self.key, self.started.elapsed());
+        }
     }
 }
 
@@ -97,6 +130,48 @@ impl PeerForwarder {
         self
     }
 
+    /// Enable latency-aware explicit forwarding and bounded demand-driven
+    /// recovery. Existing passive scheduling remains available separately.
+    pub fn with_adaptive_endpoint_health(
+        mut self,
+        settings: HealthSettings,
+    ) -> Result<Self, ResolveError> {
+        settings.validate()?;
+        self.health = Some(Arc::new(Health {
+            adaptive: Some(adaptive::Adaptive::new(settings)),
+            ..Health::default()
+        }));
+        Ok(self)
+    }
+
+    pub(super) fn exchange_observation(&self, namespace: Namespace) -> Option<ExchangeObservation> {
+        let health = self
+            .health
+            .as_ref()
+            .filter(|h| h.adaptive.is_some())?
+            .clone();
+        Some(ExchangeObservation {
+            health,
+            key: self.target_key(namespace),
+            started: Instant::now(),
+            complete: false,
+        })
+    }
+
+    pub(super) fn recovery_lease(
+        &self,
+        namespace: Namespace,
+    ) -> Result<Option<adaptive::Recovery>, ResolveError> {
+        match self
+            .health
+            .as_ref()
+            .and_then(|health| health.adaptive.as_ref())
+        {
+            Some(health) => health.reserve(self.target_key(namespace), Instant::now()),
+            None => Ok(None),
+        }
+    }
+
     /// Delay an explicit racing peer after this question received SERVFAIL or a confirmed read timeout.
     pub fn with_question_backoff(mut self, enabled: bool) -> Self {
         self.question_backoff = enabled.then(Default::default);
@@ -112,9 +187,23 @@ impl PeerForwarder {
         }
     }
 
-    pub(super) fn observe_exchange(&self, namespace: Namespace, error: Option<&ResolveError>) {
+    pub(super) fn observe_exchange(
+        &self,
+        namespace: Namespace,
+        error: Option<&ResolveError>,
+        elapsed: Duration,
+    ) {
         if let Some(health) = &self.health {
-            health.observe(self.target_key(namespace), Instant::now(), error);
+            if let Some(adaptive) = &health.adaptive {
+                adaptive.observe(
+                    self.target_key(namespace),
+                    Instant::now(),
+                    error,
+                    Some(elapsed),
+                );
+            } else {
+                health.observe(self.target_key(namespace), Instant::now(), error);
+            }
         }
     }
 }
@@ -189,7 +278,39 @@ pub(super) fn schedule(
     now: Instant,
     deadline: Instant,
 ) -> (u64, Instant) {
-    if candidates.len() < 2 || deadline.saturating_duration_since(now) <= HEDGE * 2 {
+    if candidates.len() < 2 {
+        return (0, now);
+    }
+    let fastest = candidates
+        .iter()
+        .filter_map(|(peer, namespace)| {
+            let health = peer.health.as_ref()?.adaptive.as_ref()?;
+            (!health.impaired(&peer.target_key(*namespace), now))
+                .then(|| {
+                    health
+                        .latency(&peer.target_key(*namespace), now)
+                        .map(|latency| (latency, health.settings))
+                })
+                .flatten()
+        })
+        .min_by_key(|(latency, _)| *latency);
+    let initial = candidates
+        .iter()
+        .find_map(|(peer, _)| {
+            peer.health
+                .as_ref()?
+                .adaptive
+                .as_ref()
+                .map(|health| Duration::from_millis(health.settings.hedge_initial_ms))
+        })
+        .unwrap_or(HEDGE);
+    let hedge = fastest.map_or(initial, |(latency, settings)| {
+        (latency * 2).clamp(
+            Duration::from_millis(settings.hedge_min_ms),
+            Duration::from_millis(settings.hedge_max_ms),
+        )
+    });
+    if deadline.saturating_duration_since(now) <= hedge * 2 {
         return (0, now);
     }
     let mut delayed = 0;
@@ -199,6 +320,16 @@ pub(super) fn schedule(
             .health
             .as_ref()
             .is_some_and(|state| state.impaired(&peer.target_key(*namespace), now))
+            || fastest.is_some_and(|(fast, _)| {
+                peer.health
+                    .as_ref()
+                    .and_then(|h| h.adaptive.as_ref())
+                    .is_some_and(|h| {
+                        h.latency(&peer.target_key(*namespace), now)
+                            .unwrap_or(Duration::from_millis(h.settings.hedge_initial_ms))
+                            > fast + fast / 4
+                    })
+            })
             || observations
                 .get(index)
                 .and_then(Option::as_ref)
@@ -209,7 +340,7 @@ pub(super) fn schedule(
             ready = true;
         }
     }
-    (if ready { delayed } else { 0 }, now + HEDGE)
+    (if ready { delayed } else { 0 }, now + hedge)
 }
 
 #[cfg(test)]

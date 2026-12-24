@@ -134,6 +134,8 @@ impl<R: ConnectionProvider> Resolver<R> {
             #[cfg(feature = "__dnssec")]
             validation_policy: ValidationPolicy::AnyValid,
             #[cfg(feature = "__dnssec")]
+            authenticated_cache: None,
+            #[cfg(feature = "__dnssec")]
             nsec3_soft_iteration_limit: None,
             #[cfg(feature = "__dnssec")]
             nsec3_hard_iteration_limit: None,
@@ -426,12 +428,24 @@ pub struct ResolverBuilder<P> {
     #[cfg(feature = "__dnssec")]
     validation_policy: ValidationPolicy,
     #[cfg(feature = "__dnssec")]
+    authenticated_cache: Option<crate::net::dnssec::AuthenticatedCache>,
+    #[cfg(feature = "__dnssec")]
     nsec3_soft_iteration_limit: Option<u16>,
     #[cfg(feature = "__dnssec")]
     nsec3_hard_iteration_limit: Option<u16>,
 }
 
 impl<P: ConnectionProvider> ResolverBuilder<P> {
+    /// Attach route-scoped authenticated delegation/DNSKEY reuse.
+    #[cfg(feature = "__dnssec")]
+    pub fn with_authenticated_cache(
+        mut self,
+        cache: crate::net::dnssec::AuthenticatedCache,
+    ) -> Self {
+        self.authenticated_cache = Some(cache);
+        self
+    }
+
     /// Sets the [`ResolverOpts`] to be used by the resolver.
     ///
     /// NB: A [`ResolverBuilder<P>`] will use the system configuration e.g., `resolv.conf`, by
@@ -524,6 +538,8 @@ impl<P: ConnectionProvider> ResolverBuilder<P> {
             #[cfg(feature = "__dnssec")]
             validation_policy,
             #[cfg(feature = "__dnssec")]
+            authenticated_cache,
+            #[cfg(feature = "__dnssec")]
             nsec3_soft_iteration_limit,
             #[cfg(feature = "__dnssec")]
             nsec3_hard_iteration_limit,
@@ -561,11 +577,13 @@ impl<P: ConnectionProvider> ResolverBuilder<P> {
         let either = if context.options.validate {
             let trust_anchor = trust_anchor.unwrap_or_else(|| Arc::new(TrustAnchors::default()));
 
-            LookupEither::Secure(
-                DnssecDnsHandle::with_trust_anchor(client, trust_anchor)
-                    .validation_policy(validation_policy)
-                    .nsec3_iteration_limits(nsec3_soft_iteration_limit, nsec3_hard_iteration_limit),
-            )
+            let mut handle = DnssecDnsHandle::with_trust_anchor(client, trust_anchor)
+                .validation_policy(validation_policy)
+                .nsec3_iteration_limits(nsec3_soft_iteration_limit, nsec3_hard_iteration_limit);
+            if let Some(cache) = authenticated_cache {
+                handle = handle.authenticated_cache(cache);
+            }
+            LookupEither::Secure(handle)
         } else {
             LookupEither::Retry(client)
         };

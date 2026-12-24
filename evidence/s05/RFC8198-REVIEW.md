@@ -1,0 +1,88 @@
+# RFC 8198 independent DNSSEC review dossier
+
+Designated reviewer: **George Dietrichsbruckner (MacArthur)**, supplied by the
+user. Review findings, reviewed revision and decision have not been received.
+
+Status: review requested; no independent approval and no aggressive synthesis
+implemented or enabled. The requested implementation order explicitly requires
+independent DNSSEC review first. S05-D does not borrow acceptance from S05-B's
+positive DS/DNSKEY cache or from existing negative-answer caching.
+
+Scope: RFC 8198 NSEC and NSEC3 denial-proof reuse for S05-VALIDATION-002 / Q040.
+Review against [RFC 8198](https://www.rfc-editor.org/rfc/rfc8198), RFC 4035,
+RFC 5155, RFC 6840, RFC 8020 and RFC 9276. These references identify the required
+standards review; this dossier does not claim that a reviewer has performed it.
+
+## Proposed admission and ownership
+
+Use a separate proof store with explicit entry and byte limits, a per-zone
+proof limit and a bounded per-query synthesis budget. It is owned by one
+immutable client view, route, trust-anchor generation and DNSSEC policy.
+Reconfiguration starts a new store. Live locally published delegations must
+also bind their authority generation; exclude them until this is implemented.
+Never share proofs with CD bypass or across views, validation modes, forwarding
+exceptions or ECS-dependent answer partitions.
+
+Admit only after local validation of a complete, correlated answer. Each SOA,
+NSEC/NSEC3 and selected covering RRSIG must be authenticated and current.
+Retain signer/zone identity and the precise proof role; an AD bit supplied by a
+peer is insufficient. Reject truncated, malformed, contradictory, diagnostic,
+bogus, insecure, unchecked or unrelated records. A successful response alone
+is not an admission criterion. Pending work and failures are not proofs.
+
+Budget parsed objects, names, signatures, indexes and wire reservations. Charge
+before publication, evict atomically and remove associated index entries.
+Expiry cleanup must be bounded and must not consume foreground worker seats.
+Do not combine generations or extend a lifetime by rereading or persisting it.
+
+## Proposed synthesis rules
+
+1. Recheck view, route, policy and trust generation, zone ownership, class,
+   proof TTL and every selected signature's inception/expiration on each use.
+   Enforce monotonic age and current wall-clock validity. Set synthesized TTL
+   to the minimum remaining proof, SOA negative-cache and signature lifetime.
+2. For NSEC NODATA, require an exact owner and exclusion of both requested type
+   and CNAME. Preserve empty non-terminal semantics. A parent-side delegation
+   NSEC only proves DS absence at that cut; child-side apex data cannot deny DS.
+3. For NXDOMAIN, prove both the queried next-closer name's absence and wildcard
+   absence at the closest existing encloser. Use canonical DNS name ordering,
+   with wrap-around, apex, escaped labels and case handled correctly. Reject
+   unsupported zone cuts and contradictory existence evidence.
+4. For NSEC3, require the same authenticated zone, algorithm, iterations and
+   salt for all combined proofs. Apply bounded hashing and the reviewed NSEC3
+   iteration policy. Establish closest-encloser, next-closer and wildcard roles
+   explicitly. Initially exclude every opt-out proof from aggressive synthesis;
+   expanding that scope requires a separate reviewed rule and corpus.
+5. Do not invent CNAME/DNAME chains, wildcard positive answers, DS transitions
+   or descendant cuts. Keep the existing resolver as the fallback for every
+   unsupported or incomplete proof. Negative-answer caching and RFC 8198
+   interval synthesis remain distinct operations.
+6. Publish only a complete synthesized answer. Preserve DO/CD/AD and EDE rules;
+   return the necessary proofs to DO clients. Coalescing and upstream fallback
+   retain existing waiter, worker, cancellation and signature-expiry guarantees.
+
+## Required independent corpus and failure controls
+
+Freeze inputs and expected results independently of Rust output. Cover both
+NSEC and NSEC3 with exact NODATA, NXDOMAIN, empty non-terminals, closest-encloser
+and wildcard roles, canonical wrap, unrelated zone, delegation boundaries,
+CNAME/DNAME, opt-out, unsupported algorithms, iteration limits and mixed
+parameters. Include good signatures alongside invalid, expired, not-yet-valid,
+wrong-key, changed-DS, rollover and changed-trust generations. Vary view, ECS,
+CD, DO, routes and authority publication independently.
+
+For each candidate, pair a cold ordinary resolution with a covered-name query.
+Compare the client response, AD/DO/CD, TTLs and returned proofs, actual peer
+work, cache admission/eviction and the precise proof roles selected. Include
+positive controls proving the peer observer works, and mutation controls for
+one interval endpoint, bitmap bit, proof owner, signature boundary and namespace.
+Retain failures and unsupported sites; synthetic truth tables confer no MC/DC.
+
+## Review disposition to supply
+
+Record reviewer identity and independence from implementation, exact reviewed
+revision, standards/rule-by-rule findings, corpus identity, unresolved issues,
+approved scope and explicit decision. Review must decide the opt-out exclusion,
+NSEC3 work limits, zone-cut handling, proof combination rules and trust-generation
+invalidation. Record a separate implementation/candidate comparison review and
+slice acceptance; a design approval alone is not S05 acceptance.

@@ -92,6 +92,9 @@ fn pq_path_required(rrset: &RecordSet) -> ProofError {
     )
 }
 
+mod authenticated_cache;
+pub use authenticated_cache::AuthenticatedCache;
+
 /// Performs DNSSEC validation of all DNS responses from the wrapped DnsHandle
 ///
 /// This wraps a DnsHandle, changing the implementation `send()` to validate all
@@ -106,6 +109,7 @@ pub struct DnssecDnsHandle<H> {
     nsec3_soft_iteration_limit: u16,
     nsec3_hard_iteration_limit: u16,
     validation_cache: ValidationCache,
+    authenticated_cache: Option<AuthenticatedCache>,
     mtl_ladder_cache: Arc<MtlLadderCache>,
     validation_policy: ValidationPolicy,
     // The top-level strict request creates this table for its validation clones.
@@ -140,6 +144,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             nsec3_soft_iteration_limit: 100,
             nsec3_hard_iteration_limit: 500,
             validation_cache: ValidationCache::new(DEFAULT_VALIDATION_CACHE_SIZE),
+            authenticated_cache: None,
             mtl_ladder_cache: Arc::new(MtlLadderCache::default()),
             validation_policy: ValidationPolicy::AnyValid,
             ds_signals: None,
@@ -149,6 +154,13 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
     /// Set an explicit local validation policy. The default accepts any valid path.
     pub fn validation_policy(mut self, policy: ValidationPolicy) -> Self {
         self.validation_policy = policy;
+        self
+    }
+
+    /// Reuse bounded, locally authenticated positive DS/DNSKEY answers.
+    /// Incompatible trust or policy contexts always miss rather than bypass validation.
+    pub fn authenticated_cache(mut self, cache: AuthenticatedCache) -> Self {
+        self.authenticated_cache = Some(cache);
         self
     }
 
@@ -662,19 +674,17 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 ..
             } = rrset.into_parts();
 
-            // A cached validation proof can have a longer TTL than the DNSKEY
-            // records just received. Keep the shorter wire lifetime for reuse.
-            let adjusted_ttl = if record_type == RecordType::DNSKEY {
-                adjusted_ttl.map(|ttl| {
-                    let signature = rrsig_idx.and_then(|index| current_rrsigs.get(index));
-                    current_rrset
-                        .iter()
-                        .chain(signature)
-                        .fold(ttl, |ttl, record| ttl.min(record.ttl))
-                })
-            } else {
-                adjusted_ttl
-            };
+            // Verification reuse cannot enlarge a newly received lifetime.
+            // Apply this to every secure RRset, including DS and denial data.
+            let adjusted_ttl = adjusted_ttl.map(|ttl| {
+                let signature = rrsig_idx.and_then(|index| current_rrsigs.get(index));
+                let ttl = current_rrset.iter().chain(signature)
+                    .fold(ttl, |ttl, record| ttl.min(record.ttl));
+                match (signature.and_then(|record| record.try_borrow::<RRSIG>()), current_rrset.first()) {
+                    (Some(signature), Some(record)) => ttl.min(signature.data().authenticated_ttl(record, current_time)),
+                    _ => ttl,
+                }
+            });
 
             for mut record in current_rrset {
                 record.proof = proof;
@@ -1542,6 +1552,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             nsec3_soft_iteration_limit: self.nsec3_soft_iteration_limit,
             nsec3_hard_iteration_limit: self.nsec3_hard_iteration_limit,
             validation_cache: self.validation_cache.clone(),
+            authenticated_cache: self.authenticated_cache.clone(),
             mtl_ladder_cache: Arc::clone(&self.mtl_ladder_cache),
             validation_policy: self.validation_policy,
             ds_signals: self.ds_signals.clone(),
@@ -1579,6 +1590,17 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             ))));
         };
 
+        let cache = self.authenticated_cache.as_ref().filter(|cache| {
+            request.queries.len() == 1
+                && matches!(query.query_type(), RecordType::DS | RecordType::DNSKEY)
+                && cache.compatible(&self.trust_anchor, self.validation_policy)
+        }).map(|cache| (cache.clone(), Instant::now()));
+        if let Some((cache, started)) = &cache {
+            let wall = SerialNumber::new(<H::Runtime as RuntimeProvider>::Timer::current_time() as u32);
+            if let Some(response) = cache.get(&query, request.metadata.id, *started, wall) {
+                return Box::pin(stream::once(future::ok(response)));
+            }
+        }
         let mut handle = self.clone_with_context();
         if self.request_depth == 0
             && self.validation_policy == ValidationPolicy::RequireAdvertisedPostQuantum
@@ -1592,9 +1614,21 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         let options = *request.options();
 
         Box::pin(self.handle.send(request).then(move |result| {
-            handle
-                .clone()
-                .verify_response(result, query.clone(), options, inspect_ds_signal)
+            let handle = handle.clone();
+            let query = query.clone();
+            let cache = cache.clone();
+            async move {
+                let result = handle
+                    .verify_response(result, query.clone(), options, inspect_ds_signal)
+                    .await;
+                if let (Some((cache, started)), Ok(response)) = (cache, &result) {
+                    let wall = SerialNumber::new(
+                        <H::Runtime as RuntimeProvider>::Timer::current_time() as u32,
+                    );
+                    cache.insert(&query, response, started, Instant::now(), wall);
+                }
+                result
+            }
         }))
     }
 }
@@ -2114,9 +2148,13 @@ impl ValidationCache {
         key: &ValidationCacheKey,
         context: &RrsetVerificationContext<'_>,
     ) -> Option<Result<RrsetProof, ProofError>> {
-        let (ttl, cached) = self.inner.lock().get_mut(key)?.clone();
-
-        if Instant::now() < ttl {
+        let (ttl, mut cached) = self.inner.lock().get_mut(key)?.clone();
+        let now = Instant::now();
+        if now < ttl {
+            if let Ok(proof) = &mut cached {
+                let remaining = u32::try_from(ttl.duration_since(now).as_secs()).unwrap_or(u32::MAX);
+                proof.adjusted_ttl = proof.adjusted_ttl.map(|value| value.min(remaining));
+            }
             debug!(
                 name = ?context.rrset.name(),
                 record_type = ?context.rrset.record_type(),
