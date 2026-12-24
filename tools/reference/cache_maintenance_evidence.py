@@ -172,17 +172,17 @@ def library_result(log, name):
     return dict(case=name, tests_passed=1, log_sha256=sha(log))
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     spec, frozen, local = fixtures(); build = report['build']; commit = build['source_commit']
     require(set(report) == {'schema', 'case', 'build', 'daemons', 'library', 'raw_sha256', 'approval'} and
             type(report['schema']) is int and report['schema'] == 1 and report['case'] == spec['case'] and
             build['source_sha256'] == source(commit), 'cache-pressure report or source schema differs')
     require(type(build['runtime_source'].get('schema')) is int, 'cache-pressure runtime schema requires integer')
-    validate_runtime_source(build['runtime_source'], ROOT, commit)
+    validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
     for key, path in (('daemon', DAEMON_PARENT), ('library', LIBRARY_PARENT)):
         parent = json.loads((ROOT / path).read_bytes())['build']
         require(same(build[key], parent) and build['source_sha256'][path] == sha(ROOT / path), 'cache-pressure build parent differs')
-        validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+        validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'], require_current=require_current)
     require(len(report['daemons']) == 2 and len(report['library']) == 6, 'cache-pressure repeated profiles missing')
     expected_names = {f'daemon-{i}.log' for i in range(2)} | {f'library-{i}.log' for i in range(6)}
     require(set(report['raw_sha256']) == expected_names and all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v)

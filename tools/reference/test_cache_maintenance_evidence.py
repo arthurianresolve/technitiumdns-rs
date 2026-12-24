@@ -3,6 +3,9 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
+
+import runtime_source
 
 import cache_maintenance_evidence as evidence
 
@@ -15,10 +18,21 @@ class CacheMaintenanceControls(unittest.TestCase):
     def changed(self, change):
         report = copy.deepcopy(self.report); change(report)
         with self.assertRaises((ValueError, KeyError)):
-            evidence.validate(report)
+            evidence.validate(report, require_current=False)
+
+    def test_default_verification_still_requires_the_current_runtime(self):
+        actual = runtime_source.objects
+        def changed(root, commit):
+            snapshot = actual(root, commit)
+            if commit == 'HEAD':
+                snapshot = {**snapshot, 'crates': '0' * 40}
+            return snapshot
+        with patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                evidence.verify()
 
     def test_complete_repeated_socket_and_library_profiles(self):
-        self.assertEqual(evidence.verify(), 8)
+        self.assertEqual(evidence.validate(self.report, require_current=False), 8)
         self.assertEqual(sum(r['original_reply_matches'] for r in self.report['daemons']), 8)
 
     def test_changed_original_reply_or_warm_peer_work_fails(self):

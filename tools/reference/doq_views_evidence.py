@@ -126,7 +126,7 @@ def normalize(raw):
                 peer_connections_by_step=expected, certificate_sha256=raw['certificate_sha256'], steps=rows)
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     spec, reference = original()
     require(set(report) == {'schema', 'case', 'reference_sha256', 'build', 'control', 'runs', 'raw_sha256', 'approval'},
             'DoQ report schema differs')
@@ -136,11 +136,11 @@ def validate(report):
             'DoQ source, case or reference differs')
     require(type(build['runtime_source']) is dict and type(build['runtime_source'].get('schema')) is int,
             'DoQ runtime schema requires an integer')
-    validate_runtime_source(build['runtime_source'], ROOT, commit)
+    validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
     parent = json.loads((ROOT / PARENT).read_bytes())['build']['stock']
     require(same_json(build['stock'], parent) and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
             'DoQ native build parent differs')
-    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'], require_current=require_current)
     require(build['aioquic'] == '1.3.0' and build['peer_packages']['aioquic'] == '1.3.0', 'DoQ peer version differs')
     control = report['control']
     archived = json.loads((ROOT / 'evidence/s05/resolver-doq-views-rust-68700e9.json').read_bytes())
