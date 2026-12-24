@@ -35,13 +35,39 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
+    let admission = crate::ClientAdmission::for_ingress(limits)?;
+    serve_doh2_with_admission(listener, identity, limits, admission, handler, shutdown).await
+}
+
+pub async fn serve_doh2_with_admission<F, Reply>(
+    listener: TcpListener,
+    identity: &TlsIdentity,
+    limits: IngressLimits,
+    admission: crate::ClientAdmission,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
     let acceptor = TlsAcceptor::from(Arc::new(identity.server_config(b"h2", false)?));
     let handler = Arc::new(handler);
     serve_connections(
         listener,
-        limits,
+        IngressLimits {
+            slots_per_peer: limits.slots,
+            ..limits
+        },
         Transport::Doh2,
         move |stream, peer, listener| {
+            let connection = match admission.connection(peer) {
+                Ok(connection) => connection,
+                Err(rejection) => {
+                    record(Transport::Doh2, rejection.event());
+                    return None;
+                }
+            };
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
             Some(async move {
@@ -56,7 +82,7 @@ where
                         return;
                     }
                 };
-                if serve_h2(stream, peer, listener, limits, handler)
+                if serve_h2(stream, peer, listener, limits, connection.scope(), handler)
                     .await
                     .is_err()
                 {
@@ -74,6 +100,7 @@ pub(crate) async fn serve_h2<F, Reply>(
     peer: SocketAddr,
     listener: SocketAddr,
     limits: IngressLimits,
+    client: crate::ClientScope,
     handler: Arc<F>,
 ) -> io::Result<()>
 where
@@ -104,8 +131,16 @@ where
                     respond.send_reset(h2::Reason::REFUSED_STREAM);
                     continue;
                 }
+                let permit = match client.request() {
+                    Ok(permit) => permit,
+                    Err(rejection) => {
+                        record(Transport::Doh2,rejection.event());
+                        respond.send_reset(h2::Reason::REFUSED_STREAM);
+                        continue;
+                    }
+                };
                 let handler = Arc::clone(&handler);
-                streams.spawn(handle_h2(request, respond, peer, listener, limits, handler));
+                streams.spawn(permit.run(handle_h2(request, respond, peer, listener, limits, handler)));
             }
         }
     }

@@ -575,6 +575,11 @@ async fn measure(protocol: Transport) {
         request_timeout: DEADLINE,
         ..IngressLimits::default()
     };
+    let mut client_limits = tdns_transport::ClientAdmission::for_ingress(limits)
+        .unwrap()
+        .limits();
+    client_limits.streams = tdns_transport::ResourceLimits::new(STREAMS, STREAMS).unwrap();
+    let clients = tdns_transport::ClientAdmission::new(client_limits);
     let (stop, wait) = oneshot::channel();
     let shutdown = async { wait.await.unwrap() };
     let probe = Arc::new(Probe::default());
@@ -587,9 +592,15 @@ async fn measure(protocol: Transport) {
                 socket.local_addr().unwrap(),
                 tokio::spawn(async move {
                     if protocol == Transport::Dot {
-                        serve_dot(socket, &identity, limits, handler, shutdown).await
+                        tdns_transport::serve_dot_with_admission(
+                            socket, &identity, limits, clients, handler, shutdown,
+                        )
+                        .await
                     } else {
-                        serve_doh2(socket, &identity, limits, handler, shutdown).await
+                        tdns_transport::serve_doh2_with_admission(
+                            socket, &identity, limits, clients, handler, shutdown,
+                        )
+                        .await
                     }
                 }),
             )
@@ -603,7 +614,7 @@ async fn measure(protocol: Transport) {
             let socket = QuicListener::bind(loopback(), mode, &identity, limits).unwrap();
             (
                 socket.local_addr().unwrap(),
-                tokio::spawn(socket.serve(handler, shutdown)),
+                tokio::spawn(socket.serve_with_admission(clients, handler, shutdown)),
             )
         }
         _ => unreachable!(),

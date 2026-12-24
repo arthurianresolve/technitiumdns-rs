@@ -15,6 +15,9 @@ independent structural review remain open.
 The [connection lifecycle extension](POOL-LIFECYCLE.md) adds explicit DoT/DoH/DoQ
 settings, opt-in native DoT/DoH and shared ownership through QUIC draining.
 Original comparisons, independent review and measured coverage remain open.
+The [encrypted-client admission extension](CLIENT-FAIRNESS.md) shares separate
+connection, request and resolver-waiter budgets across encrypted listeners.
+Its functional and pressure results do not close structural or independent review.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on

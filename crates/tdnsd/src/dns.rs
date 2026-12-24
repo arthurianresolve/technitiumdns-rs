@@ -15,8 +15,9 @@ use tdns_resolver::{
 };
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, is_tls_certificate_error, serve_doh2, serve_dot,
-    serve_proxy_tcp, serve_proxy_udp, serve_tcp, serve_udp,
+    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, is_tls_certificate_error,
+    serve_doh2_with_admission, serve_dot_with_admission, serve_proxy_tcp, serve_proxy_udp,
+    serve_tcp, serve_udp,
 };
 use tdns_wire::datagram::{Datagram, ResponseCode};
 use tokio::net::{TcpListener, UdpSocket};
@@ -231,6 +232,7 @@ impl Listener {
         handler: F,
         stop: watch::Receiver<bool>,
         limits: IngressLimits,
+        clients: tdns_transport::ClientAdmission,
     ) where
         F: Fn(ClientRequest) -> Reply + Clone + Send + Sync + 'static,
         Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
@@ -310,13 +312,20 @@ impl Listener {
                         }
                     }
                 };
-                services.spawn(serve_tcp(
+                services.spawn(tdns_transport::serve_tcp_with_admission(
                     tcp,
                     limits,
+                    clients.clone(),
                     handle.clone(),
                     wait_for_shutdown(stop.clone()),
                 ));
-                services.spawn(serve_udp(udp, limits, handle, wait_for_shutdown(stop)));
+                services.spawn(tdns_transport::serve_udp_with_admission(
+                    udp,
+                    limits,
+                    clients,
+                    handle,
+                    wait_for_shutdown(stop),
+                ));
             }
             Self::Dns(tcp, udp) => {
                 services.spawn(serve_tcp(
@@ -329,12 +338,28 @@ impl Listener {
             }
             Self::Dot(tcp, identity) => {
                 services.spawn(async move {
-                    serve_dot(tcp, &identity, limits, handler, wait_for_shutdown(stop)).await
+                    serve_dot_with_admission(
+                        tcp,
+                        &identity,
+                        limits,
+                        clients,
+                        handler,
+                        wait_for_shutdown(stop),
+                    )
+                    .await
                 });
             }
             Self::Doh2(tcp, identity) => {
                 services.spawn(async move {
-                    serve_doh2(tcp, &identity, limits, handler, wait_for_shutdown(stop)).await
+                    serve_doh2_with_admission(
+                        tcp,
+                        &identity,
+                        limits,
+                        clients,
+                        handler,
+                        wait_for_shutdown(stop),
+                    )
+                    .await
                 });
             }
             Self::ProxyTcp(tcp, trust) => {
@@ -356,7 +381,11 @@ impl Listener {
                 ));
             }
             Self::Quic(quic, _) => {
-                services.spawn(quic.serve(handler, wait_for_shutdown(stop)));
+                services.spawn(quic.serve_with_admission(
+                    clients,
+                    handler,
+                    wait_for_shutdown(stop),
+                ));
             }
         }
     }
@@ -557,6 +586,7 @@ impl Resolve for ConfiguredResolver {
 
 pub(crate) struct DispatchLimits {
     pub(crate) ingress: IngressLimits,
+    pub(crate) clients: tdns_transport::ClientAdmission,
     pub(crate) proxy_waiters: Option<NonZeroUsize>,
 }
 
@@ -730,7 +760,13 @@ pub(crate) fn start(
         async move { dispatcher.dispatch(request).await }
     };
     for listener in listeners {
-        listener.spawn(services, handler.clone(), stop.clone(), limits.ingress);
+        listener.spawn(
+            services,
+            handler.clone(),
+            stop.clone(),
+            limits.ingress,
+            limits.clients.clone(),
+        );
     }
     Ok(())
 }
@@ -786,7 +822,13 @@ pub(crate) fn start_native(
         async move { dispatcher.dispatch(request).await }
     };
     for listener in listeners {
-        listener.spawn(services, handler.clone(), stop.clone(), limits.ingress);
+        listener.spawn(
+            services,
+            handler.clone(),
+            stop.clone(),
+            limits.ingress,
+            limits.clients.clone(),
+        );
     }
     Ok(())
 }

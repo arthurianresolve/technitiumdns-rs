@@ -46,10 +46,15 @@ its runtime regressions and evidence freshness obligations are recorded there.
 The [two-interface UDP campaign](multi-interface-udp/README.md) validates existing
 handling for the second P0 item, including identical IPv6 link-local addresses,
 both reply completion orders and listener-policy isolation. Q045 independent
-review and release coverage remain open. The other four improvements remain
-open. [Lifecycle controls](POOL-LIFECYCLE.md) have candidate implementations
+review and release coverage remain open. The remaining recommendations retain separate qualification obligations. [Lifecycle controls](POOL-LIFECYCLE.md) have candidate implementations
 for explicit DoT/DoH/DoQ and opt-in native DoT/DoH, with socket and daemon
 regressions. Original comparisons, current structural coverage and independent
 qualification remain required.
 Implementation records will name the tested source, configuration, commands,
 actual observations and remaining gaps. S03 remains open.
+
+The [encrypted client owner](CLIENT-FAIRNESS.md) implements separate shared
+connection, request and resolver-waiter limits, including DNSCrypt. Socket,
+daemon and release-pressure checks pass for the recorded modified candidate.
+Original comparison, current structural coverage and independent review remain
+open. TLS first-flight improvement and UDP batching evaluation remain open.

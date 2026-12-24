@@ -384,6 +384,7 @@ pub async fn resolve_first_success(
         return resolve_multi_shared(candidates, request, client_ip, deadline, key, requested_at)
             .await;
     }
+    let _client_waiter = tdns_transport::acquire_client_waiter().map_err(|_| ResolveError::Busy)?;
     let _waiter = Arc::clone(&candidates[0].0.waiters)
         .try_acquire_owned()
         .map_err(|_| ResolveError::Busy)?;
@@ -425,6 +426,7 @@ async fn resolve_multi_shared(
 ) -> Result<Datagram, ResolveError> {
     let first = candidates[0].0.clone();
     let first_namespace = candidates[0].1;
+    let _client_waiter = tdns_transport::acquire_client_waiter().map_err(|_| ResolveError::Busy)?;
     let _waiter = Arc::clone(&first.waiters)
         .try_acquire_owned()
         .map_err(|_| ResolveError::Busy)?;
@@ -1016,6 +1018,8 @@ impl PeerForwarder {
                 .resolve_shared(request, client_ip, namespace, deadline, requested_at)
                 .await;
         }
+        let _client_waiter =
+            tdns_transport::acquire_client_waiter().map_err(|_| ResolveError::Busy)?;
         let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
         let admission = self.admit_work()?;
         self.resolve_inner(
@@ -1345,6 +1349,8 @@ impl PeerForwarder {
         if deadline <= Instant::now() {
             return Err(ResolveError::TimedOut);
         }
+        let _client_waiter =
+            tdns_transport::acquire_client_waiter().map_err(|_| ResolveError::Busy)?;
         let _waiter = self.waiters.try_acquire().map_err(|_| ResolveError::Busy)?;
         // Key the original client wire. Two distinct ECS inputs can collapse
         // after the upstream cap, but their client replies must stay separate.

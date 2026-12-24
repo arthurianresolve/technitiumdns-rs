@@ -146,13 +146,29 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
-    serve_datagrams(socket, None, limits, handler, shutdown).await
+    serve_datagrams(socket, None, limits, None, handler, shutdown).await
+}
+
+/// Apply shared encrypted-client request admission to a datagram endpoint.
+pub async fn serve_udp_with_admission<F, Reply>(
+    socket: UdpSocket,
+    limits: IngressLimits,
+    clients: crate::ClientAdmission,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
+    serve_datagrams(socket, None, limits, Some(clients), handler, shutdown).await
 }
 
 pub(crate) async fn serve_datagrams<F, Reply>(
     socket: UdpSocket,
     proxy: Option<ProxyTrust>,
     limits: IngressLimits,
+    clients: Option<crate::ClientAdmission>,
     handler: F,
     shutdown: impl Future<Output = ()>,
 ) -> io::Result<()>
@@ -167,7 +183,15 @@ where
     let maximum = usize::from(limits.max_request_bytes);
     let allowance = if proxy.is_some() { MAX_HEADER_BYTES } else { 0 };
     let mut buffer = vec![0; maximum + allowance + 1];
-    let mut active = Tasks::new(limits, Transport::Udp);
+    let local_limits = if clients.is_some() {
+        IngressLimits {
+            slots_per_peer: limits.slots,
+            ..limits
+        }
+    } else {
+        limits
+    };
+    let mut active = Tasks::new(local_limits, Transport::Udp);
     tokio::pin!(shutdown);
     loop {
         tokio::select! {
@@ -214,6 +238,10 @@ where
                     record(Transport::Udp, Event::Malformed);
                     continue;
                 }
+                let permit = match clients.as_ref().map(|clients| clients.datagram(client_peer)).transpose() {
+                    Ok(permit) => permit,
+                    Err(rejection) => { record(Transport::Udp,rejection.event()); continue; }
+                };
                 let socket = Arc::clone(&socket);
                 let handler = Arc::clone(&handler);
                 let ingress = Ingress {
@@ -224,7 +252,7 @@ where
                     deadline: limits.deadline()?,
                 };
                 let payload = payload.to_vec();
-                active.start(client_peer.ip(), async move {
+                active.start(client_peer.ip(), crate::admission::run_request(permit,async move {
                     record(Transport::Udp, Event::Dispatched);
                     let reply = match timeout_at(ingress.deadline, handler(ClientRequest::new(ingress, payload))).await {
                         Ok(Some(reply)) => reply,
@@ -240,7 +268,7 @@ where
                         Ok(Err(_)) => record(Transport::Udp, Event::SendFailure),
                         Err(_) => record(Transport::Udp, Event::WriteTimeout),
                     }
-                });
+                }));
             }
         }
     }
@@ -269,24 +297,70 @@ where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
 {
+    serve_tcp_inner(listener, limits, None, handler, shutdown).await
+}
+
+/// Apply shared encrypted-client connection and request admission to a stream endpoint.
+pub async fn serve_tcp_with_admission<F, Reply>(
+    listener: TcpListener,
+    limits: IngressLimits,
+    clients: crate::ClientAdmission,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
+    serve_tcp_inner(listener, limits, Some(clients), handler, shutdown).await
+}
+
+async fn serve_tcp_inner<F, Reply>(
+    listener: TcpListener,
+    limits: IngressLimits,
+    clients: Option<crate::ClientAdmission>,
+    handler: F,
+    shutdown: impl Future<Output = ()>,
+) -> io::Result<()>
+where
+    F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+    Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+{
     let handler = Arc::new(handler);
     serve_connections(
         listener,
-        limits,
+        if clients.is_some() {
+            IngressLimits {
+                slots_per_peer: limits.slots,
+                ..limits
+            }
+        } else {
+            limits
+        },
         Transport::Tcp,
         move |stream, peer, listener| {
+            let admitted = match clients
+                .as_ref()
+                .map(|clients| clients.connection(peer))
+                .transpose()
+            {
+                Ok(admitted) => admitted,
+                Err(rejection) => {
+                    record(Transport::Tcp, rejection.event());
+                    return None;
+                }
+            };
             let handler = Arc::clone(&handler);
             Some(async move {
-                let _ = serve_stream(
-                    stream,
+                let context = StreamContext {
                     peer,
                     listener,
-                    None,
-                    Transport::Tcp,
-                    limits,
-                    &*handler,
-                )
-                .await;
+                    proxy_peer: None,
+                    transport: Transport::Tcp,
+                    client: admitted.as_ref().map(crate::ClientPermit::scope),
+                };
+                let _connection = admitted;
+                let _ = serve_stream(stream, context, limits, &*handler).await;
             })
         },
         shutdown,
@@ -387,12 +461,34 @@ fn temporary_accept_error(error: &io::Error) -> bool {
     }
 }
 
+pub(crate) struct StreamContext {
+    pub(crate) peer: SocketAddr,
+    pub(crate) listener: SocketAddr,
+    pub(crate) proxy_peer: Option<SocketAddr>,
+    pub(crate) transport: Transport,
+    pub(crate) client: Option<crate::ClientScope>,
+}
+
+impl StreamContext {
+    pub(crate) fn new(
+        peer: SocketAddr,
+        listener: SocketAddr,
+        proxy_peer: Option<SocketAddr>,
+        transport: Transport,
+    ) -> Self {
+        Self {
+            peer,
+            listener,
+            proxy_peer,
+            transport,
+            client: None,
+        }
+    }
+}
+
 pub(crate) async fn serve_stream<F, Reply>(
     mut stream: impl AsyncRead + AsyncWrite + Unpin,
-    peer: SocketAddr,
-    listener: SocketAddr,
-    proxy_peer: Option<SocketAddr>,
-    transport: Transport,
+    context: StreamContext,
     limits: IngressLimits,
     handler: &F,
 ) -> io::Result<()>
@@ -400,6 +496,13 @@ where
     F: Fn(ClientRequest) -> Reply,
     Reply: Future<Output = Option<Vec<u8>>>,
 {
+    let StreamContext {
+        peer,
+        listener,
+        proxy_peer,
+        transport,
+        client,
+    } = context;
     loop {
         let payload = match timeout(
             limits.frame_timeout,
@@ -434,13 +537,22 @@ where
             transport,
             deadline: limits.deadline()?,
         };
-        record(transport, Event::Dispatched);
-        let reply = match timeout_at(
-            ingress.deadline,
-            handler(ClientRequest::new(ingress, payload)),
-        )
-        .await
-        {
+        let permit = match client.as_ref().map(crate::ClientScope::request).transpose() {
+            Ok(permit) => permit,
+            Err(rejection) => {
+                record(transport, rejection.event());
+                return Err(io::ErrorKind::WouldBlock.into());
+            }
+        };
+        let operation = async {
+            record(transport, Event::Dispatched);
+            handler(ClientRequest::new(ingress, payload)).await
+        };
+        let result = match &permit {
+            Some(permit) => timeout_at(ingress.deadline, permit.with_scope(operation)).await,
+            None => timeout_at(ingress.deadline, operation).await,
+        };
+        let reply = match result {
             Ok(Some(reply)) => reply,
             Ok(None) => {
                 record(transport, Event::NoReply);
@@ -638,18 +750,28 @@ mod tests {
 
         let (_client, server) = tokio::io::duplex(64);
         let reply = |request: ClientRequest| std::future::ready(Some(request.payload));
-        let error = serve_stream(server, addr, addr, None, transport, limits, &reply)
-            .await
-            .unwrap_err();
+        let error = serve_stream(
+            server,
+            StreamContext::new(addr, addr, None, transport),
+            limits,
+            &reply,
+        )
+        .await
+        .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::TimedOut);
         assert_eq!(get(Event::FrameTimeout), 1);
         assert_eq!(get(Event::Dispatched), 0);
 
         let (mut client, server) = tokio::io::duplex(64);
         client.write_all(&[0, 11]).await.unwrap();
-        let error = serve_stream(server, addr, addr, None, transport, limits, &reply)
-            .await
-            .unwrap_err();
+        let error = serve_stream(
+            server,
+            StreamContext::new(addr, addr, None, transport),
+            limits,
+            &reply,
+        )
+        .await
+        .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         assert_eq!(get(Event::Malformed), 1);
         assert_eq!(get(Event::Dispatched), 0);
@@ -658,9 +780,14 @@ mod tests {
         client.write_all(&[0, 12]).await.unwrap();
         client.write_all(&[0; 12]).await.unwrap();
         let hold = |_: ClientRequest| std::future::pending();
-        let error = serve_stream(server, addr, addr, None, transport, limits, &hold)
-            .await
-            .unwrap_err();
+        let error = serve_stream(
+            server,
+            StreamContext::new(addr, addr, None, transport),
+            limits,
+            &hold,
+        )
+        .await
+        .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::TimedOut);
         assert_eq!(get(Event::RequestTimeout), 1);
         assert_eq!(get(Event::WriteTimeout), 0);
@@ -669,9 +796,14 @@ mod tests {
         client.write_all(&[0, 12]).await.unwrap();
         client.write_all(&[0; 12]).await.unwrap();
         let large = |_: ClientRequest| std::future::ready(Some(vec![0; 64]));
-        let error = serve_stream(server, addr, addr, None, transport, limits, &large)
-            .await
-            .unwrap_err();
+        let error = serve_stream(
+            server,
+            StreamContext::new(addr, addr, None, transport),
+            limits,
+            &large,
+        )
+        .await
+        .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::TimedOut);
         assert_eq!(get(Event::WriteTimeout), 1);
         assert_eq!(get(Event::RequestTimeout), 1);
@@ -680,9 +812,14 @@ mod tests {
         client.write_all(&[0, 12]).await.unwrap();
         client.write_all(&[0; 12]).await.unwrap();
         drop(client);
-        let error = serve_stream(server, addr, addr, None, transport, limits, &reply)
-            .await
-            .unwrap_err();
+        let error = serve_stream(
+            server,
+            StreamContext::new(addr, addr, None, transport),
+            limits,
+            &reply,
+        )
+        .await
+        .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
         assert_eq!(get(Event::SendFailure), 1);
         assert_eq!(get(Event::Replied), 0);

@@ -24,6 +24,7 @@ pub(crate) async fn serve_connection<F, Reply>(
     listener: SocketAddr,
     limits: IngressLimits,
     handler: Arc<F>,
+    client: crate::ClientScope,
 ) where
     F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
     Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
@@ -61,7 +62,7 @@ pub(crate) async fn serve_connection<F, Reply>(
             // Quinn bounds open request streams. Completion can reopen short streams before
             // their dispatch tasks finish, so also bound the number of tasks on this connection.
             incoming = poll_fn(|cx| connection.poll_accept_request_stream(cx)), if streams.len() < MAX_STREAMS as usize => {
-                let request = match incoming {
+                let mut request = match incoming {
                     Ok(Some(request)) => request,
                     Ok(None) => {
                         let _ = timeout(limits.frame_timeout, connection.shutdown(0)).await;
@@ -76,16 +77,24 @@ pub(crate) async fn serve_connection<F, Reply>(
                     quic.close(VarInt::from_u32(Code::H3_GENERAL_PROTOCOL_ERROR.value() as u32), b"peer address changed");
                     break;
                 }
+                let permit = match client.request() {
+                    Ok(permit) => permit,
+                    Err(rejection) => {
+                        record(Transport::Doh3,rejection.event());
+                        request.reject(Code::H3_REQUEST_REJECTED);
+                        continue;
+                    }
+                };
                 let stopped = request.stopped();
                 let resolver = connection.create_resolver(FrameStream::new(BufRecvStream::new(request)));
                 let handler = Arc::clone(&handler);
-                streams.spawn(async move {
+                streams.spawn(permit.run(async move {
                     tokio::select! {
                         biased;
                         _ = stopped => { record(Transport::Doh3, Event::Cancelled); }
                         _ = handle_request(resolver, remote, listener, limits, handler) => {}
                     }
-                });
+                }));
             }
         }
     }

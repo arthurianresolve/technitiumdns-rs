@@ -91,6 +91,21 @@ impl QuicListener {
         F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
         Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
     {
+        let admission = crate::ClientAdmission::for_ingress(self.limits)?;
+        self.serve_with_admission(admission, handler, shutdown)
+            .await
+    }
+
+    pub async fn serve_with_admission<F, Reply>(
+        self,
+        admission: crate::ClientAdmission,
+        handler: F,
+        shutdown: impl Future<Output = ()>,
+    ) -> io::Result<()>
+    where
+        F: Fn(ClientRequest) -> Reply + Send + Sync + 'static,
+        Reply: Future<Output = Option<Vec<u8>>> + Send + 'static,
+    {
         let listener = self.local_addr()?;
         let limits = self.limits;
         let protocol = self.protocol;
@@ -98,7 +113,13 @@ impl QuicListener {
             QuicProtocol::Doq => Transport::Doq,
             QuicProtocol::Doh3 => Transport::Doh3,
         };
-        let mut active = Tasks::new(limits, transport);
+        let mut active = Tasks::new(
+            IngressLimits {
+                slots_per_peer: limits.slots,
+                ..limits
+            },
+            transport,
+        );
         let handler = Arc::new(handler);
         tokio::pin!(shutdown);
         loop {
@@ -115,6 +136,10 @@ impl QuicListener {
                         incoming.refuse();
                         continue;
                     }
+                    let admitted = match admission.connection(peer) {
+                        Ok(admitted) => admitted,
+                        Err(rejection) => { record(transport,rejection.event()); incoming.refuse(); continue; }
+                    };
                     let handler = Arc::clone(&handler);
                     active.start(peer.ip(), async move {
                         let connection = match timeout(limits.frame_timeout, incoming.into_future()).await {
@@ -123,8 +148,8 @@ impl QuicListener {
                             Err(_) => { record(transport, Event::FrameTimeout); return; }
                         };
                         match protocol {
-                            QuicProtocol::Doq => doq::serve_connection(connection, peer, listener, limits, handler).await,
-                            QuicProtocol::Doh3 => doh3::serve_connection(connection, peer, listener, limits, handler).await,
+                            QuicProtocol::Doq => doq::serve_connection(connection, peer, listener, limits, handler, admitted.scope()).await,
+                            QuicProtocol::Doh3 => doh3::serve_connection(connection, peer, listener, limits, handler, admitted.scope()).await,
                         }
                     });
                 }
