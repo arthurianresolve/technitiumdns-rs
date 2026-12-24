@@ -8,7 +8,7 @@ A green badge names the winner for one task and configuration. A documented feat
 
 [Xray-core](Technitium-Rust-Source-Audit.md#xray-core-source-supplement--23-december-2026) informed opt-in DoQ reuse and automatic cache reclamation. See [OxiDNS](#oxidns-supplement) for UDP reply sources and forwarding rules, and [EtchDNS](#etchdns-forwarding-comparison) for cache eviction, retries and shared lookups.
 
-**Verification.** The [integrated-forwarder replay](../evidence/s05/integrated-forwarder-9a58c9bb/README.md) passed after the native resolver changes in `02bb63aa`. The [offline verifier](../tools/reference/verify_evidence.py) also passes the [rebuilt transport inventory and profiles](../evidence/s03/current-refresh-4ca5ab89/README.md). [Nine resolver and authority campaigns](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) still need fresh captures. [DNSCrypt protocol inputs match, but administration inputs changed](Technitium-Rust-DNSCrypt.md#local-branch-integration). [S03, S05 and S06 remain open](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff).
+**Verification.** The [integrated-forwarder replay](../evidence/s05/integrated-forwarder-9a58c9bb/README.md), [transport inventory and profiles](../evidence/s03/current-refresh-4ca5ab89/README.md) and [nine resolver and authority campaigns](../evidence/s05/ACCOUNTING-REFRESH.md) cover the runtime through `d217494f`. Later validation reuse and adaptive forwarding changes reopened current-source qualification. The [offline verifier](../tools/reference/verify_evidence.py) rejects the integrated-forwarder source mismatch. [DNSCrypt protocol inputs match, but administration inputs changed](Technitium-Rust-DNSCrypt.md#local-branch-integration). [S03, S05 and S06 remain open](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff).
 
 <details>
 <summary>Test results by build</summary>
@@ -40,7 +40,7 @@ The [admission-option tests](../evidence/s03/client-admission-cli/README.md) iso
 
 ### UDP batching
 
-Keep the existing daemon path. Fixed receive batching with payload reuse exceeded 5% throughput in four new concurrent schedules. Only two met all latency, CPU and loss limits. Each schedule used its own baseline.
+Keep the existing daemon path. Bounded polling with a larger queue passed all limits twice against default copy. A same-queue overload loss still needs investigation on a dedicated host.
 
 | Trial | Observations | Decision |
 |---|---|---|
@@ -48,6 +48,10 @@ Keep the existing daemon path. Fixed receive batching with payload reuse exceede
 | [`S03-UDP-BATCH-002`](../evidence/s03/udp-reply-evaluation/README.md) | First 120 processes. On separate CPUs, in-place echo gained 3.94% and grouped sends 1.35%. Each increased loss in at least one pair. | No variant qualified under either CPU allocation. |
 | [`S03-UDP-BATCH-003`](../evidence/s03/udp-queue-evaluation/README.md) | 240 processes. Default-queue fixed reuse gained 6.10% and 7.50%. Doubling the listener queue eliminated saturation drops but reduced throughput for fixed reuse. | Default-queue reuse passed once and missed p99 once. |
 | [`S03-UDP-BATCH-004`](../evidence/s03/udp-adaptive-evaluation/README.md) | 144 processes. Fixed reuse gained 6.99% and 7.07%. Starting with a single receive after idle gave no repeatable benefit. | Fixed reuse passed once. The replication increased p99 by 5.31% and lost 295 extra packets in one pair. |
+| [`S03-UDP-BATCH-005`](../evidence/s03/udp-waitone-evaluation/README.md) | 288 processes. A dedicated receiver gained 8.34–11.17% throughput. Three of four schedules cleared low-load p99. | One complete pass. Two schedules increased loss and one increased p99 by 6.99%. |
+| [`S03-UDP-BATCH-006`](../evidence/s03/udp-buffered-evaluation/README.md) | 144 processes. Doubling the listener queue eliminated saturation loss for the dedicated receiver and the same-queue copy control. | Both schedules increased overload loss in individual pairs. |
+| [`S03-UDP-BATCH-007`](../evidence/s03/udp-poll-evaluation/README.md) | 144 processes. Bounded polling reduced low-load p99 against copy and blocking receipt in both schedules. | Extra listener drops in six pairs against copy. |
+| [`S03-UDP-BATCH-008`](../evidence/s03/udp-poll-queue-evaluation/README.md) | 144 processes. Polling with a doubled queue gained 11.18% and 9.77% throughput against default copy. Low-load p99 fell 19.37% and 23.38%. | Both passed against default copy. Against doubled copy, one overload pair lost 366 extra packets. |
 
 The [concurrent-receive follow-up](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) added 120 processes to `S03-UDP-BATCH-002`. In the replication, clients dropped no replies. In-place echo with reusable metadata and single sends gained 12.07% in paired median throughput. Grouped sends gained 10.96%. Both increased listener loss in individual pairs, so neither qualified. Keep the original thresholds. For [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration), repeat on a dedicated host before drawing conclusions about daemon performance.
 

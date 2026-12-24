@@ -18,7 +18,7 @@ def exercise(kind, queue, expected_queue):
     with ExitStack() as stack:
         adapter = stack.enter_context(subprocess.Popen(
             [binary, 'recvmmsg', 'reuse'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            env=dict(os.environ, S03_RX='waitone', S03_QUEUE=queue)))
+            env=dict(os.environ, S03_RX='poll' if kind in ('poll', 'poll-queue') else 'waitone', S03_QUEUE=queue)))
         try:
             host, port = line(adapter).rsplit(':', 1)
             require(host == '127.0.0.1', 'unexpected listener address')
@@ -71,4 +71,6 @@ if __name__ == '__main__':
         subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
         exercise('waitone', 'default', 212992)
         exercise('buffered', 'double', 425984)
-        print('Both receivers resumed after idle, rejected four invalid frames and returned 32 exact replies.')
+        exercise('poll', 'default', 212992)
+        exercise('poll-queue', 'double', 425984)
+        print('All four receivers resumed after idle, rejected four invalid frames and returned 32 exact replies.')
