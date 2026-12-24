@@ -5,8 +5,11 @@ At `68700e9`, S03 owns QUIC session and stream lifetime, S05 owns forwarder sele
 The [current DoQ view replay](doq-views-lifecycle/README.md) requalifies its
 seven-step socket scope after the `0929a981` connection lifecycle changes:
 eight recorded daemons, 56 identical original replies and matching default/
-reuse connection traces, plus four unchanged-driver controls. The cache and
-release results below remain historical at their recorded sources.
+reuse connection traces, plus four unchanged-driver controls. The
+[current cache/authority replay](cache-maintenance-lifecycle/README.md) also
+matches eight original pressure replies beside two local authority
+answers, with six separate library assertion processes. The release mappings
+and earlier results below retain their recorded source scope.
 
 ## S05-FORWARD-005
 

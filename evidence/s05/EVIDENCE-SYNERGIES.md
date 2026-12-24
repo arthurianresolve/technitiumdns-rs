@@ -269,3 +269,15 @@ approval. Neither remote update changes the S05 campaign's runtime inputs.
 Use the [adjudication queue](COMPATIBILITY-ADJUDICATION.md) as the closure
 ledger. Link the observations that discharge each evidence cell, then leave
 reviewer decisions and unexercised conditions visible.
+
+## Current cache maintenance and authority replay
+
+The [cache-maintenance replay](cache-maintenance-lifecycle/README.md) reuses the
+frozen current-runtime stock executables. Two daemons match eight original
+pressure replies and two independently specified local authority answers.
+Six library processes separately exercise refreshed expiry, exact byte
+reclamation and FIFO fallback. Reusing the build parents avoids another build
+while preserving separate test configurations and evidence scopes. This
+refreshes functional evidence; the queue remains 41 complete row-specific
+cells and 39 gaps. Representative load, isolated lock/admission cost,
+structural coverage and independent review remain separate obligations.
