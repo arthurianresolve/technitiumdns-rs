@@ -120,7 +120,7 @@ historical evidence. Freshness, remaining schedules and independent approval sta
 The [encrypted-runtime library](native-waiter-lifecycle-encrypted-refresh/README.md),
 [paired deadline](waiter-deadlines-encrypted-refresh/README.md) and
 [default-worker retry](waiter-retry-deadlines-encrypted-refresh/README.md)
-replays restore their declared current-source scopes in 26, 32 and 56 fresh
+replays qualified their recorded runtime scopes in 26, 32 and 56 fresh
 processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
 the new paired report as its build parent. These UDP-peer/library campaigns
 include the new encrypted implementation in their source snapshot without
@@ -141,8 +141,12 @@ python3 -B tools/reference/replay_native_waiter_cap.py \
 
 The [client-admission native-library refresh](native-waiter-lifecycle-client-admission-refresh/README.md)
 at `1c88bd37` restores that declared library scope with 26 fresh processes and
-2,128 snapshots. All non-PID snapshot fields match the encrypted-runtime campaign.
-Actual stock/observer binaries and raw overlays pass audit. The default verifier
-requires the new source snapshot and keeps all four earlier groups historical.
-This closes the library freshness cell only; the five other integrated campaigns,
-physical ingress/cancellation, structural coverage and independent review remain open.
+2,128 snapshots. A separate replication at `5ab8d138` matches its binaries and
+non-PID observations. The [paired deadline refresh](waiter-deadlines-admission-refresh/README.md)
+at `9dc5d471` and [default-worker retry refresh](waiter-retry-deadlines-admission-refresh/README.md)
+at `8f9330b9` restore their declared daemon scopes in 32 and 56 fresh processes.
+All raw artifacts pass audit; historical groups remain immutable. The
+[stock-build correction](STOCK-BUILD-ISOLATION.md) retains the rejected attempt
+and its complete corrected replay. Original capacity beyond 513, other expiry
+schedules, physical socket cancellation, representative load, measured structural
+coverage, independent review and integrated acceptance remain open.

@@ -32,7 +32,7 @@ REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 LIBRARY_PARENT = 'evidence/s05/native-waiter-lifecycle-encrypted-refresh/report.json'
 SELF = 'tools/reference/cache_maintenance_evidence.py'
-GROUP_SHA = None
+GROUP_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
 TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',

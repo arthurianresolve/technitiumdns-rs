@@ -98,6 +98,11 @@ class DoqViewControls(unittest.TestCase):
         self.changed(lambda r: r['build']['stock'].update(binary_sha256='0' * 64))
         self.changed(lambda r: r['build']['runtime_source']['objects'].update(crates='0' * 40))
 
+    def test_versioned_build_parent_cannot_be_substituted(self):
+        self.changed(lambda r: r['build']['parents']['daemon'].update(sha256='0' * 64))
+        self.changed(lambda r: r['build']['parents']['daemon'].update(path='../report.json'))
+        self.changed(lambda r: r['build'].pop('parents'))
+
     def test_control_cannot_be_regenerated_from_new_output(self):
         self.changed(lambda r: r['control']['summary']['runs'][1].update(connections=1))
         self.changed(lambda r: r['control'].update(driver_sha256='0' * 64))

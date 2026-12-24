@@ -272,7 +272,7 @@ reviewer decisions and unexercised conditions visible.
 
 ## Current cache maintenance and authority replay
 
-The [cache-maintenance replay](cache-maintenance-lifecycle/README.md) reuses the
+The [cache-maintenance replay](cache-maintenance-admission-refresh/README.md) reuses the
 frozen current-runtime stock executables. Two daemons match eight original
 pressure replies and two independently specified local authority answers.
 Six library processes separately exercise refreshed expiry, exact byte
@@ -282,21 +282,34 @@ refreshes functional evidence; the queue remains 41 complete row-specific
 cells and 39 gaps. Representative load, isolated lock/admission cost,
 structural coverage and independent review remain separate obligations.
 
-## Admission update and routing/referral snapshots
+## Admission-runtime refreshes and reusable build parents
 
-The [native integration snapshot](../s06/native-integration-lifecycle/README.md)
-records 38 daemons and 450 client observations, retaining the route matrix and
-known referral differences independently. Missing compatibility-register
-entries for forwarding permission and explicit child bindings are now pending
-review. The subsequent [shared client-admission change](../s03/CLIENT-FAIRNESS.md)
-at `f621db4c` reopens current-source replay for this and the earlier waiter,
-DoQ and cache-maintenance snapshots. Reuse the frozen inputs and audited stock
-build recipe while producing new qualified runs on the updated runtime.
+The [native integration refresh](../s06/native-integration-admission-refresh/README.md)
+retains 38 recorded daemons and 450 client observations with its known routing
+and referral differences separate. Its producer `8f9330b9` also records the
+[default-worker retry](waiter-retry-deadlines-admission-refresh/README.md),
+[DoQ views](doq-views-admission-refresh/README.md) and
+[cache-maintenance](cache-maintenance-admission-refresh/README.md) refreshes.
+They bind the qualified [paired deadline parent](waiter-deadlines-admission-refresh/README.md)
+at `9dc5d471`; cache maintenance separately binds the published
+[library parent](native-waiter-lifecycle-client-admission-refresh/README.md)
+at `1c88bd37`. A separately audited library replication at `5ab8d138` produces
+identical binaries and non-PID snapshots. Both immutable reports are checked.
 
-The [client-admission native-library refresh](native-waiter-lifecycle-client-admission-refresh/README.md)
-at `1c88bd37` restores that declared library scope with 26 fresh processes and
-2,128 snapshots. All non-PID snapshot fields match the encrypted-runtime campaign.
-Actual stock/observer binaries and raw overlays pass audit. The default verifier
-requires the new source snapshot and keeps all four earlier groups historical.
-This closes the library freshness cell only; the five other integrated campaigns,
-physical ingress/cancellation, structural coverage and independent review remain open.
+This closes the six declared freshness scopes after `f621db4c`, while keeping
+current-runtime checks mandatory. Versioned parent descriptors carry exact
+committed paths and checksums; historical reports keep their fixed parents.
+DoQ and S06 collection run fresh unrecorded controls before recorded trials.
+All retained raw artifacts pass their separate audits.
+
+The [stock-build correction](STOCK-BUILD-ISOLATION.md) records the rejected
+shared-cache substitution and complete corrected capture. Rebuilding every
+repository path package once, then sharing qualified frozen binaries, avoids
+rebuilding for each dependent campaign while preserving actual build identity.
+New schedules still need their own independent expectations and observations.
+
+The queue remains 41 recorded evidence cells and 39 row-specific gaps. The full
+verifier now reaches the separate integrated-forwarder guard at `68700e9`.
+Representative load, service limits, physical cancellation, remaining route and
+lifetime schedules, measured structural coverage and independent review remain
+open. Shared setup grants no inherited behavior, coverage or acceptance credit.

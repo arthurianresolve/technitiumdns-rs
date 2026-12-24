@@ -1,11 +1,13 @@
 # S06 functional review
 
-**Current-source review is open:** the [client-admission update](../s03/CLIENT-FAIRNESS.md)
-at `f621db4c` changes ingress and waiter ownership after the snapshot below.
-The historical subset decision retains its recorded scope; fresh candidate
-comparisons and independent disposition are still required.
+**Current-source review remains open.** The
+[routing/referral refresh](native-integration-admission-refresh/README.md) at
+`8f9330b9` repeats that scope after shared client admission, with retained raw
+audit and current-source checks. Other integrated comparisons, measured coverage
+and independent disposition remain open. The historical subset decision retains
+its recorded scope.
 
-The [source-bound routing/referral snapshot](native-integration-lifecycle/README.md)
+The [earlier routing/referral snapshot](native-integration-lifecycle/README.md)
 repeats the matrices in 38 daemons at `5ab366b5`, using stock build `6948d1ba`.
 The six forwarding refusals and two unbound child referrals now have explicit
 pending entries in the compatibility register. This adds traceability without
@@ -274,3 +276,13 @@ then transfer recovery and Q039 refresh scheduling. Repeat Q021, Q034–Q035
 and Q037 on the new paths. S10 owns signing, S13 secondary catalogue
 replication and S15 sustained load and release coverage. General delegation
 walking and remote CNAME completion remain outside the single-hop subset.
+
+### Admission-runtime routing and referral refresh
+
+The [current source-bound replay](native-integration-admission-refresh/README.md)
+at `8f9330b9` records 38 daemons and 450 observations after 19 unrecorded control
+daemons. Raw audit and current-source verification pass. Both named routing
+and explicit-child Rust regressions pass on the same runtime manifest with
+locked offline Rust 1.99.1. The pending S06 deviations retain their decisions.
+Other integrated comparisons, measured coverage and independent acceptance
+remain open; the separate legacy forwarding-index scope is not qualified here.

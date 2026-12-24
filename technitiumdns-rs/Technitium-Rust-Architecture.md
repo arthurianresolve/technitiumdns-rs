@@ -246,12 +246,21 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-**Current-source freshness:** the [client-admission changes](../evidence/s03/CLIENT-FAIRNESS.md)
-at `f621db4c` require requalification of the recorded ingress, waiter and
-integrated resolver results below. Historical results retain their source
-scope; the [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-identifies the affected campaign snapshots. Current-source review and
-integrated acceptance remain open.
+**Current-source freshness:** the [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+links six refreshed campaign scopes for the shared client-admission runtime:
+library lifecycle (26 processes), paired deadlines (32), default-worker retry
+(56), DoQ views (eight recorded daemons), cache maintenance (two daemons and six
+library processes) and native routing/referrals (38 recorded daemons). The
+library has a separate checked replication. All six default verifiers enforce
+current-runtime identity. Exact versioned build parents preserve source and
+binary bindings; the [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md)
+retains the rejected substitution and corrected replay.
+
+The full verifier now reaches the separate integrated-forwarder freshness guard
+at `68700e9`. These scoped passes do not refresh other affected comparisons or
+measured decision coverage. Row-specific gaps, independent compatibility review
+and integrated S03/S05/S06 acceptance remain open. Historical results below retain
+their recorded scope.
 
 The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse

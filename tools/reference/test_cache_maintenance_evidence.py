@@ -67,6 +67,12 @@ class CacheMaintenanceControls(unittest.TestCase):
     def test_library_cases_do_not_transfer_credit(self):
         self.changed(lambda r: r['library'][0].update(case=r['library'][1]['case']))
 
+    def test_versioned_build_roles_and_source_binding_are_required(self):
+        for role in ('daemon', 'library'):
+            self.changed(lambda r: r['build']['parents'][role].update(sha256='0' * 64))
+        self.changed(lambda r: r['build'].pop('parents'))
+        self.changed(lambda r: r['build']['parents'].update(library=r['build']['parents']['daemon']))
+
     def test_stock_binary_or_runtime_substitution_fails(self):
         self.changed(lambda r: r['build']['daemon']['stock'].update(binary_sha256='0' * 64))
         self.changed(lambda r: r['build']['library']['variants']['stock'].update(binary_sha256='0' * 64))

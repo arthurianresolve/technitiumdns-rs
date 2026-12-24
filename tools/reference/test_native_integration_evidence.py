@@ -85,6 +85,11 @@ class NativeIntegrationControls(unittest.TestCase):
         self.changed(lambda r: r['build']['runtime_source']['objects'].update(crates='0' * 40))
         self.changed(lambda r: r['build']['runtime_source'].update(schema=True))
 
+    def test_versioned_stock_parent_is_bound_to_the_source(self):
+        self.changed(lambda r: r['build']['parents']['daemon'].update(sha256='0' * 64))
+        self.changed(lambda r: r['build']['parents']['daemon'].update(path='../report.json'))
+        self.changed(lambda r: r['build'].pop('parents'))
+
     def test_original_control_cannot_be_replaced(self):
         self.changed(lambda r: r['control'].update(source_commit='0' * 40))
         self.changed(lambda r: r['control']['results']['routes']['pairs'][0].update(peer='native'))

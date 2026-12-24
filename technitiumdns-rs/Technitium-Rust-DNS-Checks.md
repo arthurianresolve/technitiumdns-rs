@@ -170,9 +170,13 @@ replay, structural coverage, representative load and independent review remain
 open.
 
 The subsequent [client-admission update](../evidence/s03/CLIENT-FAIRNESS.md)
-at `f621db4c` reopens freshness for these snapshots. Replay the affected
-current ingress and resolver/waiter paths before granting current-source
-credit; historical comparisons and pending decisions remain separate.
+at `f621db4c` reopened freshness for these snapshots. The
+[current adjudication](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+now links six qualified library, caller-deadline/retry, DoQ, cache-maintenance
+and native routing/referral refreshes with exact versioned build parents.
+Other affected ingress/resolver comparisons, measured coverage and independent
+acceptance remain open. Historical comparisons and pending decisions retain
+their separate scope.
 
 ## S05 minimized NS negative results
 

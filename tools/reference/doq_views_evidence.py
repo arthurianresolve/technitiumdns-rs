@@ -25,7 +25,7 @@ REFERENCE = 'evidence/s05/resolver-doq-views-reference.json'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 DRIVER = 'tools/reference/replay_doq_views.py'
 CONTROL_COMMIT = '791420d2f055d803d8c62b51fcb0790678a83472'
-GROUP_SHA = None
+GROUP_SHA = 'b86a58686e5bc9d4e7abcc8a2319a02ca2cf425faca2a62480e59c72723742c1'
 MODES = (False, True, True, False)
 SOURCES = (INPUT, REFERENCE, PARENT, DRIVER, 'tools/reference/doq_views_evidence.py',
            'evidence/s05/resolver-doq-views-rust-68700e9.json',

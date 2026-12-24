@@ -1,11 +1,13 @@
 # Native authority and transport checks
 
-**Current-source review is open:** the [client-admission update](../s03/CLIENT-FAIRNESS.md)
-at `f621db4c` changes ingress and waiter ownership after the snapshot below.
-The historical subset decision retains its recorded scope; fresh candidate
-comparisons and independent disposition are still required.
+**Current-source review remains open.** The
+[routing/referral refresh](native-integration-admission-refresh/README.md) at
+`8f9330b9` repeats that scope after shared client admission, with retained raw
+audit and current-source checks. Other integrated comparisons, measured coverage
+and independent disposition remain open. The historical subset decision retains
+its recorded scope.
 
-The [source-bound routing/referral snapshot](native-integration-lifecycle/README.md)
+The [earlier routing/referral snapshot](native-integration-lifecycle/README.md)
 repeats the matrices in 38 daemons at `5ab366b5`, using stock build `6948d1ba`.
 The six forwarding refusals and two unbound child referrals now have explicit
 pending entries in the compatibility register. This adds traceability without

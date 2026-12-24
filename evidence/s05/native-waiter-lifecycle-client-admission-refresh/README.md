@@ -54,9 +54,15 @@ Raw logs, copied sources, binaries and generated data remain under ignored
 Only packet-free synthetic observations and source/build identities are submitted.
 
 This restores the stated library capacity, cancellation and deadline cells for
-the client-admission runtime. The paired daemon/default-worker reports, DoQ
-views, cache-maintenance and native routing/referral reports still need their
-current-source refreshes. Physical socket cancellation, other expiry schedules,
+the client-admission runtime. The [paired deadline](../waiter-deadlines-admission-refresh/README.md),
+[default-worker retry](../waiter-retry-deadlines-admission-refresh/README.md),
+[DoQ view](../doq-views-admission-refresh/README.md),
+[cache-maintenance](../cache-maintenance-admission-refresh/README.md) and
+[native routing/referral](../../s06/native-integration-admission-refresh/README.md)
+scopes now have separate current-source refreshes. The independently audited
+[library replication](../native-waiter-lifecycle-admission-refresh/README.md)
+at `5ab8d138` produces identical binaries and non-PID snapshots; both reports
+are retained and checked. Physical socket cancellation, other expiry schedules,
 representative load, structural coverage, independent review and integrated
 S03/S05/S06 acceptance remain open. No original comparison, performance,
 physical-ingress, MC/DC or approval credit is inferred.

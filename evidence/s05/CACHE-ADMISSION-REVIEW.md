@@ -479,3 +479,13 @@ bash tools/reference/capture_resolver_reply.sh --ecs-stale-zero-ttl
 python3 -B tools/reference/verify_evidence.py
 cargo +1.99.1 test --locked --offline -p tdns-resolver --test negative_cache s05_cache_admission_002_zero_ttl_scoped_refresh_preserves_disjoint_live_answer -- --exact
 ```
+
+## Admission-runtime pressure and maintenance refresh
+
+The [current replay](cache-maintenance-admission-refresh/README.md) at `8f9330b9`
+matches eight original pressure replies and two local-authority answers in two
+daemons. Six library processes separately exercise expiry rechecks, exact
+byte-pressure victims and FIFO fallback. Versioned qualified build parents,
+retained raw auditing and current-source checks preserve those scopes. This
+refresh does not close stale-answer or ECS schedules outside the recipe,
+production pressure, isolated lock/admission cost, structural coverage or review.

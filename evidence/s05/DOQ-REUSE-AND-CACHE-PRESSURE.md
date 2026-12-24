@@ -63,3 +63,14 @@ The [direct API probes](../s03/doq-query-bounds/README.md) at `45d45388` checked
 The [S15 trials](../s15/doq-cache-qualification/README.md) covered packet loss, recovery, allocations and mixed-TTL pressure. Across two runs per binary with a 16-entry cache, all 139,264 responses passed. The previous FIFO refetched the hot answer 128 times and the candidate never did. Each candidate run lasted about 72 seconds.
 
 Q042 still needs representative traffic, target hardware, longer runs and agreed limits. Q033 remains open for [session isolation review](COMPATIBILITY-ADJUDICATION.md#decisions-for-independent-review) and other forwarding cases. Release condition mapping and integrated S05/S06 acceptance remain open. [Earlier loopback profile](../s15/DOQ-CACHE-PROFILE.md)
+
+## Current admission-runtime replay
+
+The [fresh view campaign](doq-views-admission-refresh/README.md) at `8f9330b9`
+uses the qualified `9dc5d471` stock build and matches 56 pinned-original replies
+in eight recorded daemons, after four unrecorded controls. Five default or two
+reused authenticated connections preserve the seven-step view schedule. The
+[cache follow-up](cache-maintenance-admission-refresh/README.md) independently
+repeats pressure and local-authority controls. Both pass retained raw audit and
+current-source verification. Their functional scopes do not refresh historical
+release-condition mappings, other lifecycle schedules or Q042 load qualification.

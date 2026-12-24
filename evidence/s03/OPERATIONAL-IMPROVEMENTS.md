@@ -81,6 +81,8 @@ complete critical denominator remain required.
 The [client-admission native waiter replay](../s05/native-waiter-lifecycle-client-admission-refresh/README.md)
 restores one integrated freshness cell: 26 fresh library processes, 2,128
 snapshots, rebuilt stock/observer executables and a passing raw-overlay audit.
-It preserves library callers without encrypted task-local scope. It does not
-replace physical-ingress fairness cases, the five remaining integrated replay
-refreshes, structural coverage or independent review.
+It preserves library callers without encrypted task-local scope. The
+[other five declared campaign scopes](../s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+now also have qualified refreshes with exact versioned build parents and fresh
+raw audits. Physical-ingress fairness, other integrated comparisons, measured
+structural coverage and independent review retain their separate obligations.
