@@ -37,7 +37,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--encrypted-connections-per-client 1..128] [--encrypted-streams-per-client 1..128] [--encrypted-resolver-waiters-per-client 1..128]\n\
     [--dns-request-timeout-ms 100..60000]\n\
     [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse] [--forwarder-doq-reuse]
-    [--forwarder-edns-padding]\n\
+    [--forwarder-edns-padding] [--forwarder-adaptive-health JSON_PATH]\n\
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR] [--authority-control]\n\
     tdnsd authority preview --state DIR --manifest JSON_PATH [--online] [--resolver-config JSON_PATH]\n\
     tdnsd authority approve --state DIR --manifest JSON_PATH --sha256 HEX --base-generation N\n\
@@ -55,6 +55,7 @@ struct Args {
     forwarding: Option<PathBuf>,
     forwarding_ca: Option<PathBuf>,
     health: bool,
+    adaptive_health: Option<PathBuf>,
     question_backoff: bool,
     sieve: bool,
     doh_reuse: bool,
@@ -91,6 +92,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut forwarding = None;
     let mut forwarding_ca = None;
     let mut health = false;
+    let mut adaptive_health = None;
     let mut question_backoff = false;
     let mut sieve = false;
     let mut doh_reuse = false;
@@ -201,6 +203,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             "--forwarder-question-backoff" if !question_backoff => question_backoff = true,
             "--forwarder-cache-sieve" if !sieve => sieve = true,
             "--forwarder-health" if !health => health = true,
+            "--forwarder-adaptive-health" if adaptive_health.is_none() => {
+                adaptive_health = Some(PathBuf::from(args.next().ok_or(USAGE)?));
+            }
             "--forwarder-doh-reuse" if !doh_reuse => doh_reuse = true,
             "--forwarder-doq-reuse" if !doq_reuse => doq_reuse = true,
             "--forwarder-edns-padding" if !edns_padding => edns_padding = true,
@@ -319,6 +324,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if sieve && forwarding.is_none() && dns.upstream_udp.is_none() {
         return Err("--forwarder-cache-sieve requires an explicit resolver peer".into());
     }
+    if adaptive_health.is_some() && (forwarding.is_none() || health) {
+        return Err("--forwarder-adaptive-health requires --forwarding-config and replaces --forwarder-health".into());
+    }
     if health && forwarding.is_none() {
         return Err("--forwarder-health requires --forwarding-config".into());
     }
@@ -421,6 +429,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         forwarding,
         forwarding_ca,
         health,
+        adaptive_health,
         question_backoff,
         sieve,
         doh_reuse,
@@ -968,6 +977,10 @@ async fn run(config: Args) -> io::Result<()> {
             limits,
             dns::ResolverConfig {
                 health: config.health,
+                adaptive_health: config
+                    .adaptive_health
+                    .map(|path| tdns_resolver::HealthSettings::read(std::fs::File::open(path)?))
+                    .transpose()?,
                 sieve: config.sieve,
                 question_backoff: config.question_backoff,
                 doh_reuse: config.doh_reuse,

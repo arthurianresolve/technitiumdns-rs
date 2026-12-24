@@ -15,10 +15,10 @@ evidence; historical reports remain immutable within their recorded scope.
 | --- | --- | --- | --- |
 | S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | Native implementation and held-peer regressions added; full qualification open |
 | S05-A / P0 | Foreground capacity protection | Native prefetch currently shares the full worker budget. Add configurable foreground reservation and independent prefetch/refresh limits, keeping sharing, cancellation and ownership intact. | Native implementation and held-peer regressions added; full qualification open |
-| S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Native-path evaluation and implementation pending |
-| S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Implementation pending |
+| S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Opt-in bounded native DS/DNSKEY reuse added; signed and UDP regressions pass; review/comparison open |
+| S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Opt-in adaptive explicit-forwarder scheduling and physical peer regressions added; review/comparison open |
 | S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native optional control and TTL regressions added; comparison/review open |
-| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. The requested independent DNSSEC review precedes implementation/integration. | Independent review prerequisite open |
+| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. The requested independent DNSSEC review precedes implementation/integration. | Review dossier prepared; George Dietrichsbruckner (MacArthur) designated; decision pending |
 | S05-E / P2 | Indexed ECS cache selection | Preserve exact-source fallback, scope-zero distinctions, expiry/accounting and per-view isolation. Compare a prefix-index candidate against the current scanner in representative daemon workloads. | Measurement required before adoption |
 | S05-E / P2 | Optional persistent positive cache | Evaluate cold-start benefit and I/O/memory cost. A candidate must enforce expiration, clock rollback handling, trust/configuration generation, isolation and admission budgets. | Measurement required before adoption |
 
@@ -125,3 +125,107 @@ all targets with `-D warnings` passed. Full workspace/feature verification and
 source-bound integrated replay remain subsequent gates. No performance claim
 is made. New critical worker/TTL decisions are explicitly inventoried as
 unmeasured in the decision scope.
+
+## Implemented S05-B reuse
+
+Set `validation_reuse_entries` to 1..256 to enable positive authenticated
+DS/DNSKEY reuse; default 0 disables it. `validation_reuse_bytes` defaults to
+256 KiB and accepts 1 KiB..4 MiB **per configured route**. A route's ECS variants
+share this budget; separate routes, views and setup generations allocate
+separate stores. The native iterative and forwarding validators use the cache;
+live authority child bindings remain excluded because their generation changes
+inside one setup. CD/unchecked resolvers never attach it.
+
+The vendored adapter admits only complete locally authenticated, positive,
+correlated, same-owner/class DS or DNSKEY answers with a current authenticated
+covering signature. It excludes denials, aliases, failures, truncated data,
+unverified signatures and oversized answers. Entry and conservative parsed/wire
+byte reservations are enforced before publication; expiry cleanup and FIFO
+replacement keep metadata bounded. Reuse ages TTLs and rechecks every retained
+signature's absolute inception and expiry. The exact immutable anchor object
+and validation policy must match, even if a caller accidentally attaches an
+incompatible cache. Trust/configuration changes allocate a fresh cache. There
+is no persistent trust assertion and no cryptographic algorithm change.
+
+[Signed regressions](../../crates/tdns-resolver/tests/validation_reuse.rs) exercise
+real Ed25519 signatures and counted synthetic peers. Six cases cover positive
+DS/DNSKEY sharing, zero TTL/budgets, view/policy/trust isolation, expiry,
+eviction, signature expiry and native UDP ECS/CD separation. The physical case
+runs with reuse disabled and enabled on identical signed data, using separate
+views and source prefixes. These counts establish work reuse for the declared
+schedule, without a speed claim or a verdict on the historical 32-versus-nine
+observation. Existing PQ policy and denial regressions remain separate gates.
+
+The signature-expiry test initially required a bogus verdict at the exact
+expiration second. Diagnostics showed that the existing validator accepts that
+second with TTL zero, while reuse correctly refetched and retained zero bytes.
+The corrected cache regression checks refetch, zero lifetime for any still-secure
+record and no retention; the failed diagnostic is preserved privately. No
+validator rule was changed to satisfy the test. Excluded hickory-net tests
+cannot be selected with workspace `cargo test -p`; direct signed tests exercise
+the actual dependency through the project's normal locked test build.
+
+[RFC 8198 review](RFC8198-REVIEW.md) is assigned to George Dietrichsbruckner
+(MacArthur). The review disposition has not been supplied; aggressive denial
+synthesis remains unimplemented pending the requested independent review.
+
+## Audit correction: received validation lifetimes
+
+The separate model audit of `07365661` identified that the existing proof-cache
+output clamped newly received DNSKEY TTLs, but could enlarge DS TTLs when a
+validation result was reused. The focused signed regression failed on the
+pre-correction code: a fresh zero DS TTL became positive. Private failing and
+corrected logs are retained. The correction caps every successful RRset by its
+new data TTL, selected RRSIG TTL, current signature lifetime and the remaining
+monotonic validation-proof lifetime. Zero data or selected-signature TTL cannot
+be admitted to authenticated reuse. Eight validation-reuse tests now cover the
+original six schedules plus this paired data/signature control and proof aging.
+The model audit remains separate from George's review and from reference
+compatibility approval.
+
+## Implemented S05-C forwarding controls
+
+`--forwarder-adaptive-health JSON_PATH` enables explicit-forwarder scheduling
+and requires `--forwarding-config`. It replaces the existing `--forwarder-health`
+option; the old passive profile keeps its previous defaults. JSON is limited
+to 4 KiB, rejects unknown fields and accepts the following bounded settings:
+
+| Setting | Default | Bounds |
+| --- | --- | --- |
+| `hedge_min_ms`, `hedge_initial_ms`, `hedge_max_ms` | 5, 50, 250 | 1 through 1000, in that order |
+| `retry_min_ms`, `retry_max_ms` | 1000, 30000 | 1 through 300000, in that order |
+| `failure_threshold` | 3 | 1 through 16 |
+| `max_recovery_probes` | 2 | 1 through 64 |
+| `history_secs` | 300 | 1 through 3600 |
+
+A configuration retains at most 1024 endpoint histories keyed by the existing
+view/route/generation/protocol/TLS identity; its source configuration is immutable.
+Successful exchanges update a bounded latency estimate with weight 1/8 for the
+new sample. Faster known endpoints start first, with delayed alternatives kept
+inside configured hedge bounds and caller deadlines. A cancelled racing loser
+supplies only a latency lower bound, never a fabricated timeout. Genuine I/O
+failures/timeouts arm bounded exponential retry delays.
+
+Recovery uses existing client work, with one lease per impaired endpoint and a
+configuration-wide recovery cap. It creates no timer-generated DNS traffic.
+Cancellation releases the lease while preserving retry spacing. Success clears
+failure state. Ordinary worker, waiter, sharing and cache bounds remain active.
+Native targets still configure one upstream per route; this adaptive racing
+profile applies to the explicit multi-target forwarding path.
+
+Five health unit cases and three controlled physical-peer/configuration cases
+pass. The latter prove delayed failover, foreground answers from a preferred
+peer, no early recovery send and a held-probe limit. A real daemon starts with
+the JSON profile, answers through it and rejects invalid/conflicting settings.
+The cumulative resolver library run passed 132 tests with one existing ignored
+profiling case; Clippy on resolver/daemon all targets passed with `-D warnings`.
+The first default-feature Clippy attempt rejected a literal-None unwrap in the
+new trust-anchor setup; the corrected feature branches pass. Failed logs remain
+retained. These observations confer no comparative timing or MC/DC credit.
+
+The [separate RFC 8198 audit](RFC8198-INDEPENDENT-AUDIT.md), produced by GPT-6.1
+Sol with extra-high reasoning, supplies static recommendations to George. It
+reviews `07365661`; it does not certify later corrections. The user requested
+implementation of its recommendations. The received-lifetime correction is
+implemented and tested; the other validation/provenance findings remain active.
+Aggressive synthesis remains disabled under its no-go recommendation.

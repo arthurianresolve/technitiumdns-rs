@@ -487,6 +487,13 @@ struct EcsTarget {
     limits: Limits,
     tls: Option<rustls::ClientConfig>,
     pools: Arc<encrypted::Pools>,
+    validation: ValidationContext,
+}
+
+#[derive(Clone)]
+struct ValidationContext {
+    anchors: Arc<hickory_resolver::proto::dnssec::TrustAnchors>,
+    cache: Option<hickory_net::dnssec::AuthenticatedCache>,
 }
 
 const MAX_ECS_PREFIX_CLIENTS_PER_ROUTE: usize = 16;
@@ -517,7 +524,23 @@ impl Backend {
         let tls = matches!(target.mode, Mode::Tls | Mode::Https)
             .then(|| tls::client_config(tls_policy))
             .transpose()?;
-        Self::build_with_ecs(target, limits, tls, None, pools, counters)
+        #[cfg(feature = "fixture-roots")]
+        let anchors = fixture_anchor(&target)?
+            .unwrap_or_else(|| Arc::new(hickory_resolver::proto::dnssec::TrustAnchors::default()));
+        #[cfg(not(feature = "fixture-roots"))]
+        let anchors = Arc::new(hickory_resolver::proto::dnssec::TrustAnchors::default());
+        let validation = ValidationContext {
+            cache: (target.validate && limits.validation_reuse_entries > 0).then(|| {
+                hickory_net::dnssec::AuthenticatedCache::new(
+                    anchors.clone(),
+                    super::config::validation_policy(target.require_pq_dnssec),
+                    limits.validation_reuse_entries,
+                    limits.validation_reuse_bytes,
+                )
+            }),
+            anchors,
+        };
+        Self::build_with_ecs(target, limits, tls, None, pools, counters, validation)
     }
 
     fn build_with_ecs(
@@ -527,6 +550,7 @@ impl Backend {
         ecs: Option<IpNet>,
         pools: Arc<encrypted::Pools>,
         counters: crate::ResolverCounters,
+        validation: ValidationContext,
     ) -> io::Result<Self> {
         if target.connection_pool.is_some() && !matches!(target.mode, Mode::Tls | Mode::Https) {
             return Err(invalid(
@@ -547,9 +571,8 @@ impl Backend {
             limits,
             tls: tls_config.clone(),
             pools: pools.clone(),
+            validation: validation.clone(),
         });
-        #[cfg(feature = "fixture-roots")]
-        let anchor = fixture_anchor(&target)?;
         #[cfg(feature = "dnscrypt")]
         let stamp = match (target.mode, target.stamp.as_deref()) {
             (Mode::DnsCrypt, Some(s))
@@ -643,7 +666,7 @@ impl Backend {
                 #[cfg(feature = "fixture-roots")]
                 let options = {
                     let mut options = options;
-                    if anchor.is_some() {
+                    if target.fixture_key.is_some() {
                         for i in 13..=15 {
                             let child = IpAddr::from([127, 0, 0, i]);
                             options.allow_server.push(child.into());
@@ -653,10 +676,8 @@ impl Backend {
                 };
                 let policy = if validate {
                     let mut cfg = DnssecConfig::default();
-                    #[cfg(feature = "fixture-roots")]
-                    {
-                        cfg.trust_anchor = anchor.clone();
-                    }
+                    cfg.trust_anchor = Some(validation.anchors.clone());
+                    cfg.authenticated_cache = validation.cache.clone();
                     cfg.validation_cache_size = Some(64);
                     cfg.validation_policy = validation_policy;
                     DnssecPolicy::ValidateWithStaticKey(cfg)
@@ -713,9 +734,11 @@ impl Backend {
             if let Some(tls) = &tls_config {
                 builder = builder.with_tls_config(tls.clone());
             }
-            #[cfg(feature = "fixture-roots")]
-            if validate && let Some(anchor) = anchor.clone() {
-                builder = builder.with_trust_anchor(anchor);
+            if validate {
+                builder = builder.with_trust_anchor(validation.anchors.clone());
+                if let Some(cache) = &validation.cache {
+                    builder = builder.with_authenticated_cache(cache.clone());
+                }
             }
             let opts = builder.options_mut();
             opts.validate = validate;
@@ -776,6 +799,7 @@ impl Backend {
                             Some(source),
                             route.pools.clone(),
                             self.counters.clone(),
+                            route.validation.clone(),
                         )
                         .map_err(|_| Failure::Upstream)?,
                     );
