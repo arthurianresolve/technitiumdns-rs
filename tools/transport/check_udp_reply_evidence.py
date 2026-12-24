@@ -1,4 +1,4 @@
-"""Reproduce the two S03-UDP-BATCH-002 decisions and the queue accounting offline."""
+"""Reproduce S03-UDP-BATCH-002 decisions and queue accounting offline."""
 
 import copy
 import json
@@ -6,11 +6,30 @@ import json
 from evaluate_udp_batch import require
 from evaluate_udp_replies import digest
 from udp_affinity_trial import BASELINE, baseline, validate
+import udp_concurrent_trial as concurrent
 from verify_udp_batch import SENT
 from verify_udp_replies import controls, summarize
 
 SEPARATE = BASELINE.with_name('separate.json')
 SEPARATE_SHA256 = 'd6dd8284904eabbf9411219bb00aaa1c33e3239f4104fb1d14faa75a279b476f'
+CONCURRENT = {
+    'concurrent': 'cdb5fd7849b9fd7f28ad3924f4c9f08b2c1f024509b765f42ceead6ac8b4e639',
+    'quiet-start': '9c54d3fca1fbebcb1cb0f9420da64ea671cb78bacee3b629259d2ec33442c84c',
+}
+
+
+def verify_concurrent():
+    results = {}
+    for name, expected in CONCURRENT.items():
+        path = BASELINE.with_name(name+'.json')
+        require(digest(path) == expected, 'concurrent UDP evidence changed')
+        record = json.loads(path.read_bytes())
+        modes = concurrent.describe(record)
+        concurrent.controls(record)
+        pressure = record['host_pressure']
+        results[name] = dict(modes=modes, host_some_us=sum(p['some_us'] for p in pressure),
+                             elapsed_us=sum(p['elapsed_us'] for p in pressure))
+    return results
 
 
 def describe(record, summary):
@@ -61,4 +80,6 @@ if __name__ == '__main__':
     result = verify()
     require(result == json.loads(BASELINE.with_name('summary.json').read_bytes()),
             'UDP comparison summary differs')
-    print('S03-UDP-BATCH-002 verified 120 adapter samples and separate CPU queue accounting.')
+    require(verify_concurrent() == json.loads(BASELINE.with_name('concurrent-summary.json').read_bytes()),
+            'concurrent UDP summary differs')
+    print('S03-UDP-BATCH-002 verified 240 adapter samples including 120 with per-socket drop counts.')

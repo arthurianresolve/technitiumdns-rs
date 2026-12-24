@@ -4,7 +4,9 @@
 `S03-UDP-BATCH-002` met the 5% paired throughput threshold and the latency,
 CPU and loss conditions together. The [earlier 3.1% result](../udp-batch-evaluation/README.md)
 already included receive batching and payload reuse. It was specific to that
-experiment. These fresh comparisons each use their own baseline.
+experiment. These fresh comparisons each use their own baseline. The
+[concurrent receiver trials](CONCURRENT.md) subsequently exceeded the speed
+threshold in some modes but still failed the paired loss condition.
 
 ## What changed
 
@@ -32,7 +34,7 @@ the nix result iterator reads them. This runs for all modes before readiness.
 The single mode isolates the switch to preallocated sendmmsg with one
 datagram. The grouped mode then varies the number submitted per call.
 
-## Results
+## Results with sequential sending and receipt
 
 The [shared CPU run](shared.json) at `39ddadbd` let both processes use CPUs
 0 and 1. The [separate CPU run](separate.json) at `92699ad4` pinned the
@@ -90,8 +92,8 @@ The pilot runs are excluded from both fixed schedules.
 This shared host had uncontrolled background load, clock and power policy.
 Timing includes Python generation and receipt. CPU sampling uses 10 ms ticks.
 These descriptive samples cannot establish a daemon or NIC speedup. A
-follow-up should drain clients concurrently and separate client and server
-queue drops with fresh controls. The echo can reuse its input in place.
+separate [follow-up](CONCURRENT.md) drains clients concurrently and separates
+client and server queue drops with fresh controls. The echo can reuse its input in place.
 Real handlers need independent reply storage and bounded ownership across
 concurrency, deadlines, cancellation and shutdown. Multi-interface IPv6
 scope, listener policy, admission fairness, counters and fallback paths
@@ -115,7 +117,7 @@ python3 tools/transport/udp_affinity_trial.py .reference/separate-new.json
 python3 tools/transport/check_udp_reply_evidence.py
 ```
 
-The final command verifies the two submitted records offline. It recomputes
+The final command verifies all four submitted records offline. It recomputes
 the summary and tests 13 mutations per schedule plus four affinity and
 queue controls. The original seven wire observer controls run before each
 collection. The full evidence verifier runs the offline check before the

@@ -169,3 +169,9 @@ in-place echo, reusable send metadata and grouped replies in 120 fresh
 processes. With separate CPUs the in-place echo gained 3.94% paired median
 throughput and grouped sends gained 1.35%. Both increased loss in at least
 one pair. Neither CPU allocation qualified any variant for adoption.
+
+An additional 120 processes used [concurrent receipt and per-socket drop counts](../evidence/s03/udp-reply-evaluation/CONCURRENT.md).
+With zero client drops in the replication, reusable metadata plus in-place
+echo and single sends gained 12.07% paired median throughput. Grouped sends
+gained 10.96%. Both failed the paired listener loss condition. Keep the
+production path and the original threshold.

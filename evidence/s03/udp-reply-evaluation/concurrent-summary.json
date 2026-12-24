@@ -1,0 +1,232 @@
+{
+  "concurrent": {
+    "modes": {
+      "copy": {
+        "drops": {
+          "saturation": {
+            "listener": 3744,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 10101,
+            "clients": 709
+          }
+        },
+        "median_replies_s": 40283.69478901914
+      },
+      "reuse": {
+        "drops": {
+          "saturation": {
+            "listener": 1292,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 2930,
+            "clients": 4254
+          }
+        },
+        "median_replies_s": 62319.06110341769,
+        "throughput_range": [
+          0.10496144983282331,
+          23.61699796027846
+        ],
+        "paired_medians": {
+          "throughput": 1.5773155324473418,
+          "low_p99": 1.129562047384482,
+          "cpu": 0.9230769230769231
+        },
+        "worst_loss_delta": 2107,
+        "adapter_margin_met": false
+      },
+      "in-place": {
+        "drops": {
+          "saturation": {
+            "listener": 1590,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 9525,
+            "clients": 470
+          }
+        },
+        "median_replies_s": 59434.6934958658,
+        "throughput_range": [
+          0.3983292639265488,
+          23.905639547938907
+        ],
+        "paired_medians": {
+          "throughput": 0.9798550644805868,
+          "low_p99": 0.9084997733218863,
+          "cpu": 0.9230769230769231
+        },
+        "worst_loss_delta": 2876,
+        "adapter_margin_met": false
+      },
+      "single": {
+        "drops": {
+          "saturation": {
+            "listener": 2572,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 4188,
+            "clients": 684
+          }
+        },
+        "median_replies_s": 34324.23323312634,
+        "throughput_range": [
+          0.1298796379495739,
+          14.068130498945713
+        ],
+        "paired_medians": {
+          "throughput": 1.0321869100503307,
+          "low_p99": 1.262451728741717,
+          "cpu": 0.9258241758241759
+        },
+        "worst_loss_delta": 1399,
+        "adapter_margin_met": false
+      },
+      "grouped": {
+        "drops": {
+          "saturation": {
+            "listener": 878,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 3800,
+            "clients": 0
+          }
+        },
+        "median_replies_s": 88507.19542617653,
+        "throughput_range": [
+          0.29214223594890526,
+          20.666398559827925
+        ],
+        "paired_medians": {
+          "throughput": 1.2536866202494739,
+          "low_p99": 1.029348953380627,
+          "cpu": 0.8948717948717949
+        },
+        "worst_loss_delta": 1552,
+        "adapter_margin_met": false
+      }
+    },
+    "host_some_us": 3402999,
+    "elapsed_us": 48772572
+  },
+  "quiet-start": {
+    "modes": {
+      "copy": {
+        "drops": {
+          "saturation": {
+            "listener": 385,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 2658,
+            "clients": 0
+          }
+        },
+        "median_replies_s": 102034.87163466771
+      },
+      "reuse": {
+        "drops": {
+          "saturation": {
+            "listener": 1491,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 3131,
+            "clients": 0
+          }
+        },
+        "median_replies_s": 117403.19746047273,
+        "throughput_range": [
+          0.25600250888652454,
+          1.3955572415531208
+        ],
+        "paired_medians": {
+          "throughput": 1.0427519609736562,
+          "low_p99": 0.7940541115272242,
+          "cpu": 0.9128787878787878
+        },
+        "worst_loss_delta": 1362,
+        "adapter_margin_met": false
+      },
+      "in-place": {
+        "drops": {
+          "saturation": {
+            "listener": 421,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 1466,
+            "clients": 0
+          }
+        },
+        "median_replies_s": 116926.48080612873,
+        "throughput_range": [
+          0.5265540440236631,
+          2.6671549048472127
+        ],
+        "paired_medians": {
+          "throughput": 1.1076093427671752,
+          "low_p99": 0.9216518467433701,
+          "cpu": 0.9166666666666666
+        },
+        "worst_loss_delta": 375,
+        "adapter_margin_met": false
+      },
+      "single": {
+        "drops": {
+          "saturation": {
+            "listener": 369,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 248,
+            "clients": 0
+          }
+        },
+        "median_replies_s": 115648.51956969008,
+        "throughput_range": [
+          0.37348633998016545,
+          6.991623491912831
+        ],
+        "paired_medians": {
+          "throughput": 1.1206698427895574,
+          "low_p99": 0.9747471520273083,
+          "cpu": 0.9128787878787878
+        },
+        "worst_loss_delta": 123,
+        "adapter_margin_met": false
+      },
+      "grouped": {
+        "drops": {
+          "saturation": {
+            "listener": 755,
+            "clients": 0
+          },
+          "overload": {
+            "listener": 2318,
+            "clients": 0
+          }
+        },
+        "median_replies_s": 114934.56470687047,
+        "throughput_range": [
+          0.5999898849283865,
+          1.5913870369607144
+        ],
+        "paired_medians": {
+          "throughput": 1.1095789236124107,
+          "low_p99": 0.8002529050285361,
+          "cpu": 0.9083333333333333
+        },
+        "worst_loss_delta": 1088,
+        "adapter_margin_met": false
+      }
+    },
+    "host_some_us": 1730774,
+    "elapsed_us": 36289583
+  }
+}
