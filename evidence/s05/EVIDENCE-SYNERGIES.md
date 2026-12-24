@@ -333,3 +333,21 @@ This closes the stated original/index/prior-scan comparison gap, outside the
 Physical TLS/DNSSEC, live reload races, load/performance, measured coverage and
 independent acceptance receive no credit. The main verifier checks this seventh
 scope before preserving its broader integrated-forwarder freshness rejection.
+
+## Current positive/negative cache admission
+
+The [admission refresh](admission-cache-current/README.md) shares the frozen
+negative SOA/EDE and positive EDE fixtures across stock and observer runs.
+Eight daemons provide 48 client outcomes and 24 direct cache snapshots, with
+unchanged typed client/peer results and original differences kept separate.
+A task-owned dependency-cache copy permits fresh repository compilation for
+both variants without altering the donor or rebuilding external dependencies.
+The new stock image matches the qualified daemon byte-for-byte; all raw build
+and execution audits pass. This infrastructure can support later admission and
+stale-state extensions, which still need their own observations.
+
+This refresh closes the common admission-source freshness gap. The 39
+row-specific gaps remain, including stale-state effects and other routes for
+the two admission deviations. The main verifier now checks eight current
+scopes before retaining its broader `68700e9` rejection. Source reuse supplies
+no additional coverage, performance or independent acceptance credit.

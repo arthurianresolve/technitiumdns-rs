@@ -264,6 +264,7 @@ from native_integration_evidence import verify as verify_native_integration_life
 from verify_waiter_retry_deadlines import verify as verify_waiter_retry_deadlines
 from verify_s03_client_admission_cli import verify as verify_s03_client_admission_cli
 from verify_forwarding_index import verify as verify_forwarding_index
+from verify_admission_cache_refresh import verify as verify_admission_cache_refresh
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -284,6 +285,7 @@ print(verify_doq_views_lifecycle(), 'current-source DoQ view replay verified; in
 print(verify_cache_maintenance_lifecycle(), 'current-source cache maintenance replay verified; independent review remains open.')
 print(verify_native_integration_lifecycle(), 'current-source native routing/referral replay verified; independent review remains open.')
 print(verify_forwarding_index(), 'current-source forwarding-index comparison verified; independent review remains open.')
+print(verify_admission_cache_refresh(), 'current-source positive/negative cache-admission replay verified; independent review remains open.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):
@@ -765,19 +767,21 @@ for path in positive_ede_native:
                              'S05 historical native positive EDE admission pair')
 print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
 
+# The source-bound refresh above supplies current admission qualification.
+# Preserve these older reports and controls within their recorded snapshots.
 for revision, digest, current in (
         ('92a7f45', '9055734d2d5dfbffd3dbf78186b88543bab60f717e2d29cc1cc9cfb24d8f2f3a', False),
         ('54ae4b1', '852ee9a2eea5623762494b7d1e0ba2df265b499e1e613e9f2489a1daf65c8c45', False),
         ('a3d859a', '2f7a36e50e6723db52af09c0552b54d0a443945a82171f3d9d70ddbe24a59899', False),
         ('f81a7e3', '3b5824e1da7147d14c630cadf99afe35b649e178271430ed30f6bcd5ed420cd1', False),
-        ('68700e9', '6c5e3f3f53cdfd243243bfc9d45b6accdd0e16ad39daf365a00c17bbba7ddd39', True)):
+        ('68700e9', '6c5e3f3f53cdfd243243bfc9d45b6accdd0e16ad39daf365a00c17bbba7ddd39', False)):
     admission_cache_path = s05 / f'resolver-admission-cache-{revision}.json'
     verify_group(ROOT, [admission_cache_path], digest,
                  f'S05 positive and negative admission cache publications and reads at {revision}')
     admission_cache = json.loads(admission_cache_path.read_bytes())
     verify_admission_cache(admission_cache, require_current=current)
     admission_cache_controls(admission_cache)
-print('S05 admission cache observer matched eight daemons, 48 client replies and 24 publication/read snapshots; ten controls rejected.')
+print('S05 historical admission-cache snapshots and ten controls verified; the current-source refresh is required separately above.')
 
 
 def verify_pre_positive_pair(paths, expected_digest, label, current, outcome_key):

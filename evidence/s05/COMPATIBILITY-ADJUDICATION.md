@@ -13,9 +13,9 @@ still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
-Source review baseline: published `dev` at `c3ed4ce5`, forwarding-capture
-producer `b34d9a0c` and comparison verifier `decd26ab`. The S03 additions change
-evidence and checkers; the production runtime still matches all seven scopes below, including the
+Source review baseline: published `dev` at `6733d6ad` and the captured producers
+below. The subsequent changes add evidence and checkers; the production runtime
+still matches all eight scopes below, including the
 shared client-admission runtime and complete crate snapshot. The library also
 has a separately audited replication at `5ab8d138` with identical binaries and
 non-PID snapshots; both reports are retained and checked.
@@ -29,8 +29,9 @@ non-PID snapshots; both reports are retained and checked.
 | [Native cache maintenance](cache-maintenance-admission-refresh/README.md) | `8f9330b9`, daemon at `9dc5d471`, library at `1c88bd37` | Two daemons; six library processes | Original pressure replies, co-hosted local authority and separate eviction assertions. |
 | [Native routing and referrals](../s06/native-integration-admission-refresh/README.md) | `8f9330b9`, stock build at `9dc5d471` | 38 daemons; 450 client observations | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
 | [Legacy forwarding index](forwarding-index-current/README.md) | `b34d9a0c`, verification at `decd26ab` | 24 worker processes; 102 Rust daemons; 480 selector observations or 769 client exchanges per pass | Pinned original, current index and exact prior scanner; physical UDP with validation off; no TLS/DNSSEC or performance credit. |
+| [Native cache admission](admission-cache-current/README.md) | `939b4683`, builds at `6733d6ad` | Eight daemons; 48 client replies; 24 cache snapshots | Positive/negative SOA/EDE admission and warm selection over UDP with validation off; original differences remain separate. |
 
-All seven default verifiers pass their reports while retaining mandatory
+All eight default verifiers pass their reports while retaining mandatory
 current-runtime checks. Historical reports remain immutable within their
 recorded scope. The [stock-build correction](STOCK-BUILD-ISOLATION.md) records a
 rejected cache-contaminated attempt and the complete corrected paired replay.
@@ -44,7 +45,7 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-The full evidence verifier now passes all seven scoped checks, then rejects the
+The full evidence verifier now passes all eight scoped checks, then rejects the
 integrated-forwarder freshness guard pinned to `68700e9`. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
@@ -104,7 +105,11 @@ Integrated S05/S06 acceptance remains open.
   other expiry schedules, daemon socket cancellation,
   representative load and structural coverage remain open.
 - **Q027, stale answers.** The [admission checks](resolver-admission-cache-68700e9.json)
-  covered positive and negative cache entries. At `b270ae2`, Rust retained
+  covered positive and negative cache entries at that revision. The
+  [current admission refresh](admission-cache-current/README.md) repeats all
+  eight daemons, 48 client outcomes and 24 publication/read snapshots, with
+  identical typed wire results and unchanged original differences. Stale-state
+  extensions and other routes remain open. At `b270ae2`, Rust retained
   stale A after an incomplete referral and [cleared retry on replacement](resolver-stale-referral-recovery-b270ae2.json)
   in both deadline orders. Technitium returned empty NOERROR on referral.
 - **Q033, forwarding.** The [DoQ snapshot](doq-views-admission-refresh/README.md)
@@ -196,7 +201,7 @@ em dash. The row counts do not count these shared obligations separately.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Current integrated comparisons | Refresh affected comparisons beyond the seven qualified scopes. The forwarding-index campaign closes only its declared selector/UDP comparison. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
+| Current integrated comparisons | Refresh affected comparisons beyond the eight qualified scopes. The forwarding-index and admission campaigns close only their declared comparisons. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
 | Operational qualification | Specify Q042 service limits and a representative workload before qualifying load, longer soak, lock/admission cost or session capacity. Existing host measurements support only their recorded workloads. |
 | Structural coverage | Measure actual current-build condition occurrences and review the proposed pairs and complete critical denominator. The four S03 CLI candidates do not discharge S05 runtime decisions. |
 | Independent review and acceptance | Record the reviewer, candidate, exact original/Rust observations, field-level disposition and applicable integrated rerun. Keep every deviation pending and link a reviewed slice acceptance record before acceptance. |
@@ -249,8 +254,8 @@ Report deliberate differences separately from compatibility matches.
 | S05-PEER-HEALTH | [Endpoint health](ROUTE-AND-CACHE-TRIALS.md) and [per-question backoff](ETCHDNS-FORWARDING.md#s05-failure-001-and-s05-forward-002) are opt-in. Technitium retried both peers after SERVFAIL. Rust saved one repeat send and the delayed peer answered when its sibling was silent. | Pinned timing after a confirmed post-send timeout, recovery and latency under load, and MC/DC for scheduling and failure recording. | Should either policy be enabled by default given the fallback delay and peer-work savings? |
 | S05-DOT-REUSE | Rust [reuses authenticated DoT streams](DOT-CONNECTION-PROFILE.md#bounded-sequential-reuse) for sequential misses within the same namespace, endpoint, source and TLS identity, subject to idle and age limits. | Paired original connection counts, certificate rotation, mid-exchange disconnect races and dedicated-host load. | Are these limits and isolation boundaries sufficient for sequential DoT reuse? |
 | S05-DOT-TRUST | Rust requires an explicit CA and partitions cached answers and in-flight work by TLS name and trust digest. [Technitium](RESOLVER-DOT.md#pinned-default-trust-source-check) uses `SslStream` with the target host and no custom validation callback. | Default trust-chain acceptance on a deployment host. | Should DoT require an explicit CA and separate entries by trust configuration? |
-| S05-NEG-ADMISSION | [Technitium](RESOLVER-NEGATIVE-MALFORMED.md) cached unrelated SOA data and failed on a one-byte EDE. [Rust](resolver-negative-malformed-daemon-current-a.json) rejects the unrelated SOA and caches a covering denial for 20 seconds after stripping malformed EDE. [Cache observations](ADMISSION-CACHE-OBSERVATION-92A7F45.md) and the [repeat](resolver-admission-cache-68700e9.json) confirm both paths. | Stale-state effects, other routes and wider Q027 controls. | Should a covering SOA be mandatory and a malformed diagnostic be discarded independently? |
-| S05-POS-EDE-ADMISSION | With a one-byte EDE, [Technitium](RESOLVER-POSITIVE-EDE.md) cached SERVFAIL for ten seconds. [Rust](resolver-positive-ede-native-a.json) stripped the diagnostic and cached A for 30 seconds. [Cache observations](ADMISSION-CACHE-OBSERVATION-92A7F45.md) and the [repeat](resolver-admission-cache-68700e9.json) cover publication and reuse. | Stale-state effects, other routes and wider Q027 controls. | Should Rust serve the positive answer without malformed EDE while retaining valid EDE 15? |
+| S05-NEG-ADMISSION | [Technitium](RESOLVER-NEGATIVE-MALFORMED.md) cached unrelated SOA data and failed on a one-byte EDE. [Rust](resolver-negative-malformed-daemon-current-a.json) rejects the unrelated SOA and caches a covering denial for 20 seconds after stripping malformed EDE. [Historical cache observations](ADMISSION-CACHE-OBSERVATION-92A7F45.md) and the [current eight-daemon refresh](admission-cache-current/README.md) confirm both paths. | Stale-state effects, other routes and wider Q027 controls. | Should a covering SOA be mandatory and a malformed diagnostic be discarded independently? |
+| S05-POS-EDE-ADMISSION | With a one-byte EDE, [Technitium](RESOLVER-POSITIVE-EDE.md) cached SERVFAIL for ten seconds. [Rust](resolver-positive-ede-native-a.json) stripped the diagnostic and cached A for 30 seconds. [Historical cache observations](ADMISSION-CACHE-OBSERVATION-92A7F45.md) and the [current eight-daemon refresh](admission-cache-current/README.md) cover publication and reuse. | Stale-state effects, other routes and wider Q027 controls. | Should Rust serve the positive answer without malformed EDE while retaining valid EDE 15? |
 | S05-STALE-REFERRAL | After an NS-only refresh, [Technitium](RESOLVER-STALE-REFERRAL.md) cached empty NOERROR. Rust served stale A with EDE 3 at TTL 10 then 9. The [observer](resolver-stale-referral-cache-b270ae2.json) confirmed retention and [fresh replacement](resolver-stale-referral-recovery-b270ae2.json) cleared retry in both deadline orders. | Cache-state coverage beyond the unscoped native UDP schedule. | Should Rust retain the stale A and retry state when a referral supplies neither an answer nor a covering SOA? |
 | S05-STALE-SCOPE | Rust preserves [disjoint entries](resolver-ecs-stale-zero-ttl-daemon-candidate-a.json) and invalidates contradictory overlaps after TTL-zero refresh. It [refetched `192.0.2.9`](resolver-stale-broad-fallback-native-current-a.json) after a broad refresh. For a changed CNAME, [Technitium](resolver-stale-cname-scope-reference.json) served the old answer `192.0.2.16` while [corrected Rust](resolver-stale-cname-scope-native-post-fix-a.json) waited for `192.0.2.99`. Both used `[1,2,1]` peer requests. [Broad-refresh](cache-state/stale_broad_fallback.json) and [changed-CNAME](cache-state/stale_cname_scope.json) snapshots confirmed removal before fresh publication.  [Pinned source review](cache-state/SOURCE-SELECTION.md) explains shortest-prefix selection before freshness and CNAME lookup within one scope bucket. | — | Should overlapping stale data be invalidated even when that delays the changed CNAME answer? |
 | S05-STALE-ZERO-DENIAL | The [UDP](signed-zero-denial/README.md) and [288-process encrypted comparisons](encrypted-zero-denial/README.md) cover both denials, ECS families and validation settings. Rust preserves TTL 0 and the caller prefix and removes overlapping broad state. Technitium returns TTL 30, echoes the capped prefix and retains expired broad and negative records. Both refetch covered data and keep the disjoint answer warm. | — | Which of TTL 0, the client prefix and overlapping-entry invalidation should Rust retain? |

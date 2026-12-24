@@ -273,6 +273,16 @@ comparison gap; broader integration, reload/load qualification, measured
 structural coverage and independent acceptance remain open. The default
 verifier checks this seventh scope before its unchanged `68700e9` rejection.
 
+The [current native cache-admission replay](../evidence/s05/admission-cache-current/README.md)
+at `939b4683` adds an eighth required scope: eight daemons, 48 client replies and
+24 direct publication/read snapshots. A fresh stock rebuild at `6733d6ad`
+matches the qualified daemon byte-for-byte; the observer has a distinct
+executable and exact source overlay. Typed client/peer outcomes match the
+frozen common inputs, including the recorded original/Rust differences.
+Stale-state extensions, other routes, load, structural coverage and independent
+review remain open. Historical admission reports keep their fixed snapshots;
+current admission qualification uses the fresh source-bound record.
+
 The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse
 and reconstructs the malformed-packet regression. Two signed runs each exercise a
