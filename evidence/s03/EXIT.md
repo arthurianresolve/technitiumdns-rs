@@ -18,6 +18,10 @@ Original comparisons, independent review and measured coverage remain open.
 The [encrypted-client admission extension](CLIENT-FAIRNESS.md) shares separate
 connection, request and resolver-waiter budgets across encrypted listeners.
 Its functional and pressure results do not close structural or independent review.
+The [24 December validation](VALIDATION-2026-12-24.md) records current functional
+checks, the [UDP prototype evaluation](udp-batch-evaluation/README.md) and the
+[upstream TLS dependency](TLS-FIRST-FLIGHT.md). Production batching remains
+deferred. Current structural coverage and independent review remain open.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on

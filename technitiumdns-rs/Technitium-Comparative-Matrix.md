@@ -156,3 +156,5 @@ and warm answers bypass cold waiter pressure. Separate counters expose the
 resource and rejection reason. [Implementation and limits](../evidence/s03/CLIENT-FAIRNESS.md).
 This closes the candidate implementation item only. No matched comparative
 ranking, original equivalence, independent approval or MC/DC acceptance follows.
+
+`S03-UDP-BATCH-001` now has a [four-variant adapter evaluation](../evidence/s03/udp-batch-evaluation/README.md): 24 processes, fixed inputs, capped batches and six paired ratios per candidate. The combined variant's paired median throughput gain was 3.1%, below the predeclared 5% threshold. Production integration remains deferred. The experiment is not a DNS daemon or OxiDNS speed comparison.
