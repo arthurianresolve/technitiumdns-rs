@@ -9,7 +9,7 @@ import forwarding_index_evidence as evidence
 from reviewed_evidence import verify_group
 
 FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-current'
-GROUP_SHA = None
+GROUP_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
 
 
 def verify():

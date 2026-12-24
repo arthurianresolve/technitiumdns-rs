@@ -1,66 +1,89 @@
-# Forwarding-index comparison in progress
+# Forwarding-index compatibility comparison
 
-`S05-FORWARD-001`, Q033. This folder currently freezes synthetic inputs and the
-development recipe. It contains no qualified execution report or approval.
-The [historical selector diagnostic](../FORWARDING-INDEX.md) and its open
-integrated comparison retain their existing scope.
+`S05-FORWARD-001`, Q033. The [packet-free report](report.json) qualifies the
+recorded selector and physical UDP comparison. Independent compatibility
+review and broader S05/S06 acceptance remain open.
 
-The planned comparison has two layers:
+| Layer | Repeated observations | Result |
+| --- | --- | --- |
+| Imported policy descriptors | 480 original observations per pass across five fixtures; two passes each through the current index and exact prior scanner | Rule, target transport, endpoint, validation flag, network/view and local-authority checks match. |
+| Physical daemon | 769 exchanges per run: setup plus 16 configurations × 24 view/question profiles × cold/warm; two original and six Rust runs | Client reply bytes, actual peer sockets, distinct view answers and cold/warm work match. |
+| Route observer | Two of the six Rust runs use the index observer | Live selected network, group, rule and target fields match original descriptors; stock controls emit no observer events. |
 
-- Replay the original forwarding, single-label, route-decision and multi-pattern
-  fixtures through the imported Rust policy with the index and the exact prior
-  linear scanner. Compare selected rule, target transport, endpoint, validation
-  flag, view and local-authority callback against fresh original observations.
-- Run 16 imported daemon configurations and two physical client views against
-  distinct loopback peer answers. Compare replies, actual peer sockets, private
-  cache partitions, warm work and selected-route observer fields. Each execution
-  has 769 client exchanges, including the default-forwarder control.
+Fourteen original cache callbacks per pass are retained separately with their
+actual identities and query digests. Native internal-callback observations are
+unmeasured (`null`), not measured zeroes. The daemon layer uses **UDP and
+nonvalidating targets**. The descriptor layer retains mixed transport and
+validation fields; it provides no TLS or DNSSEC execution credit.
+
+Producer `b34d9a0c` freezes the inputs, workers, overlays and build records.
+Verification at `decd26ab` separately binds the corrected comparator and raw
+auditor. Original common-input controls and two fresh original captures precede
+candidate collection. All 24 worker processes have separate identities and
+loopback-only network namespaces; six Rust matrix workers start 102 distinct
+daemons. The old scanner runs inside the current daemon. Its selection and
+matching functions are byte-identical to `17e82a97^`; this is an algorithm
+control, with no claim about every behavior of that historical daemon.
+
+Builds clean repository path packages while retaining external dependency
+caches. The unmodified index executable matches the qualified stock daemon;
+index, prior-scan and observer executables have distinct hashes. Raw audits
+check their retained binaries, exact private overlays, compiler streams,
+project inputs, configurations, selector inputs and observer logs. The report
+binds the frozen capture producer and later verification source independently.
+It contains synthetic typed observations and digests, with no packets or
+private paths. The implementation agent performed these audits; independent
+approval remains pending.
 
 [Inputs](inputs.json) ·
 [Case and overlays](../../../tools/reference/forwarding_index_case.py) ·
 [Build and capture](../../../tools/reference/capture_forwarding_index.py) ·
 [Comparator](../../../tools/reference/compare_forwarding_index.py) ·
-[Harness controls](../../../tools/reference/test_forwarding_index_case.py)
+[Raw auditor](../../../tools/reference/forwarding_index_evidence.py) ·
+[Default verifier](../../../tools/reference/verify_forwarding_index.py) ·
+[Harness controls](../../../tools/reference/test_forwarding_index_case.py) ·
+[Report controls](../../../tools/reference/test_forwarding_index_evidence.py)
 
-The daemon layer uses UDP and nonvalidating targets. The descriptor layer
-retains the original mixed transport/validation fields; it does not execute
-TLS or DNSSEC validation. The old scanner is substituted into a private copy
-of the current daemon. Its selection and matching functions must be byte-identical
-to the pre-index revision. It is an algorithm control on the current runtime,
-not a claim about every behavior of the historical daemon.
+```sh
+python3 tools/reference/verify_forwarding_index.py
+PYTHONPATH=tools/reference python3 -m unittest test_forwarding_index_case test_forwarding_index_evidence
+python3 tools/reference/verify_forwarding_index.py --work RETAINED_CAPTURE
+```
 
-Builds clean repository path packages while preserving external dependency
-caches. An unmodified index daemon must match the qualified stock executable.
-Original common-input controls and two fresh original captures precede Rust
-comparison. Retain all attempts and raw artifacts privately. Review and qualify
-the observations before replacing any gate or freshness claim. The global
-integrated-evidence guard, other route/lifecycle cases, performance, structural
-coverage and independent acceptance remain open.
+The report controls reject changed source/stock/overlay identities, borrowed
+processes, missing observations, altered upstream DO, rehashed wrong outcomes
+and invented performance, structural-coverage or approval credit. Default
+qualification requires the current runtime and exact verification sources.
+Explicit historical validation supplies no current-runtime qualification.
+The main evidence gate checks this report before retaining its broader
+integrated-forwarder freshness rejection at `68700e9`. Reload races, policy
+reload cost, representative load, daemon latency/memory, other routing and
+lifecycle schedules, measured coverage and independent acceptance remain open.
 
-The first attempt at `d7aecd54` completed both parent daemon controls and all
-96 existing selector observations twice, matching the frozen reference. Its
-expanded daemon runs both stopped at client ID 44301. A focused reproduction
-identified a separate service-internal callback: ID 0 and client `0.0.0.0:0`
-over the internal TCP API. It was not the physical client's event. Pinned
-`ResolverDnsCache.QueryAsync` performs internal authoritative cache probes;
-`DnsApplicationQueryClosestDelegationAsync` separately walks NS suffixes. The corrected observer retains these
-callbacks separately and validates their protocol, question, recursion state
-and absent response. Physical-client correlation remains mandatory. Headers,
-questions and client endpoints are also snapshotted at observation time. All
-failed and diagnostic artifacts remain private and unchanged.
+## Retained failed attempts and corrections
 
-The paired original selector observations also show that an uppercase configured
-rule falls through to the catch-all for the lowercase question. The fixture
-retains this observed legacy behavior and adds a lowercase positive control.
-These observations are reference evidence, not Rust-derived expected values.
+The first expanded original runs stopped at client ID `44301`. Focused
+reproduction identified a separate internal callback, ID 0 at `0.0.0.0:0`,
+rather than a mutated physical-client ID. The corrected observer snapshots
+headers, questions and endpoints and validates internal A cache probes and
+NS suffix callbacks separately. Physical-client correlation stays mandatory.
 
-At producer `b34d9a0c`, the corrected capture completed both original parent
-controls, all ten selector processes and both 769-exchange daemon matrices.
-The original common-input and selector checks pass. The first physical-row
-normalization attempt rejects root query `44025` as `input drift`: both retained
-requests match the case encoder and contain a single root label, while the
-shared response checker's root encoding differs. This comparator blocker must
-be resolved before original qualification and Rust replay. No index, prior-scan
-or observer candidate executions have started. Raw auditing, report generation
-and rejection controls remain outstanding; this folder still contains no
-qualified execution report. All earlier attempts remain retained privately.
+Original selector captures show that an uppercase configured rule falls
+through to the catch-all for a lowercase question. The fixture retains that
+observation and adds a lowercase positive control; expected values do not
+come from Rust output.
+
+After corrected original collection, the shared nonroot encoder rejected the
+valid root question `44025`. A decoder-based comparison and malformed-root
+regressions correct that harness defect; the
+[pre-correction checkpoint](https://github.com/arthurianresolve/technitiumdns-rs/blob/253eb3df7d0f6a585db665cbb17b9582d04d1970/evidence/s05/forwarding-index-current/README.md)
+retains the failing observation. Candidate checks also exposed a
+borrowed native-resolver DO=1 assumption; this explicit-peer workload instead
+matches the original's DO=0 on all 385 peer requests per pass. A DO mutation
+must fail. The unrelated native-resolver DO deviation remains separately
+tracked.
+
+The first frozen-worker launch rejected the build checkout's untracked probe
+source before starting candidates. A separate clean checkout of the exact
+producer passed the unchanged guard. All failed drivers, manifests, captures,
+diagnostic observations and earlier report versions remain retained privately.

@@ -13,9 +13,9 @@ still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
-Source review baseline: published `dev` at `4456e101` and forwarding-capture
-producer `b34d9a0c`. The S03 additions change evidence and checkers; the
-production runtime still matches all six campaign scopes below, including the
+Source review baseline: published `dev` at `c3ed4ce5`, forwarding-capture
+producer `b34d9a0c` and comparison verifier `decd26ab`. The S03 additions change
+evidence and checkers; the production runtime still matches all seven scopes below, including the
 shared client-admission runtime and complete crate snapshot. The library also
 has a separately audited replication at `5ab8d138` with identical binaries and
 non-PID snapshots; both reports are retained and checked.
@@ -28,8 +28,9 @@ non-PID snapshots; both reports are retained and checked.
 | [DoQ private views](doq-views-admission-refresh/README.md) | `8f9330b9`, stock build at `9dc5d471` | Eight daemons; 56 replies | Seven original steps; default and opt-in reuse; two views. |
 | [Native cache maintenance](cache-maintenance-admission-refresh/README.md) | `8f9330b9`, daemon at `9dc5d471`, library at `1c88bd37` | Two daemons; six library processes | Original pressure replies, co-hosted local authority and separate eviction assertions. |
 | [Native routing and referrals](../s06/native-integration-admission-refresh/README.md) | `8f9330b9`, stock build at `9dc5d471` | 38 daemons; 450 client observations | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
+| [Legacy forwarding index](forwarding-index-current/README.md) | `b34d9a0c`, verification at `decd26ab` | 24 worker processes; 102 Rust daemons; 480 selector observations or 769 client exchanges per pass | Pinned original, current index and exact prior scanner; physical UDP with validation off; no TLS/DNSSEC or performance credit. |
 
-All six default verifiers pass the refreshed reports while retaining mandatory
+All seven default verifiers pass their reports while retaining mandatory
 current-runtime checks. Historical reports remain immutable within their
 recorded scope. The [stock-build correction](STOCK-BUILD-ISOLATION.md) records a
 rejected cache-contaminated attempt and the complete corrected paired replay.
@@ -43,7 +44,7 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-The full evidence verifier now passes all six scoped checks, then rejects the
+The full evidence verifier now passes all seven scoped checks, then rejects the
 integrated-forwarder freshness guard pinned to `68700e9`. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
@@ -53,10 +54,10 @@ The [S03 validation](../s03/VALIDATION-2026-12-24.md) records workspace and scop
 checker results, including current-source rejection controls. The
 [admission-option follow-up](../s03/client-admission-cli/README.md) adds four
 source-matched candidate condition pairs and raw-profile verification. Accepted
-pair credit remains zero. The [operational follow-up](../s03/OPERATIONAL-FOLLOWUP-2026-12-24.md)
-also records failures in broader historical test discovery. These scoped
-passes do not supply the missing S05/S06 comparisons or complete current-build
-MC/DC evidence.
+pair credit remains zero. The [historical-checker qualification](../s03/EVIDENCE-QUALIFICATION.md)
+repairs the earlier discovery failures: 1,117 tests pass while all 28 changed-runtime
+rejection controls remain enabled. These passes do not supply missing S05/S06
+comparisons or complete current-build MC/DC evidence.
 
 ### Forwarding-index comparison status
 
@@ -66,15 +67,22 @@ scanner within the current daemon. Its physical layer uses UDP and
 nonvalidating targets; mixed transport/validation descriptors provide no TLS
 or DNSSEC execution credit.
 
-At producer `b34d9a0c`, original collection completed both parent controls,
-ten selector processes and two 769-exchange daemon matrices. The common-input and selector
-checks pass. Physical-row normalization first rejects root query `44025` as
-`input drift`: the retained request matches the synthetic case encoder, but
-the shared response checker's root encoding differs. Resolve that comparator
-blocker, validate both originals, then run the index, prior-scan and observer
-candidates and audit the raw artifacts. No Rust candidate executions or
-qualified report exist for this campaign. The earlier failed captures and
-diagnostic observations remain retained; the forwarding-index gap stays open.
+The [source-bound report](forwarding-index-current/report.json) records two
+original parent controls, ten original selector processes and two original
+769-exchange daemon matrices. Index and prior-scan selectors each match all
+480 original observations in both passes. Six index/prior-scan/observer daemon
+runs match the original client bytes, selected physical peers and cold/warm
+work. The observer separately checks live route fields. Fourteen internal
+original cache callbacks per pass remain explicit; Rust observations are
+unmeasured, not zero.
+
+Raw audits cover copied executables, exact overlays, compiler streams,
+namespace/process identities, configurations and observer logs. The root-query
+decoder and an incorrectly borrowed native-resolver DO contract were corrected
+before qualification; this explicit-peer workload preserves DO=0 in every
+original and Rust peer query. Failed attempts remain retained. This closes the
+scoped original/index/prior-scan comparison gap, while broader integrated
+evidence, reload/load qualification and independent acceptance remain open.
 
 ## Evidence by tested revision
 
@@ -106,8 +114,8 @@ Integrated S05/S06 acceptance remains open.
   tracked as pending `S06-FWD-RECURSION-PERMISSION` and
   `S06-EXPLICIT-DELEGATION-BINDING` decisions. These native results do not qualify
   the separate [legacy forwarding index](FORWARDING-INDEX.md). Its
-  [new original-first campaign](#forwarding-index-comparison-status) is blocked
-  in physical-row normalization before Rust replay. Independent
+  [original-first campaign](#forwarding-index-comparison-status) now qualifies
+  the scoped selector and UDP daemon comparison. Independent
   compatibility review and broader integrated acceptance also remain open.
 - **Q043, ECS.** [Six signed DoT and DoH/2 schedules](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection)
   covered overlap, expiry, exact sources and zero caps across 512 stock and
@@ -157,8 +165,9 @@ Integrated S05/S06 acceptance remains open.
   and rollovers with divergent policy verdicts still need coverage.
 
 The [synergy assessment](EVIDENCE-SYNERGIES.md) identifies shared ECS, caller/session,
-signed-data, resource-cost and coverage campaigns. The six refreshes above
-reuse qualified builds while retaining separate observations. For further work:
+signed-data, resource-cost and coverage campaigns. The six runtime refreshes
+and forwarding comparison reuse qualified builds while retaining separate
+observations. For further work:
 
 1. Reuse the qualified daemon and library parents while their source manifest
    remains current. Bind each new report to its exact committed parents.
@@ -187,7 +196,7 @@ em dash. The row counts do not count these shared obligations separately.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Current integrated comparisons | Refresh affected comparisons beyond the six qualified scopes, including the forwarding-index campaign. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
+| Current integrated comparisons | Refresh affected comparisons beyond the seven qualified scopes. The forwarding-index campaign closes only its declared selector/UDP comparison. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
 | Operational qualification | Specify Q042 service limits and a representative workload before qualifying load, longer soak, lock/admission cost or session capacity. Existing host measurements support only their recorded workloads. |
 | Structural coverage | Measure actual current-build condition occurrences and review the proposed pairs and complete critical denominator. The four S03 CLI candidates do not discharge S05 runtime decisions. |
 | Independent review and acceptance | Record the reviewer, candidate, exact original/Rust observations, field-level disposition and applicable integrated rerun. Keep every deviation pending and link a reviewed slice acceptance record before acceptance. |

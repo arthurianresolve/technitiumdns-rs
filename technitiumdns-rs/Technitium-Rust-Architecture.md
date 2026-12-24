@@ -263,12 +263,15 @@ and integrated S03/S05/S06 acceptance remain open. Historical results below reta
 their recorded scope.
 
 The [forwarding-index campaign](../evidence/s05/forwarding-index-current/README.md)
-has collected paired originals for the pinned selector and 16 daemon
-configurations at `b34d9a0c`. Common-input and selector checks pass; physical-row
-normalization stops at root query `44025` with an input-drift rejection caused
-by differing query encoders. Original qualification, index/prior-scan daemon
-comparisons, raw audits and a qualified report remain open. This campaign
-provides no additional integration, performance or acceptance credit yet.
+at producer `b34d9a0c`, verified at `decd26ab`, now compares paired originals
+with the current index and exact prior scanner: 480 selector observations per
+pass and 769 client exchanges per daemon run. All ten candidate runs match
+their original descriptors or physical UDP outcomes, including view separation,
+warm work and observer route fields. Retained binaries, overlays, compiler
+streams and raw logs pass audit. This closes the declared selector/UDP
+comparison gap; broader integration, reload/load qualification, measured
+structural coverage and independent acceptance remain open. The default
+verifier checks this seventh scope before its unchanged `68700e9` rejection.
 
 The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse

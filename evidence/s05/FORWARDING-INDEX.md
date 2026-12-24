@@ -1,6 +1,10 @@
 # S05-FORWARD-001 · Indexed Advanced Forwarding selection
 
-Status: candidate-only selector diagnostic and focused regressions passed; integrated reference comparison and independent review pending. The selector diagnostic ran against `dev` at `4bf9c1691294a3b3baa6987dd7773acdc1bbb058`; the candidate was then rebased onto `c6810ee526a411dea599d926408bd8e7c399aa30`.
+Status: the [current original/index/prior-scan comparison](forwarding-index-current/README.md)
+qualifies its selector and physical UDP scope. Broader integrated acceptance,
+reload/load qualification and independent review remain open. The historical
+selector diagnostic below ran against `dev` at `4bf9c1691294a3b3baa6987dd7773acdc1bbb058`;
+its candidate was then rebased onto `c6810ee526a411dea599d926408bd8e7c399aa30`.
 
 [OxiDNS at `c9daa98`](https://github.com/svenshi/oxidns/blob/c9daa98df0c7e82a8077446d2e883634eea1cd74/src/core/rule_matcher/domain.rs) uses a reversed-label trie for domain-set membership. The [Rust forwarding policy](../../crates/tdns-policy/src/forwarding.rs) previously scanned every configured rule on each selection. The new [immutable index](../../crates/tdns-policy/src/forwarding/index.rs) stores rule and domain positions so it can retain the pinned server's declaration-order and multi-domain precedence. AdGuard upstream-file selection continues through its existing selector.
 
@@ -14,4 +18,8 @@ The [selector probe](../../crates/tdns-policy/examples/selector_probe.rs) import
 | 128 | 4,770.1 | 109.3 | 43.6× |
 | 1,024 | 38,111.6 | 109.1 | 349.3× |
 
-These are selector measurements for this corpus. Daemon tail latency, resident memory under sustained load, policy reload cost and an integrated pinned-original replay remain unmeasured. Use the same `S05-FORWARD-001` peer and cache-view checks before considering the S05 integration review current.
+These are historical selector measurements for this corpus. The later
+[paired daemon comparison](forwarding-index-current/README.md) supplies functional
+peer and cache-view observations. Daemon tail latency, resident memory under
+sustained load and policy reload cost remain unmeasured. The functional replay
+does not extend these selector timing claims or close S05 integration review.

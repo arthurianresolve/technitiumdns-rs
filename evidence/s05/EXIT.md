@@ -103,6 +103,15 @@ and target separately and evicts the chain at the shorter lifetime.
 
 ## Q033 forwarding and validation
 
+The [source-bound forwarding-index comparison](forwarding-index-current/README.md)
+at `b34d9a0c`, verified at `decd26ab`, matches paired original descriptors and
+physical UDP outcomes against the current index and exact prior scanner.
+It covers 480 selector observations per pass and 769 client exchanges per
+daemon run, including physical peers, view separation and warm work. Raw
+audits and rejection controls pass. This qualifies the declared selector/UDP
+scope; reload races, representative load, other transport/validation schedules,
+broader integration and independent acceptance remain open.
+
 **Revision 2, S05-FORWARD-001 and 002.** In both declaration orders the
 catch-all serves the apex, the wildcard serves a sibling and the exact rule
 serves the named host. The second group uses its own peer. Identical replies

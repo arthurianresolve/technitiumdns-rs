@@ -313,3 +313,23 @@ verifier now reaches the separate integrated-forwarder guard at `68700e9`.
 Representative load, service limits, physical cancellation, remaining route and
 lifetime schedules, measured structural coverage and independent review remain
 open. Shared setup grants no inherited behavior, coverage or acceptance credit.
+
+## Forwarding index and prior-scan comparison
+
+The [forwarding-index campaign](forwarding-index-current/README.md) reuses the
+qualified stock executable and four independent original selector fixtures.
+It adds 16 configurations and two views, retaining the exact prior scanner
+inside the current daemon. Both selector variants match 480 original
+observations per pass; six index/prior-scan/observer daemon runs each match
+769 original client outcomes and peer-work observations. Retained raw binaries,
+overlays, compiler streams and configuration/observer logs pass audit.
+
+The capture producer remains frozen at `b34d9a0c`; later verification is bound
+separately at `decd26ab`. A clean producer checkout permits reuse without
+changing frozen build sources or relaxing freshness checks. The corrected
+root decoder and explicit-peer DO=0 contract retain rejection regressions.
+This closes the stated original/index/prior-scan comparison gap, outside the
+39 row-specific evidence cells. Counts remain 41 recorded cells and 39 gaps.
+Physical TLS/DNSSEC, live reload races, load/performance, measured coverage and
+independent acceptance receive no credit. The main verifier checks this seventh
+scope before preserving its broader integrated-forwarder freshness rejection.
