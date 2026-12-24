@@ -240,6 +240,9 @@ def comparison(rows):
 def validate(report, *, require_current=True):
     import capture_waiter_deadlines as capture
     build = report['build']; commit = build['source_commit']
+    if 'recipe_source_sha256' in build['stock']:
+        from native_stock_build import validate as validate_stock_build
+        validate_stock_build(build['stock'], require_current=require_current)
     require((report['schema'], report['case'], report['schedule']) == (1, case.spec()['case'], case.spec()['schedule']), 'deadline campaign identity differs')
     require(build['source_sha256'] == capture.source(commit, current=False), 'deadline capture source identity differs')
     reference = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())

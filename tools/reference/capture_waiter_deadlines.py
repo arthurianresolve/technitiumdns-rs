@@ -52,6 +52,8 @@ def prepare(work, reference, legacy, stock, stock_record, target):
     stock_meta = json.loads(stock_record.read_bytes())
     validate_runtime_source(stock_meta['runtime_source'], ROOT, stock_meta['source_commit'])
     require(sha(stock) == stock_meta['binary_sha256'], 'deadline frozen stock daemon changed')
+    from native_stock_build import audit as audit_stock_build
+    audit_stock_build(stock.parent, stock_meta)
     baseline = json.loads((ROOT / case.spec()['parents']['reference']['path']).read_bytes())
     require(sha(legacy) == baseline['provenance']['runner_dll_sha256'], 'deadline legacy original runner changed')
     project = work / 'original-project'; project.mkdir()
@@ -76,6 +78,8 @@ def prepare(work, reference, legacy, stock, stock_record, target):
     with (work / 'rust-build.log').open('w') as log, (work / 'rust-artifacts.jsonl').open('w') as artifacts:
         subprocess.run(cargo, cwd=checkout, env=environment, stdout=artifacts, stderr=log, check=True)
     shutil.copy2(target / 'debug/tdnsd', work / 'observer-daemon')
+    require(sha(work / 'observer-daemon') != stock_meta['binary_sha256'],
+            'deadline stock and observer daemon are identical; rebuild stock without the observer overlay')
     original_dll = work / 'original-bin/WaiterDeadlines.dll'
     record = dict(schema=1, source_commit=commit, source_sha256=inputs, runtime_source=runtime,
                   original=dict(binary_sha256=sha(original_dll), program_sha256=sha(project / 'Program.cs'),

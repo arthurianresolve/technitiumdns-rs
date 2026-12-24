@@ -15,6 +15,9 @@ def audit(work):
     count = validate(report); build = report['build']
     require(json.loads((work / 'build-record.json').read_bytes()) == build, 'deadline build record substituted')
     capture.check_binaries(work, build)
+    if 'recipe_source_sha256' in build['stock']:
+        from native_stock_build import audit as audit_stock_build
+        audit_stock_build(capture.binaries(work)['stock'].parent, build['stock'])
     require(capture.sha(work / 'original-project/Program.cs') == build['original']['program_sha256'] and
             capture.sha(work / 'original-project/WaiterInspector.cs') == build['source_sha256'][capture.case.original.PROBE] and
             capture.sha(work / 'original-project/DeadlineClient.cs') == build['source_sha256'][capture.case.CS_CLIENTS] and
