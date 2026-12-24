@@ -36,17 +36,23 @@ def overlay(source, probe):
                 drop(state);
                 emit_s05_cache(snapshot);
                 return Ok(hit);''')
-    replace('                    return Ok(state.cache[&selected].hit());', '''
-                    let hit = state.cache[&selected].hit();
+    # Keep the exact hit arguments used by each production revision. The
+    # accounting runtime passes the configured stale-reply limits explicitly.
+    checked = 'state.cache[&selected].hit'
+    forms = [args for args in ('()', '(limits)') if source.count(f'return Ok({checked}{args});') == 1]
+    require(len(forms) == 1, 'S05 checked cache hit changed')
+    args, = forms
+    replace(f'                    return Ok({checked}{args});', f'''
+                    let hit = {checked}{args};
                     let snapshot = observe_s05_cache(&state, &key, limits, "checked", Some(&hit));
                     drop(state);
                     emit_s05_cache(snapshot);
                     return Ok(hit);''')
     # These three return sites exercise different stale and CD paths.
-    before = 'return Ok(entry.hit());'
+    before = f'return Ok(entry.hit{args});'
     require(source.count(before) == 3, 'S05 stale observation return sites changed')
     for event in ('checked-stale', 'retry', 'fallback'):
-        source = source.replace(before, f'''let hit = entry.hit();
+        source = source.replace(before, f'''let hit = entry.hit{args};
                     let snapshot = observe_s05_cache(&state, &key, limits, "{event}", Some(&hit));
                     drop(state);
                     emit_s05_cache(snapshot);

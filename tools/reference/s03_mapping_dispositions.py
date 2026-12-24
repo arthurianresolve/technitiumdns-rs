@@ -16,7 +16,7 @@ from s03_mapping_payload import FUNCTION, decode_mapping, filename_table, filena
 
 
 ROOT = Path(__file__).resolve().parents[2]
-INVENTORY = ROOT/'evidence/s03/current-refresh-1773846f/inventory.json.gz'
+from s03_cohort import INVENTORY
 REPORT = INVENTORY.parent/'mapping-dispositions.json'
 TOOLS = ('tools/reference/s03_mapping_payload.py', 'tools/reference/s03_mapping_dispositions.py',
          'tools/decision-coverage/s03_refresh_inventory.py', 'tools/reference/s03_linked_counters.py')

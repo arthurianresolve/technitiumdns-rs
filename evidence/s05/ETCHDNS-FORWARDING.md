@@ -2,6 +2,14 @@
 
 The useful ideas in EtchDNS at `eba1f57` were to protect frequently reused answers during a scan, remember which peer failed a particular question, and normalize DNS question names for shared work. The Rust changes at `1847d55` use the existing bounded cache, explicit-forwarder scheduler and response renderer. The reference for client-visible behavior is Technitium DNS Server 15.6.2. [EtchDNS cache](https://github.com/dnscrypt/etchdns/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/cache.rs) · [Failure cache](https://github.com/dnscrypt/etchdns/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/failure_cache.rs) · [Question key](https://github.com/dnscrypt/etchdns/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/dns_key.rs)
 
+## Integrated replay after S05-A
+
+The [current replay](integrated-forwarder-9a58c9bb/README.md) reproduced the
+release cache and retry outcomes below. It also checked 56 forwarding tests,
+signed routes with a co-hosted authority, both scoped TTL-zero denial schedules
+and all six signed encrypted ECS profiles. The earlier capture below remains
+bound to its own release build.
+
 ## Release replay at `056dcffc`
 
 On 24 December 2026 [run A](forwarder-trials-056dcffc/run-a.json) and
@@ -37,7 +45,7 @@ after both cache runs. Its distinct digest is recorded separately.
 
 These checks refresh the explicit-forwarder schedules only. The
 [broader integrated replay](COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-still requires source-matched evidence for affected schedules such as
+required additional source-matched evidence for schedules such as
 [scoped TTL-zero denials](RESOLVER-STALE-ZERO-DENIAL.md#integrated-replay-at-68700e9)
 and [validated ECS](RESOLVER-DOT-ECS-CANDIDATE.md). Structural coverage,
 load qualification and independent decisions remain open.

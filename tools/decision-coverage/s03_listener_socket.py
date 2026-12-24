@@ -22,7 +22,7 @@ import s03_listener_socket_cases as cases
 import s03_mapping_dispositions as mapping
 from runtime_source import capture_runtime_source
 
-ORDINARY = ROOT/'evidence/s03/multi-interface-udp/report-after-client-admission.json'
+from s03_cohort import ORDINARY
 HELPERS = ('tools/reference/s03_listener_socket_cases.py', 'tools/transport/multi_interface_udp.py')
 REPORT_FIELDS = dict(schema=1, case='S03-LISTENER-SOCKET-001',
     scope='four exported listener conditions only; no whole-function or release coverage claim',

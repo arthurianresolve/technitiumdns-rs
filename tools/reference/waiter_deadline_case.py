@@ -65,14 +65,26 @@ def pool_source(text):
     matches = [pair for pair in bindings if text.count(pair[0]) == 1]
     require(len(matches) == 1, 'deadline native waiter binding anchor changed')
     binding, = matches
+    # The resolver now counts requests in a wrapper. Forward client identity
+    # through that wrapper while retaining the historical single-method overlay.
+    signature = '        ingress_deadline: Instant,\n    ) -> Result<Hit, Failure>'
+    observed = signature.replace('    ) ->', '        observer_client: Option<std::net::IpAddr>,\n    ) ->')
+    methods = ['    pub async fn lookup_with_address(']
+    if 'async fn lookup_inner(' in text:
+        methods.append('    async fn lookup_inner(')
+        call = 'self.lookup_inner(key, address, ingress_deadline).await'
+        require(text.count(call) == 1, 'deadline native lookup wrapper changed')
+        text = text.replace(call, 'self.lookup_inner(key, address, ingress_deadline, observer_client).await')
+    for method in methods:
+        prefix = method + '\n        &self,\n        key: Key,\n        address: Option<std::net::IpAddr>,\n'
+        require(text.count(prefix + signature) == 1, 'deadline native lookup signature changed')
+        text = text.replace(prefix + signature, prefix + observed)
     edits = (
         ('struct Flight {\n', 'struct Flight {\n    deadline_sender: watch::Sender<Option<Result<Arc<Answer>, Failure>>>,\n'),
         ('        let mut owner = Owner {', '        let deadline_sender = sender.clone();\n        let mut owner = Owner {'),
         ('            Flight {\n', '            Flight {\n                deadline_sender,\n'),
         ('self.lookup_with_address(key, None, ingress_deadline).await',
          'self.lookup_with_address(key, None, ingress_deadline, None).await'),
-        ('        ingress_deadline: Instant,\n    ) -> Result<Hit, Failure>',
-         '        ingress_deadline: Instant,\n        observer_client: Option<std::net::IpAddr>,\n    ) -> Result<Hit, Failure>'),
         binding,
         ('        let until = if stale {',
          '        let mut receiver = DeadlineWaiter::new(self, key.clone(), observer_client, receiver, permit);\n        let until = if stale {'),

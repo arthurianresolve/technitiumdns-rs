@@ -15,10 +15,11 @@ class PhysicalCounterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.report = json.loads(verifier.REPORT.read_bytes())
-        cls.metadata, disposition, _ = verifier.archived_bindings(cls.report)
+        cls.metadata, disposition, _ = verifier.capture.bindings()
         cls.mapping = disposition['functions'][cls.report['symbol']]['live_mapping']
 
     def test_submitted_report_and_mutations(self):
+        self.assertEqual(verifier.verify(), 3)
         self.assertEqual(verifier.verify(require_current=False), 3)
 
     def test_default_rejects_another_runtime(self):
@@ -66,7 +67,18 @@ class PhysicalCounterTests(unittest.TestCase):
     def test_unsupported_raw_header(self):
         for raw in (b'', bytes(physical.HEADER.size), bytes(physical.HEADER.size+32)):
             with self.assertRaises(ValueError):
-                physical.sections(raw)
+                physical.sections(raw, self.report['binary_sha256']['instrumented'])
+
+    def test_archived_counter_locations_cannot_qualify_the_current_image(self):
+        archived = json.loads(verifier.ARCHIVE.read_bytes())
+        altered = copy.deepcopy(self.report)
+        for old, new in zip(archived['observations'], altered['observations'], strict=True):
+            if new['role'] == 'instrumented':
+                new['blocks'] = old['blocks']
+        with self.assertRaisesRegex(ValueError, 'attribution'):
+            verifier.validate(altered, self.metadata)
+        with self.assertRaisesRegex(ValueError, 'wrong physical profile executable'):
+            physical.sections(b'', '0'*64)
 
     def test_merged_counts_cannot_replace_individual_blocks(self):
         altered = copy.deepcopy(self.report)

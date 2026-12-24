@@ -1,0 +1,1237 @@
+{
+  "schema": 1,
+  "case": "S03-MAPPING-DISPOSITION-001",
+  "scope": "mapping metadata only; no observations, accepted pairs, exclusions or denominator credit",
+  "review_status": "pending independent format, source and mapping review",
+  "inventory_sha256": "cef30ca9111c21faef906cee39be9719242aad4c792371eb9371cb758703c486",
+  "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e",
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "ab720b143a6cde4d1f557df5107064af7d449fe9",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "d5bb87826373d7632823dd1847a57d4b4e3a2d94",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1"
+    },
+    "schema": 1
+  },
+  "tool_sha256": {
+    "tools/reference/s03_mapping_payload.py": "7377f0196fc03ac64b64a6af3074b418f01193f45db8352857c38c5bd2983b83",
+    "tools/reference/s03_mapping_dispositions.py": "f452ce63d38201ca1db45ea24ba6571686f11b6556778b7d79bcb8c02b196013",
+    "tools/decision-coverage/s03_refresh_inventory.py": "68def31bb10cc87770a99e292438efe4073ee5d30c290612e367b4039c852e5d",
+    "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4"
+  },
+  "format_sources": {
+    "reader": {
+      "version": "llvmorg-23.1.5",
+      "blob": "e89efe09d49e819d3b7c15424b4e87e74b704445",
+      "path": "llvm/lib/ProfileData/Coverage/CoverageMappingReader.cpp"
+    },
+    "format": {
+      "version": "llvmorg-23.1.5",
+      "blob": "a664b6b5fa56064ff00d73b84dc51e1f883aa447",
+      "path": "llvm/include/llvm/ProfileData/Coverage/CoverageMapping.h"
+    }
+  },
+  "filename_tables": {
+    "0x3f945387d2627cbe": {
+      "section_offsets": [
+        30872
+      ],
+      "record_hex": "00000000a3040000000000000600000059c84a9e0978dabd5a5d72a33810ae3d10e09fd83339c09e62aa9615a20105219196e4d82f7b883df1b6249cc4b3641ea6241e129731d2875add5f7fdde2cf6ad013542d5c40ea19b0b2c00725ac7053ab4c81a62adf348e16014c6576c76262165030598869467d81099435fce7594aceb0d715422f8cc55b65905742b5702d39d204a614bad83f3f3df3ee3b3f37a7e674fad65583b573b12fcfe52edc3f006b69aa0b930e4a3443120cab477fb93c3d95fb30c23233867fb5d49c4902b2494c525d40b51aab41f051e3ad40305a5e68360f8ac01d1aff2b53adf4abfb27cfead0292b685ec307689da4792727ada8ed8064dd0f78b519bc6e090eb29858810da880a89150a62d36327e595bd3ef99101917aa2fb8462876e5be3c7e0b033b01d25bee25094ae7aca3472f9c1592508ee5f129a284ebcb26e585a219804d0b14cbe37ede2158dbfadde9d3f84244af6c18f3e808b3bc118edc627f7cec7ab0718b1dd28ac39a017f0b6b16aa2073be00b78514d6bbf8a1dc3f87c15234c9c20889d87cf8ecca5318d0fab134cc421f82f5471614547d3a675e88c073c0539c7e621cb52184d70d33540c5091397c1ac6477a1a4232f9d7c6191fc8b4359782ee254cbdcdea2a820d245e27f11089aef04b8979e2f0298686aca98854923414bbd98126b0ac65961190cbef158a4d501b40fa5ecf5acb357e4d8f2ab51eddbc66caa492e8dabd6baf97ac40348501be40e5e129fac5ea00a6678f57934167ad0c64638f074413eeaf273086f5b096f2d3637e80cd99c1103df56b6ceb25f2b603b4b7d9af10f3032e5ba8dcd40435e032432e4161d1195b33c587509ea86d50e982ee08aecda3b1850e72b46e5cb74df67e5726f7324f652534cb67ff5747359cad3df040d49ed4429d3e4bb8060fdd200a5b3d31a1421adc200a17e744cf329511fd06dcfd0049e98267dbcc2f3011e342dd4672b315ac57da58c14db2b2446a3ed66c16a4d3880162a138394b83d0fc95a60b4869008961f6fb7b13c912c96453632b99289942e703c97376d8c51af1b3426f92d59ff55d35ef1673357e8b92b56fbed2e6c63586a388f973ccaf80623338597f400a35425b0ccc0cf43033adec549e3fedcf06ca9f6bd5053a48e30b56a8db05b80f9c63798ca92b5e22089e0b8221b205a34bd32042e8c4b5b028e073d4d01ea5ed44fccad78026ca56283d20bd3ac0db5ab6cdd1c85b3e145c6d3239f8c57659d6ac1f2b64a0ec905af56c93f74389ba9582074b4eb3b9d7b67fe763f048412cc7991aed3d28237470f026a70b18b0c988e7cb76b84a276c5677e22daa8179ab3e06f1814967b695f634c9c570f2b7b5c28f31b325cdcd0063329a5b13721746c6200b244b7d51f82eabda9787dd5dfd869a3b5b9be2e7423776c53feadd2e61dfc03740a4f1873ee7456ebdf7e05f37f48de88d7a9b42fefd8cfd2573d9c7b55334c0a46b26ff026ad1aeb98122896c00a498151748f76ac2974031b9ab4dec164eba20710c7feafdc503494af512b85d8349bcaae558e6df3ffeb71c4f2c8ef88b6e20a216ca544af48395b7e2b03b9c8bfdbed83d17d7efe7fafc5438352afda60aaa01ddb5e895f37b52056aa2cff8da8ab1fe22326f1adb460ab9dd93677c53687199854cfe0302f2bfdb"
+    },
+    "0x80f4ff72f172e709": {
+      "section_offsets": [
+        128712
+      ],
+      "record_hex": "00000000da0000000000000006000000099707d50178dabdd24d52c3300c05e013d96a8704e8013807e3d8b22d88ad20b93fb93d86ec18964d77da3c7d1acd7b83cc0521e005675e50a0a1cf951a9d4ba86a44c15e593e9b202ae8e1c914d750c8cd86ca227cc182b569fabbc57a2789413091365941c503d58037eba52f504b6c8ea7e1e4e3ab7f9ec6691c5f22e475120ac689b8d51cec608fc36f300a97f758ada8dfd59969eac6d75d3e029b0fed27b3f04c7e3b2eb25c9d04aa093cd748a98bf228d18574ee63273f1e44762aef4a29cee81b4b87d2ae906014d4fc5f09efea6c25fc065ba65a63"
+    },
+    "0x962863e640e6c1aa": {
+      "section_offsets": [
+        50776
+      ],
+      "record_hex": "000000001201000000000000060000000bd0088d0278dab5d2516ec3200c06e0138197b6d9d603ec1a938871132b016786a6cbed479a3e4d7da4afb6ec0f7ef90b0609049e169a6426854c3844ce7c0d3e26a309ec4d74cc4a9420bd1d4d709994dd6438cc2a0b058a397dffdf62d1692fa0d473caba4252048e9e7e2d6a59902c8b69cea7335e3ef1bd6bbbb6fdb800cf91b239d8e6608ffbc456b09a7eaa3c12761af23643b1e74877a59b04478e3d38bfb888e48b38d417679918f724124d8459f435d093af1568ae032d14bd280c8ca3e86a4a27cb9d52052fc17184e80215105f1ae1c45d312ef58d1beb9e9d77d9f5ea4261ba2ae79d39ae0ba1696c737c1cf8a3f42cad5a845375750d19b7b26d4fb6d9af798d08e19acb98a63fe32b99dd"
+    },
+    "0xed2ac0fba9e3b673": {
+      "section_offsets": [
+        58992
+      ],
+      "record_hex": "00000000e703000000000000060000004bea3ce20778dabd58ed72eb26109d3e9084e5d8cecd03f4213a9d5645b096a811280bd856a74fd127ee22943bed8df20ff4c36347317bbc5f67cff2331bec084cc21db49d0099073118e55518a571153a563f2cde3c0238e60e2fd5c83da0e2ba52e384f60e2318effa1fadd482636f1942af9cc79939144c1909cf5a201970b5b255f3767a13d76fe2d29dbbf3f9f5ca86b943252b8ec8e7ea509feae6b41cbca21ddbaba9d1893c38de4f55535feac3f2fd01b8245377ae031086ca83715c3c3836ab079c4c3ee8947db46192748c90fe28864400bc28408c1901f06200080e7cbe8c6f20f4b6e50f3e1386298041bde12da3d3c047477f298bd4547fc5b40fc5e11c18992d769db6e25675e17a0524c8e6582748ad3ac2f8250b46405d1deb73fdf61fcb90c5b2472e94e92b6111e2afaf5f5e530d28d031465d9e18cdf41fa294efc1591eb463f0d99ae4334420eff82d56d4b568a21d700d321b9d48d583f3118092b11c494f08e0b73291d2d68ed9f2f05150b1964ee7e5ccc8055a4708bf16e86c37708c39febd60a192f93e8b0e60099af978862265dc64d1a78683a58664313ea779e12931d199b150a1a6de6853be89429e906f08529e8f092ba992a51b5b3ea97c43f00b7995e876284ab7826bed9487e2402378beaa9f3c5143787fac65f052a77e47900a4144c66a4b718a9bb8d96acb0ced22ac84b569648b49c80da5711e98b22f8a4a5240974d396c72cc22b05a154366f3a4dedee871f04a13da6b7d3c7c99a2a9b86cbc6ada4e84351ead2eb408fda0537d5a84fedc0129be676bd8ad421fadcce7ca4c47e3986ed6312db4a2f94a48c62ceb6b930dea2b2275a1730255074850ba149572371bd19284d0ab8b3bd59dc57dea2e29865da0840da4c0b229c58d999484429bef0ea6b3728e55be4a9e641f33db5fb9b5592b4ed8b153865305b844b0d906c6e68646afa5bcb3ad9adb9725dc59936d266d08df0f31ca846fef9c747fa721dbf6ff7f97521514e2d1d43243433e92c2f262c8b6757e0e5a724496adad74c5507c7b7b0f4a6cc9c4dc38f4a5e7bc95fedc40446d08ce6dcdb6dc505c8eca39b534e8ad34d83205920c2e8e25edd04e76d18a7f97f7cb185ab9288a0b2483a7d0c1a9fbe6f5570147f78179df03c6eb5d2e7c28682f8413f6c089fc644c4b9bffe417b975cdb89c917238adacbbdefc38d069fdc7d2ce0539b592e64a542c8941546948f820c67f7efa14440cce8789e262b518b8328e19d50f5ecfd5f170bc544d531ddeaae7b74b7b3955c1dc8c7d984a2b139e556f421c882c5a88efcb3d0a7d8e0f91c7847899f68e997ed51077de964407d72c7a7e8775bd1af7e0b4ef9b08eed0f12b1a5b897407d2f61fa43deee71ea1fd0bd261e37d"
+    },
+    "0xeec736f84c700b1c": {
+      "section_offsets": [
+        1504
+      ],
+      "record_hex": "00000000bd050000000000000600000076b75fb80b78dabd5aed76e326103d7d204996ed78d70fd087e8c7464530b2881128806c6b4f9fa24fdc01c98eb271da735ac67fe28418ae861966e65ef473d19a0e0a012750a6075b78e0ad965e0e9dd02eb3aec8cfc61ebd0570855b6db28e79b092a94c76bd3527e8407b572759a5e016875de1c31cce780b85b3bc50b2cead83f410169c51275cea0de5971f5172ceecc114160ed2793bc6af4a2de0924f2be5d264e57ebbe7cd57beab9feaa7a72f4dd1aeb355becdd7e562e52efdf37bcbb4eb8df5114698b6e24ae2b710ad49628737471cb683f3caa145eb5dbe8b136f307f248429f3a76d3eed98065f0ca247809606c033778c3f2a65385308f49c0448f6f8e8d93a2fd7f9669a110670f92a4d5c6dd00bab7c3f39c1680ddc4ba371fd9e669feca0bdc475e56d253603fe4e70506e6165a9cfcadbde55bd31c1ff2f69ec19712a6e6059e64b93225ed17adf9708757c442698cdaa9398558ff89f60d67a362b0e54dd109c25a9cd8103266a8748bfa53f44380d5897ccffcde0077cd86cf05221ca26df6ce3c469bce88c40284e7356dda87971669eb789f3ff8f79931bd3cfa600114cc839e1878911d6d226373c9c1e2e01e8f52141c0c61a2a6134dccb0514882f468694ad1f81d51ba5aa462733ed83d7b01405685c86890a2e8cfb076185680929d5d0629dadf4509db03a190b84676c691b3d8a6747b8572bd2a2b876f0c29c75b27cfe2f5e622a04c4379a1aab8c098549519757263ae9dcd4d571820a0b3650ac7a904a80bde799d406497d6d187872283133ba06f8c85508e9c303bab9cdbd8a9e1a0739debd5a9b98666b24102778448f2fccebcc878bb9194e1f0e19e883d44b99e21b51c8e12fb8fa9f0f2646055cb81adce4b1862c39bca3b23519ccadd96f8883fcb3784bd8e823f7c2690f91955eff415622487608f3d74f1f762e8850438f9b61146f99d4aed0f2d07a3566ebd57a979565b6da6797afbb6ab7cd067dd4d805644aeae1921df410ce6611652cfc9c5a7fe7c3a065c10b5eccfb8a8fd4c65e2faa4273ae4a4a755e07a93546661008d6d3a3003f55b7c8a44271a0c51bca33a12a70af24268c7b071deb5b6c8d1f514206d157029c97fa2a7bd13548165e07844a2773bc93d65ccbe296d1eb848eb7200605a292e6316297bf8a5d04b9f02ced54dd05f3ec60591708aee423b1c412187be5c0d33464ef3710bf74199329ba1fec99da22aa4e9c0d1e9381f463b2ac865fcc30fd1fc37d47feb430214d567bbb4cd9e4dbab90df75d86f398f93929911c46674c32e5f4d99cccab98e912cff96bc2a9ae5315cb583745aa0651c6962c6b190843a996fbe4cae4046efa4a707eac0b3905292edd81528606ca7b0753dd3541e09f1d4331f9a3541b5fef26ccbf47517ac3516e7609ed14c55f14f1afa8109cc9ba2c5c612aca3d3b3b1f846f5159745a34432d7dc038a5d723d343402c83b3265a157e33deefbbfe4ebf940dee4eb5876abea1a0e05f3a693bc3ab36314ad1a9aebc13932cac880efb567ff6d2f310004c6762bf9d160399b50e25e5aec973aa44fc86d3a4856d47aa903c80b7278245d1e62ed2cf78be2298983a466fc884627f6d47cc751e6ebb90ef9e930a4d3973f290f6ea81db7b2be1f7b046d2dc230aac477a39dbf26413833ede3c95df6972fc4e75348aca6d3d56a9a02819c723c010f609bf95d9179289d70f4118259cb660ca2ab98783ba2a43e22015432b68482d837f13c02e9796c242871efee2fc17b6e4637f2f0c95b2992b81e98be8049597ea147428a60c77489e663c318a48758d5d2dcc87d076be47740907dbe5ee49a67aa86fd13aa9cf06006d07452be9697908857377d0e23039933f8820961694a4a14b2c48d2c5774a43c3664926afdce1d5cd1322dd0a07835de915932bf82163faad92edaf7432749932e96a3d678256c24fc3648d9412fa77fdf830559bb9adf66f17412ed7bbce9fd8509d05371eb453d8b03154733bd891cd83dc24a24a8cb9d05aac42d354e1fbae98e2ca11e521b31be91906591f81b64ee2333"
+    }
+  },
+  "mapping_records": {
+    "_RNvMs2_Csd62wxMX1rE9_11tdns_policyNtB5_11DomainZones12has_patterns": [
+      {
+        "section_offset": 1910848,
+        "record_hex": "40c5d7cb2abc295b2d000000da852971f0cd386baac1e640e66328960106030105010b05090601a30105002701010900262005020009002602002a0047200906002a00470101050006"
+      },
+      {
+        "section_offset": 3890656,
+        "record_hex": "40c5d7cb2abc295b27000000000000000000000009e772f172fff4800108000600a30105002700010900262000000009002600002a0047200000002a00470001050006"
+      }
+    ],
+    "_RNvMs3_NtNtCsfkExrUCaBPz_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum": [
+      {
+        "section_offset": 341592,
+        "record_hex": "0f6a9e35970cb9e12700000073366885eb2deae61c0b704cf836c7ee012f0101050601d80405003f01010c001d200502000c001d05010d002302020d00230102050006"
+      },
+      {
+        "section_offset": 1454304,
+        "record_hex": "0f6a9e35970cb9e1250000000000000000000000be7c62d28753943f0157000600d80405003f00010c001d200000000c001d00010d002300020d00230002050006"
+      }
+    ],
+    "_RNvNtCscbZ4quBpkJY_14tdns_transport3doh17validate_dns_size": [
+      {
+        "section_offset": 352248,
+        "record_hex": "007ea5aee482eda84e000000cf42fc3f4c3643d71c0b704cf836c7ee0132070105011b0509011b0509011b05090b01e201010057010108001920050200080019050109002c020105000602010800162009160008001609010900321601050006160105000b0101010002"
+      },
+      {
+        "section_offset": 2101384,
+        "record_hex": "007ea5aee482eda840000000000000000000000073b6e3a9fbc02aed013e000b00e201010057000108001920000000080019000109002c000105000600010800162000000008001600010900320001050006000105000b0001010002"
+      }
+    ],
+    "_RNvNtCsd62wxMX1rE9_11tdns_policy8selector14socket_matches": [
+      {
+        "section_offset": 1911672,
+        "record_hex": "2ee137b790dffd39690000000f21f44d82aa411eaac1e640e6632896010309010505090109010901171b11090d111515190f0146010044010108001c2005020008001c05002000402009060020004009010900150e010500060e010b001d12013f005b11020d002920151e000d002915002d0055201922002d00550d020e00130102010002"
+      },
+      {
+        "section_offset": 3890920,
+        "record_hex": "2ee137b790dffd3957000000000000000000000009e772f172fff4800106000f0046010044000108001c2000000008001c0000200040200000002000400001090015000105000600010b001d00013f005b00020d0029200000000d002900002d0055200000002d005500020e00130002010002"
+      }
+    ]
+  },
+  "functions": {
+    "_RNvMs2_Csd62wxMX1rE9_11tdns_policyNtB5_11DomainZones12has_patterns": {
+      "source_path": "crates/tdns-policy/src/lib.rs",
+      "live_mapping": {
+        "name_ref": "0x5b29bc2acbd7c540",
+        "cfg": "0x6b38cdf0712985da",
+        "filename_reference": "0x962863e640e6c1aa",
+        "filename_index": 6,
+        "source_path": "crates/tdns-policy/src/lib.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            5,
+            9
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              163,
+              5,
+              163,
+              39
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 9,
+            "false_counter": 6
+          },
+          {
+            "kind": 0,
+            "span": [
+              165,
+              5,
+              165,
+              6
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 1910848
+      },
+      "placeholder_mapping": {
+        "name_ref": "0x5b29bc2acbd7c540",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x80f4ff72f172e709",
+        "filename_index": 8,
+        "source_path": "crates/tdns-policy/src/lib.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              163,
+              5,
+              163,
+              39
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              165,
+              5,
+              165,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 3890656
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0x6b38cdf0712985da",
+          "count": 3,
+          "first_counter": 45978,
+          "physical_record": 24311
+        }
+      ],
+      "physical_attribution": "one physical counter block; no observation credit",
+      "branch_indices": [
+        0,
+        1
+      ]
+    },
+    "_RNvMs3_NtNtCsfkExrUCaBPz_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum": {
+      "source_path": "crates/tdns-resolver/src/pool.rs",
+      "live_mapping": {
+        "name_ref": "0xe1b90c97359e6a0f",
+        "cfg": "0xe6ea2deb85683673",
+        "filename_reference": "0xeec736f84c700b1c",
+        "filename_index": 47,
+        "source_path": "crates/tdns-resolver/src/pool.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              600,
+              5,
+              600,
+              63
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              601,
+              12,
+              601,
+              29
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              601,
+              12,
+              601,
+              29
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              602,
+              13,
+              602,
+              35
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              604,
+              13,
+              604,
+              35
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              606,
+              5,
+              606,
+              6
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 341592
+      },
+      "placeholder_mapping": {
+        "name_ref": "0xe1b90c97359e6a0f",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x3f945387d2627cbe",
+        "filename_index": 87,
+        "source_path": "crates/tdns-resolver/src/pool.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              600,
+              5,
+              600,
+              63
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              601,
+              12,
+              601,
+              29
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              601,
+              12,
+              601,
+              29
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              602,
+              13,
+              602,
+              35
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              604,
+              13,
+              604,
+              35
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              606,
+              5,
+              606,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 1454304
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0xe6ea2deb85683673",
+          "count": 2,
+          "first_counter": 8935,
+          "physical_record": 4735
+        },
+        {
+          "cfg": "0xe6ea2deb85683673",
+          "count": 2,
+          "first_counter": 10656,
+          "physical_record": 5422
+        }
+      ],
+      "physical_attribution": "duplicate physical counter blocks; per-copy evaluation attribution remains open",
+      "branch_indices": [
+        0
+      ]
+    },
+    "_RNvNtCscbZ4quBpkJY_14tdns_transport3doh17validate_dns_size": {
+      "source_path": "crates/tdns-transport/src/doh.rs",
+      "live_mapping": {
+        "name_ref": "0xa8ed82e4aea57e00",
+        "cfg": "0xd743364c3ffc42cf",
+        "filename_reference": "0xeec736f84c700b1c",
+        "filename_index": 50,
+        "source_path": "crates/tdns-transport/src/doh.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            5,
+            9
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              226,
+              1,
+              226,
+              87
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              227,
+              8,
+              227,
+              25
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              227,
+              8,
+              227,
+              25
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              228,
+              9,
+              228,
+              44
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              229,
+              5,
+              229,
+              6
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              230,
+              8,
+              230,
+              22
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              230,
+              8,
+              230,
+              22
+            ],
+            "true_counter": 9,
+            "false_counter": 22
+          },
+          {
+            "kind": 0,
+            "span": [
+              231,
+              9,
+              231,
+              50
+            ],
+            "true_counter": 9,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              232,
+              5,
+              232,
+              6
+            ],
+            "true_counter": 22,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              233,
+              5,
+              233,
+              11
+            ],
+            "true_counter": 22,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              234,
+              1,
+              234,
+              2
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 352248
+      },
+      "placeholder_mapping": {
+        "name_ref": "0xa8ed82e4aea57e00",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0xed2ac0fba9e3b673",
+        "filename_index": 62,
+        "source_path": "crates/tdns-transport/src/doh.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              226,
+              1,
+              226,
+              87
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              227,
+              8,
+              227,
+              25
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              227,
+              8,
+              227,
+              25
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              228,
+              9,
+              228,
+              44
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              229,
+              5,
+              229,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              230,
+              8,
+              230,
+              22
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              230,
+              8,
+              230,
+              22
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              231,
+              9,
+              231,
+              50
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              232,
+              5,
+              232,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              233,
+              5,
+              233,
+              11
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              234,
+              1,
+              234,
+              2
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 2101384
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0xd743364c3ffc42cf",
+          "count": 3,
+          "first_counter": 9014,
+          "physical_record": 4804
+        },
+        {
+          "cfg": "0xd743364c3ffc42cf",
+          "count": 3,
+          "first_counter": 21213,
+          "physical_record": 11186
+        }
+      ],
+      "physical_attribution": "duplicate physical counter blocks; per-copy evaluation attribution remains open",
+      "branch_indices": [
+        0,
+        1
+      ]
+    },
+    "_RNvNtCsd62wxMX1rE9_11tdns_policy8selector14socket_matches": {
+      "source_path": "crates/tdns-policy/src/selector.rs",
+      "live_mapping": {
+        "name_ref": "0x39fddf90b737e12e",
+        "cfg": "0x1e41aa824df4210f",
+        "filename_reference": "0x962863e640e6c1aa",
+        "filename_index": 3,
+        "source_path": "crates/tdns-policy/src/selector.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            1,
+            23
+          ],
+          [
+            27,
+            17
+          ],
+          [
+            9,
+            13
+          ],
+          [
+            17,
+            21
+          ],
+          [
+            21,
+            25
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              70,
+              1,
+              70,
+              68
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              71,
+              8,
+              71,
+              28
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              71,
+              8,
+              71,
+              28
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              71,
+              32,
+              71,
+              64
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              71,
+              32,
+              71,
+              64
+            ],
+            "true_counter": 9,
+            "false_counter": 6
+          },
+          {
+            "kind": 0,
+            "span": [
+              72,
+              9,
+              72,
+              21
+            ],
+            "true_counter": 9,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              73,
+              5,
+              73,
+              6
+            ],
+            "true_counter": 14,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              74,
+              11,
+              74,
+              29
+            ],
+            "true_counter": 14,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              75,
+              63,
+              75,
+              91
+            ],
+            "true_counter": 18,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              77,
+              13,
+              77,
+              41
+            ],
+            "true_counter": 17,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              77,
+              13,
+              77,
+              41
+            ],
+            "true_counter": 21,
+            "false_counter": 30
+          },
+          {
+            "kind": 0,
+            "span": [
+              77,
+              45,
+              77,
+              85
+            ],
+            "true_counter": 21,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              77,
+              45,
+              77,
+              85
+            ],
+            "true_counter": 25,
+            "false_counter": 34
+          },
+          {
+            "kind": 0,
+            "span": [
+              79,
+              14,
+              79,
+              19
+            ],
+            "true_counter": 13,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              81,
+              1,
+              81,
+              2
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 1911672
+      },
+      "placeholder_mapping": {
+        "name_ref": "0x39fddf90b737e12e",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x80f4ff72f172e709",
+        "filename_index": 6,
+        "source_path": "crates/tdns-policy/src/selector.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              70,
+              1,
+              70,
+              68
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              71,
+              8,
+              71,
+              28
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              71,
+              8,
+              71,
+              28
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              71,
+              32,
+              71,
+              64
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              71,
+              32,
+              71,
+              64
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              72,
+              9,
+              72,
+              21
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              73,
+              5,
+              73,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              74,
+              11,
+              74,
+              29
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              75,
+              63,
+              75,
+              91
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              77,
+              13,
+              77,
+              41
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              77,
+              13,
+              77,
+              41
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              77,
+              45,
+              77,
+              85
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              77,
+              45,
+              77,
+              85
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              79,
+              14,
+              79,
+              19
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              81,
+              1,
+              81,
+              2
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 3890920
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0x1e41aa824df4210f",
+          "count": 7,
+          "first_counter": 45963,
+          "physical_record": 24307
+        }
+      ],
+      "physical_attribution": "one physical counter block; no observation credit",
+      "branch_indices": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "totals": {
+    "duplicate_mapping_names": 4,
+    "explained_zero_counter_placeholders": 4,
+    "exported_branches": 9,
+    "unique_physical_symbols": 2,
+    "duplicate_physical_symbols": 2,
+    "counterless_functions_retained": 120
+  },
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null
+}

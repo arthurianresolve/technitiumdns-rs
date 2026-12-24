@@ -7,10 +7,12 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 
 from compare_policy_lists import require
+from s03_cohort import CURRENT
 from runtime_qualification import qualify_runtime_source
 from verify_s03_listener_socket import digest, same
 
@@ -18,24 +20,35 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_http_physical as capture
 
-REPORT = ROOT/'evidence/s03/http-physical-pairs/report.json'
-REPORT_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'
+REPORT = CURRENT/'http-physical.json'
+REPORT_HASH = 'd7834d4a182381986cfc64f625c9573adc02e0d7ea5c92361477586bcec609b0'
+ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
+ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'
 AUTHORITY = 'fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4'
 
 
-def expected_blocks(case):
+def expected_blocks(case, records):
+    streamed, header = records
     kind = case.split('/')[1]
     # The streaming cap rejects an undeclared oversized POST before
     # either invocation. Declared lengths go through the header path.
-    target = None if kind == 'post-limit' else 4800 if kind.startswith('post-') else 11908
+    target = None if kind == 'post-limit' else streamed if kind.startswith('post-') else header
     blocks = []
-    for index in (4800, 11908):
+    for index in records:
         entered = int(index == target)
         short = int(entered and kind in ('get-short', 'post-short'))
         large = int(entered and kind in ('decoded-limit', 'declared-limit'))
         blocks.append(dict(physical_record=index, counters=[entered, short, large],
                            branches=[[short, entered-short], [large, entered-short-large]]))
     return blocks
+
+
+def record_ids(metadata):
+    # Independent of the per-case observations, bound to the exact executable.
+    return {
+        '63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c': (4800, 11908),
+        '582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e': (4804, 11186),
+    }[metadata['binary_sha256']['instrumented']]
 
 
 def validate(record, metadata):
@@ -61,7 +74,7 @@ def validate(record, metadata):
         seen.add(key)
         if role == 'instrumented':
             require(digest(row['raw_sha256']) and digest(row['archive_sha256'])
-                    and same(row['blocks'], expected_blocks(case)), 'HTTP physical counter attribution differs')
+                    and same(row['blocks'], expected_blocks(case, record_ids(metadata))), 'HTTP physical counter attribution differs')
     return len(metadata['pairs'])
 
 
@@ -86,24 +99,26 @@ def audit(record, work, disposition, inventory):
             blocks = capture.physical.read(data, disposition)[symbol]
             require(same(blocks, row['blocks']), 'HTTP raw counter blocks differ')
             raw.write_bytes(data)
-            capture.crosscheck(raw, llvm, symbol, blocks, cfg)
+            capture.crosscheck(raw, llvm, symbol, blocks, cfg, inventory['linked_totals']['profile_records'])
             count += 1
     return count
 
 
 def controls(record, metadata):
+    records = record_ids(metadata)
+
     def instrumented(r, kind):
         return next(row for row in r['observations'] if row['role'] == 'instrumented' and row['case'] == 'h2/'+kind)
 
     for change in (lambda r: r['observations'].pop(), lambda r: r.update(accepted_pair_credit=3),
-                   lambda r: r['open_blocks'].clear(), lambda r: r['pairs'][0].update(record=4800),
+                   lambda r: r['open_blocks'].clear(), lambda r: r['pairs'][0].update(record=records[0]),
                    lambda r: r['observations'][0].update(blocks=[]),
                    lambda r: r['observations'][0]['outcome'].update(status=200),
                    lambda r: r['observations'][2].update(process=r['observations'][0]['process']),
                    lambda r: instrumented(r, 'post-short')['blocks'].reverse(),
                    lambda r: instrumented(r, 'get-short')['blocks'][1]['branches'][1].__setitem__(1, 1),
-                   lambda r: instrumented(r, 'post-limit').update(blocks=expected_blocks('h2/decoded-limit')),
-                   lambda r: instrumented(r, 'declared-limit').update(blocks=expected_blocks('h2/post-limit')),
+                   lambda r: instrumented(r, 'post-limit').update(blocks=expected_blocks('h2/decoded-limit', records)),
+                   lambda r: instrumented(r, 'declared-limit').update(blocks=expected_blocks('h2/post-limit', records)),
                    lambda r: instrumented(r, 'post-maximum')['blocks'][0]['counters'].__setitem__(0, True)):
         altered = copy.deepcopy(record)
         change(altered)
@@ -118,35 +133,46 @@ def archived_bindings(record):
     """Reconstruct only the digest-pinned 1773846f campaign."""
     listener = capture.listener
     mapping = listener.mapping
-    require(listener.sha(mapping.REPORT) == record['mapping_sha256'] and
-            listener.sha(listener.ORDINARY) == 'e6575dcd72ba75b540d3fd50717138833d31bbf37f0cb937ab0f917170a69b4f',
+    folder = ROOT/'evidence/s03/current-refresh-1773846f'
+    ordinary_path = ROOT/'evidence/s03/multi-interface-udp/report-after-client-admission.json'
+
+    def archived_sha(path):
+        data = subprocess.check_output(['git', 'show', '4ca5ab89acfebf3b933d8e417f4d42776ea45628:'+path], cwd=ROOT)
+        return sha256(data).hexdigest()
+
+    require(listener.sha(folder/'mapping-dispositions.json') == record['mapping_sha256'] and
+            listener.sha(ordinary_path) == 'e6575dcd72ba75b540d3fd50717138833d31bbf37f0cb937ab0f917170a69b4f',
             'archived HTTP mapping or ordinary executable record differs')
-    disposition = json.loads(mapping.REPORT.read_bytes())
-    require(listener.sha(mapping.INVENTORY) == disposition['inventory_sha256'] and
-            all(listener.sha(ROOT/p) == h for p, h in disposition['tool_sha256'].items()),
+    disposition = json.loads((folder/'mapping-dispositions.json').read_bytes())
+    require(listener.sha(folder/'inventory.json.gz') == disposition['inventory_sha256'] and
+            all(archived_sha(p) == h for p, h in disposition['tool_sha256'].items()),
             'archived HTTP inventory or mapping tool differs')
-    inventory = json.loads(gzip.decompress(mapping.INVENTORY.read_bytes()))
+    inventory = json.loads(gzip.decompress((folder/'inventory.json.gz').read_bytes()))
     build = inventory['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=False)
-    ordinary = json.loads(listener.ORDINARY.read_bytes())
+    ordinary = json.loads(ordinary_path.read_bytes())
     functions, totals = mapping.derive(inventory, disposition['filename_tables'], disposition['mapping_records'])
     require(same(functions, disposition['functions']) and same(totals, disposition['totals'])
             and build['source_commit'] == ordinary['source_commit'] == record['build_source_commit']
             and record['binary_sha256'] == dict(instrumented=build['binary_sha256'], ordinary=ordinary['binary_sha256'])
-            and all(listener.sha(ROOT/p) == h for p, h in record['sources'].items()),
+            and all(archived_sha(p) == h for p, h in record['sources'].items()),
             'archived HTTP image, source or physical records differ')
     metadata = {k: v for k, v in record.items()
                 if k not in ('namespace', 'parent_namespace', 'certificate_sha256', 'observations')}
-    require(same(metadata['pairs'], capture.PAIRS) and same(metadata['accepted_pair_credit'], 0),
+    streamed, header = record_ids(metadata)
+    archived_pairs = [dict(pair, record=number) for pair, number in
+                      zip(capture.PAIRS, (header, header, streamed), strict=True)]
+    require(same(metadata['pairs'], archived_pairs) and same(metadata['accepted_pair_credit'], 0),
             'archived pair proposal differs')
     return metadata, disposition, inventory
 
 
 def verify(work=None, *, require_current=True):
-    data = REPORT.read_bytes()
-    require(sha256(data).hexdigest() == REPORT_HASH, 'HTTP physical report changed')
-    record = json.loads(data)
     require(type(require_current) is bool, 'qualification mode must be boolean')
+    path, digest = (REPORT, REPORT_HASH) if require_current else (ARCHIVE, ARCHIVE_HASH)
+    data = path.read_bytes()
+    require(sha256(data).hexdigest() == digest, 'HTTP physical report changed')
+    record = json.loads(data)
     metadata, disposition, inventory = capture.bindings() if require_current else archived_bindings(record)
     pairs = validate(record, metadata)
     controls(record, metadata)

@@ -17,7 +17,7 @@ from s03_pattern_syntax import PATTERNS, check_shape
 from s03_source_syntax import DECISIONS, KINDS, Source, check_detail, check_tree, record_id
 
 ROOT = Path(__file__).resolve().parents[2]
-REPORT = ROOT/'evidence/s03/current-refresh-1773846f/inventory.json.gz'
+from s03_cohort import INVENTORY as REPORT
 
 
 def require(value, message):

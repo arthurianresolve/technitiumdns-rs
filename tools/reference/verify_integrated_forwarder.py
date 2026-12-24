@@ -1,0 +1,89 @@
+"""Current S05 forwarder qualification across stock, fixture-root and observer builds."""
+
+import json
+
+from check_signed_ecs_overlap import SOURCES, verify as verify_ecs
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from observe_cache import verify_pair
+import replay_native_ecs_zero_denial as denial
+import verify_forwarder_trials as trials
+from verify_s05_gap_evidence import validate_integrated_build
+
+FOLDER = trials.FOLDER
+
+
+def read(name):
+    return json.loads((FOLDER/name).read_bytes())
+
+
+def check_authority(record, build, expected):
+    require(record['source_commit'] == build['peer_commit'] and
+            set(record['source_sha256']) == set(expected['source_sha256']) and
+            record['fixtures_sha256'] == expected['fixtures_sha256'],
+            'integrated forwarder source or fixture set differs')
+    validate_integrated_build(record, build['signed']['binary_sha256'], build['peer']['binary_sha256'])
+    require(same_record(record['results'], expected['results']),
+            'integrated signed routes, client replies or peer work changed')
+
+
+def check_processes(seen, pids):
+    for pid in pids:
+        require(type(pid) is int and pid > 0 and pid not in seen, 'integrated daemon identity reused')
+        seen.add(pid)
+
+
+def check_matrix(build, seen):
+    totals = [0, 0]
+    for transport in ('dot', 'doh'):
+        for schedule, expected in (('overlap', 16), ('exact', 24), ('zero-cap', 8)):
+            record = read(f'ecs-{transport}-{schedule}.json')
+            require((record['transport'], record['schedule'], record['source_commit']) ==
+                    (transport, schedule, build['capture_commit']), 'signed matrix role or commit differs')
+            verify_ecs(record)
+            for role in ('stock', 'observer'):
+                require(record[role]['daemon_sha256'] == build['matrix'][role],
+                        'signed matrix changed executable across profiles')
+                for trial in record[role]['trials']:
+                    check_processes(seen, [trial['daemon_pid']])
+                    require(all(sum(q['source'] == source for q in trial['queries']) == expected
+                                for source in SOURCES), 'signed ECS cold peer work differs')
+                    totals[0] += len(trial['replies'])
+                    totals[1] += len(trial['cache'])
+    require(totals == [512, 256], 'signed ECS response or snapshot total differs')
+    return totals
+
+
+def check_denials(build, seen):
+    spec, original = denial.inputs_and_reference()
+    denial.check_fixture(spec, original)
+    denial.verify_export(FOLDER, spec, original)
+    stocks = [FOLDER/f'candidate-{part}.json' for part in 'ab']
+    verify_pair(FOLDER/'cache.json', spec, stocks)
+    pair = read('comparison.json')
+    require(pair['source_commit'] == build['capture_commit'] and
+            pair['daemon_executable_sha256'] == build['stock']['binary_sha256'],
+            'scoped denial release binding differs')
+    check_processes(seen, pair['process_ids'])
+    for observer in read('cache.json'):
+        require(observer['binary'] == build['observer']['binary_sha256'], 'scoped denial observer differs')
+        check_processes(seen, [observer['pid']])
+
+
+def verify():
+    build = trials.verify()
+    seen = set()
+    for part in 'ab':
+        record = read(f'integrated-{part}.json')
+        expected = json.loads((trials.S05/f'cache-state/integrated-{part}.json').read_bytes())
+        check_authority(record, build, expected)
+        check_processes(seen, record['process_ids'])
+    replies, snapshots = check_matrix(build, seen)
+    check_denials(build, seen)
+    require(len(seen) == 162, 'integrated daemon schedule incomplete')
+    return dict(authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
+                denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']))
+
+
+if __name__ == '__main__':
+    print(verify(), 'integrated forwarder checks passed. Independent review remains open.')

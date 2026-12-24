@@ -17,10 +17,10 @@ POOL_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-pool-refresh'
 ARCHIVES[POOL_FOLDER] = '0363f743f566f82ab658f0a9fe159be6c4b1e9b09334560718d60f280cf873b7'
 ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-encrypted-refresh'
 ARCHIVES[ENCRYPTED_FOLDER] = '2af9a3645f431f72f90826aa985ad2b469c1c340957b64117d14b99816f80a6f'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-client-admission-refresh'
-GROUP_SHA = '4e8b6bda56f4aa3618ccfe2cd6f0605350b52f7c3de5b23bbbcea6d426258fe3'
-REPLICATES = {case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh':
-              '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'}
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-client-admission-refresh'] = '4e8b6bda56f4aa3618ccfe2cd6f0605350b52f7c3de5b23bbbcea6d426258fe3'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-accounting-refresh'
+GROUP_SHA = 'f8e5a663cfdfb25c2507c40808c4426e2470d3a1e66220d3487fd49b959d9a92'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh'] = '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'
 
 
 def validate_rows(row):
@@ -122,9 +122,6 @@ def verify(folder=FOLDER):
     from reviewed_evidence import verify_group
     for archived in ARCHIVES:
         require(verify_archive(archived) == 26, 'historical native waiter matrix incomplete')
-    for replica, digest in REPLICATES.items():
-        verify_group(case.ROOT, [replica / 'inputs.json', replica / 'report.json'], digest, 'native waiter replication')
-        require(validate(json.loads((replica / 'report.json').read_bytes())) == 26, 'native waiter replication incomplete')
     require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'native waiter lifecycle')
     require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
