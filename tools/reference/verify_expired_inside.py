@@ -88,9 +88,9 @@ def validate_original_cache(row, spec):
     outside.validate_original_cache(dict(row, retained=[*row['retained'][:2], row['retained'][3]]), spec)
 
 
-def validate(record, role, position):
+def validate(record, role, position, *, require_current=True):
     spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
+    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT, require_current=require_current)
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec, position)),
             'inside expiry route/family/validation/repeat coverage differs')
@@ -172,7 +172,7 @@ def comparison(records):
                 approval='pending independent review')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'live-parent-controls.json', folder / 'original-legacy.json'] + [
         folder / f'{role}-{position}.json' for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]
     paths.append(folder / 'comparison.json')
@@ -184,7 +184,7 @@ def verify(folder=FOLDER):
                             ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
         for position in positions:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position)
+            found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'inside process reused across captures')
             ids.update(found)
             records[role, position] = record

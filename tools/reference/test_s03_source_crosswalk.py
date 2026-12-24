@@ -6,7 +6,10 @@ import unittest
 
 from s03_source_crosswalk import MAPS, file_relations, validate
 from s03_candidate_sources import validate_shared_candidate_sources
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def tree(span, op='atom', children=()):
@@ -213,7 +216,7 @@ class CandidateSourceControls(unittest.TestCase):
             read(name) for name in ('source-syntax', 'shared-inventory', 'source-crosswalk', 'shared-pairs'))
 
     def check(self, pairs):
-        return validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs)
+        return validate_shared_candidate_sources(self.source, self.shared, self.crosswalk, pairs, root=ROOT)
 
     def test_all_candidates_match_source_without_qualifying_patterns(self):
         self.assertEqual(self.check(self.pairs), {'compound source trees': 41,
@@ -254,7 +257,7 @@ class CandidateSourceControls(unittest.TestCase):
                     and row['span'][:2] == [slot['line'], slot['column']])
         site['opaque_macros'] = ['unexpanded']
         with self.assertRaisesRegex(ValueError, 'opaque macro'):
-            validate_shared_candidate_sources(self.source, self.shared, crosswalk, self.pairs)
+            validate_shared_candidate_sources(self.source, self.shared, crosswalk, self.pairs, root=ROOT)
 
     def test_homogeneous_source_bounds_cannot_be_reassigned(self):
         data = copy.deepcopy(self.pairs)

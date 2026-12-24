@@ -8,8 +8,12 @@ from unittest.mock import patch
 import s03_correlation_pair as proof
 from s03_shared_pairs import case_id
 from s03_candidate_sources import validate_shared_candidate_sources
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
 from verify_s03_matrix import slots
+
+
+ROOT = archived_root()
 
 
 def read(name):

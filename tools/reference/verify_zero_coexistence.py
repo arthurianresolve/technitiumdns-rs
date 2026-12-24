@@ -12,7 +12,7 @@ from compare_resolver_validation_ecs import option_rows
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from zero_coexist_case import INPUT, ROOT, SOURCES, load_spec, profiles
 
 
@@ -54,9 +54,9 @@ def expected_reads(row, spec):
     ]
 
 
-def validate_build(record, role):
+def validate_build(record, role, *, require_current=True):
     build = record['build']
-    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
     require(build['schema'] == 1 and build['role'] == role and build['exit_code'] == 0 and
             build['runtime_source'] == record['runtime_source'] and
             build['binary_sha256'] == record['daemon_sha256'] and
@@ -183,11 +183,11 @@ def validate_cache(row, spec):
             'zero-cap expired entry survived refresh')
 
 
-def validate(record, role):
+def validate(record, role, *, require_current=True):
     spec = load_spec()
     require(record['schema'] == 1 and record['case'] == spec['case'] and
             record['schedule'] == spec['schedule'] and record['role'] == role, 'zero-cap case identity differs')
-    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(record['source_commit'], path)).hexdigest()
                 for path, digest in record['source_sha256'].items()) and
@@ -195,7 +195,7 @@ def validate(record, role):
             'zero-cap capture source or independent input differs')
     require(record['tools'] == dict(dnspython='2.9.2', cryptography='51.0.1', h2='4.3.0'),
             'zero-cap independent observer tools differ')
-    validate_build(record, role)
+    validate_build(record, role, require_current=require_current)
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['first'], r['expires'], r['repeat']) for r in rows]
             == list(profiles(spec)), 'zero-cap profile or repeat missing')
@@ -219,14 +219,14 @@ def validate(record, role):
     return ids
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
                  '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
                  'native zero-cap coexistence observations')
     ids, binaries, baseline = set(), set(), None
     for role in ('stock', 'observer'):
         record = json.loads((folder / (role + '.json')).read_bytes())
-        observed = validate(record, role)
+        observed = validate(record, role, require_current=require_current)
         require(ids.isdisjoint(observed), 'zero-cap daemon reused across binaries')
         ids.update(observed)
         require(record['daemon_sha256'] not in binaries, 'zero-cap observer substituted for stock')

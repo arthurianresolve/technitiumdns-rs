@@ -32,6 +32,10 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+The [historical checker repair](EVIDENCE-QUALIFICATION.md) keeps archived source
+proofs and mutation tests reproducible while default qualification still rejects
+stale runtime evidence. It does not add accepted condition-pair or review credit.
+
 The [admission-option campaign](client-admission-cli/README.md) adds four
 current-source candidates with ten reconstructed raw profiles and ordinary
 process controls. It grants no accepted coverage credit. Operational admission

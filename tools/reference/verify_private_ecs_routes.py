@@ -9,16 +9,16 @@ import re
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_private_ecs_routes import RECIPES, ROOT, cases
 from replay_resolver_service import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 FOLDER = ROOT / 'evidence/s05/private-routes'
 
 
-def validate(record, variant):
+def validate(record, variant, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-ECS-001', 'private ECS case identity differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     def historical(path):
         return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
     require(record['collector_sha256'] == hashlib.sha256(historical(
@@ -114,12 +114,12 @@ def validate(record, variant):
                 require(entry['selected'] is True, 'private ECS warm answer identity differs')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     records, pids = [], set()
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
-            validate(record, variant)
+            validate(record, variant, require_current=require_current)
             ids = {row['pid'] for row in record['results']}
             require(pids.isdisjoint(ids), 'private ECS process reused across captures')
             pids.update(ids)

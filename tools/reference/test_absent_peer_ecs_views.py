@@ -25,7 +25,7 @@ class AbsentPeerEcsViewTests(unittest.TestCase):
         return workload(self.spec, row['family'], row['kind'])
 
     def test_complete_source_bound_matrix_and_common_original_inputs(self):
-        self.assertEqual(verify(), 576)
+        self.assertEqual(verify(require_current=False), 576)
         self.assertEqual(compare_parent(self.originals)['compared_replies'], 960)
 
     def test_reported_zero_cannot_be_substituted_for_absent_provenance(self):
@@ -104,11 +104,11 @@ class AbsentPeerEcsViewTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.observer)
                 mutate(record)
-                validate(record, 'observer', 'native')
+                validate(record, 'observer', 'native', require_current=False)
         record = copy.deepcopy(self.originals['default'])
         record['results'][0]['loaded_assemblies'].pop('AdvancedForwardingApp')
         with self.assertRaises(ValueError):
-            validate(record, 'original', 'default')
+            validate(record, 'original', 'default', require_current=False)
 
 
 if __name__ == '__main__':

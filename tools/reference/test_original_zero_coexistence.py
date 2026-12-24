@@ -22,7 +22,7 @@ class OriginalZeroCoexistenceTests(unittest.TestCase):
         cls.spec = load_spec()
 
     def test_paired_original_lifecycle(self):
-        self.assertEqual(verify(), 64)
+        self.assertEqual(verify(require_current=False), 64)
 
     def test_build_uses_committed_runner_files(self):
         scratch = ROOT / '.reference'

@@ -29,7 +29,7 @@ class BroadFirstTests(unittest.TestCase):
         return copy.deepcopy(next(o['witness'] for o in self.orders if o['witness']['process'] == row['process']))
 
     def test_complete_matrix_parent_packets_and_all_publication_witnesses(self):
-        self.assertEqual(verify(), 580)
+        self.assertEqual(verify(require_current=False), 580)
         result = compare_parents(self.legacy)
         self.assertEqual(result['compared_client_replies'], 12)
         self.assertEqual(result['compared_peer_exchanges'], 8)
@@ -123,7 +123,7 @@ class BroadFirstTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.records['stock'])
                 change(record)
-                validate(record, 'stock', 'default')
+                validate(record, 'stock', 'default', require_current=False)
 
 
 if __name__ == '__main__':

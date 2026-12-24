@@ -169,9 +169,9 @@ def validate_cache(row, spec, position):
                     'source-zero warm read changed reservation or missed cache')
 
 
-def validate(record, role, position):
+def validate(record, role, position, *, require_current=True):
     spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
+    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT, require_current=require_current)
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec, position)),
             'source-zero route profiles, validation or repeats missing')
@@ -229,13 +229,13 @@ def evidence_paths(folder=FOLDER):
             folder / 'comparison.json']
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'source-zero ECS route chronology')
     records, ids = {}, set()
     for role, positions in (('original', ['legacy', *POSITIONS]), ('stock', POSITIONS), ('observer', POSITIONS)):
         for position in positions:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position)
+            found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'source-zero process reused across captures')
             ids.update(found)
             records[role, position] = record

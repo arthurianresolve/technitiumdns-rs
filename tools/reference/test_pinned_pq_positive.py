@@ -19,7 +19,7 @@ class PinnedPositiveTests(unittest.TestCase):
         return copy.deepcopy(next(row for row in record['results'] if row['scenario'] == scenario and row['repeat'] == 'a'))
 
     def test_complete_source_bound_positive_matrix_and_common_original_inputs(self):
-        self.assertEqual(verify(), 36)
+        self.assertEqual(verify(require_current=False), 36)
         self.assertEqual(compare_classical_parent(self.original), 6)
 
     def test_unsupported_is_observed_diagnostic_and_insecure_state(self):
@@ -44,7 +44,7 @@ class PinnedPositiveTests(unittest.TestCase):
         root = next(query for query in row['queries'] if query['name'] == '.')
         root['name'] = 'lab.example.com.'
         with self.assertRaises(ValueError):
-            validate(record, 'original')
+            validate(record, 'original', require_current=False)
 
     def test_every_fixture_algorithm_requires_independent_verification(self):
         for scenario, algorithm in (('dnssec_algorithm_14', 14), ('dnssec_algorithm_18', 18), ('dnssec_algorithm_19', 19)):
@@ -52,7 +52,7 @@ class PinnedPositiveTests(unittest.TestCase):
                 record = copy.deepcopy(self.original)
                 row = next(row for row in record['results'] if row['scenario'] == scenario)
                 row['fixture_verified']['algorithms'].remove(algorithm)
-                validate(record, 'original')
+                validate(record, 'original', require_current=False)
 
     def test_checked_cd_reuse_keeps_actual_secure_entry_and_warm_silence(self):
         changes = (
@@ -90,7 +90,7 @@ class PinnedPositiveTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.original)
                 mutate(record)
-                validate(record, 'original')
+                validate(record, 'original', require_current=False)
 
 
 if __name__ == '__main__':

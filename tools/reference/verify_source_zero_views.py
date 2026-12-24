@@ -186,10 +186,10 @@ def validate_cache(row, spec, position):
                     'source-zero view expiry did not release exactly the expired byte charge')
 
 
-def validate(record, role, position):
+def validate(record, role, position, *, require_current=True):
     frozen = case.load_spec()
     recipes = {(f, k): case.workload(frozen, f, k) for f in frozen['families'] for k in frozen['kinds']}
-    assemblies = validate_identity(record, role, position, frozen, case.source_paths, case.runner_source, case.INPUT)
+    assemblies = validate_identity(record, role, position, frozen, case.source_paths, case.runner_source, case.INPUT, require_current=require_current)
     if assemblies is not None:
         app = app_identity(); assemblies |= {app['identity'].split(', ', 1)[0]: app['sha256']}
     require(record['capture_execution'] == dict(configured_workers=4, result_order='declared profiles'),
@@ -330,7 +330,7 @@ def evidence_paths(folder=FOLDER):
             folder / 'parent-comparison.json', folder / 'comparison.json', folder / 'lifecycle-witness.json']
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     from verify_overlap_views import validate as validate_view_parent
     from verify_source_zero_routes import validate as validate_core_parent
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'source-zero view lifecycle comparison')
@@ -342,7 +342,7 @@ def verify(folder=FOLDER):
         ids.update(found); controls[label] = record
     for role in ('original', 'stock', 'observer'):
         for position in case.load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes()); found = validate(record, role, position)
+            record = json.loads((folder / f'{role}-{position}.json').read_bytes()); found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'source-zero view process reused across builds or profiles')
             ids.update(found); captures[role, position] = record
             for row in record['results']:

@@ -7,7 +7,10 @@ import json
 import unittest
 
 from s03_shared_review import REVIEW_FIELDS, REVIEW_TABLE, parse_source_review
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 class SourceReviewTableTests(unittest.TestCase):

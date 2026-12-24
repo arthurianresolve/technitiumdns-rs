@@ -1,6 +1,5 @@
 import copy
 import json
-from pathlib import Path
 import unittest
 
 from verify_s03_matrix import ledger, validate_reconciliation
@@ -22,7 +21,10 @@ from verify_s03_any_udp import validate as validate_any_udp
 from verify_s03_dot_policy import validate as validate_dot_policy
 
 
-ROOT = Path(__file__).resolve().parents[2]
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def record(name):
@@ -57,7 +59,7 @@ class S03FollowupEvidence(unittest.TestCase):
         self.branch_ledger = record('daemon-branch-ledger.json')
         self.status = record('critical-coverage-status.json')
 
-    def test_current_evidence(self):
+    def test_archived_evidence(self):
         verify(ROOT)
 
     def test_reject_wrong_reference_and_rust_counters(self):

@@ -10,7 +10,7 @@ def original():
 
 class EncryptedPaddingTests(unittest.TestCase):
     def test_paired_observations(self):
-        self.assertEqual(verify(), 16)
+        self.assertEqual(verify(require_current=False), 16)
 
     def test_missing_peer_padding_control(self):
         data = original()
@@ -40,7 +40,7 @@ class EncryptedPaddingTests(unittest.TestCase):
         data = json.loads((FOLDER / 'rust-regression.json').read_bytes())
         data['trials'][0]['exit_code'] = 101
         with self.assertRaisesRegex(ValueError, 'regression failed or coverage differs'):
-            validate_rust(data)
+            validate_rust(data, require_current=False)
 
 
 if __name__ == '__main__':

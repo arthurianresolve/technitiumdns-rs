@@ -18,7 +18,7 @@ class SignedZeroDenialTests(unittest.TestCase):
         cls.spec = load_spec()
 
     def test_all_profiles_and_independent_processes(self):
-        self.assertEqual(verify(), 48)
+        self.assertEqual(verify(require_current=False), 48)
 
     def test_client_and_peer_controls(self):
         baseline = next(row for row in self.records['stock']['results'] if row['validating'])
@@ -93,7 +93,7 @@ class SignedZeroDenialTests(unittest.TestCase):
                 record = copy.deepcopy(self.records['stock'])
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate(record, 'stock')
+                    validate(record, 'stock', require_current=False)
 
     def test_comparison_does_not_hide_unexpected_or_missing_differences(self):
         changes = (

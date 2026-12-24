@@ -12,7 +12,7 @@ from verify_plain_retry import FOLDER, validate_native, validate_original, verif
 
 class PlainRetryEvidenceTests(unittest.TestCase):
     def test_paired_evidence(self):
-        self.assertEqual(verify(), 12)
+        self.assertEqual(verify(require_current=False), 12)
 
     def test_client_do_changes_only_opt_flags(self):
         spec, _ = fixture()
@@ -72,7 +72,7 @@ class PlainRetryEvidenceTests(unittest.TestCase):
                 record = copy.deepcopy(baseline)
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate_native(record, 'observer')
+                    validate_native(record, 'observer', require_current=False)
 
 
 if __name__ == '__main__':

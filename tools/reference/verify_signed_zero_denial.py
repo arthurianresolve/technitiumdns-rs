@@ -15,7 +15,7 @@ from policy_report_wire import record_sections, read_name
 from replay_native_ecs_private import parse_ecs_option
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from signed_zero_denial_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from verify_zero_coexistence import CHAIN, validate_build
 
@@ -185,7 +185,7 @@ def validate_original_cache(row, spec):
                     'original signed zero-denial negative-cache metadata differs')
 
 
-def validate(record, role):
+def validate(record, role, *, require_current=True):
     spec, commit = load_spec(), record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and
             record['schedule'] == spec['schedule'] and record['role'] == role,
@@ -208,8 +208,8 @@ def validate(record, role):
         assemblies = {entry['identity'].split(', ', 1)[0]: entry['sha256']
                       for entry in baseline['provenance']['assemblies']}
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit)
-        validate_build(record, role)
+        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
+        validate_build(record, role, require_current=require_current)
         assemblies = None
     rows = record['results']
     require([(r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec)),
@@ -346,14 +346,14 @@ def verify_raw_trial(row, folder, role):
                 row['snapshots'], 'signed zero-denial native raw snapshots differ')
 
 
-def verify(folder=FOLDER, raw_root=None):
+def verify(folder=FOLDER, raw_root=None, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'original.json', 'stock.json', 'observer.json', 'comparison.json')],
                  '9f7d447b61420536b340e39c2a6053f734eb9219da3c36ae99923d041b9501d7',
                  'signed scoped zero-denial comparison')
     ids, records = set(), {}
     for role in ('original', 'stock', 'observer'):
         record = json.loads((folder / (role + '.json')).read_bytes())
-        observed = validate(record, role)
+        observed = validate(record, role, require_current=require_current)
         require(ids.isdisjoint(observed), 'signed zero-denial process reused across executables')
         ids.update(observed)
         records[role] = record

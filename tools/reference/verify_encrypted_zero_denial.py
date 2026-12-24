@@ -13,7 +13,7 @@ from encrypted_zero_denial_case import ROOT, load_spec, route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from signed_zero_denial_case import load_spec as base_spec
 import verify_signed_zero_denial as base
 from verify_zero_coexistence import validate_build
@@ -92,7 +92,7 @@ def validate_cache(row, spec, position):
     base.validate_cache(adapted, spec)
 
 
-def validate(record, role, position, case=default_case):
+def validate(record, role, position, case=default_case, *, require_current=True):
     spec, commit = case.load_spec(), record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position,
@@ -119,8 +119,8 @@ def validate(record, role, position, case=default_case):
         assemblies = {entry['identity'].split(', ', 1)[0]: entry['sha256']
                       for entry in baseline['provenance']['assemblies']}
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit)
-        validate_build(record, role)
+        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
+        validate_build(record, role, require_current=require_current)
         assemblies = None
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(case.profiles(spec)),
@@ -206,7 +206,7 @@ def verify_raw_trial(row, folder, role, expected_source='127.0.0.1'):
                 'encrypted zero-denial raw fallback control differs')
 
 
-def verify(folder=FOLDER, raw_root=None):
+def verify(folder=FOLDER, raw_root=None, *, require_current=True):
     paths = [folder / 'inputs.json'] + [folder / f'{role}-{position}.json'
              for role in ('original', 'stock', 'observer') for position in load_spec()['positions']] + [folder / 'comparison.json']
     verify_group(ROOT, paths, '9a78147dec4d44d0c2d68b7663c372e41646f4aa3ad2c877187476df14ed74e0', 'encrypted signed-denial comparison')
@@ -214,7 +214,7 @@ def verify(folder=FOLDER, raw_root=None):
     for role in ('original', 'stock', 'observer'):
         for position in load_spec()['positions']:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            observed = validate(record, role, position)
+            observed = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(observed), 'encrypted zero-denial process reused across profiles or binaries')
             ids.update(observed)
             records[role, position] = record

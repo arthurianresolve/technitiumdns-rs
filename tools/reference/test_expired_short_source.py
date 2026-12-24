@@ -22,7 +22,7 @@ class ExpiredSocketTests(unittest.TestCase):
         return workload(self.spec, row['family'], row['kind'], legacy)
 
     def test_complete_source_bound_matrix_and_refactor_controls(self):
-        self.assertEqual(verify(), 298)
+        self.assertEqual(verify(require_current=False), 298)
 
     def test_missing_observation_is_not_a_measured_zero(self):
         changes = (
@@ -115,7 +115,7 @@ class ExpiredSocketTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.observer)
                 mutate(record)
-                validate(record, 'observer', 'native')
+                validate(record, 'observer', 'native', require_current=False)
 
 
 if __name__ == '__main__':

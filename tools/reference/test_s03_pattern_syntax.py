@@ -6,7 +6,10 @@ import unittest
 
 from s03_pattern_syntax import PATTERNS, check_shape, gap_tokens, pattern_totals
 from s03_source_syntax import Source, validate
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def nodes(shape):

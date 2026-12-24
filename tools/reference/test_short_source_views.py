@@ -25,7 +25,7 @@ class ShortSourceViewTests(unittest.TestCase):
         return copy.deepcopy(next(row for row in record['results'] if row['kind'] == kind and row['validating'] is validating))
 
     def test_complete_source_bound_matrix_and_plain_core_controls(self):
-        self.assertEqual(verify(), 584)
+        self.assertEqual(verify(require_current=False), 584)
 
     def test_right_global_answer_cannot_replace_the_left_narrow_answer(self):
         for kind in ('live', 'expired'):
@@ -132,11 +132,11 @@ class ShortSourceViewTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.observer)
                 mutate(record)
-                validate(record, 'observer', 'native')
+                validate(record, 'observer', 'native', require_current=False)
         record = copy.deepcopy(self.original)
         record['results'][0]['loaded_assemblies'].pop('AdvancedForwardingApp')
         with self.assertRaises(ValueError):
-            validate(record, 'original', 'default')
+            validate(record, 'original', 'default', require_current=False)
 
 
 if __name__ == '__main__':

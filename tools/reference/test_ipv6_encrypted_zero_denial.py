@@ -17,7 +17,7 @@ class Ipv6DenialControls(unittest.TestCase):
         cls.spec = evidence.case.load_spec()
 
     def test_complete_source_bound_extension_and_fresh_original_controls(self):
-        self.assertEqual(evidence.verify(), 384)
+        self.assertEqual(evidence.verify(require_current=False), 384)
         for p in self.spec['positions']:
             self.assertEqual(evidence.compare_originals(self.records['original', p], self.controls[p], ipv6=True)
                              ['client_replies'], 192)

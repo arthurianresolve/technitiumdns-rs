@@ -13,7 +13,7 @@ from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from short_source_ecs_case import ROOT, INPUT, load_spec, parent_for, profiles, runner_source, source_paths, workload
 from verify_checked_ecs_routes import CHAIN, connections, validate_fallback as checked_fallback
 from verify_signed_zero_denial import digest, historical
@@ -169,7 +169,7 @@ def validate_original_cache(row, spec):
                     'short-source original proof, lifetime or retained class differs')
 
 
-def validate_identity(record, role, position, spec, paths, runner, input_path):
+def validate_identity(record, role, position, spec, paths, runner, input_path, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position and (position != 'legacy' or role == 'original'),
@@ -191,8 +191,8 @@ def validate_identity(record, role, position, spec, paths, runner, input_path):
         assemblies = {row['identity'].split(', ', 1)[0]: row['sha256'] for row in json.loads(
             (ROOT / 'evidence/s05/resolver-validation-ecs-reference.json').read_bytes())['provenance']['assemblies']}
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit)
-        validate_build(record, role)
+        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
+        validate_build(record, role, require_current=require_current)
         assemblies = None
     return assemblies
 
@@ -210,9 +210,9 @@ def validate_row_identity(row, assemblies):
             'short-source actual original runtime identity differs')
 
 
-def validate(record, role, position):
+def validate(record, role, position, *, require_current=True):
     spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
+    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT, require_current=require_current)
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec, position)),
             'short-source profile, validation setting or repeat missing')
@@ -265,7 +265,7 @@ def comparison(records):
                 approval='pending independent review')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'original-legacy.json'] + [folder / f'{role}-{position}.json'
              for role in ('original', 'stock', 'observer') for position in load_spec()['positions']] + [folder / 'comparison.json']
     verify_group(ROOT, paths, GROUP_SHA, 'short-source ECS route comparison')
@@ -274,7 +274,7 @@ def verify(folder=FOLDER):
                             ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
         for position in positions:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position)
+            found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'short-source process reused between captures')
             ids.update(found)
             records[role, position] = record

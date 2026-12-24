@@ -15,7 +15,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
         cls.negative = json.loads((FOLDER / 'negative-a.json').read_bytes())
 
     def test_paired_evidence(self):
-        self.assertEqual(verify(), 84)
+        self.assertEqual(verify(require_current=False), 84)
 
     def test_original_controls(self):
         def missing_do(record):
@@ -69,7 +69,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
                 record = copy.deepcopy(self.native)
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate_native(record)
+                    validate_native(record, require_current=False)
 
     def test_negative_controls(self):
         def accepted_invalid_denial(record):
@@ -89,7 +89,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
                 record = copy.deepcopy(self.negative)
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate_negative(record)
+                    validate_negative(record, require_current=False)
 
 
 if __name__ == '__main__':

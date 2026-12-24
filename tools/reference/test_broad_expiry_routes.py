@@ -24,7 +24,7 @@ class BroadExpiryRoutesTests(unittest.TestCase):
         return workload(load_spec(), row['family'], row['kind'])
 
     def test_complete_source_bound_matrix_and_exact_common_original_packets(self):
-        self.assertEqual(verify(), 290)
+        self.assertEqual(verify(require_current=False), 290)
         self.assertEqual(compare_parent(self.legacy)['compared_replies'], 6)
 
     def test_parent_bytes_and_expired_metadata_are_independent_controls(self):
@@ -110,7 +110,7 @@ class BroadExpiryRoutesTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.records['stock'])
                 change(record)
-                validate(record, 'stock', 'default')
+                validate(record, 'stock', 'default', require_current=False)
 
 
 if __name__ == '__main__':

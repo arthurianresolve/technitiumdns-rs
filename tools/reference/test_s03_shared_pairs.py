@@ -9,8 +9,13 @@ import s03_shared_pairs as pairs
 import s03_cli_pairs as cli_pairs
 from compare_resolver_validation import same_record
 from s03_shared_measurements import SUPPLEMENTS
-from verify_current_transport import GROUPS, ROOT
+from verify_current_transport import GROUPS
+from archived_s03_fixture import archived_root
+
 from verify_s03_matrix import slots
+
+
+ROOT = archived_root()
 
 
 def read(name):

@@ -23,7 +23,7 @@ class SpecialSourceCapTests(unittest.TestCase):
         return workload(load_spec(),row['family'],row['kind'])
 
     def test_complete_combined_matrix_and_both_independent_original_parents(self):
-        self.assertEqual(verify(),4036)
+        self.assertEqual(verify(require_current=False),4036)
         self.assertEqual(compare_parents(self.legacy)['compared_client_replies'],10)
 
     def test_legacy_client_bytes_and_disjoint_cache_records_are_not_regenerated(self):
@@ -87,7 +87,7 @@ class SpecialSourceCapTests(unittest.TestCase):
                        lambda r:r['results'][0].update(namespace=r['results'][0]['outer_namespace']),
                        lambda r:r['results'][0]['authority'].update(peer_queries=1)):
             with self.subTest(change=change),self.assertRaises(ValueError):
-                record=copy.deepcopy(self.records['stock']);change(record);validate(record,'stock','default')
+                record=copy.deepcopy(self.records['stock']);change(record);validate(record,'stock','default', require_current=False)
 
 
 if __name__=='__main__':unittest.main()

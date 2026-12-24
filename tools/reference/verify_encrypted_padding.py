@@ -8,7 +8,7 @@ import subprocess
 
 from compare_resolver_views import expected_assemblies
 from replay_resolver_service import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,13 +59,13 @@ def validate_original(record):
                     reply['cached_types'] == [1], 'padding original direct cache differs')
 
 
-def validate_rust(record):
+def validate_rust(record, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-FORWARD-004' and
             record['test'] == 's05_forward_004_padding_stays_on_the_encrypted_upstream_hop' and
             record['test_path'] == 'crates/tdnsd/tests/forwarding_config.rs' and
             record['rustc'].startswith('rustc 1.99.1 '), 'padding Rust case differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     require(record['test_sha256'] == hashlib.sha256(historical(commit, record['test_path'])).hexdigest() and
             record['cargo_lock_sha256'] == hashlib.sha256(historical(commit, 'Cargo.lock')).hexdigest(),
             'padding Rust test or lock source differs')
@@ -85,10 +85,10 @@ def validate_rust(record):
             'padding Rust regression failed or coverage differs')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     original = json.loads((folder / 'original.json').read_bytes())
     validate_original(original)
-    validate_rust(json.loads((folder / 'rust-regression.json').read_bytes()))
+    validate_rust(json.loads((folder / 'rust-regression.json').read_bytes()), require_current=require_current)
     return sum(len(row['replies']) for row in original['results'])
 
 

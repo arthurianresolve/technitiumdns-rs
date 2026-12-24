@@ -7,7 +7,11 @@ import unittest
 
 from s03_proxy_cases import header, rules, SIGNATURE
 from s03_proxy_review import pairs, validate
-from verify_current_transport import ROOT, GROUPS
+from verify_current_transport import GROUPS
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def read(name):

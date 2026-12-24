@@ -12,7 +12,7 @@ from compare_resolver_validation import same_record
 from replay_do_signature import SOURCES as NATIVE_SOURCES
 from replay_negative_integrated import SOURCES as NEGATIVE_SOURCES
 from replay_resolver_service import ROOT, require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 FOLDER = ROOT / 'evidence/s05/do-signature'
@@ -87,11 +87,11 @@ def validate_original(record):
     return ids
 
 
-def validate_native(record):
+def validate_native(record, *, require_current=True):
     require(record['schema'] == 1 and record['case_ids'] ==
             ['S05-ITERATIVE-ORIGINAL-001', 'S05-FORWARD-002'], 'native DO case differs')
     sources(record, NATIVE_SOURCES)
-    validate_build(record)
+    validate_build(record, require_current=require_current)
     rows = record['results']
     require([(r['mode'], r['scenario'], r['validating']) for r in rows] ==
             [(mode, row['scenario'], row['validation']) for mode in MODES
@@ -136,18 +136,18 @@ def validate_native(record):
     return ids
 
 
-def validate_build(record):
-    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+def validate_build(record, *, require_current=True):
+    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
     baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
     require(record['daemon_sha256'] == baseline['daemon_binary_sha256'] and
             record['peer_sha256'] == baseline['peer_binary_sha256'] and
             record['feature'] == 'tdns-resolver/fixture-roots', 'signed replay build identity differs')
 
 
-def validate_negative(record):
+def validate_negative(record, *, require_current=True):
     require(record['schema'] == 1 and record['case'] == 'S05-VALIDATION-002', 'negative case differs')
     sources(record, NEGATIVE_SOURCES)
-    validate_build(record)
+    validate_build(record, require_current=require_current)
     ids = processes([dict(pid=pid) for pid in record['processes']], 'pid')
     require(len(ids) == record['local_authority_controls'] == 6 and
             record['trials']['case'] == record['case'], 'negative authority control missing')
@@ -174,14 +174,14 @@ def validate_negative(record):
     return ids
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     original = json.loads((folder / 'original.json').read_bytes())
     ids = validate_original(original)
     for family, validator in [('native', validate_native), ('negative', validate_negative)]:
         previous = None
         for repeat in ('a', 'b'):
             record = json.loads((folder / (family + '-' + repeat + '.json')).read_bytes())
-            observed = validator(record)
+            observed = validator(record, require_current=require_current)
             require(ids.isdisjoint(observed), 'signed replay process reused across captures')
             ids.update(observed)
             summary = copy.deepcopy(record.get('trials', record.get('results')))

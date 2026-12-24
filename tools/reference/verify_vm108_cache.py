@@ -7,7 +7,7 @@ import re
 import subprocess
 
 from compare_policy_lists import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +26,7 @@ def validate_environment(sample):
             sample['available_memory_kib'] > 0, 'VM108 environment sample differs')
 
 
-def validate(record):
+def validate(record, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
@@ -48,7 +48,7 @@ def validate(record):
     for role in ('baseline', 'candidate'):
         build = record['builds'][role]
         validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
-                                require_current=role == 'candidate')
+                                require_current=require_current and role == 'candidate')
         require(build['binary_sha256'] == trusted[role + '_sha256'] and
                 build['features'] == 'default' and build['incremental'] is False and
                 build['inherited_rustflags'] is None and build['inherited_encoded_rustflags'] is None and
@@ -89,12 +89,12 @@ def validate_id_wrap(record, role):
                 dict(offered=8, replies=8, unanswered_ids=[], upstream=8), 'DNS ID-wrap corrected batch failed')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     record = json.loads((folder / 'report.json').read_bytes())
     plan = json.loads((folder / 'plan.json').read_bytes())
     require(plan['runs'] == [] and {key: value for key, value in record.items() if key != 'runs'} ==
             {key: value for key, value in plan.items() if key != 'runs'}, 'VM108 premeasurement plan differs')
-    validate(record)
+    validate(record, require_current=require_current)
     binary = None
     for role in ('before', 'after'):
         for repeat in ('a', 'b'):

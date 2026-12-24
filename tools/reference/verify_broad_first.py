@@ -88,9 +88,9 @@ def validate_cache(row, spec, position):
                     'broad-first warm read missed cache or changed charges')
 
 
-def validate(record, role, position):
+def validate(record, role, position, *, require_current=True):
     spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
+    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT, require_current=require_current)
     rows = record['results']
     require([(r['transport'], r['family'], r['validating'], r['kind'], r['repeat']) for r in rows] == list(profiles(spec, position)),
             'broad-first route, family, query form, validation or repeat missing')
@@ -168,14 +168,14 @@ def evidence_paths(folder=FOLDER):
             folder / 'comparison.json', folder / 'publication-order.json']
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'held broad-first route campaign')
     records, ids = {}, set()
     for role, positions in (('original', ['legacy', *load_spec()['positions']]),
                             ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
         for position in positions:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position)
+            found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'broad-first process reused across captures')
             ids.update(found)
             records[role, position] = record

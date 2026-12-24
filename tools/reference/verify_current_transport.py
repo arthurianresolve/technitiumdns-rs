@@ -565,7 +565,7 @@ def derive(root):
     validate_ecs_pattern_observer(root, base, shared, source, crosswalk, read('ecs-pattern-hardware'))
     require(same_record(derive_shared_pairs(root, shared, measurements, shared_reports, source, crosswalk), read('shared-pairs')),
             'S03 shared condition-pair review differs')
-    validate_shared_candidate_sources(source, shared, crosswalk, read('shared-pairs'))
+    validate_shared_candidate_sources(source, shared, crosswalk, read('shared-pairs'), root=root)
     return result
 
 

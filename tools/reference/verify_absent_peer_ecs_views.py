@@ -13,8 +13,8 @@ FOLDER = ROOT / 'evidence/s05/absent-peer-ecs-views'
 GROUP_SHA = '56e8e021651eddbd3699c90b5d3f7f0966e1dfccdef0d481c9bfe476cc937b94'
 
 
-def validate(record, role, position):
-    return views.validate(record, role, position, spec=load_spec(), paths=source_paths, input_path=INPUT)
+def validate(record, role, position, *, require_current=True):
+    return views.validate(record, role, position, spec=load_spec(), paths=source_paths, input_path=INPUT, require_current=require_current)
 
 
 def compare_parent(records):
@@ -58,7 +58,7 @@ def compare_parent(records):
                 note='independent fresh fixture keys and wire hashes retained; no scope rewriting')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'parent-comparison.json'] + [folder / f'{role}-{position}.json'
         for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]
     paths.append(folder / 'comparison.json')
@@ -67,7 +67,7 @@ def verify(folder=FOLDER):
     for role in ('original', 'stock', 'observer'):
         for position in load_spec()['positions']:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position)
+            found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'absent-peer-ECS process reused across captures')
             ids.update(found)
             records[role, position] = record

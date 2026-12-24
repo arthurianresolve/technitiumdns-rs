@@ -19,7 +19,7 @@ class MultiEdeCacheTests(unittest.TestCase):
         snapshots(self.rows, 1234)
 
     def test_published_stock_observer_comparison(self):
-        self.assertEqual(verify(), 4)
+        self.assertEqual(verify(require_current=False), 4)
 
     def test_report_and_build_identity_controls(self):
         baseline = json.loads((FOLDER / 'multi-ede-cache.json').read_bytes())
@@ -47,7 +47,7 @@ class MultiEdeCacheTests(unittest.TestCase):
                 record = copy.deepcopy(baseline)
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate(record)
+                    validate(record, require_current=False)
 
     def test_reject_incomplete_or_invented_observations(self):
         for field, value in (('pid', 1235), ('name', 'another.example.'), ('rcode', 0),

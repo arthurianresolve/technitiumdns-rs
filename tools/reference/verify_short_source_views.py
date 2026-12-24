@@ -214,10 +214,10 @@ def validate_events(row, events):
 
 
 
-def validate(record, role, position, *, spec=None, paths=source_paths, input_path=INPUT):
+def validate(record, role, position, *, spec=None, paths=source_paths, input_path=INPUT, require_current=True):
     if spec is None:
         spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, paths, runner_source, input_path)
+    assemblies = validate_identity(record, role, position, spec, paths, runner_source, input_path, require_current=require_current)
     if assemblies is not None:
         assemblies['AdvancedForwardingApp'] = app_identity()['sha256']
     rows = record['results']
@@ -285,7 +285,7 @@ def comparison(records, *, spec=None):
                 original_public_ecs_leaf_queries=0, rust_public_ecs_leaf_queries=480, approval='pending independent review')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'original-parent.json'] + [folder / f'{role}-{position}.json'
         for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]
     paths.append(folder / 'comparison.json')
@@ -295,7 +295,7 @@ def verify(folder=FOLDER):
     for role in ('original', 'stock', 'observer'):
         for position in load_spec()['positions']:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position)
+            found = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(found), 'view process reused across captures')
             ids.update(found)
             records[role, position] = record

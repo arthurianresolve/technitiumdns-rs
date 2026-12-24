@@ -10,7 +10,7 @@ import subprocess
 from pinned_pq_positive_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from reviewed_evidence import verify_group
 from verify_signed_zero_denial import digest, historical
 from verify_zero_coexistence import validate_build
@@ -144,7 +144,7 @@ def validate_cache(row):
         require(snapshot['bytes'] == snapshots[0]['bytes'], 'positive warm or CD read changed cache reservation')
 
 
-def validate(record, role):
+def validate(record, role, *, require_current=True):
     spec, commit = load_spec(), record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and record['role'] == role,
             'positive capture identity differs')
@@ -168,8 +168,8 @@ def validate(record, role):
                 'positive original runner identity differs')
         assemblies = json.loads((ROOT / spec['parent_reference']).read_bytes())['provenance']['assemblies']
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit)
-        validate_build(record, role)
+        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
+        validate_build(record, role, require_current=require_current)
     rows = record['results']
     require([(r['scenario'], r['repeat']) for r in rows] == list(profiles(spec)), 'positive scenario/repeat coverage differs')
     ids = {row['process'] for row in rows} | {row['peer_process'] for row in rows}
@@ -212,13 +212,13 @@ def comparison(records):
                 rust_peer_queries=sum(row['replies'][-1]['peer_queries'] for row in stock), approval='pending independent review')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', *[folder / f'{role}.json' for role in ('original', 'stock', 'observer')], folder / 'comparison.json']
     verify_group(ROOT, paths, GROUP_SHA, 'pinned positive DNSSEC algorithm comparison')
     records, ids = {}, set()
     for role in ('original', 'stock', 'observer'):
         record = json.loads((folder / f'{role}.json').read_bytes())
-        found = validate(record, role)
+        found = validate(record, role, require_current=require_current)
         require(ids.isdisjoint(found), 'positive process reused across captures')
         ids.update(found)
         records[role] = record

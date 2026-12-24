@@ -15,7 +15,7 @@ class ZeroCoexistenceEvidenceTests(unittest.TestCase):
         cls.spec = load_spec()
 
     def test_complete_paired_matrix(self):
-        self.assertEqual(verify(), 128)
+        self.assertEqual(verify(require_current=False), 128)
 
     def test_profile_and_control_coverage(self):
         def missing_repeat(record):
@@ -38,7 +38,7 @@ class ZeroCoexistenceEvidenceTests(unittest.TestCase):
                 record = copy.deepcopy(self.stock)
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate(record, 'stock')
+                    validate(record, 'stock', require_current=False)
 
     def test_client_and_peer_controls(self):
         baseline = next(row for row in self.stock['results'] if row['validating'])

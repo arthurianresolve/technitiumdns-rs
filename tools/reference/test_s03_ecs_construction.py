@@ -3,13 +3,15 @@
 import copy
 import csv
 import json
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 import s03_ecs_construction as proof
 
-ROOT = Path(__file__).resolve().parents[2]
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 class EcsConstructionControls(unittest.TestCase):
