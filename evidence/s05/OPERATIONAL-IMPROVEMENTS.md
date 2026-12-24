@@ -15,10 +15,10 @@ evidence; historical reports remain immutable within their recorded scope.
 | --- | --- | --- | --- |
 | S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | Native implementation and held-peer regressions added; full qualification open |
 | S05-A / P0 | Foreground capacity protection | Native prefetch currently shares the full worker budget. Add configurable foreground reservation and independent prefetch/refresh limits, keeping sharing, cancellation and ownership intact. | Native implementation and held-peer regressions added; full qualification open |
-| S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Native-path evaluation and implementation pending |
+| S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Opt-in bounded native DS/DNSKEY reuse added; signed and UDP regressions pass; review/comparison open |
 | S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Implementation pending |
 | S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native optional control and TTL regressions added; comparison/review open |
-| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. The requested independent DNSSEC review precedes implementation/integration. | Independent review prerequisite open |
+| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. The requested independent DNSSEC review precedes implementation/integration. | Review dossier prepared; George Dietrichsbruckner (MacArthur) designated; decision pending |
 | S05-E / P2 | Indexed ECS cache selection | Preserve exact-source fallback, scope-zero distinctions, expiry/accounting and per-view isolation. Compare a prefix-index candidate against the current scanner in representative daemon workloads. | Measurement required before adoption |
 | S05-E / P2 | Optional persistent positive cache | Evaluate cold-start benefit and I/O/memory cost. A candidate must enforce expiration, clock rollback handling, trust/configuration generation, isolation and admission budgets. | Measurement required before adoption |
 
@@ -125,3 +125,46 @@ all targets with `-D warnings` passed. Full workspace/feature verification and
 source-bound integrated replay remain subsequent gates. No performance claim
 is made. New critical worker/TTL decisions are explicitly inventoried as
 unmeasured in the decision scope.
+
+## Implemented S05-B reuse
+
+Set `validation_reuse_entries` to 1..256 to enable positive authenticated
+DS/DNSKEY reuse; default 0 disables it. `validation_reuse_bytes` defaults to
+256 KiB and accepts 1 KiB..4 MiB **per configured route**. A route's ECS variants
+share this budget; separate routes, views and setup generations allocate
+separate stores. The native iterative and forwarding validators use the cache;
+live authority child bindings remain excluded because their generation changes
+inside one setup. CD/unchecked resolvers never attach it.
+
+The vendored adapter admits only complete locally authenticated, positive,
+correlated, same-owner/class DS or DNSKEY answers with a current authenticated
+covering signature. It excludes denials, aliases, failures, truncated data,
+unverified signatures and oversized answers. Entry and conservative parsed/wire
+byte reservations are enforced before publication; expiry cleanup and FIFO
+replacement keep metadata bounded. Reuse ages TTLs and rechecks every retained
+signature's absolute inception and expiry. The exact immutable anchor object
+and validation policy must match, even if a caller accidentally attaches an
+incompatible cache. Trust/configuration changes allocate a fresh cache. There
+is no persistent trust assertion and no cryptographic algorithm change.
+
+[Signed regressions](../../crates/tdns-resolver/tests/validation_reuse.rs) exercise
+real Ed25519 signatures and counted synthetic peers. Six cases cover positive
+DS/DNSKEY sharing, zero TTL/budgets, view/policy/trust isolation, expiry,
+eviction, signature expiry and native UDP ECS/CD separation. The physical case
+runs with reuse disabled and enabled on identical signed data, using separate
+views and source prefixes. These counts establish work reuse for the declared
+schedule, without a speed claim or a verdict on the historical 32-versus-nine
+observation. Existing PQ policy and denial regressions remain separate gates.
+
+The signature-expiry test initially required a bogus verdict at the exact
+expiration second. Diagnostics showed that the existing validator accepts that
+second with TTL zero, while reuse correctly refetched and retained zero bytes.
+The corrected cache regression checks refetch, zero lifetime for any still-secure
+record and no retention; the failed diagnostic is preserved privately. No
+validator rule was changed to satisfy the test. Excluded hickory-net tests
+cannot be selected with workspace `cargo test -p`; direct signed tests exercise
+the actual dependency through the project's normal locked test build.
+
+[RFC 8198 review](RFC8198-REVIEW.md) is assigned to George Dietrichsbruckner
+(MacArthur). The review disposition has not been supplied; aggressive denial
+synthesis remains unimplemented pending the requested independent review.

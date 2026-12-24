@@ -5,8 +5,8 @@ The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-De
 maps each ID to its case, pinned Technitium observation or evidence gap, intended
 Rust behavior, implementation, regressions and review status.
 
-The queue has **82 entries: 41 with no additional row-specific evidence listed
-and 41 with row-specific evidence gaps**. These counts describe the recorded
+The queue has **83 entries: 41 with no additional row-specific evidence listed
+and 42 with row-specific evidence gaps**. These counts describe the recorded
 campaigns, not approval readiness. An em dash in Remaining evidence means no
 additional measurement is listed for that row; the [common requirements](#common-requirements-before-a-decision)
 still apply. It does not mean measured zero activity or completed acceptance.
@@ -241,6 +241,7 @@ Report deliberate differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
+| S05-AUTHENTICATED-REUSE | Bounded opt-in positive DS/DNSKEY reuse with route/view isolation and signed candidate checks. | Original configured comparison, complete policy matrix and current integrated replay. | Pending independent review. |
 | S05-BACKGROUND-RESERVATION | Configurable foreground seats and independent background caps; held-peer candidate checks. | Original configured comparison, daemon load and current integrated replay. | Pending independent review. |
 | S05-STALE-REPLY-TTL | Native reply TTL independent of retry and refresh settings, with signature-lifetime protection. | Original configured TTL comparison and current integrated replay. | Pending independent review. |
 | S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [recorded Rust replay](doq-views-admission-refresh/README.md) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |

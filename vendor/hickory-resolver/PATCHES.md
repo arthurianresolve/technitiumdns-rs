@@ -22,3 +22,8 @@ The [policy candidate record](../../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md)
 tracks focused and daemon checks, source provenance and remaining review.
 Retire these adapters when an upstream release provides equivalent,
 interoperable policy hooks; re-run the recorded default and strict cases.
+
+S05 adds optional `AuthenticatedCache` plumbing to the resolver builder and
+recursor configuration. The cache's exact trust-anchor object and policy must
+match the validating handle; defaults leave it disabled. Native routes create
+separate immutable contexts and share only among their ECS variants.

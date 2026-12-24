@@ -73,3 +73,12 @@ It admits an exact signed DS answer and checks the monotonic TTL and RRSIG
 times before reuse. A later client request still checks its delegation.
 The focused regression counts DS queries on distinct A and AAAA lookups.
 The lifetime controls cover zero TTL, truncated and insecure responses.
+
+## S05 bounded authenticated DS/DNSKEY reuse
+
+Adds an opt-in route-scoped positive authenticated cache. Immutable anchor
+identity, validation policy, TTL, absolute signature windows and entry/byte
+budgets gate reuse. It excludes unchecked, negative, alias and failed data.
+Native configuration and signed/UDP regressions are linked in
+`evidence/s05/OPERATIONAL-IMPROVEMENTS.md`. Independent compatibility review
+remains pending. This does not enable RFC 8198 synthesis.

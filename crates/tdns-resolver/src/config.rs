@@ -221,6 +221,8 @@ pub(super) struct Limits {
     pub prefetch_workers: Option<usize>,
     pub refresh_workers: Option<usize>,
     pub stale_reply_ttl: Option<u32>,
+    pub validation_reuse_entries: usize,
+    pub validation_reuse_bytes: usize,
     pub waiters: usize,
     pub entries: usize,
     pub cache_bytes: usize,
@@ -245,6 +247,8 @@ impl Default for Limits {
             prefetch_workers: None,
             refresh_workers: None,
             stale_reply_ttl: None,
+            validation_reuse_entries: 0,
+            validation_reuse_bytes: 256 * 1024,
             waiters: 512,
             entries: 4096,
             cache_bytes: 16 * 1024 * 1024,
@@ -316,6 +320,8 @@ impl Setup {
         }
         if limits.queue > 4096
             || !(1..=1024).contains(&limits.workers)
+            || limits.validation_reuse_entries > 256
+            || !(1024..=4194304).contains(&limits.validation_reuse_bytes)
             || limits.foreground_reserved > limits.workers
             || limits.prefetch_workers.is_some_and(|n| n > limits.workers)
             || limits.refresh_workers.is_some_and(|n| n > limits.workers)
