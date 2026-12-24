@@ -12,9 +12,11 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 ## Scope before measurement
 
-The [DNSCrypt release record](../evidence/dnscrypt/decisions.json) at `0486d568` reflects the integrated DoQ and cache changes. The [refresh history](../evidence/dnscrypt/REVIEW.md#decision-record-after-forwarding-and-cache-changes) traces the changes since wildcard UDP. Compared with the [forwarding record at `1a2b87c8`](https://github.com/arthurianresolve/technitiumdns-rs/blob/1a2b87c8ef0d434866f767bb1caf19b033c1d12f/evidence/dnscrypt/decisions.json), both workspace digests changed. Only the administration section changed its decision inputs. Both event digests and all 57 protocol and 18 administration site maps stayed the same. For each [DNSCrypt case](../evidence/dnscrypt/DECISIONS.md), reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit. [Freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration)
+**DNSCrypt evidence needs a refresh.** At `9e7819a3` the [freshness check](Technitium-Rust-DNSCrypt.md#local-branch-integration) rejected both the protocol and administration input digests. Both include the lockfile. The administration inputs also include changed daemon and transport files. Repeat release capture and independent replay before using these observations for the changed build.
 
-Use the [scope table](Technitium-Rust-Decision-Scope.tsv) to plan the first cases. Of its 47 rows, 43 point to audited C# methods. The other four link to project evidence for EDNS padding, hybrid TLS policy, MTL ladder handling and advertised-PQ validation. The prefix identifies the slice responsible for the check. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. One area may map to many Rust decisions. Count each compiled occurrence once even when several areas exercise it.
+The [DNSCrypt release record](../evidence/dnscrypt/decisions.json) at `0486d568` reflects the integrated DoQ and cache changes. The [refresh history](../evidence/dnscrypt/REVIEW.md#decision-record-after-forwarding-and-cache-changes) traces the changes since wildcard UDP. Compared with the [forwarding record at `1a2b87c8`](https://github.com/arthurianresolve/technitiumdns-rs/blob/1a2b87c8ef0d434866f767bb1caf19b033c1d12f/evidence/dnscrypt/decisions.json), both workspace digests changed. Only the administration section changed its decision inputs. Both event digests and all 57 protocol and 18 administration site maps stayed the same. For each [DNSCrypt case](../evidence/dnscrypt/DECISIONS.md), reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit.
+
+The [scope table](Technitium-Rust-Decision-Scope.tsv) contains 48 areas. Of these, 43 point to audited C# methods. The five project-specific rows cover EDNS padding, hybrid TLS policy, MTL ladder handling, advertised-PQ validation and encrypted-client admission. The prefix identifies the responsible slice. Carry earlier cases forward, for example from S09 restore to S14 interrupted migration. Count each compiled occurrence once even when several areas exercise it.
 
 | Scope | Action |
 |---|---|
@@ -82,7 +84,20 @@ retain unsupported iterator/closure paths and missing observations explicitly.
 Functional pass counts do not supply MC/DC pairs, and no structural coverage
 credit is added by the dual-chain replay.
 
+### Transport and listener evidence at `1773846f`
+
+The [default Linux release inventory](../evidence/s03/current-refresh-1773846f/README.md) covers the connection lifecycle and shared admission changes. It reconciles 3,216 project file records to 2,925 exported branch records and 291 named folded records. The 120 functions without linked counters remain open. The [mapping review](../evidence/s03/current-refresh-1773846f/MAPPING-DISPOSITIONS.md) distinguishes four zero-counter placeholders from the live mappings. Two symbols still have duplicate physical counter blocks. Each copy needs its own attribution.
+
+| Compiled decision | Candidate pairs | Evidence and limits |
+|---|---:|---|
+| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/client-admission-cli/README.md) in [`arguments`](../crates/tdnsd/src/main.rs#L394-L397) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
+| [`S03-LISTENER-SOCKET-001`](../evidence/s03/listener-socket-pairs/README.md) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L70) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. Loopback selection leaves the original two-interface comparison and Q045 open. |
+
+**Accepted pairs from these two campaigns remain zero.** Review the mappings, observed outcomes and proposed values of skipped operands independently. Ordinary controls supply application observations only. Runtime admission, connection ownership, cancellation and draining still require measured pairs. The critical denominator remains open.
+
 ### DNS policy and resolver decisions
+
+The following transport counts belong to earlier builds. The `b83dc4c1` ledgers predate shared client admission. Keep their source slots and candidate counts separate from the `1773846f` observations.
 
 Use the [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) for Q021–Q028 and Q043–Q045. Split each variant used for a pair into separately identified inputs. Establish independence at each evaluated condition in the compiled decision.
 
@@ -102,7 +117,7 @@ The [six-scope audit](../evidence/s03/current/README.md#scope-reconciliation) fo
 
 The [shared source review](../evidence/s03/current/shared-source-review.tsv) classifies all 670 spans in seven files. The 667 proposed critical and three proposed noncritical classifications await independent review. The [wire review](../evidence/s03/current/WIRE-SOURCE-REVIEW.md) retains the pending cache-comment correction and unmapped Boolean expressions. Track the [resolver obligations](../evidence/s03/current/RESOLVER-SOURCE-REVIEW.md) and [28 engine review leads](../evidence/s03/current/README.md#shared-source-inventory) separately.
 
-| Default Linux daemon evidence | Compiled slots | Candidate pairs | Remaining slots |
+| Default Linux daemon at `b83dc4c1` | Compiled slots | Candidate pairs | Remaining slots |
 |---|---:|---:|---:|
 | [Primary six scopes](../evidence/s03/current/ledger.json) | 390 | 265 | 125 |
 | [Supplementary transport](../evidence/s03/current/transport-review.json), S03 portion only | 94 | 66 | 28 |
@@ -130,7 +145,7 @@ The [release inventory](../evidence/s03/current/RELEASE-INVENTORY.md) extends th
 
 The [pattern inventory](../evidence/s03/current/PATTERN-STRUCTURE.md) retains 1,777 condition and match patterns. Of those, 311 have exact root relations and 1,466 lack them. Source parts alone establish neither typed feasibility nor the number of compiled conditions. The [slice and enum control](../evidence/s03/current/SLICE-PATTERN-OBSERVER.md) demonstrates why a single aggregate success count cannot distinguish two ways a pattern can fail. The simple Option observer does not apply to the compound ECS pattern at `334.0`.
 
-**ECS conditions in the archived daemon.** The [hardware observer](../evidence/s03/current/ECS-PATTERN-HARDWARE.md) recorded 62 complete calls to [`Datagram::ecs_option`](../crates/tdns-wire/src/datagram.rs#L202-L205) across 16 profiles separate from the shared replay. It separates two comparisons behind shared slot `334.0`. Both overlap that slot, which remains open. That ECS campaign adds no pair to the current 102 shared candidates.
+**ECS conditions in the archived daemon.** The [hardware observer](../evidence/s03/current/ECS-PATTERN-HARDWARE.md) recorded 62 complete calls to [`Datagram::ecs_option`](../crates/tdns-wire/src/datagram.rs#L202-L205) across 16 profiles separate from the shared replay. It separates two comparisons behind shared slot `334.0`. Both overlap that slot, which remains open. That ECS campaign adds no pair to the 102 shared candidates at `b83dc4c1`.
 
 | Condition | Observations | Review status |
 |---|---|---|
@@ -159,9 +174,9 @@ numeric enum aliases and two complete code enumerations. These are source
 and feasibility review inputs; they add no daemon coverage or exclusions.
 The separate Subnet-variant constraint and full denominator remain open.
 
-The [combined source and invocation review](../evidence/s03/current/EVIDENCE-SYNERGIES.md) keeps each compiled identity separate. The [linker controls](../evidence/s03/current/LINK-DIAGNOSTICS.md) distinguish missing records from measured zero and demonstrate live counters without a standalone code symbol. All 100 release functions without linked records remain open. The controls and unsuccessful executable rebuild provide no exclusions or pairs.
+The [combined source and invocation review](../evidence/s03/current/EVIDENCE-SYNERGIES.md) keeps each compiled identity separate. The [linker controls](../evidence/s03/current/LINK-DIAGNOSTICS.md) distinguish missing records from measured zero and demonstrate live counters without a standalone code symbol. All 100 functions without linked records on `b83dc4c1` remain open. The controls and unsuccessful executable rebuild provide no exclusions or pairs.
 
-The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 449 file records, 355 compiled branches and 94 folded records. Keep its [daemon ledger](../evidence/s03/daemon-branch-ledger.json) and [six-scope results](../evidence/s03/critical-coverage-status.json) separate from the current totals.
+The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 449 file records, 355 compiled branches and 94 folded records. Keep its [daemon ledger](../evidence/s03/daemon-branch-ledger.json) and [six-scope results](../evidence/s03/critical-coverage-status.json) separate from both later builds.
 
 The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduced 13 unique-cause-compatible pairs across four test suites. The [release feed trials](../evidence/s04/feed-status/decisions.json) separately isolated cache presence, digest equality, validator equality and nonempty rules in nine schedules run twice. The cache byte-limit guard lacks a true outcome.
 
@@ -174,7 +189,8 @@ The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduce
 | `S04-LISTS` | Prior file present, update available, parse result and publication decision for one source. In the planned S09 rerun, vary publisher admission and configuration identity across a newer feed edit. |
 | `S04-EXPLAIN` | Group selection, matching source, report enabled, TXT question and EDNS presence |
 | `S04-IMPACT` | Review changes to group, route and local data. Count shared production policy decisions once. Keep test-only comparison logic outside the daemon total |
-| `S05-ADMISSION` | Eligible work already present, view equivalence, queue capacity and waiter capacity |
+| `S03-CLIENT-ADMISSION` | Vary global and per-client capacity for connections, requests and resolver waiters independently. Check rejection precedence, ownership through response writes and release on cancellation. The [functional trials](../evidence/s03/CLIENT-FAIRNESS.md) and CLI pairs cover different decisions. |
+| `S05-ADMISSION` | Check eligible work, view equivalence, queue capacity and native waiter capacity. Hold encrypted-client capacity fixed, then vary it separately. |
 | `S05-SHARING` | Vary caller deadline, remaining callers and worker completion. For [mixed-case sharing](../evidence/s05/ETCHDNS-FORWARDING.md#s05-sharing-001), separate unsigned A eligibility, caller identity, view and EDNS limits. Check case and ID restoration for each caller. |
 | `S05-CACHE` | In [native `make_room`](../crates/tdns-resolver/src/pool.rs), vary entry and byte pressure, ordered deadlines, expiry beyond the stale window, positions 16 and 17 and the number of victims. Check FIFO fallback. In [`ScopedCache::evict_live`](../crates/tdns-cache/src/lib.rs) vary FIFO versus SIEVE, fresh-hit marking, cursor wrap and the all-visited scan. Check admission and subsequent reuse independently. |
 | Q043 · `S05-ECS` | Hold the view and query fixed. Vary prefix eligibility, exact-source matching and expiry independently. Verify both entries are live in [reverse publication order](../evidence/s05/broad-first-routes/README.md). In the [source-zero trials](../evidence/s05/source-zero-views/README.md), the first view always held the short-lived entry. Vary view order and expiry independently before claiming independence. |
