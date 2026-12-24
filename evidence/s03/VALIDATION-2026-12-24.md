@@ -32,6 +32,15 @@ seven affected checker modules passed 110 tests. The incoming native-integration
 checker already separates archived observations from current-runtime credit.
 The merge changes evidence and tools only; it adds no production Rust change.
 
+The [1773846f inventory refresh](current-refresh-1773846f/README.md) subsequently
+passed exact raw reconstruction, 25 parser tests, nine ELF-reader tests and
+15 inventory rejection controls. The expanded scoped checker suite passed 134
+tests, including all three multi-interface UDP records. A new ordinary MSRV
+campaign passed 16 replies after client admission, both completion orders,
+scoped IPv6 identity, policy isolation and exact UDP counter deltas. It grants
+functional credit for that schedule only; source classification, isolated
+condition pairs and independent review remain open.
+
 The complete earlier reference-checker discovery was not a pass: 1,051 tests
 reported 228 failures and 58 errors, including stale source-region, observer
 and runtime bindings. The scoped mutation-test repair does not close that

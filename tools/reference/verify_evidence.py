@@ -37,6 +37,7 @@ from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
 from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source, objects
+from verify_s03_refresh_inventory import verify as verify_s03_refresh_inventory
 from check_iterative_nxdomain import (
     verify_pair as verify_iterative_negative_pair, controls as iterative_negative_controls,
     verify_before as verify_iterative_negative_before,
@@ -269,7 +270,8 @@ from replay_native_ecs_v6_cap import (
     validate_report as validate_native_ecs_v6_cap_report,
 )
 
-for report in ('report.json', 'report-after-doq-lifecycle.json'):
+print(verify_s03_refresh_inventory(), 'current-source S03 inventory verified; no pair or denominator credit; independent review remains open.')
+for report in ('report.json', 'report-after-doq-lifecycle.json', 'report-after-client-admission.json'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                     'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')

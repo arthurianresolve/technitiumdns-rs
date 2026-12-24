@@ -70,3 +70,10 @@ The [bounded UDP prototype evaluation](udp-batch-evaluation/README.md) completed
 Production batching/reusable-buffer integration is deferred; the daemon UDP
 path is unchanged. The retained prototype, observations and verifier carry no
 production, comparative-ranking or structural coverage acceptance.
+
+The [1773846f inventory refresh](current-refresh-1773846f/README.md) covers the
+changed lifecycle/admission runtime with a reproduced compiler build and retained
+source inputs. All file records reconcile, while multiple CFG mappings and
+counterless functions remain explicit. No historical pair transfers and no new
+MC/DC acceptance follows. Source-matched isolated operational cases and the
+complete critical denominator remain required.

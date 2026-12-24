@@ -57,5 +57,11 @@ class MultiInterfaceAfterDoqLifecycleEvidence(MultiInterfaceEvidence):
         cls.record = json.loads((ROOT / 'evidence/s03/multi-interface-udp/report-after-doq-lifecycle.json').read_text())
 
 
+class MultiInterfaceAfterClientAdmissionEvidence(MultiInterfaceEvidence):
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads((ROOT / 'evidence/s03/multi-interface-udp/report-after-client-admission.json').read_text())
+
+
 if __name__ == '__main__':
     unittest.main()

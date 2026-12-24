@@ -32,6 +32,12 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+The [1773846f refresh](current-refresh-1773846f/README.md) binds the changed
+operational runtime to a fresh source/compiler/ELF inventory. It reconciles
+3,216 project file records with zero unexplained residuals, while retaining
+four ambiguous mapping names and 120 counterless functions. It grants no
+new condition-pair or denominator credit. The ledgers below remain historical.
+
 The [default Linux release evidence](current/README.md) supersedes this
 record's early decision observations. The primary ledger has 265 candidate
 pairs and 125 open slots. The S03 transport supplement has 66 candidates
