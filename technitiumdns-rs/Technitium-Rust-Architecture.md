@@ -327,6 +327,14 @@ bounded byte-pressure and FIFO-fallback assertions. Both stock builds are at
 `6948d1ba`. These socket and internal-state scopes remain distinct; integrated
 acceptance, representative load and structural coverage stay open.
 
+The [native routing/referral snapshot](../evidence/s06/native-integration-lifecycle/README.md)
+at `5ab366b5` repeats 450 client observations in 38 daemons. Routing matches
+include all 80 cold/warm pairs per run. Referral matches retain the six stricter
+forwarding refusals per profile and the two unbound child referrals. Both
+policies now have pending compatibility-register entries. This native matrix
+does not qualify the separate legacy forwarding index or grant integrated
+acceptance.
+
 At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.
 [Release trials](../evidence/s03/DOQ-CACHE-RELEASE.md) covered peer refusal and recovery.

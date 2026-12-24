@@ -1,5 +1,11 @@
 # S06 functional review
 
+The [source-bound routing/referral snapshot](native-integration-lifecycle/README.md)
+repeats the matrices in 38 daemons at `5ab366b5`, using stock build `6948d1ba`.
+The six forwarding refusals and two unbound child referrals now have explicit
+pending entries in the compatibility register. This adds traceability without
+replacing the historical subset decision or approving the current runtime.
+
 **Accepted on 17 December 2026 for native primary zones, forwarding zones,
 local special names, catalogue membership and direct referrals in the
 [documented subset](AUTHORITY.md).** The follow-up below adds optional

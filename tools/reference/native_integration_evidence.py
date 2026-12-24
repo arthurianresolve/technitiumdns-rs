@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / 'evidence/s06/native-integration-lifecycle'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 SELF = 'tools/reference/native_integration_evidence.py'
-GROUP_SHA = None
+GROUP_SHA = '7e2898df4936da76c75ba550280fd9c9b830e290d79a7ca2c98bcf1bf182400f'
 CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
 PROFILES = ('routes', 'referrals', 'routes', 'referrals')
 SOURCES = (SELF, PARENT,
@@ -188,17 +188,17 @@ def read_raw(path):
     return normalize(row)
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     require(set(report) == {'schema', 'build', 'runs', 'control', 'approval'} and type(report['schema']) is int and
             report['schema'] == 1, 'native integration report schema differs')
     build = report['build']; commit = build['source_commit']
     require(build['source_sha256'] == source(commit) and type(build['runtime_source'].get('schema')) is int,
             'native integration source identity differs')
-    validate_runtime_source(build['runtime_source'], ROOT, commit)
+    validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
     parent = json.loads((ROOT / PARENT).read_bytes())['build']['stock']
     require(same(build['stock'], parent) and build['source_sha256'][PARENT] == sha(ROOT / PARENT),
             'native integration stock build parent differs')
-    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+    validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'], require_current=require_current)
     require(len(report['runs']) == 4 and [r['suite'] for r in report['runs']] == list(PROFILES), 'native integration repeated suites missing')
     actors = set()
     for run in report['runs']:
@@ -227,8 +227,12 @@ def validate(report):
     return 38
 
 
-def audit(work):
-    report = json.loads((work / 'report.json').read_bytes()); validate(report)
+def audit(work, *, require_current=True):
+    report = json.loads((work / 'report.json').read_bytes())
+    if not require_current:
+        verify_archive()
+        require(same(report, json.loads((FOLDER / 'report.json').read_bytes())), 'native integration archive substituted')
+    validate(report, require_current=require_current)
     for index, row in enumerate(report['runs']):
         path = work / f'{index}.log'
         require(sha(path) == row['raw_sha256'] and same(row, read_raw(path) | dict(raw_sha256=sha(path))),
@@ -278,11 +282,19 @@ def verify():
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
 
 
+def verify_archive():
+    from reviewed_evidence import verify_group
+    require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
+    verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'recorded native integration lifecycle replay')
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()), require_current=False)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--worker', choices=('routes', 'referrals')); parser.add_argument('--binary', type=Path)
     parser.add_argument('--collect', type=Path); parser.add_argument('--stock', type=Path); parser.add_argument('--control', type=Path)
     parser.add_argument('--audit', type=Path)
+    parser.add_argument('--audit-archive', type=Path); parser.add_argument('--verify-archive', action='store_true')
     args = parser.parse_args()
     if args.worker:
         require(args.binary is not None, 'supply a frozen daemon'); worker(args.worker, args.binary.resolve())
@@ -291,5 +303,9 @@ if __name__ == '__main__':
         print(collect(args.collect.resolve(), args.stock.resolve(), args.control.resolve()), 'native integration daemons captured and audited')
     elif args.audit:
         print(audit(args.audit.resolve()), 'native integration raw daemons audited')
+    elif args.audit_archive:
+        print(audit(args.audit_archive.resolve(), require_current=False), 'recorded native integration raw daemons audited')
+    elif args.verify_archive:
+        print(verify_archive(), 'recorded native integration daemons verified; no current-source credit')
     else:
         print(verify(), 'current-source native integration daemons verified; independent review remains open')

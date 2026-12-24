@@ -1,5 +1,11 @@
 # Native authority and transport checks
 
+The [source-bound routing/referral snapshot](native-integration-lifecycle/README.md)
+repeats the matrices in 38 daemons at `5ab366b5`, using stock build `6948d1ba`.
+The six forwarding refusals and two unbound child referrals now have explicit
+pending entries in the compatibility register. This adds traceability without
+replacing the historical subset decision or approving the current runtime.
+
 17 December 2026. **[S06 accepted for the reviewed scope](EXIT.md)** on the Rust 1.99.1 workspace. This record
 covers primary and forwarding zones against the [revision 0.10 cases](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md).
 The [S05 acceptance boundary](../s05/EXIT.md) remains in place. The [paired replay and resource measurements](REPLAY.md) cover 21 client queries
