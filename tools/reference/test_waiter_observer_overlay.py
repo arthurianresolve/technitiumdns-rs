@@ -11,7 +11,7 @@ import waiter_deadline_case as case
 class WaiterOverlayControls(unittest.TestCase):
     def test_recorded_pool_overlays_remain_byte_identical(self):
         for folder in ('waiter-deadlines', 'waiter-deadlines-counter-refresh', 'waiter-deadlines-pool-refresh',
-                       'waiter-deadlines-encrypted-refresh'):
+                       'waiter-deadlines-encrypted-refresh', 'waiter-deadlines-admission-refresh'):
             record = json.loads((case.ROOT / 'evidence/s05' / folder / 'report.json').read_bytes())['build']
             original = subprocess.check_output(['git', 'show', f'{record["source_commit"]}:{case.POOL}'], cwd=case.ROOT, text=True)
             with self.subTest(folder=folder):
@@ -21,6 +21,21 @@ class WaiterOverlayControls(unittest.TestCase):
         text = case.pool_source((case.ROOT / case.POOL).read_text())
         self.assertIn('let (receiver, permit, _client_waiter, stale) = {', text)
         self.assertIn('(rx, permit, client_waiter, stale_key.is_some())', text)
+
+    def test_wrapper_forwards_identity_and_preserves_counters(self):
+        source = (case.ROOT / case.POOL).read_text()
+        text = case.pool_source(source)
+        self.assertIn('self.lookup_inner(key, address, ingress_deadline, observer_client).await', text)
+        self.assertEqual(text.count('observer_client: Option<std::net::IpAddr>'), 2)
+        counters = lambda value: [line for line in value.splitlines() if 'self.counters.' in line]
+        self.assertEqual(counters(text), counters(source))
+
+    def test_unknown_or_duplicated_wrapper_is_rejected(self):
+        source = (case.ROOT / case.POOL).read_text()
+        call = 'self.lookup_inner(key, address, ingress_deadline).await'
+        for changed in ('', call + call):
+            with self.assertRaisesRegex(ValueError, 'lookup wrapper changed'):
+                case.pool_source(source.replace(call, changed))
 
     def test_unknown_binding_is_rejected(self):
         text = (case.ROOT / case.POOL).read_text().replace('_client_waiter, stale', '_other_guard, stale')
