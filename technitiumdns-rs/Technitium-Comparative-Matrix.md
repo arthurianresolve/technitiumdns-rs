@@ -2,7 +2,7 @@
 
 **24 December 2026** · Reviewed [`dev` at `9e7819a3`](https://github.com/arthurianresolve/technitiumdns-rs/commit/9e7819a3a1dab6e58bbd16832b4522d4843da3e7). The runtime matches the [`1773846f` inventory](../evidence/s03/current-refresh-1773846f/README.md). Each comparison applies to the build, role and workload in its linked report.
 
-The [S03 review](../evidence/s03/OPERATIONAL-FOLLOWUP-2026-12-24.md) covers all [six recommendations](../evidence/s03/OPERATIONAL-IMPROVEMENTS.md). Rust implements [transport counters](../evidence/s03/TRANSPORT-COUNTERS.md), configurable connection limits and encrypted-client admission. The [two-interface UDP replay](../evidence/s03/multi-interface-udp/README.md) verified reply sources. The TLS first-flight change awaits upstream support. Neither UDP batching trial qualified for production.
+The [S03 review](../evidence/s03/OPERATIONAL-FOLLOWUP-2026-12-24.md) covers all [six recommendations](../evidence/s03/OPERATIONAL-IMPROVEMENTS.md). Rust implements [transport counters](../evidence/s03/TRANSPORT-COUNTERS.md), configurable connection limits and encrypted-client admission. The [two-interface UDP replay](../evidence/s03/multi-interface-udp/README.md) verified reply sources. The TLS first-flight change awaits upstream support. UDP batching remains experimental.
 
 A green badge names the winner for one task and configuration. A documented feature can decide a capability comparison. Performance comparisons require matched workloads. Ties, trade-offs, different roles and insufficient evidence stay unmarked. A badge does not approve a compatibility change. [Peer sources](Technitium-Rust-Source-Audit.md#1a-comparative-dns-implementations) · [Pi-hole Core 6.7, FTL 6.9.1 and Web 6.6.2](Technitium-Rust-Source-Audit.md#pi-hole-stable-release-supplement--20-december-2026)
 
@@ -39,12 +39,14 @@ The [admission-option tests](../evidence/s03/client-admission-cli/README.md) iso
 
 ### UDP batching
 
-Keep the existing daemon path. Neither Linux adapter experiment met the 5% paired throughput threshold together with the latency, CPU and loss requirements. Each used its own baseline.
+Keep the existing daemon path. Fixed receive batching with payload reuse exceeded 5% throughput in four new concurrent schedules. Only two met all latency, CPU and loss limits. Each schedule used its own baseline.
 
 | Trial | Observations | Decision |
 |---|---|---|
 | [`S03-UDP-BATCH-001`](../evidence/s03/udp-batch-evaluation/README.md) | 24 processes. Combined receive batching and payload reuse gained 3.1% in paired median throughput. | Below threshold. |
 | [`S03-UDP-BATCH-002`](../evidence/s03/udp-reply-evaluation/README.md) | First 120 processes. On separate CPUs, in-place echo gained 3.94% and grouped sends 1.35%. Each increased loss in at least one pair. | No variant qualified under either CPU allocation. |
+| [`S03-UDP-BATCH-003`](../evidence/s03/udp-queue-evaluation/README.md) | 240 processes. Default-queue fixed reuse gained 6.10% and 7.50%. Doubling the listener queue eliminated saturation drops but reduced throughput for fixed reuse. | Default-queue reuse passed once and missed p99 once. |
+| [`S03-UDP-BATCH-004`](../evidence/s03/udp-adaptive-evaluation/README.md) | 144 processes. Fixed reuse gained 6.99% and 7.07%. Starting with a single receive after idle gave no repeatable benefit. | Fixed reuse passed once. The replication increased p99 by 5.31% and lost 295 extra packets in one pair. |
 
 The [concurrent-receive follow-up](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) added 120 processes to `S03-UDP-BATCH-002`. In the replication, clients dropped no replies. In-place echo with reusable metadata and single sends gained 12.07% in paired median throughput. Grouped sends gained 10.96%. Both increased listener loss in individual pairs, so neither qualified. Keep the original thresholds. For [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration), repeat on a dedicated host before drawing conclusions about daemon performance.
 

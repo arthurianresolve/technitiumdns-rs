@@ -141,12 +141,14 @@ Compare [Technitium deletion](https://github.com/TechnitiumSoftware/DnsServer/bl
 
 ## Q042 Socket performance and optional acceleration
 
-**Keep the existing socket path.** Two Linux loopback adapter trials evaluated batching. Neither met the 5% paired throughput target together with the CPU, tail-latency and loss requirements.
+**Keep the existing socket path.** The Linux loopback trials support dedicated-host testing of receive batching with reusable payload storage. The full rule requires at least 5% paired throughput improvement, at most 5% higher low-load p99 and CPU, and no additional loss in any paired phase.
 
 | Trial | Result | Interpretation |
 |---|---|---|
 | [`S03-UDP-BATCH-001`](../evidence/s03/udp-batch-evaluation/README.md) | 24 processes, four variants. Combined receive batching and payload reuse gained 3.1% in paired median throughput. | The gain fell short of the target. |
 | [`S03-UDP-BATCH-002`](../evidence/s03/udp-reply-evaluation/README.md) | First 120 processes across shared and separate CPUs. With separate CPUs, in-place echo gained 3.94% and grouped sends 1.35%. Each increased loss in at least one pair. | No variant qualified. In the 60 separate-CPU runs, receive-buffer error deltas matched total client loss. Those totals cannot identify the socket or phase of each drop. |
+| [`S03-UDP-BATCH-003`](../evidence/s03/udp-queue-evaluation/README.md) | 240 processes. Default-queue fixed reuse gained 6.10% and 7.50%. Doubling the listener queue eliminated saturation drops but reduced throughput for fixed reuse. | Default-queue reuse passed once and missed p99 once. |
+| [`S03-UDP-BATCH-004`](../evidence/s03/udp-adaptive-evaluation/README.md) | 144 processes. Fixed reuse gained 6.99% and 7.07%. Starting with a single receive after idle gave no repeatable benefit. | Fixed reuse passed once. The replication increased p99 by 5.31% and lost 295 extra packets in one pair. |
 
 The first 120 `S03-UDP-BATCH-002` processes sent whole bursts before reading replies. A [further 120 processes](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) used concurrent receipt and per-socket drop counts. In the replication, all nine clients recorded zero drops. The single-send variant gained 12.07% in paired median throughput, but two pairs each lost 123 extra saturation datagrams at the listener. Grouped sends gained 10.96% and lost 1,088 extra overload datagrams in one pair. Both failed the loss requirement.
 

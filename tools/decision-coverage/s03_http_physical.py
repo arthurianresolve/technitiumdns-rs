@@ -1,0 +1,141 @@
+"""Capture the two validate_dns_size counter blocks without merging raw profiles."""
+
+import argparse
+import asyncio
+import gzip
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+
+import s03_listener_socket as listener
+import s03_http as http
+import s03_physical_profile as physical
+from compare_policy_lists import require
+
+
+ROOT = listener.ROOT
+KINDS = ('get-short', 'get-minimum', 'get-maximum', 'decoded-limit',
+         'post-short', 'post-minimum', 'post-maximum', 'post-limit', 'declared-limit')
+PROTOCOLS = ('h2', 'h3')
+SCHEDULE = [(n, f'{proto}/{kind}', role) for n in range(2) for proto in PROTOCOLS
+            for kind in KINDS for role in ('ordinary', 'instrumented')]
+PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
+PAIRS = [
+    dict(record=11908, branch=0, cases=['get-short', 'get-minimum']),
+    dict(record=11908, branch=1, cases=['get-maximum', 'decoded-limit']),
+    dict(record=4800, branch=0, cases=['post-short', 'post-minimum']),
+]
+
+
+def bindings():
+    inventory, disposition, ordinary, *_ = listener.binding()
+    name, = [name for name in disposition['functions'] if name.endswith('17validate_dns_size')]
+    row = disposition['functions'][name]
+    require([b['physical_record'] for b in row['physical_counter_records']] == [4800, 11908] and
+            [r['span'] for r in row['live_mapping']['regions'] if r['kind'] == 4] ==
+            [[227, 8, 227, 25], [230, 8, 230, 22]], 'HTTP size mapping differs')
+    tools = ('tools/decision-coverage/s03_http_physical.py', 'tools/reference/s03_physical_profile.py',
+             'tools/decision-coverage/s03_listener_socket.py', 'tools/transport/multi_interface_udp.py')
+    metadata = dict(schema=1, case='S03-HTTP-PHYSICAL-001', symbol=name, peers=PEERS,
+        build_source_commit=inventory['build']['source_commit'], mapping_sha256=listener.sha(listener.mapping.REPORT),
+        sources={**http.inputs(ROOT), **{p: listener.sha(ROOT/p) for p in tools}},
+        binary_sha256=dict(ordinary=ordinary['binary_sha256'], instrumented=inventory['build']['binary_sha256']),
+        pairs=PAIRS, open_blocks=[dict(record=4800, branch=1, missing='true')],
+        review='pending independent observer, mapping and source review', accepted_pair_credit=0)
+    return metadata, disposition, inventory
+
+
+def crosscheck(raw, llvm, symbol, copies, cfg):
+    result = subprocess.run([llvm/'llvm-profdata', 'show', '--counts', '--function='+symbol, raw],
+                            capture_output=True, check=True, text=True, timeout=30)
+    expected = 'Counters:\n'
+    for block in copies:
+        entries, *rest = block['counters']
+        expected += (f'  {symbol}:\n    Hash: {cfg}\n    Counters: 3\n'
+                     f'    Function count: {entries}\n    Block counts: {rest}\n')
+    require(not result.stderr and result.stdout.startswith(expected+'Instrumentation level: Front-end\n'
+            'Functions shown: 2\nTotal functions: 49908\n'), 'LLVM physical block cross-check differs')
+
+
+def observe(folder, binary, case, role, raw):
+    proto = case.split('/')[0]
+    args = http.streams.command('native', 'doh2' if proto == 'h2' else 'h3', 'good', folder)
+    authority = listener.sha(folder/'authority.json')
+    child = subprocess.Popen([binary, *args], cwd=folder, env=dict(os.environ, LLVM_PROFILE_FILE=str(raw)),
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        require(listener.wire.line(child).startswith('admin listening on 127.0.0.1:') and
+                listener.wire.line(child).endswith(' listening on 127.0.0.1:54053'), 'HTTP listener unavailable')
+        identity = listener.wire.identity(child.pid)
+        identity['binary_sha256'] = listener.sha(f'/proc/{child.pid}/exe')
+        result = http.h2_exchange(case, folder) if proto == 'h2' else asyncio.run(http.h3_exchange(case, folder))
+        require(result == http.expected(case), 'HTTP response differs from the frozen boundary fixture')
+        child.terminate()
+        out, err = child.communicate(timeout=6)
+        require(not out and not err and child.returncode == 0 and
+                authority == listener.sha(folder/'authority.json'), 'HTTP shutdown or authority state differs')
+        require(raw.exists() == (role == 'instrumented'), 'HTTP profile role differs')
+        return dict(process=identity, authority_sha256=authority, outcome=result, native_exit=child.returncode)
+    finally:
+        listener.wire.stop(child)
+
+
+def collect(work, binaries, parent):
+    namespace = os.readlink('/proc/self/ns/net')
+    require(socket.if_nameindex() == [(1, 'lo')] and namespace != parent, 'private loopback namespace required')
+    subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
+    metadata, disposition, inventory = bindings()
+    llvm = listener.llvm_tools(inventory)
+    require({k: version(k) for k in PEERS} == PEERS and
+            {k: listener.sha(v) for k, v in binaries.items()} == metadata['binary_sha256'],
+            'HTTP peer or binary identities differ')
+    work.mkdir(mode=0o700)
+    with tempfile.TemporaryDirectory(dir=work) as temporary:
+        folder = Path(temporary)
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
+                        '-nodes', '-days', '1', '-subj', '/CN=s03.invalid', '-addext', 'subjectAltName=DNS:s03.invalid',
+                        '-keyout', folder/'key', '-out', folder/'cert'], check=True, capture_output=True)
+        record = dict(**metadata, namespace=namespace, parent_namespace=parent,
+                      certificate_sha256=listener.sha(folder/'cert'), observations=[])
+        symbol = metadata['symbol']
+        cfg = disposition['functions'][symbol]['live_mapping']['cfg']
+        for repeat, case, role in SCHEDULE:
+            stem = f'{repeat}-{case.replace("/", "-")}-{role}'
+            raw = work/(stem+'.profraw')
+            require(not raw.exists(), 'HTTP raw file reused')
+            row = dict(repeat=repeat, case=case, role=role, **observe(folder, binaries[role], case, role, raw))
+            require(row['process']['binary_sha256'] == metadata['binary_sha256'][role], 'HTTP executed image differs')
+            if role == 'instrumented':
+                data = raw.read_bytes()
+                blocks = physical.read(data, disposition)[symbol]
+                crosscheck(raw, llvm, symbol, blocks, cfg)
+                archive = work/(stem+'.profraw.gz')
+                archive.write_bytes(gzip.compress(data, compresslevel=5, mtime=0))
+                require(gzip.decompress(archive.read_bytes()) == data, 'profile archive differs')
+                row.update(blocks=blocks, raw_sha256=listener.sha(raw), archive_sha256=listener.sha(archive))
+                raw.unlink()
+            (work/(stem+'.json')).write_text(json.dumps(row, sort_keys=True)+'\n')
+            record['observations'].append(row)
+            (work/'report.json').write_text(json.dumps(record, indent=2)+'\n')
+            print(stem, 'passed', flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('work', type=Path)
+    parser.add_argument('--instrumented', type=Path, required=True)
+    parser.add_argument('--ordinary', type=Path, required=True)
+    parser.add_argument('--parent-namespace')
+    args = parser.parse_args()
+    binaries = dict(instrumented=args.instrumented.resolve(), ordinary=args.ordinary.resolve())
+    if args.parent_namespace:
+        collect(args.work.resolve(), binaries, args.parent_namespace)
+    else:
+        subprocess.run(['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
+                        str(Path(__file__).resolve()), *sys.argv[1:],
+                        '--parent-namespace', os.readlink('/proc/self/ns/net')], check=True)

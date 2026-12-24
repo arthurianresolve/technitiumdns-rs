@@ -15,6 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_listener_socket as capture
+import s03_physical_profile
 
 cases = capture.cases
 REPORT = ROOT/'evidence/s03/listener-socket-pairs/report.json'
@@ -182,7 +183,7 @@ def controls(report):
 def audit(report, work, binary):
     validate(report)
     require(capture.sha(binary) == report['binary_sha256']['instrumented'], 'listener raw audit executable differs')
-    base, *_ = capture.binding()
+    base, disposition, *_ = capture.binding()
     llvm = capture.llvm_tools(base)
     profiles = 0
     for row in report['observations']:
@@ -209,6 +210,10 @@ def audit(report, work, binary):
         require(capture.sha(archive) == row['raw_archive_sha256'] and sha256(raw).hexdigest() == row['raw_sha256'] and
                 capture.sha(export_archive) == row['export_archive_sha256'] and sha256(retained).hexdigest() == row['export_sha256'],
                 'listener retained profile/export identity differs')
+        block, = s03_physical_profile.read(raw, disposition)[report['compiled_occurrence']]
+        require(block['physical_record'] == report['physical_counter']['physical_record'] and
+                block['counters'][0] == 1 and block['branches'] == row['counts'],
+                'listener physical block differs from the submitted observations')
         with tempfile.TemporaryDirectory(dir=work) as temporary:
             temporary = Path(temporary)
             (temporary/'case.profraw').write_bytes(raw)

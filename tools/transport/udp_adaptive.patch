@@ -1,0 +1,79 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -101,6 +101,17 @@
+         return Err(io::Error::other("requires an isolated loopback namespace"));
+     }
+     let socket = UdpSocket::bind("0.0.0.0:0").await?;
++    use nix::sys::socket::{getsockopt, sockopt::RcvBuf};
++    let adaptive = match std::env::var("S03_RX").as_deref() {
++        Ok("adaptive") if mode == Mode::Reuse => true,
++        Ok("fixed") => false,
++        _ => return Err(io::ErrorKind::InvalidInput.into()),
++    };
++    let expected = 212_992;
++    let queue = getsockopt(&socket, RcvBuf)?;
++    if queue != expected {
++        return Err(io::Error::other("unexpected effective listener queue"));
++    }
+     let destination = Destination::new(&socket)?;
+     let port = socket.local_addr()?.port();
+     let width = if mode == Mode::Copy { 1 } else { WIDTH };
+@@ -111,6 +122,9 @@
+     let mut ready = Vec::with_capacity(WIDTH);
+     let mut counts = Counts::default();
+     let mut budget = WIDTH;
++    let mut sparse = adaptive;
++    let mut single_calls = 0u64;
++    let mut control = nix::cmsg_space!(libc::in_pktinfo);
+     println!("127.0.0.1:{port}");
+     io::stdout().flush()?;
+     loop {
+@@ -118,13 +132,21 @@
+         ready.clear();
+         let result = socket.try_io(Interest::READABLE, || {
+             counts.calls += 1;
+-            if mode == Mode::Copy {
+-                let mut control = nix::cmsg_space!(libc::in_pktinfo);
++            if mode == Mode::Copy || sparse {
++                single_calls += 1;
++                // Keep the original allocation in the baseline.
++                let mut fresh;
++                let ancillary = if mode == Mode::Copy {
++                    fresh = nix::cmsg_space!(libc::in_pktinfo);
++                    &mut fresh
++                } else {
++                    &mut control
++                };
+                 let mut slices = [IoSliceMut::new(&mut buffers[0])];
+                 let msg = recvmsg(
+                     socket.as_raw_fd(),
+                     &mut slices,
+-                    Some(&mut control),
++                    Some(ancillary),
+                     MsgFlags::MSG_DONTWAIT,
+                 )?;
+                 ready.extend(metadata(msg, 0)?);
+@@ -149,9 +171,13 @@
+             Ok(total)
+         });
+         let count = match result {
+-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => continue,
++            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
++                sparse = adaptive;
++                continue;
++            }
+             other => other?,
+         };
++        sparse = false;
+         counts.max_batch = counts.max_batch.max(count);
+         counts.rejected += (count - ready.len()) as u64;
+         let mut stop = false;
+@@ -214,7 +240,7 @@
+                 copied_bytes,
+             } = counts;
+             println!(
+-                "calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
++                "singles={single_calls} queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
+             );
+             return Ok(());
+         }

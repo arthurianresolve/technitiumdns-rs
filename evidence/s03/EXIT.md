@@ -22,7 +22,10 @@ The [24 December validation](VALIDATION-2026-12-24.md) records current functiona
 checks, the [UDP prototype evaluation](udp-batch-evaluation/README.md) and the
 [upstream TLS dependency](TLS-FIRST-FLIGHT.md). The [first 120 reply trials](udp-reply-evaluation/README.md)
 and [120 concurrent samples](udp-reply-evaluation/CONCURRENT.md) both support
-deferring production batching. Current structural coverage and independent
+deferring production batching. The [queue trials](udp-queue-evaluation/README.md)
+and [adaptive trials](udp-adaptive-evaluation/README.md) added 384 processes.
+Fixed batching with reuse exceeded the throughput threshold in all four
+schedules and met the full rule twice. Current structural coverage and independent
 review remain open.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
@@ -33,6 +36,12 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 [S01 workspace review](../s01/REVIEW.md) and [S02 acceptance](../s02/ACCEPTANCE.md).
 
 ## Current structural coverage follow-up
+
+The [historical HTTP size campaign](http-physical-pairs/README.md) separates both
+physical records in 36 isolated raw profiles. Three candidate pairs have
+matching ordinary controls. Completed POST bodies still lack an observed
+upper-bound rejection in the helper. Rebuild and replay after the resolver
+changes in `02bb63aa`. No pair has independent approval.
 
 The [listener socket campaign](listener-socket-pairs/README.md)
 uses the unique physical block for `socket_matches` to link four candidate
