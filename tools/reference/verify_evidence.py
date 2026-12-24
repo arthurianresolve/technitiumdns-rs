@@ -37,6 +37,7 @@ from check_bind_parent_ds import check_trial as verify_bind_iterative_trial
 from observe_signed_doh_cache import check_cache as verify_signed_doh_cache
 from observe_stale_referral_cache import verify_record as verify_stale_referral_cache_record
 from runtime_source import validate_runtime_source
+from s03_cohort import ORDINARY as s03_ordinary
 from verify_s03_refresh_inventory import verify as verify_s03_refresh_inventory
 from check_iterative_nxdomain import (
     verify_pair as verify_iterative_negative_pair, controls as iterative_negative_controls,
@@ -287,9 +288,11 @@ print(verify_s03_listener_socket(), 'listener socket candidate pairs verified. I
 print(verify_s03_http_physical(), 'HTTP physical candidates verified. POST upper bound and review remain open.')
 for checker in ('check_udp_reply_evidence.py', 'verify_udp_queue.py', 'verify_udp_adaptive.py'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport' / checker)], check=True)
-for report in ('report.json', 'report-after-doq-lifecycle.json', 'report-after-client-admission.json'):
+udp_folder = ROOT/'evidence/s03/multi-interface-udp'
+for report in (udp_folder/'report.json', udp_folder/'report-after-doq-lifecycle.json',
+               udp_folder/'report-after-client-admission.json', s03_ordinary):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
-                    'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
+                    'verify', str(report)], check=True)
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
 print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
 print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')

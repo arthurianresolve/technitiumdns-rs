@@ -1,0 +1,3194 @@
+{
+  "schema": 1,
+  "case": "S03-LISTENER-SOCKET-001",
+  "scope": "four exported listener conditions only; no whole-function or release coverage claim",
+  "review_status": "candidate observations only; independent application, source and mapping review pending",
+  "completion_proof_status": "source-bound proposal; skipped evaluations remain skipped",
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null,
+  "build_source_commit": "4ca5ab89acfebf3b933d8e417f4d42776ea45628",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "d5bb87826373d7632823dd1847a57d4b4e3a2d94",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "ab720b143a6cde4d1f557df5107064af7d449fe9",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "inventory_sha256": "cef30ca9111c21faef906cee39be9719242aad4c792371eb9371cb758703c486",
+  "mapping_sha256": "3a7ffd05e505a305db0f27daa33026a1175b1919bd908561257aa14ca771a95c",
+  "ordinary_record_sha256": "82f535e826ed7fadffe777a938a3bc49662b45bbc09be90cbd11fe52a23125e5",
+  "binary_sha256": {
+    "instrumented": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e",
+    "ordinary": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+  },
+  "collector_sha256": "d92a74fe3382fb2bdb7a4edec367f4ab5e42179063fc4ecea9d465fb1336caa7",
+  "helper_sha256": {
+    "tools/reference/s03_listener_socket_cases.py": "62147fb2ac29982b370642b02532cf16139b93a7201bcaa1b4c72ca517f40f5e",
+    "tools/transport/multi_interface_udp.py": "064e85fa8369b0d6a096f278d82a3555db262d19c2e2753dca99358bfe05da9e"
+  },
+  "source_sha256": "8a0ad697dcf6f5ea7d6151b1acfc5f24c9e56be94b42b7bab6f68f11a2b8bbd9",
+  "compiled_occurrence": "_RNvNtCsd62wxMX1rE9_11tdns_policy8selector14socket_matches",
+  "live_cfg": "0x1e41aa824df4210f",
+  "physical_counter": {
+    "cfg": "0x1e41aa824df4210f",
+    "count": 7,
+    "first_counter": 45963,
+    "physical_record": 24307
+  },
+  "namespace": "net:[4026532696]",
+  "parent_namespace": "net:[4026531840]",
+  "definitions": {
+    "port-any": {
+      "family": 4,
+      "address": "127.0.0.1",
+      "port": 0,
+      "scope": 0,
+      "group": "selected",
+      "trace": [
+        false,
+        null,
+        null,
+        null
+      ]
+    },
+    "port-wrong": {
+      "family": 4,
+      "address": "127.0.0.1",
+      "port": 54054,
+      "scope": 0,
+      "group": "fallback",
+      "trace": [
+        true,
+        true,
+        null,
+        null
+      ]
+    },
+    "port-equal": {
+      "family": 4,
+      "address": "127.0.0.1",
+      "port": 54053,
+      "scope": 0,
+      "group": "selected",
+      "trace": [
+        true,
+        false,
+        null,
+        null
+      ]
+    },
+    "ipv6-equal": {
+      "family": 6,
+      "address": "::1",
+      "port": 54053,
+      "scope": 0,
+      "group": "selected",
+      "trace": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    "ipv6-ip": {
+      "family": 6,
+      "address": "::2",
+      "port": 54053,
+      "scope": 0,
+      "group": "fallback",
+      "trace": [
+        true,
+        false,
+        false,
+        null
+      ]
+    },
+    "ipv6-scope": {
+      "family": 6,
+      "address": "::1",
+      "port": 54053,
+      "scope": 1,
+      "group": "fallback",
+      "trace": [
+        true,
+        false,
+        true,
+        false
+      ]
+    }
+  },
+  "spans": [
+    [
+      71,
+      8,
+      71,
+      28
+    ],
+    [
+      71,
+      32,
+      71,
+      64
+    ],
+    [
+      77,
+      13,
+      77,
+      41
+    ],
+    [
+      77,
+      45,
+      77,
+      85
+    ]
+  ],
+  "expressions": [
+    "expected.port() != 0",
+    "expected.port() != actual.port()",
+    "expected.ip() == actual.ip()",
+    "expected.scope_id() == actual.scope_id()"
+  ],
+  "pairs": [
+    {
+      "cases": [
+        "port-any",
+        "port-wrong"
+      ],
+      "condition": 0,
+      "decision": "port_reject",
+      "fixed_inputs": [
+        [
+          false,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ],
+      "outcomes": [
+        false,
+        true
+      ],
+      "rule": "unique-cause-compatible candidate; source-bound completion proof requires independent review"
+    },
+    {
+      "cases": [
+        "port-equal",
+        "port-wrong"
+      ],
+      "condition": 1,
+      "decision": "port_reject",
+      "fixed_inputs": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ]
+      ],
+      "outcomes": [
+        false,
+        true
+      ],
+      "rule": "unique-cause-compatible candidate; source-bound completion proof requires independent review"
+    },
+    {
+      "cases": [
+        "ipv6-equal",
+        "ipv6-ip"
+      ],
+      "condition": 2,
+      "decision": "ipv6_match",
+      "fixed_inputs": [
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "outcomes": [
+        true,
+        false
+      ],
+      "rule": "unique-cause-compatible candidate; source-bound completion proof requires independent review"
+    },
+    {
+      "cases": [
+        "ipv6-equal",
+        "ipv6-scope"
+      ],
+      "condition": 3,
+      "decision": "ipv6_match",
+      "fixed_inputs": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          false
+        ]
+      ],
+      "outcomes": [
+        true,
+        false
+      ],
+      "rule": "unique-cause-compatible candidate; source-bound completion proof requires independent review"
+    }
+  ],
+  "observations": [
+    {
+      "repeat": 0,
+      "case": "port-any",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971215,
+        "start_ticks": 73850904,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "f29ed2251ab5cd2674ed2442acb3fc24128855ade8c5f5cc5b4553e04a2ff8b4",
+      "application": {
+        "reply": {
+          "id": 32101,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "5c845ed17c725a467af18023449bdd78b2490cb3bb89e8165793a69a5de61b0f",
+        "response_sha256": "c84265a3d81376880ee0249932f8c85dd64ef3bf61ae44769bea808262fa3f95",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          36732
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "70cc99d301bf6aa9baff92ac5bf7d8fdc99d968eff525be9f02b4c1cc0cd189a",
+      "raw_archive_sha256": "f8fc1b9085527d1488db8aa0f6a3bbc38528ce8cf0c9bc7fc9b05a1e4bf5d6c4",
+      "export_sha256": "c4b5533049f8a3266e4f7cdfcb78697727f700fe23207797059dca570dc963b0",
+      "export_archive_sha256": "9dfc327216590db780115fd8765e6011236fcccb5be7bd3f89d51c857382f61d"
+    },
+    {
+      "repeat": 0,
+      "case": "port-any",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971250,
+        "start_ticks": 73851190,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "f29ed2251ab5cd2674ed2442acb3fc24128855ade8c5f5cc5b4553e04a2ff8b4",
+      "application": {
+        "reply": {
+          "id": 32101,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "5c845ed17c725a467af18023449bdd78b2490cb3bb89e8165793a69a5de61b0f",
+        "response_sha256": "c84265a3d81376880ee0249932f8c85dd64ef3bf61ae44769bea808262fa3f95",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          51649
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "port-wrong",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971252,
+        "start_ticks": 73851217,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "976ca58b66b34ed9ca4dd37003a990711461d7921a17221b264c79b024ebf8d6",
+      "application": {
+        "reply": {
+          "id": 32102,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "51bc59b87f9fadd8dab99298cbb3853fe87bc8700696af640cf625eff635ac77",
+        "response_sha256": "9ff9f37de050d1160dff20cddf596a9df38bb4e0c612ab9648139728b4b75a85",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          40543
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "ccbb7b47f16b9be28cec986ec801b5a0c421c7f77e1f224b7dfb40f96f5753ac",
+      "raw_archive_sha256": "ec5ec665a810beb3a52eed5779bdd5c28f09a2872412aea6a49b735a5eedcccb",
+      "export_sha256": "75160162f73d0b55376121fd521aabf295edd550bedbafabd184cc350c007f51",
+      "export_archive_sha256": "ae7c9f2b7e9bc2e1fc192d329c36563dcbe3233aae8fc08c9deae434b2709e0e"
+    },
+    {
+      "repeat": 0,
+      "case": "port-wrong",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971287,
+        "start_ticks": 73851494,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "976ca58b66b34ed9ca4dd37003a990711461d7921a17221b264c79b024ebf8d6",
+      "application": {
+        "reply": {
+          "id": 32102,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "51bc59b87f9fadd8dab99298cbb3853fe87bc8700696af640cf625eff635ac77",
+        "response_sha256": "9ff9f37de050d1160dff20cddf596a9df38bb4e0c612ab9648139728b4b75a85",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          40986
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "port-equal",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971288,
+        "start_ticks": 73851522,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "2aa9f6cf98a8b9453ead9c33c5005c23412e692213597b5be62b0436e5611d50",
+      "application": {
+        "reply": {
+          "id": 32103,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "d6260dd8fe1ce2e40385f151a1a7988406209986f2c9022cfcd64a7d3bd6e576",
+        "response_sha256": "13496aca4094efc518b93870d183e92dbd3e0ffdeb668e3b4b553725e70516c5",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          36808
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "489a7212a19e30b02ca9d24e68497beb1e7f41ba64c82cbbdb9348815f401d20",
+      "raw_archive_sha256": "e1b61489121c5882033bcab165bd8f9cb998b91367462853ef5a8a051627a40b",
+      "export_sha256": "ae25479be52e1dfdf273de213187107813e5033ed9e1cab5bde5a0bbb2adabd9",
+      "export_archive_sha256": "4658be1e91dd5638eeb166b226945c633a47a32bd3f75f35589126e2f5994c1a"
+    },
+    {
+      "repeat": 0,
+      "case": "port-equal",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971323,
+        "start_ticks": 73851797,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "2aa9f6cf98a8b9453ead9c33c5005c23412e692213597b5be62b0436e5611d50",
+      "application": {
+        "reply": {
+          "id": 32103,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "d6260dd8fe1ce2e40385f151a1a7988406209986f2c9022cfcd64a7d3bd6e576",
+        "response_sha256": "13496aca4094efc518b93870d183e92dbd3e0ffdeb668e3b4b553725e70516c5",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          50404
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6-equal",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971324,
+        "start_ticks": 73851824,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "1f37084de9a89aab43e5fff3b01792cfef5c1aeae33da13e7df1b3de3c132a2d",
+      "application": {
+        "reply": {
+          "id": 32104,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "1fdd6abf02bf8238dec724519b5e4d36983d7d4af74d21827bc1a3044e7f2486",
+        "response_sha256": "0877e0c66471b79c7cb7886a93ad2205c2f5139e1b3a421f9e3dc782693014d0",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          54630,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "3e61bf8c4c6f0caa1088009b4f5e43e50f5eaa3f7061f0ef213360e760e44a92",
+      "raw_archive_sha256": "a9a626d11e7a9e519cbc5df06dc32959495131b443c08848276236bb9e2ac3df",
+      "export_sha256": "e8ca4612f9bfaf007863e292bd41cc879f20587bf192d23161080cd647429bbb",
+      "export_archive_sha256": "25eaf7257344aebd8bfdd749e29722345d14066896d2b2742b43f693ce744c92"
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6-equal",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971355,
+        "start_ticks": 73852104,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "1f37084de9a89aab43e5fff3b01792cfef5c1aeae33da13e7df1b3de3c132a2d",
+      "application": {
+        "reply": {
+          "id": 32104,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "1fdd6abf02bf8238dec724519b5e4d36983d7d4af74d21827bc1a3044e7f2486",
+        "response_sha256": "0877e0c66471b79c7cb7886a93ad2205c2f5139e1b3a421f9e3dc782693014d0",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          42386,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6-ip",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971357,
+        "start_ticks": 73852131,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "6cb93e090e9409c230ef3e19e46358f6adb824e15c58a563ccf478c882c95e9b",
+      "application": {
+        "reply": {
+          "id": 32105,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "b238bbdccdc5a5da286a614606c402f01c75bb25184abea963413c976c5c1e0f",
+        "response_sha256": "3b32cd3e7dece81c1c93a9e0e92193ff9abcc129225dcc0d297f023d91031ea7",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          57114,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "1d86fb69830caaf4b31fdba63bc607b2e8704f4b255f783938a9f022f0237606",
+      "raw_archive_sha256": "f19dfea03af92b05320f0f1f6700f931bd3d80f607bacff1d367bb15ef6628c4",
+      "export_sha256": "21ec3d2cea863cfbdf5857d931ffc2916f24ea06471cf5e9c9b7a61a379617ca",
+      "export_archive_sha256": "bea0187f5d36c398f85c722ca36bc9648c71a14dfc9b0a9d6737b80d1d6c75f7"
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6-ip",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971438,
+        "start_ticks": 73852414,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "6cb93e090e9409c230ef3e19e46358f6adb824e15c58a563ccf478c882c95e9b",
+      "application": {
+        "reply": {
+          "id": 32105,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "b238bbdccdc5a5da286a614606c402f01c75bb25184abea963413c976c5c1e0f",
+        "response_sha256": "3b32cd3e7dece81c1c93a9e0e92193ff9abcc129225dcc0d297f023d91031ea7",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          33532,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6-scope",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971442,
+        "start_ticks": 73852441,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "87f6876ae8fa681122c7404e0a6440407457434f4cefdbe96df7617b29aafdbe",
+      "application": {
+        "reply": {
+          "id": 32106,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "24030db304f35ec3bb0d9fca3018e4ff140907d9a3eb906b60a2b681e79cfeb6",
+        "response_sha256": "7943988988ab4a7b08e9351ba57bf602a4c08a89f265ef1138edddd8fe845b45",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          47803,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "raw_sha256": "ba2bf1ad7fdec26b8b11d9e3e0a0585b51be0532ce9c105c3afddf013bfdb458",
+      "raw_archive_sha256": "b51ff64b96b65874d4f7f3968609aafedd5bcff6ce6f04fca175481c364f496f",
+      "export_sha256": "1139b991a7c258978248fa4ce418059586de4ba06360bee5d1587a0d42c7b02b",
+      "export_archive_sha256": "1ad990d4f87cd2a464975034dc88ccef8d2eab7e147aaa2909654bf06bb0b509"
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6-scope",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971468,
+        "start_ticks": 73852692,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "87f6876ae8fa681122c7404e0a6440407457434f4cefdbe96df7617b29aafdbe",
+      "application": {
+        "reply": {
+          "id": 32106,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "24030db304f35ec3bb0d9fca3018e4ff140907d9a3eb906b60a2b681e79cfeb6",
+        "response_sha256": "7943988988ab4a7b08e9351ba57bf602a4c08a89f265ef1138edddd8fe845b45",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          52684,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "port-any",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971469,
+        "start_ticks": 73852718,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "f29ed2251ab5cd2674ed2442acb3fc24128855ade8c5f5cc5b4553e04a2ff8b4",
+      "application": {
+        "reply": {
+          "id": 32101,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "5c845ed17c725a467af18023449bdd78b2490cb3bb89e8165793a69a5de61b0f",
+        "response_sha256": "c84265a3d81376880ee0249932f8c85dd64ef3bf61ae44769bea808262fa3f95",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          42800
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "1d4d43fe6cb54bd91de3f743797231da60d08485bec3a5a6a1f84be8243cd71e",
+      "raw_archive_sha256": "d2025e0d2f3b4cf2bd3cc86aef23a160a312a9a0b19558c2f0fe1df5a264f27f",
+      "export_sha256": "af0f0263ae29841157deba45e20c2dc52b568a8363499f702e8d353607a591ad",
+      "export_archive_sha256": "5968d9bbeafe600bfc03a31167aa760f08f0edda5fe4f129f6ad1ba96e25773a"
+    },
+    {
+      "repeat": 1,
+      "case": "port-any",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971513,
+        "start_ticks": 73852975,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "f29ed2251ab5cd2674ed2442acb3fc24128855ade8c5f5cc5b4553e04a2ff8b4",
+      "application": {
+        "reply": {
+          "id": 32101,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "5c845ed17c725a467af18023449bdd78b2490cb3bb89e8165793a69a5de61b0f",
+        "response_sha256": "c84265a3d81376880ee0249932f8c85dd64ef3bf61ae44769bea808262fa3f95",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          37724
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "port-wrong",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971534,
+        "start_ticks": 73853001,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "976ca58b66b34ed9ca4dd37003a990711461d7921a17221b264c79b024ebf8d6",
+      "application": {
+        "reply": {
+          "id": 32102,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "51bc59b87f9fadd8dab99298cbb3853fe87bc8700696af640cf625eff635ac77",
+        "response_sha256": "9ff9f37de050d1160dff20cddf596a9df38bb4e0c612ab9648139728b4b75a85",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          39181
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "57c52bca134269d96a86a297dad64f15d2d7c729419d83c1055ab733f98aade1",
+      "raw_archive_sha256": "ee4560a45a9f32c67e2a0bcc686fa6d3c6d2156131c1f29deaac0853c1729820",
+      "export_sha256": "110c204cb9b61c521620a1098a0df78fdb7698efab8d7bb919401ba36b6da419",
+      "export_archive_sha256": "4ac8ef885cca8789f0270dcc631717b1ee4cfb62966c5148b15b8f92c093d873"
+    },
+    {
+      "repeat": 1,
+      "case": "port-wrong",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971693,
+        "start_ticks": 73853267,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "976ca58b66b34ed9ca4dd37003a990711461d7921a17221b264c79b024ebf8d6",
+      "application": {
+        "reply": {
+          "id": 32102,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "51bc59b87f9fadd8dab99298cbb3853fe87bc8700696af640cf625eff635ac77",
+        "response_sha256": "9ff9f37de050d1160dff20cddf596a9df38bb4e0c612ab9648139728b4b75a85",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          59510
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "port-equal",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971694,
+        "start_ticks": 73853293,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "2aa9f6cf98a8b9453ead9c33c5005c23412e692213597b5be62b0436e5611d50",
+      "application": {
+        "reply": {
+          "id": 32103,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "d6260dd8fe1ce2e40385f151a1a7988406209986f2c9022cfcd64a7d3bd6e576",
+        "response_sha256": "13496aca4094efc518b93870d183e92dbd3e0ffdeb668e3b4b553725e70516c5",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          37384
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "e313f5a8a5757732f8a2bb28540eb25f3cc25656d057d961e0e1e82d4a7b2531",
+      "raw_archive_sha256": "c659d8971e0d1143afdb9aa12ddfb7e17f54045fe550abc4f7d96500efa1bcbf",
+      "export_sha256": "3b769366db694c0ca990edc9097f76a5d890c86bea57faa8302cd3c358a5aeaa",
+      "export_archive_sha256": "01441eef9d2bb8c78aaa93aed5081701c85b6909a421c15d90b3a64857083c2d"
+    },
+    {
+      "repeat": 1,
+      "case": "port-equal",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971778,
+        "start_ticks": 73853551,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "127.0.0.1:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "2aa9f6cf98a8b9453ead9c33c5005c23412e692213597b5be62b0436e5611d50",
+      "application": {
+        "reply": {
+          "id": 32103,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "d6260dd8fe1ce2e40385f151a1a7988406209986f2c9022cfcd64a7d3bd6e576",
+        "response_sha256": "13496aca4094efc518b93870d183e92dbd3e0ffdeb668e3b4b553725e70516c5",
+        "destination": [
+          "127.0.0.1",
+          54053
+        ],
+        "source": [
+          "127.0.0.1",
+          54053
+        ],
+        "client": [
+          "127.0.0.2",
+          49075
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6-equal",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971779,
+        "start_ticks": 73853578,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "1f37084de9a89aab43e5fff3b01792cfef5c1aeae33da13e7df1b3de3c132a2d",
+      "application": {
+        "reply": {
+          "id": 32104,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "1fdd6abf02bf8238dec724519b5e4d36983d7d4af74d21827bc1a3044e7f2486",
+        "response_sha256": "0877e0c66471b79c7cb7886a93ad2205c2f5139e1b3a421f9e3dc782693014d0",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          45484,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_sha256": "a2a461fff0256ad21669779f895c3d1bae97588a7dbc5e0fb1f9480c79051e9d",
+      "raw_archive_sha256": "d0bf945a6c204bdf6853beba42ebb02df4aa7cc20344e41950c4b90c54aded69",
+      "export_sha256": "0ab187c9b494158670619f05bc4f50b797ca1f754c0d05cb409a7c52ae712187",
+      "export_archive_sha256": "c7e79e8392df8caf7b7f0db1e740292dd9c3935793c2266b6a337e2a9c7cceb9"
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6-equal",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971811,
+        "start_ticks": 73853832,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "1f37084de9a89aab43e5fff3b01792cfef5c1aeae33da13e7df1b3de3c132a2d",
+      "application": {
+        "reply": {
+          "id": 32104,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=selected; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "1fdd6abf02bf8238dec724519b5e4d36983d7d4af74d21827bc1a3044e7f2486",
+        "response_sha256": "0877e0c66471b79c7cb7886a93ad2205c2f5139e1b3a421f9e3dc782693014d0",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          50435,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6-ip",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971813,
+        "start_ticks": 73853858,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "6cb93e090e9409c230ef3e19e46358f6adb824e15c58a563ccf478c882c95e9b",
+      "application": {
+        "reply": {
+          "id": 32105,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "b238bbdccdc5a5da286a614606c402f01c75bb25184abea963413c976c5c1e0f",
+        "response_sha256": "3b32cd3e7dece81c1c93a9e0e92193ff9abcc129225dcc0d297f023d91031ea7",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          56825,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "raw_sha256": "34b0384108e4655b4aca6c9380db2b2276c374fb10eb32ce8ade4b4515cafef3",
+      "raw_archive_sha256": "574fa31ba3ac766e56769b407b889b4189e4d0f1afebd2f8bf8e1372738ba318",
+      "export_sha256": "f0875d2a6fdd88cac3bb38849c6a03ea49fafa20094b7d48f543183979c90e7f",
+      "export_archive_sha256": "acbdc233a741e3175652ce0fbb72ce4781ebf958cfc28d2e5f265ddada58f589"
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6-ip",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971839,
+        "start_ticks": 73854115,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "6cb93e090e9409c230ef3e19e46358f6adb824e15c58a563ccf478c882c95e9b",
+      "application": {
+        "reply": {
+          "id": 32105,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "b238bbdccdc5a5da286a614606c402f01c75bb25184abea963413c976c5c1e0f",
+        "response_sha256": "3b32cd3e7dece81c1c93a9e0e92193ff9abcc129225dcc0d297f023d91031ea7",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          52693,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6-scope",
+      "role": "instrumented",
+      "process": {
+        "pid": 1971840,
+        "start_ticks": 73854143,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "87f6876ae8fa681122c7404e0a6440407457434f4cefdbe96df7617b29aafdbe",
+      "application": {
+        "reply": {
+          "id": 32106,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "24030db304f35ec3bb0d9fca3018e4ff140907d9a3eb906b60a2b681e79cfeb6",
+        "response_sha256": "7943988988ab4a7b08e9351ba57bf602a4c08a89f265ef1138edddd8fe845b45",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          56399,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass",
+      "function_entries": 1,
+      "counts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "raw_sha256": "6baea601afe5f15ddac9bc60f0b2efefda1dff333e477a17eb911e21bfc52641",
+      "raw_archive_sha256": "f10a1835ff57acae2ec853e2ae90ec7a9995c7414ff9b698e2bfa4016eb8927c",
+      "export_sha256": "0562ee6e2ad698ae9717ce4a38a9e2c07d3a90c88e876047281552ee63c1db8d",
+      "export_archive_sha256": "cb1a934053f86cf37f521f0214e52af20af794d70f3aae7cec91eb8789d03a7d"
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6-scope",
+      "role": "ordinary",
+      "process": {
+        "pid": 1971864,
+        "start_ticks": 73854397,
+        "namespace": "net:[4026532696]",
+        "binary_sha256": "494a04a4ba73082592e2782642a63efd6e8caee2eb2a79dfbd595cd65cbdc3f1"
+      },
+      "argv": [
+        "--admin-listen",
+        "127.0.0.1:0",
+        "--dns-listen",
+        "[::1]:54053",
+        "--blocking-config",
+        "policy.json"
+      ],
+      "policy_sha256": "87f6876ae8fa681122c7404e0a6440407457434f4cefdbe96df7617b29aafdbe",
+      "application": {
+        "reply": {
+          "id": 32106,
+          "kind": 16,
+          "value": "source=advanced-blocking-app; group=fallback; domain=policy.lab.example.com",
+          "ttl": 30,
+          "flags": 33024
+        },
+        "query_sha256": "24030db304f35ec3bb0d9fca3018e4ff140907d9a3eb906b60a2b681e79cfeb6",
+        "response_sha256": "7943988988ab4a7b08e9351ba57bf602a4c08a89f265ef1138edddd8fe845b45",
+        "destination": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "source": [
+          "::1",
+          54053,
+          0,
+          0
+        ],
+        "client": [
+          "::1",
+          38700,
+          0,
+          0
+        ],
+        "initial_counters": {
+          "received": 0,
+          "connection_accepted": 0,
+          "dispatched": 0,
+          "replied": 0,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_counters": {
+          "received": 1,
+          "connection_accepted": 0,
+          "dispatched": 1,
+          "replied": 1,
+          "global_limit": 0,
+          "peer_limit": 0,
+          "stream_limit": 0,
+          "malformed": 0,
+          "proxy_rejected": 0,
+          "receive_failure": 0,
+          "source_selection_failure": 0,
+          "send_failure": 0,
+          "handshake_failure": 0,
+          "frame_timeout": 0,
+          "request_timeout": 0,
+          "write_timeout": 0,
+          "cancelled": 0,
+          "no_reply": 0,
+          "invalid_reply": 0,
+          "accept_backoff": 0,
+          "task_failure": 0,
+          "upstream_connect_failure": 0,
+          "upstream_source_failure": 0,
+          "upstream_timeout": 0,
+          "malformed_dns": 0,
+          "http_rejected": 0
+        },
+        "final_snapshot_reads": 1,
+        "quiet_ms": 100,
+        "native_exit": 0,
+        "trailing_stdout": "",
+        "trailing_stderr": "",
+        "input_unchanged": true,
+        "udp_rebound": true,
+        "tcp_rebound": true
+      },
+      "case_verdict": "pass"
+    }
+  ]
+}

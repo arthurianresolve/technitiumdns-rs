@@ -53,7 +53,7 @@ repeated the [explicit schedules](ETCHDNS-FORWARDING.md#release-replay-at-056dcf
 scoped TTL-zero denials and signed ECS selection on the S05-A runtime.
 The two signed integration runs matched all 109 ordered results each and
 checked 94 co-hosted authority answers. The current forwarder check passes.
-The full command then rejects the earlier S03 source inventory. Other affected
+The [refreshed S03 inventory and profiles](../s03/current-refresh-4ca5ab89/README.md) also pass. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
 none of the 41 rows is thereby ready for approval.

@@ -84,23 +84,23 @@ retain unsupported iterator/closure paths and missing observations explicitly.
 Functional pass counts do not supply MC/DC pairs, and no structural coverage
 credit is added by the dual-chain replay.
 
-### Transport and listener evidence at `1773846f`
+### Transport and listener evidence at `4ca5ab89`
 
-The [default Linux release inventory](../evidence/s03/current-refresh-1773846f/README.md) covers the connection lifecycle and shared admission changes. It reconciles 3,216 project file records to 2,925 exported branch records and 291 named folded records. The 120 functions without linked counters remain open. The [mapping review](../evidence/s03/current-refresh-1773846f/MAPPING-DISPOSITIONS.md) distinguishes four zero-counter placeholders from the live mappings. Two symbols still have duplicate physical counter blocks. Each copy needs its own attribution.
+The [fresh default Linux inventory](../evidence/s03/current-refresh-4ca5ab89/README.md) reconciles 3,244 project file records to 2,945 exported branch occurrences and 299 named folds. The 120 functions without linked counters remain open. The [mapping dispositions](../evidence/s03/current-refresh-4ca5ab89/mapping-dispositions.json) separate four zero-counter placeholders from the live mappings. Two symbols have duplicate physical counter blocks.
 
-The inventory and the three campaigns below predate `02bb63aa`. The [current-source check](../tools/reference/verify_s03_refresh_inventory.py) rejects the changed runtime. Repeat the inventory and profiles on the same rebuilt candidate.
+The [current-source check](../tools/reference/verify_s03_refresh_inventory.py) rejected the [1773846f inventory](../evidence/s03/current-refresh-1773846f/README.md) after the resolver changes in `02bb63aa`. All three campaigns below ran again against the same new pair of executables. The previous observations retain their original scope.
 
 | Compiled decision | Candidate pairs | Evidence and limits |
 |---|---:|---|
-| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/client-admission-cli/README.md) in [`arguments`](../crates/tdnsd/src/main.rs#L394-L397) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
-| [`S03-LISTENER-SOCKET-001`](../evidence/s03/listener-socket-pairs/README.md) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L70) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. Loopback selection leaves the original two-interface comparison and Q045 open. |
-| [`S03-HTTP-PHYSICAL-001`](../evidence/s03/http-physical-pairs/README.md) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L226) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls separate two compiled copies. Both show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
+| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/current-refresh-4ca5ab89/client-admission-cli.json) in [`arguments`](../crates/tdnsd/src/main.rs#L394-L397) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
+| [`S03-LISTENER-SOCKET-001`](../evidence/s03/current-refresh-4ca5ab89/listener-socket.json) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L70) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. Loopback selection leaves the original two-interface comparison and Q045 open. |
+| [`S03-HTTP-PHYSICAL-001`](../evidence/s03/current-refresh-4ca5ab89/http-physical.json) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L226) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls separate two compiled copies. Both show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
 
 **Accepted pairs from these three campaigns remain zero.** Review the mappings, observed outcomes and proposed values of skipped operands independently. Ordinary controls supply application observations only. Runtime admission, connection ownership, cancellation and draining still require measured pairs. The critical denominator remains open.
 
 ### DNS policy and resolver decisions
 
-The following transport counts belong to earlier builds. The `b83dc4c1` ledgers predate shared client admission. Keep their source slots and candidate counts separate from the `1773846f` observations.
+The following transport counts belong to earlier builds. The `b83dc4c1` ledgers predate shared client admission. Keep their source slots and candidate counts separate from the `1773846f` and `4ca5ab89` observations.
 
 Use the [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) for Q021–Q028 and Q043–Q045. Split each variant used for a pair into separately identified inputs. Establish independence at each evaluated condition in the compiled decision.
 

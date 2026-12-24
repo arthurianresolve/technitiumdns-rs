@@ -1,9 +1,10 @@
 """Audit individual LLVM 23 raw counter blocks before merging profiles.
 
-Limited to the exact Linux x86_64 image in the 1773846f inventory. No
+Limited to explicitly pinned Linux x86_64 images. No
 projection of a merged function count onto a physical copy is permitted.
 """
 
+from dataclasses import dataclass
 from hashlib import sha256
 import struct
 
@@ -14,29 +15,52 @@ from s03_linked_counters import PROFILE
 # Raw v11 header, one padded GNU build ID, and the linked data and name
 # sections. Only the two relocated address fields vary across processes.
 HEADER = struct.Struct('<19Q')
-BUILD_ID = bytes.fromhex('cddc8ddf7e6368533b8cb414d6bd1b160323291a')
-DATA_SHA = '6efb57a87932574b80e5defe49f1960892cf37fdee47ae63815b84f3ae6ddeca'
-NAMES_SHA = 'd0cde254f1ec816f5b56bd9dfb618a53f79e41e0fae3c1784a8e60c55402d6ef'
-BINARY_SHA = '63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c'
 UINT64 = 2**64
 
 
-def sections(raw):
+@dataclass(frozen=True)
+class Layout:
+    records: int
+    counters: int
+    names: int
+    counter_delta: int
+    address_delta: int
+    build_id: bytes
+    data_sha: str
+    names_sha: str
+
+
+LAYOUTS = {
+    '63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c': Layout(
+        49908, 99669, 1194851, 0xc2aa8, 0x1279980, bytes.fromhex('cddc8ddf7e6368533b8cb414d6bd1b160323291a'),
+        '6efb57a87932574b80e5defe49f1960892cf37fdee47ae63815b84f3ae6ddeca',
+        'd0cde254f1ec816f5b56bd9dfb618a53f79e41e0fae3c1784a8e60c55402d6ef'),
+    '582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e': Layout(
+        49999, 99835, 1195731, 0xc2fd8, 0x12809e8, bytes.fromhex('10c3ab1af85d54b0f6570b796c8d64b241a32e3b'),
+        '67be190b21472640721dbc4bf94a281208c51c3cc354f7cafb5e6f0cbca5b71d',
+        '888ea5bac00a81741f4ca68fbffe6583097ec2b5e7efd6fac55c42ada0b241c1'),
+}
+
+
+def sections(raw, binary_sha):
+    require(binary_sha in LAYOUTS, 'wrong physical profile executable')
+    layout = LAYOUTS[binary_sha]
     require(len(raw) >= HEADER.size, 'truncated physical profile header')
     h = HEADER.unpack_from(raw)
-    require(h[:14] == (0xff6c70726f667281, 11, 32, 49908, 0, 99669, 0, 0, 0, 0, 0, 0, 1194851,
-                       UINT64 - 0xc2aa8) and h[16:] == (0, 0, 2)
-            and h[15] > 0 and (h[14]+h[15]) % UINT64 == UINT64 - 0x1279980,
+    require(h[:14] == (0xff6c70726f667281, 11, 32, layout.records, 0, layout.counters,
+                       0, 0, 0, 0, 0, 0, layout.names,
+                       UINT64 - layout.counter_delta) and h[16:] == (0, 0, 2)
+            and h[15] > 0 and (h[14]+h[15]) % UINT64 == UINT64 - layout.address_delta,
             'unsupported physical profile layout')
     start = HEADER.size+h[2]
-    require(raw[HEADER.size:start] == struct.pack('<Q20s4x', len(BUILD_ID), BUILD_ID),
+    require(raw[HEADER.size:start] == struct.pack('<Q20s4x', len(layout.build_id), layout.build_id),
             'physical profile build ID differs')
     counters = start+h[3]*PROFILE.size
     names = counters+h[5]*8
     end = names+h[12]
     require(len(raw) == end+(-end % 8) and not any(raw[end:]), 'physical profile length or padding differs')
     data = memoryview(raw)[start:counters]
-    require(sha256(data).hexdigest() == DATA_SHA and sha256(raw[names:end]).hexdigest() == NAMES_SHA,
+    require(sha256(data).hexdigest() == layout.data_sha and sha256(raw[names:end]).hexdigest() == layout.names_sha,
             'physical profile records or names differ from the executable')
     return data, memoryview(raw)[counters:names], h[13]-UINT64
 
@@ -69,8 +93,7 @@ def branches(mapping, values):
 
 def read(raw, disposition):
     """Use only the four symbols from a validated mapping disposition."""
-    require(disposition['binary_sha256'] == BINARY_SHA, 'wrong physical profile executable')
-    data, counters, delta = sections(raw)
+    data, counters, delta = sections(raw, disposition['binary_sha256'])
     results = {}
     for symbol, row in disposition['functions'].items():
         mapping = row['live_mapping']
