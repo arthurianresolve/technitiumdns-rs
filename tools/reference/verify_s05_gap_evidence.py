@@ -25,19 +25,27 @@ def sha(path):
 
 
 def validate_integrated(record, *, require_current=True):
+    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())
+    identities = {(row['daemon_binary_sha256'], row['peer_binary_sha256']) for row in baseline['runs']}
+    require(len(identities) == 1, 'integrated replay build binding is ambiguous')
+    validate_integrated_build(record, *identities.pop(), require_current=require_current)
+
+
+def validate_integrated_build(record, daemon_sha256, peer_sha256, *, require_current=True):
+    """Check a replay against separately authenticated executable identities."""
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case_ids'] ==
             ['S05-VALIDATION', 'S05-STALE-001', 'S05-STALE-002'], 'integrated replay identity differs')
     validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
-    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())
-    require(all(record['daemon_sha256'] == row['daemon_binary_sha256'] and
-                record['peer_sha256'] == row['peer_binary_sha256'] for row in baseline['runs']),
+    require(record['daemon_sha256'] == daemon_sha256 and record['peer_sha256'] == peer_sha256,
             'integrated replay binary lacks the recorded build binding')
     require(record['feature'] == 'tdns-resolver/fixture-roots' and
             record['target'] == 'x86_64-unknown-linux-gnu', 'integrated replay build differs')
     for path, digest in {**record['source_sha256'], **record['fixtures_sha256']}.items():
         blob = subprocess.check_output(['git', 'show', commit + ':' + path], cwd=ROOT)
-        require(hashlib.sha256(blob).hexdigest() == digest == sha(ROOT / path),
+        # Historical peers retain the lockfile from their measured commit.
+        archived_lock = not require_current and path == 'tools/resolver-spike/Cargo.lock'
+        require(hashlib.sha256(blob).hexdigest() == digest and (archived_lock or digest == sha(ROOT / path)),
                 'integrated replay source or fixture differs ' + path)
     require(len(record['process_ids']) == len(set(record['process_ids'])) ==
             record['local_authority_controls'] == 47 and

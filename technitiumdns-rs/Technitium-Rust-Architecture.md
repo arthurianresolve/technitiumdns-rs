@@ -252,7 +252,7 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 ### S05 verification and S06 handoff
 
-**Verification on 24 December 2026.** At `9e7819a3` the [offline verifier](../tools/reference/verify_evidence.py) passed the eight checks below. It then stopped because the runtime differs from the integrated-forwarder capture at `68700e9a`. Repeat that comparison on the current runtime before claiming a complete pass. The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks each producer and the remaining work. The [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md) records why the rebuilt executables and their exact parent revisions matter.
+**Verification on 24 December 2026.** At `9e7819a3` the [offline verifier](../tools/reference/verify_evidence.py) passed the eight checks below. The later [integrated-forwarder replay](../evidence/s05/integrated-forwarder-9a58c9bb/README.md) passed after S05-A changed the runtime. The full command then rejected the earlier S03 inventory. The checks below retain their original scope and require separate fresh runs. The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks each producer and the remaining work. The [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md) records why the rebuilt executables and their exact parent revisions matter.
 
 | Check on the shared client-admission runtime | Verified observations | Remaining limits |
 |---|---|---|

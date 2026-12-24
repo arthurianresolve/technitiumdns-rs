@@ -48,11 +48,12 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-The [explicit-forwarder replay](ETCHDNS-FORWARDING.md#release-replay-at-056dcffc)
-adds two same-binary cache and retry runs at `056dcffc`; S05-A also reopens
-its current-runtime binding. At the preserved baseline the full evidence
-verifier checked the nine campaigns and retained the broader rejection at the
-integrated-forwarder freshness guard pinned to `68700e9`. Other affected
+The [integrated forwarder refresh](integrated-forwarder-9a58c9bb/README.md)
+repeated the [explicit schedules](ETCHDNS-FORWARDING.md#release-replay-at-056dcffc),
+scoped TTL-zero denials and signed ECS selection on the S05-A runtime.
+The two signed integration runs matched all 109 ordered results each and
+checked 94 co-hosted authority answers. The current forwarder check passes.
+The full command then rejects the earlier S03 source inventory. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
 none of the 41 rows is thereby ready for approval.

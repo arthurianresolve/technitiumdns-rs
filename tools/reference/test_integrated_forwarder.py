@@ -1,0 +1,87 @@
+"""Rejection controls for source freshness and integrated forwarder attribution."""
+
+import copy
+import json
+import unittest
+from unittest.mock import patch
+
+import runtime_source
+import verify_integrated_forwarder as integrated
+import verify_forwarder_trials as trials
+
+
+class IntegratedForwarderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.build = integrated.read('build.json')
+        cls.previous = json.loads((trials.ARCHIVE/'build.json').read_bytes())
+
+    def test_complete_replay(self):
+        self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
+                                                  signed_ecs_snapshots=256, denial_publications=16,
+                                                  forwarding_tests=56))
+
+    def test_runtime_changes_reopen_the_whole_campaign(self):
+        original = runtime_source.objects
+
+        def changed(root, commit):
+            trees = original(root, commit)
+            return dict(trees, crates='0'*40) if commit == 'HEAD' else trees
+
+        with patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+                integrated.verify()
+
+    def test_archive_cannot_qualify_the_current_daemon(self):
+        old = copy.deepcopy(self.build)
+        old.update(source_commit=self.previous['source_commit'], runtime_source=self.previous['runtime_source'])
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+            trials.validate_build(old, self.previous)
+
+    def test_build_rejections(self):
+        for change, message in (
+                (lambda r: r.update(runtime_source=None), 'snapshot missing'),
+                (lambda r: r['inputs_sha256'].pop('Cargo.lock'), 'fixture set'),
+                (lambda r: r['inputs_sha256'].update({'tools/resolver-spike/Cargo.lock': '0'*64}), 'input changed'),
+                (lambda r: r['peer'].update(tree='0'*40), 'validation peer changed'),
+                (lambda r: r['peer']['artifacts'].pop(), 'peer project rebuild'),
+                (lambda r: r['stock']['project_artifacts'][0].update(fresh=True), 'rebuild differs'),
+                (lambda r: r['matrix'].update(observer=r['matrix']['stock']), 'role separation'),
+                (lambda r: r['forwarding_tests']['passed'].pop(), 'test coverage')):
+            with self.subTest(message=message):
+                altered = copy.deepcopy(self.build)
+                change(altered)
+                with self.assertRaisesRegex(ValueError, message):
+                    trials.validate_build(altered, self.previous)
+
+    def test_integrated_authority_rejections(self):
+        expected = json.loads((trials.S05/'cache-state/integrated-a.json').read_bytes())
+        for change, message in (
+                (lambda r: r.update(daemon_sha256=self.build['stock']['binary_sha256']), 'build binding'),
+                (lambda r: r.update(peer_sha256='0'*64), 'build binding'),
+                (lambda r: r.update(local_authority_controls=46), 'authority control'),
+                (lambda r: r['fixtures_sha256'].clear(), 'fixture set'),
+                (lambda r: r['results'].__setitem__(-1, 'bad_denial incorrect'), 'client replies')):
+            with self.subTest(message=message):
+                altered = integrated.read('integrated-a.json')
+                change(altered)
+                with self.assertRaisesRegex(ValueError, message):
+                    integrated.check_authority(altered, self.build, expected)
+
+    def test_process_ids_are_unique_across_suites(self):
+        for pid in (True, 0, 7):
+            with self.subTest(pid=pid), self.assertRaisesRegex(ValueError, 'identity reused'):
+                integrated.check_processes({7}, [pid])
+
+    def test_matrix_requires_the_measured_binary_and_actual_peer_queries(self):
+        read = integrated.read
+        for change in (lambda r: r['observer'].update(daemon_sha256='0'*64),
+                       lambda r: r['stock']['trials'][0]['queries'].pop(),
+                       lambda r: r['observer']['trials'][0]['cache'].pop()):
+            def altered(name):
+                record = read(name)
+                change(record)
+                return record
+
+            with patch.object(integrated, 'read', side_effect=altered), self.assertRaises(ValueError):
+                integrated.check_matrix(self.build, set())

@@ -8,7 +8,7 @@ A green badge names the winner for one task and configuration. A documented feat
 
 [Xray-core](Technitium-Rust-Source-Audit.md#xray-core-source-supplement--23-december-2026) informed opt-in DoQ reuse and automatic cache reclamation. See [OxiDNS](#oxidns-supplement) for UDP reply sources and forwarding rules, and [EtchDNS](#etchdns-forwarding-comparison) for cache eviction, retries and shared lookups.
 
-**Verification.** The [offline verifier](../tools/reference/verify_evidence.py) passed [nine resolver and authority checks](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) and the [explicit-forwarder replays](../evidence/s05/ETCHDNS-FORWARDING.md#release-replay-at-056dcffc). It still stops at the integrated runtime check against `68700e9a`. Both [DNSCrypt input checks](Technitium-Rust-DNSCrypt.md#local-branch-integration) pass after a fresh release capture and independent replay. [S03, S05 and S06 remain open](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates).
+**Verification.** The [integrated-forwarder replay](../evidence/s05/integrated-forwarder-9a58c9bb/README.md) passed after the S05-A changes. The [offline verifier](../tools/reference/verify_evidence.py) then rejected the earlier S03 inventory. The [nine resolver and authority campaigns](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) retain their measured revisions and need separate requalification. Both [DNSCrypt input checks](Technitium-Rust-DNSCrypt.md#local-branch-integration) pass after a fresh release capture and independent replay. [S03, S05 and S06 remain open](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates).
 
 <details>
 <summary>Test results by build</summary>
