@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-    queue|adaptive) kind=$1 ;;
-    *) echo "usage: $0 queue|adaptive" >&2; exit 2 ;;
+    queue|adaptive|waitone) kind=$1 ;;
+    *) echo "usage: $0 queue|adaptive|waitone" >&2; exit 2 ;;
 esac
 test -z "${RUSTFLAGS:-}${CARGO_ENCODED_RUSTFLAGS:-}${RUSTC_WRAPPER:-}" || {
     echo 'Unexpected compiler flags or wrapper' >&2
