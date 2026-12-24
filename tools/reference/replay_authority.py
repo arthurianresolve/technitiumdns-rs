@@ -84,7 +84,7 @@ def respond(peer, sock, expected, addresses, *, observer=None):
     reply = header + wire[12:end + 4] + answer
     sent = sock.sendto(reply, source)
     if observer is not None:
-        observer(dict(peer=peer, source=source, destination=sock.getsockname(), sent_bytes=sent,
+        observer(dict(peer=peer, source=list(source), destination=list(sock.getsockname()), sent_bytes=sent,
                       query_hex=wire.hex(), response_hex=reply.hex()))
     return dict(peer=peer, query_hex=wire.hex(), response_hex=reply.hex())
 

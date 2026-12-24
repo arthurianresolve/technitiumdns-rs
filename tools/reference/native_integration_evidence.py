@@ -92,13 +92,17 @@ def worker(suite, binary):
 
     @contextlib.contextmanager
     def tracked_daemon(peer, **kwargs):
-        processes = []
-        with service.daemon(peer, processes=processes, binary=binary, **kwargs) as value:
-            child, = processes
-            event = dict(pid=child.pid, netns=os.readlink(f'/proc/{child.pid}/ns/net'), listener=value[1], configuration=kwargs)
-            daemons.append(event)
-            yield value
-        event['exit_code'] = child.returncode
+        processes = []; event = None
+        try:
+            with service.daemon(peer, processes=processes, binary=binary, **kwargs) as value:
+                child, = processes
+                event = dict(pid=child.pid, netns=os.readlink(f'/proc/{child.pid}/ns/net'),
+                             listener=list(value[1]), configuration=kwargs)
+                daemons.append(event)
+                yield value
+        finally:
+            if event is not None:
+                event['exit_code'] = child.returncode
 
     def tracked_exchange(*args, **kwargs):
         return wire.exchange(*args, **kwargs, observer=quiet.append)
@@ -107,11 +111,17 @@ def worker(suite, binary):
     referrals.respond = response_observer('probe')
     module.daemon = tracked_daemon
     module.exchange = tracked_exchange
-    rows = list(routes.capture()) if suite == 'routes' else [row for bound in (False, True) for row in referrals.capture(bound=bound)]
     raw = dict(schema=1, suite=suite, worker_pid=os.getpid(), parent_netns=os.environ['TDNS_STALE_PARENT_NETNS'],
-               netns=os.readlink('/proc/self/ns/net'), daemons=daemons, receipts=receipts, quiet=quiet, rows=rows)
+               netns=os.readlink('/proc/self/ns/net'), completed=False, daemons=daemons, receipts=receipts, quiet=quiet, rows=[])
+    try:
+        iterator = routes.capture() if suite == 'routes' else (
+            row for bound in (False, True) for row in referrals.capture(bound=bound))
+        for row in iterator:
+            raw['rows'].append(row)
+        raw['completed'] = True
+    finally:
+        print('native-integration-observation ' + json.dumps(raw), flush=True)
     normalize(raw)
-    print('native-integration-observation ' + json.dumps(raw))
 
 
 def endpoint(value, host):
@@ -120,7 +130,8 @@ def endpoint(value, host):
 
 
 def normalize(raw):
-    suite = raw['suite']; require(suite in PROFILES and type(raw['schema']) is int and raw['schema'] == 1,
+    suite = raw['suite']; require(suite in PROFILES and type(raw['schema']) is int and raw['schema'] == 1 and
+                                 raw['completed'] is True,
                                  'native integration profile differs')
     require(type(raw['worker_pid']) is int and raw['worker_pid'] > 0, 'native integration worker missing')
     require(all(type(raw[k]) is str and re.fullmatch(r'net:\[\d+\]', raw[k]) for k in ('netns', 'parent_netns')) and
