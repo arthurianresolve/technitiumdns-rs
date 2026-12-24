@@ -7,14 +7,34 @@ import math
 import re
 import struct
 
-from compare_authority import provenance, response
+from compare_authority import provenance, rr
 from compare_forwarding import validate_forwarding
 from compare_policy_lists import require
 import compare_native_routes as common
 import forwarding_index_case as case
 from replay_forwarding_index import ADDRESSES, query_wire
+from policy_report_wire import read_name, record_sections
 
 FIELDS = ('snapshot', 'id', 'network', 'group', 'rule', 'routes', 'local_checks')
+
+
+def response(row, name, *, dnssec_ok=False):
+    request = bytes.fromhex(row['query_hex']); wire = bytes.fromhex(row['response_hex'])
+    require(len(request) >= 12 and len(wire) >= 12, 'forwarding-index short exchange')
+    ident = int.from_bytes(request[:2], 'big')
+    require(struct.unpack_from('!6H', request) == (ident, 0x100, 1, 0, 0, 1),
+            'forwarding-index request header differs')
+    owner, end = read_name(request, 12)
+    opt = struct.pack('!BHHIH', 0, 41, 1232, 0x8000 if dnssec_ok else 0, 0)
+    require(owner == name and request[end:] == struct.pack('!HH', 1, 1) + opt,
+            'forwarding-index request question or EDNS differs')
+    reply, bits, questions = struct.unpack_from('!3H', wire)
+    require(reply == ident and bits & 0x8000 and questions == 1,
+            'forwarding-index uncorrelated reply')
+    owner, end = read_name(wire, 12)
+    require(owner == name and wire[end:end + 4] == struct.pack('!HH', 1, 1),
+            'forwarding-index reply question differs')
+    return [f'{bits:04x}', *[[rr(wire, item) for item in section] for section in record_sections(wire)]]
 
 
 def same(left, right):
@@ -153,12 +173,12 @@ def physical_rows(rows, selected, *, role):
         choice = None if snapshot == 'setup' else by_selection[snapshot, query['id']]
         peer = 'fallback' if choice is None or choice['routes'] is None else case.PEERS[
             int(choice['routes'][0]['forwarder'].rsplit(':', 1)[1]) - 54161]
-        require(response(row, query['name'], 1, 0x100) ==
+        require(response(row, query['name']) ==
                 ['8180', [f'{query["name"]}. 60 IN A {ADDRESSES[peer]}'], [], ['OPT 1232']],
                 'forwarding-index client response differs from the original-selected peer')
         require(len(row['upstream']) == (1 if phase == 'cold' else 0), 'forwarding-index cold/warm peer work differs')
         for event in row['upstream']:
-            require(event['peer'] == peer and response(event, query['name'], 1, 0x100, dnssec_ok=role != 'original') ==
+            require(event['peer'] == peer and response(event, query['name'], dnssec_ok=role != 'original') ==
                     ['8180', [f'{query["name"]}. 60 IN A {ADDRESSES[peer]}'], [], []],
                     'forwarding-index actual peer, upstream DO or exchange differs')
             destination = event['destination']

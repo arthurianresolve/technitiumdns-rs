@@ -59,6 +59,23 @@ class ForwardingIndexControls(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 compare.execution(dict(actor, **{key: value}))
 
+    def test_root_reply_decodes_without_the_shared_nonroot_encoder(self):
+        request = struct.pack('!6H', 44025, 0x100, 1, 0, 0, 1) + b'\0\0\1\0\1'
+        opt = struct.pack('!BHHIH', 0, 41, 1232, 0, 0)
+        reply = struct.pack('!6H', 44025, 0x8180, 1, 1, 0, 1) + b'\0\0\1\0\1'
+        reply += b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + bytes([192, 0, 2, 10]) + opt
+        row = dict(query_hex=(request + opt).hex(), response_hex=reply.hex())
+        self.assertEqual(compare.response(row, ''), ['8180', ['. 60 IN A 192.0.2.10'], [], ['OPT 1232']])
+        for field, packet in (
+            ('query_hex', request[:13] + b'\0' + request[13:] + opt),
+            ('query_hex', request + struct.pack('!BHHIH', 0, 41, 1232, 0x8000, 0)),
+            ('response_hex', b'\0\0' + reply[2:]),
+            ('response_hex', reply[:13] + b'\0' + reply[13:]),
+            ('response_hex', reply + b'\0'),
+        ):
+            with self.subTest(field=field, packet=packet), self.assertRaises(ValueError):
+                compare.response(dict(row, **{field: packet.hex()}), '')
+
     def physical_row(self):
         name = 'probe.example.com'; query = query_wire(case.FIRST, name)
         _, end = read_name(query, 12); question = query[12:end + 4]
