@@ -2,6 +2,63 @@
 
 The useful ideas in EtchDNS at `eba1f57` were to protect frequently reused answers during a scan, remember which peer failed a particular question, and normalize DNS question names for shared work. The Rust changes at `1847d55` use the existing bounded cache, explicit-forwarder scheduler and response renderer. The reference for client-visible behavior is Technitium DNS Server 15.6.2. [EtchDNS cache](https://github.com/dnscrypt/etchdns/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/cache.rs) · [Failure cache](https://github.com/dnscrypt/etchdns/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/failure_cache.rs) · [Question key](https://github.com/dnscrypt/etchdns/blob/eba1f57f4be875387703a071334fd3e0c36c2e97/src/dns_key.rs)
 
+## Release replay at `056dcffc`
+
+On 24 December 2026 [run A](forwarder-trials-056dcffc/run-a.json) and
+[run B](forwarder-trials-056dcffc/run-b.json) each exercised four alternating
+FIFO/SIEVE pairs and two seven-step backoff schedules. Each run used a fresh
+loopback-only Linux namespace. The [build record](forwarder-trials-056dcffc/build.json)
+binds the default release daemon, runtime tree, collector, fixtures and
+locked Rust 1.99.1 build. The compiler stream showed fresh compilation of
+all 12 project and vendored targets in an empty target directory.
+
+| Observation per schedule | FIFO or backoff off | SIEVE or backoff on |
+| --- | ---: | ---: |
+| Hot-name peer queries under pressure | 736 | 0 |
+| Unique-name peer queries under pressure | 1,024 | 1,024 |
+| Hot-name peer queries in recovery | 32 | 0 |
+| Sends to the failed peer on the repeated question | 1 | 0 |
+
+All cache phases and ordered retry observations matched the [earlier Rust
+schedule](forwarder-trials-f81a7e3-same-binary.json). The [offline check](../../tools/reference/verify_forwarder_trials.py)
+also validates the [first](forwarder-trials-reference-a.json) and
+[second](forwarder-trials-reference-b.json) frozen Technitium runs.
+Technitium retained 1,056 entries before maintenance and sent to both peers
+on all seven steps. The Rust opt-in differences remain under review for
+`S05-CACHE-LIVE-EVICTION` and `S05-PEER-HEALTH`. The collector still uses the
+default DNS readiness prefix after the helper gained a listener parameter.
+Timing and memory samples are diagnostic only. Other builds ran concurrently.
+
+Four `S05-SHARING-001` integration tests passed in a separate namespace
+using the test build's own daemon. They cover mixed case, normalized EDNS
+payloads, private-client separation and reuse after the first caller times
+out. The test build replaced the executable in the release output path
+after both cache runs. Its distinct digest is recorded separately.
+
+These checks refresh the explicit-forwarder schedules only. The
+[broader integrated replay](COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+still requires source-matched evidence for affected schedules such as
+[scoped TTL-zero denials](RESOLVER-STALE-ZERO-DENIAL.md#integrated-replay-at-68700e9)
+and [validated ECS](RESOLVER-DOT-ECS-CANDIDATE.md). Structural coverage,
+load qualification and independent decisions remain open.
+
+```sh
+set -eu
+mkdir -p .reference
+export CARGO_TARGET_DIR="$(mktemp -d "$PWD/.reference/forwarder-build.XXXXXXXX")"
+cargo +1.99.1 build --release --locked --offline -p tdnsd --message-format=json > "$CARGO_TARGET_DIR/build.jsonl"
+for pass in a b
+do
+    unshare -Urn sh -ec 'ip link set lo up; exec python3 -B tools/perf/forwarder_trials.py --binary "$1"' sh \
+        "$CARGO_TARGET_DIR/release/tdnsd" > "$CARGO_TARGET_DIR/run-$pass.json"
+done
+unshare -Urn sh -ec 'ip link set lo up; exec cargo +1.99.1 test --release --locked --offline -p tdnsd --test forwarding_config s05_sharing_001_multi_target_daemon -- --test-threads=1'
+python3 -B tools/reference/verify_forwarder_trials.py
+```
+
+The last command checks the committed reports. Preserve generated reports
+separately for comparison before publishing any refresh.
+
 ## S05-CACHE-ADMISSION-001
 
 `--forwarder-cache-sieve` gives a fresh hit a second chance during live eviction. The eviction hand clears visited entries as it passes. Once all resident entries have been visited, the next eviction can walk the entire resident set under the cache lock. Entry and byte budgets still apply, expired and stale lifetimes remain separate, and oversized replies bypass admission. FIFO remains the default.

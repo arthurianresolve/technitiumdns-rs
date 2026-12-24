@@ -48,7 +48,10 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-At the preserved baseline the full evidence verifier passed all nine scoped checks, then rejected the
+The [explicit-forwarder replay](ETCHDNS-FORWARDING.md#release-replay-at-056dcffc)
+adds two same-binary cache and retry runs at `056dcffc`; S05-A also reopens
+its current-runtime binding. At the preserved baseline the full evidence
+verifier checked the nine campaigns and retained the broader rejection at the
 integrated-forwarder freshness guard pinned to `68700e9`. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
@@ -63,8 +66,11 @@ repairs the earlier discovery failures while retaining all 28 changed-runtime
 rejection controls. The later [mapping supplement](../s03/current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
 explains four duplicate names while retaining physical-copy attribution gaps
 and 120 counterless functions. Its recorded complete reference suite passes
-1,151 tests. These results supply no accepted coverage credit; missing S05/S06
-comparisons and complete current-build MC/DC evidence remain open.
+1,151 tests. The [listener socket campaign](../s03/listener-socket-pairs/README.md)
+at `68fc6dbc` adds four S03/S04 candidate pairs with 12 reconstructed
+profiles and 12 ordinary controls. The [later verification](../s03/VALIDATION-2026-12-24.md)
+passed 1,166 checker tests. The candidates await independent review. Missing S05/S06 comparisons and complete current-build MC/DC
+evidence remain open.
 
 ### Forwarding-index comparison status
 

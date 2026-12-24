@@ -1,0 +1,114 @@
+{
+  "source_commit": "056dcffcad9b0a0b661d02462d599f7081f81ca7",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "966616097dadc6d05e7fa48070cfacb43864452c",
+      "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "ab720b143a6cde4d1f557df5107064af7d449fe9",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "inputs_sha256": {
+    "tools/perf/forwarder_trials.py": "350a773a2e0e458dcf52fa0daee51ee8feeabdefb3fb5bfcbf9cfb2a5d1340b7",
+    "tools/perf/check_route_limits.py": "b3304cc53acb91b3e2ed1bb81c5b24e2a52a8cdcdd9a3c8e8ee21a7a26ad73c7",
+    "tools/perf/profile_forwarding_tls.py": "98c42122578e5ab9e08b17b5cb073823766f0dd05361841596686050860d19a6",
+    "tools/reference/capture_forwarder_trials.py": "0e9139044694a0fa99400bdbe5450224b4c66ab709c26bfa44ca26af1aa5e789",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8",
+    "crates/tdnsd/tests/forwarding_config.rs": "0342f706461bba901218c6c8d27610e227bcadc9fec94863f7dd41a5559f38f2",
+    "Cargo.lock": "91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a",
+    "evidence/s05/forwarder-trials-reference-a.json": "1180d8a85b603f13d89b03ad7c9ceebdf9d9d0b77955977c02987cc3b2cab71e",
+    "evidence/s05/forwarder-trials-reference-b.json": "4cd6f3e525c429907d8d525f9d79cfa8d643ecbfaeab15aca9dae54b3f65e04f",
+    "evidence/s05/forwarder-trials-f81a7e3-same-binary.json": "734fe6ec77e8c4c3037667625ad4477d0a1def435509f04a7c47f473cc6d32ea",
+    "evidence/s05/resolver-mixed-case-inputs.json": "024653aa1ceaa91fdc6bc44d15cb2520022cde17b86730427d4bb66a629192b2",
+    "evidence/s05/resolver-mixed-case-reference.json": "2431b40cdd92fb0a0f7b1ca30849b64e054270a5ac3b30d0d41bccd9b2e4cc44",
+    "evidence/s05/resolver-multi-target-sharing-inputs.json": "e76d87e49ea40d25fd795227f0beb83586a96421aa2e44003ed38434563bb619",
+    "evidence/s05/resolver-multi-target-sharing-reference.json": "73faa54d203f94ffad3b2f136f6f39271bcb59a326512404e9ef1636b1065f59",
+    "evidence/s05/resolver-multi-target-edns-sharing-inputs.json": "c944968e441595ee29948a0ac13dc49665e14adb367c874934ce712a14b1df9f",
+    "evidence/s05/resolver-multi-target-edns-sharing-reference.json": "68d6aefa413abecf0f025976475d9daf3e45c96289fc4e3bcf1038b3b28f8c8f"
+  },
+  "stock": {
+    "command": "cargo +1.99.1 build --release --locked --offline -p tdnsd --message-format=json",
+    "features": "default",
+    "binary_sha256": "1c39ea791dc7bece277fd2528f0dabcff4fd362dcee44414f676e22fd621a21e",
+    "compiler_messages_sha256": "7b1b22b6e223dd7fab699a997b3906e3403572ebd5426c470e34259cd6af7b78",
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ]
+  },
+  "sharing": {
+    "daemon_sha256": "6236152605413071adae097ddfb8b3db7ba2255cd76dad1f97c188a976009e22",
+    "test_binary_sha256": "92e80c9bd428fc0107b5efaa30245a567f0bd07329953d49f68bdea2ddca8e17",
+    "passed": [
+      "s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads",
+      "s05_sharing_001_multi_target_daemon_mixed_case",
+      "s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout",
+      "s05_sharing_001_multi_target_daemon_separates_private_client_addresses"
+    ],
+    "log_sha256": "13b05bab23557670502303415d17420dc891c92544e3615d63d84b2e8fba8454"
+  },
+  "review_status": "Independent review pending"
+}

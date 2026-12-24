@@ -268,6 +268,7 @@ from s03_mapping_dispositions import verify as verify_s03_mapping_dispositions
 from verify_forwarding_index import verify as verify_forwarding_index
 from verify_admission_cache_refresh import verify as verify_admission_cache_refresh
 from verify_cache_state_refresh import verify as verify_cache_state_refresh
+from verify_forwarder_trials import verify as verify_forwarder_trials
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
 from replay_ecs_v6_stale_covering import validate_report as validate_ecs_v6_stale_daemon_replay
@@ -293,6 +294,9 @@ print(verify_native_integration_lifecycle(), 'current-source native routing/refe
 print(verify_forwarding_index(), 'current-source forwarding-index comparison verified; independent review remains open.')
 print(verify_admission_cache_refresh(), 'current-source positive/negative cache-admission replay verified; independent review remains open.')
 print(verify_cache_state_refresh(), 'current-source cache-state schedules verified; signed integration and independent review remain open.')
+
+verify_forwarder_trials()
+print('Two same-binary cache and retry replays verified. Integrated review remains open.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):

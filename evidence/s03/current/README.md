@@ -1,4 +1,23 @@
-# S03 current default-feature Linux daemon
+# S03 archived default-feature Linux daemon
+
+This directory records the `b83dc4c1` runtime. Its name predates the
+transport-counter, pool and admission changes. For the later runtime see the
+[release inventory](../current-refresh-1773846f/README.md), [admission cases](../client-admission-cli/README.md)
+and [listener cases](../listener-socket-pairs/README.md). Their coverage
+and review decisions are separate.
+
+To check the archived ledgers, use a clean checkout of `28f672ad`. It includes
+the EDE campaign and the original runtime. From the repository root run
+
+```sh
+mkdir -p .reference
+git worktree add --detach .reference/s03-archive 28f672ad
+(cd .reference/s03-archive && python3 -B tools/reference/verify_current_transport.py)
+git worktree remove .reference/s03-archive
+```
+
+Run the capture and replay examples below in the archived checkout before
+removing it. The live verifier must continue to reject mismatched source.
 
 The [structural pattern inventory](PATTERN-STRUCTURE.md) now retains all
 1,777 pattern roots, 3,965 source parts and their inverse LLVM relations.
@@ -808,7 +827,8 @@ python3 -B tools/reference/verify_current_transport.py
 
 ## Capture and replay
 
-Use Linux with unprivileged user and network namespaces, a C compiler, OpenSSL, iproute2, strace 6.13,
+Use Linux with unprivileged user and network namespaces, GDB with hardware
+breakpoints, objdump, a C compiler, OpenSSL, iproute2, strace 6.13,
 the pinned nightly with llvm-tools, and a capture-only Python environment
 with aioquic 1.3.0 and h2 4.3.0. No optional peer package is needed by the
 offline verifier. From the repository root, use a fresh working directory.
@@ -895,6 +915,18 @@ unshare -Urn python3 -B "$tools/s03_cli.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_cli.py" "$binary" "$peer" "$work" --replay
 unshare -Urn python3 -B "$tools/s03_ecs_options.py" "$binary" "$peer" "$work"
 python3 -B "$tools/s03_ecs_options.py" "$binary" "$peer" "$work" --replay
+# Use the EDE observer environment and pinned tools described in EDE-OPTIONS.md.
+capture="$work/ede-capture"
+unshare -Urn python3 -B "$tools/s03_ede_observer.py" "$binary" "$peer" "$capture"
+python3 -B "$tools/s03_ede_observer.py" "$binary" "$peer" "$capture" --replay
+cmp "$capture/ede-observer.json" evidence/s03/current/ede-options.json
+cp "$capture/ede-observer.json" "$work/ede-options.json"
+mkdir "$work/ede-options"
+for profile in "$capture"/*/observed.profraw.gz
+do
+    case_dir=$(basename "$(dirname "$profile")")
+    cp "$profile" "$work/ede-options/$case_dir.profraw.gz"
+done
 for group in leases pressure credit matrix streams admission upstreams listeners sections cold doq extra edges
 do
     unshare -Urn python3 -B "$tools/s03_ordinary.py" "$peer" "$work" "$group"
@@ -903,10 +935,11 @@ python3 -B "$tools/s03_ordinary.py" "$peer" "$work" assemble
 python3 -B tools/reference/verify_current_transport.py
 ```
 
-Keep the [CLI](CLI.md) and [ECS option](ECS-OPTIONS.md) reports and raw
-profiles in the same `$work` directory as the other suites. The shared
-collector reads `cli.json` and `ecs-options.json` and scans `cli/` and
-`ecs-options/` for their profiles. The separate [hardware observer](ECS-PATTERN-HARDWARE.md)
+Keep the [CLI](CLI.md), [ECS option](ECS-OPTIONS.md) and [EDE](EDE-OPTIONS.md#reproduction-and-limits)
+reports and corresponding raw profiles alongside the other suites. Copy
+only the ten traced EDE profiles into `ede-options/`. The observer retains
+its untraced controls separately. A fresh capture that differs from the
+frozen report needs review before shared replay. The [ECS hardware observer](ECS-PATTERN-HARDWARE.md)
 has its own replay procedure.
 
 Collect and replay the shared observations against the same executable.
@@ -919,7 +952,7 @@ python3 -B tools/decision-coverage/s03_shared_measurements.py "$binary" "$work"
 python3 -B tools/decision-coverage/s03_shared_measurements.py "$binary" "$work" --replay
 ```
 
-The `verify_current_transport.py` command checks the committed reports. To regenerate the
+The `verify_current_transport.py` command checks the reports against the archived source. To regenerate the
 supplementary review from the committed profile counts alone, run the
 following from the repository root.
 

@@ -7,6 +7,11 @@ unchanged. All observations here are implementation-side checks on one host.
 Independent review, cross-host reproduction and release-wide MC/DC remain
 open. Historical slice acceptances apply within their original boundaries.
 
+This is a historical build record. The [later inventory](s03/current-refresh-1773846f/README.md)
+covers the changed daemon. Its [admission](s03/client-admission-cli/README.md)
+and [listener](s03/listener-socket-pairs/README.md) candidates have their own
+profiles and await independent review. The counts below stay with `b83dc4c1`.
+
 ## S00 reference
 
 The [rebuild record](s00/current/rebuild.json) binds the two pinned source
@@ -64,7 +69,7 @@ ARM and systemd service management require separate measurements.
 
 ## S03 transport
 
-See the [current source map, paired cases and remaining obligations](s03/current/README.md).
+See the [archived source map, paired cases and remaining obligations](s03/current/README.md).
 All 373 cases reproduced branch and function counts in two instrumented
 runs and matched application outcomes in two packaged Rust 1.99.1 runs.
 Of 390 mapped slots, 265 have candidate pairs and 125 remain open.
@@ -136,13 +141,13 @@ condition patterns (311) or opaque macros (37). It retains all 1,380 pre-cfg
 syntax leaves without an exact Boolean-node relation for build and source
 review. These structural relations grant no new condition pair or exclusion.
 
-The [shared measurement report](s03/current/shared-measurements.json) covers
-1,140 isolated profiles across 772 compiled slots. The
-[shared ledger](s03/current/README.md#shared-slot-measurements-and-isolated-pairs)
-records 101 candidates (41 singleton and 60 compound) and 671 open slots.
-Ten open slots have both outcomes without a demonstrated pair. Two of
-those involve S03, the ECS option shape (`334.0`) and the non-EDE code
-guard (`373.0`). Eight belong to S05 alone.
+The [EDE campaign](s03/current/EDE-OPTIONS.md) added ten profiles to the
+earlier 1,140 and one shared candidate at `375.0`. Its two compiled retain
+copies have separate proofs. The [measurement report](s03/current/shared-measurements.json)
+now covers 1,150 profiles across 772 slots. The [shared ledger](s03/current/shared-pairs.json)
+has 102 candidates and 670 open slots. Of the 12 open slots with both
+outcomes, three involve S03 (`334.0`, `373.0` and `374.0`). The remaining
+nine belong to S05 alone.
 
 The [ECS option trials](s03/current/ECS-OPTIONS.md) added eight profiles
 and the absence pair at `335.0`. The separate
@@ -170,8 +175,9 @@ The two independent Rust handler-counter runs each matched all five
 destination counts. Two socket passes covered 12 DNS replies including
 scoped IPv6, collision and rebind controls. These are isolated handler
 measurements. The original link-local endpoint difference in [Q045](s03/WILDCARD-UDP.md)
-still requires an independent decision. The four registered S03 differences
-retain their existing review states.
+still requires an independent decision. The [deviation register](../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+tracks the four S03 differences at this checkpoint and the later additions.
+At `68fc6dbc` it lists nine S03 entries. Each retains its own review status.
 
 ## S04 policy
 
