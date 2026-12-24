@@ -119,10 +119,7 @@ fn s06_publish_001_view_generations_survive_restart_and_failed_or_stale_commit()
     let preview = store.preview(&bytes).unwrap();
     assert_eq!(preview.changes().len(), 1);
     assert_eq!(preview.changes()[0].view.as_deref(), Some("narrow"));
-    assert_eq!(
-        preview.changes()[0].confirmation_name(),
-        "narrow/example.org."
-    );
+    assert_eq!(preview.changes()[0].display_name(), "narrow/example.org.");
     let stale = store.preview(&bytes).unwrap();
     store
         .publish_preview(preview, || Ok(()), |_| Ok(()))
@@ -154,8 +151,5 @@ fn s06_publish_001_view_generations_survive_restart_and_failed_or_stale_commit()
         .preview(&serde_json::to_vec(&remove).unwrap())
         .unwrap();
     assert_eq!(preview.view_changes().len(), 1);
-    assert_eq!(
-        preview.changes()[0].confirmation_name(),
-        "narrow/example.org."
-    );
+    assert_eq!(preview.changes()[0].display_name(), "narrow/example.org.");
 }

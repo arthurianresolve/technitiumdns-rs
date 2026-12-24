@@ -41,7 +41,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR] [--authority-control]\n\
     tdnsd authority preview --state DIR --manifest JSON_PATH [--online] [--resolver-config JSON_PATH]\n\
     tdnsd authority approve --state DIR --manifest JSON_PATH --sha256 HEX --base-generation N\n\
-        [--confirm-remove ZONE]... [--online] [--resolver-config JSON_PATH]";
+        [--confirm-remove ZONE]... [--confirm-remove-view VIEW ZONE]... [--online] [--resolver-config JSON_PATH]";
 
 struct Args {
     resource_report: bool,
@@ -530,6 +530,7 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
     let mut expected_digest = None;
     let mut expected_base_generation = None;
     let mut confirmed_removals = BTreeSet::new();
+    let mut confirmed_view_removals = BTreeSet::new();
     let mut online = false;
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -568,6 +569,15 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
                     ));
                 }
             }
+            "--confirm-remove-view" => {
+                let view = args.next().ok_or_else(missing_operator_argument)?;
+                let zone = args.next().ok_or_else(missing_operator_argument)?;
+                if !confirmed_view_removals.insert((view, zone)) {
+                    return Err(invalid_operator_argument(
+                        "duplicate scoped zone removal confirmation",
+                    ));
+                }
+            }
             _ => {
                 return Err(invalid_operator_argument(
                     "invalid authority command arguments",
@@ -585,7 +595,8 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
     if operation == "preview"
         && (expected_digest.is_some()
             || expected_base_generation.is_some()
-            || !confirmed_removals.is_empty())
+            || !confirmed_removals.is_empty()
+            || !confirmed_view_removals.is_empty())
     {
         return Err(invalid_operator_argument(
             "preview does not accept approval arguments",
@@ -619,6 +630,7 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
                 expected_digest,
                 expected_base_generation,
                 confirmed_removals,
+                confirmed_view_removals,
             },
             &bytes,
         )?;
@@ -710,10 +722,17 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
             .iter()
             .filter(|change| change.after.is_none())
         {
-            println!(
-                "Add --confirm-remove {} to approve this zone removal.",
-                change.confirmation_name()
-            );
+            if let Some(view) = &change.view {
+                println!(
+                    "Add --confirm-remove-view {view} {} to approve this zone removal.",
+                    change.origin
+                );
+            } else {
+                println!(
+                    "Add --confirm-remove {} to approve this zone removal.",
+                    change.origin
+                );
+            }
         }
         return Ok(());
     }
@@ -734,14 +753,25 @@ fn authority_command(mut args: impl Iterator<Item = String>) -> io::Result<()> {
         .changes()
         .iter()
         .filter(|change| change.after.is_none())
-        .map(|change| change.confirmation_name())
+        .filter(|change| change.view.is_none())
+        .map(|change| change.origin.clone())
         .collect::<BTreeSet<_>>();
-    if removals != confirmed_removals {
+    let view_removals = preview
+        .changes()
+        .iter()
+        .filter(|change| change.after.is_none())
+        .filter_map(|change| {
+            change
+                .view
+                .as_ref()
+                .map(|view| (view.clone(), change.origin.clone()))
+        })
+        .collect::<BTreeSet<_>>();
+    if removals != confirmed_removals || view_removals != confirmed_view_removals {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             format!(
-                "confirm each removed zone with --confirm-remove: {}",
-                removals.into_iter().collect::<Vec<_>>().join(", ")
+                "confirm exactly the removed default zones {removals:?} and view zones {view_removals:?}"
             ),
         ));
     }
@@ -1007,9 +1037,10 @@ fn write_resource_report(
     phase: &str,
 ) -> io::Result<()> {
     let limits = clients.limits();
+    let resident = resident_bytes().map_or_else(|| "unavailable".into(), |bytes| bytes.to_string());
     writeln!(
         out,
-        "resource_budget version=1 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_requests={} encrypted_waiters={} rss_budget=unconfigured",
+        "resource_budget version=1 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_requests={} encrypted_waiters={} rss_bytes={resident} rss_budget=unconfigured",
         ingress.slots,
         ingress.slots_per_peer,
         ingress.max_request_bytes,
@@ -1029,6 +1060,26 @@ fn write_resource_report(
         writeln!(out, "native_resource_budget unavailable=true")?;
     }
     Ok(())
+}
+
+fn resident_bytes() -> Option<u64> {
+    #[cfg(target_os = "linux")]
+    {
+        let mut status = String::new();
+        File::open("/proc/self/status")
+            .ok()?
+            .take(65536)
+            .read_to_string(&mut status)
+            .ok()?;
+        let mut fields = status
+            .lines()
+            .find_map(|line| line.strip_prefix("VmRSS:"))?
+            .split_whitespace();
+        let bytes = fields.next()?.parse::<u64>().ok()?.checked_mul(1024)?;
+        (fields.next() == Some("kB") && fields.next().is_none()).then_some(bytes)
+    }
+    #[cfg(not(target_os = "linux"))]
+    None
 }
 
 #[cfg(test)]

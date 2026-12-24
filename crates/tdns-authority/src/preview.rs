@@ -20,7 +20,7 @@ pub struct ZoneChange {
 }
 
 impl ZoneChange {
-    pub fn confirmation_name(&self) -> String {
+    pub fn display_name(&self) -> String {
         self.view.as_ref().map_or_else(
             || self.origin.clone(),
             |view| format!("{view}/{}", self.origin),

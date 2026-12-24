@@ -7,7 +7,7 @@ The architecture requires fresh S05/S06 integrated review before advancing to S0
 | Slice | Recommendation | Implementation in this increment | Remaining work |
 |---|---|---|---|
 | S00 | Identify campaigns affected by input changes | [Freshness report](../tools/reference/evidence_freshness.py), five registered campaigns, changed committed and working inputs, missing paths and ignored Cargo configuration | Register the remaining campaigns and build environment identities. An unchanged input report grants no execution or approval credit. |
-| S01 | Consolidate resource budgets and shutdown reconciliation | Native worker/waiter/background ownership, flights and charged cache bytes are sampled with encrypted-client usage and configured ingress limits with `--resource-report` on SIGUSR1 and shutdown | Global process RSS enforcement, legacy-forwarder gauges and accounting for every application task remain open. |
+| S01 | Consolidate resource budgets and shutdown reconciliation | Native worker/waiter/background ownership, flights and charged cache bytes are sampled with encrypted-client usage and configured ingress limits with `--resource-report` on SIGUSR1 and shutdown | Legacy-forwarder gauges and accounting for future application tasks remain open. Linux process RSS is sampled when available. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
 | S04 | Preserve edits during refresh | ManagedFeed configuration generations reject obsolete downloads after URL, parser or enabled-state changes, including A-to-B-to-A edits | The S09 management transaction must atomically publish group membership and durable configuration. The new library API does not provide that management endpoint. |
 | S04 | Read-only policy simulation | Existing policy reports and impact fixtures retained | Full group/rule/CNAME simulation and the operator interface remain open for S08/S09 integration. |
@@ -50,9 +50,9 @@ An optional `views` array extends the existing authority manifest. A view has a 
 }
 ```
 
-The longest matching prefix wins regardless of declaration order. IPv4-mapped clients use IPv4 identity. Duplicate prefixes and names, prefixes with host bits, empty client sets and invalid identifiers are rejected. The complete manifest is limited to 8 MiB, 128 views, 1,024 prefixes, 4,096 zones and the existing shared name budget. No TSIG-based view selection is claimed.
+The longest matching prefix wins regardless of declaration order. IPv4-mapped clients use IPv4 identity. Duplicate prefixes and names, IPv4-mapped prefix aliases, prefixes with host bits, empty client sets and invalid identifiers are rejected. The complete manifest is limited to 8 MiB, 128 views, 1,024 prefixes, 4,096 zones and the existing shared name budget. No TSIG-based view selection is claimed.
 
-One publication commits the default namespace and all views. Existing serial and ownership checks apply within each retained view. Queries that pin an older snapshot retain that complete generation. Preview identifies view assignment and local-zone changes, plus per-view RRset changes. Removing a scoped zone requires `--confirm-remove VIEW/ZONE` during approval.
+One publication commits the default namespace and all views. Existing serial and ownership checks apply within each retained view. Queries that pin an older snapshot retain that complete generation. Preview identifies view assignment and local-zone changes, plus per-view RRset changes. Removing a scoped zone requires `--confirm-remove-view VIEW ZONE` during approval.
 
 ## Online authority review
 
@@ -71,7 +71,7 @@ Control input and output are bounded and use read/write deadlines. The daemon jo
 
 `ManagedFeed::reconfigure` is the candidate library boundary for S09. It uses the same source/parser-specific cache files as ordinary refresh. Editing the configuration does not wait for HTTP. A download records its configuration generation and checks it again under the writer lock before publication. Disabling a feed removes it from readers while retaining its last usable cache. Re-enabling the same source restores those rules. Replacing the source selects its separate validator and cache. Persistence of the configuration itself belongs to the future management transaction.
 
-With `--resource-report`, SIGUSR1 emits configured ingress and encrypted-client limits, observed client ownership and native resolver resources. Shutdown samples the same resources after joining services and allows up to 100 ms for aborted worker cleanup. `quiescent=false` exposes remaining ownership. Semaphore samples and cache state are not one multi-field transaction. Cache reserved bytes describe admission accounting. Process RSS has no configured hard budget and is reported as unconfigured. A daemon without the native resolver reports native data as unavailable.
+With `--resource-report`, SIGUSR1 emits configured ingress and encrypted-client limits, observed client ownership and native resolver resources. Shutdown samples the same resources after joining services and allows up to 100 ms for aborted worker cleanup. `quiescent=false` exposes remaining ownership. Semaphore samples and cache state are not one multi-field transaction. Cache reserved bytes describe admission accounting. Linux process RSS is sampled from `/proc/self/status` when available. Other platforms and failed samples report RSS as unavailable. Its hard budget is reported as unconfigured. A daemon without the native resolver reports native data as unavailable.
 
 ## Verification and acceptance
 

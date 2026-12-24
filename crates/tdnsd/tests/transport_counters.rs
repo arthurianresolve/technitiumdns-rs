@@ -61,6 +61,7 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
             if line.starts_with("resource_budget version=1 ") {
                 assert!(line.contains(&format!("phase={phase}")));
                 assert!(line.contains("rss_budget=unconfigured"));
+                assert!(line.contains("rss_bytes="));
                 break;
             }
         }

@@ -37,6 +37,8 @@ pub(crate) struct Request {
     pub expected_digest: Option<String>,
     pub expected_base_generation: Option<u64>,
     pub confirmed_removals: BTreeSet<String>,
+    #[serde(default)]
+    pub confirmed_view_removals: BTreeSet<(String, String)>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -253,11 +255,25 @@ fn evaluate(
             .changes()
             .iter()
             .filter(|change| change.after.is_none())
-            .map(|change| change.confirmation_name())
+            .filter(|change| change.view.is_none())
+            .map(|change| change.origin.clone())
             .collect::<BTreeSet<_>>();
-        if removals != request.confirmed_removals {
+        let view_removals = preview
+            .changes()
+            .iter()
+            .filter(|change| change.after.is_none())
+            .filter_map(|change| {
+                change
+                    .view
+                    .as_ref()
+                    .map(|view| (view.clone(), change.origin.clone()))
+            })
+            .collect::<BTreeSet<_>>();
+        if removals != request.confirmed_removals
+            || view_removals != request.confirmed_view_removals
+        {
             return Err(invalid(
-                "confirm exactly the removed zones with --confirm-remove",
+                "confirm exactly the default and scoped zone removals",
             ));
         }
         store.publish_preview(preview, check, |snapshot| {
@@ -270,6 +286,7 @@ fn evaluate(
     if request.expected_digest.is_some()
         || request.expected_base_generation.is_some()
         || !request.confirmed_removals.is_empty()
+        || !request.confirmed_view_removals.is_empty()
     {
         return Err(invalid("preview does not accept approval arguments"));
     }
@@ -290,7 +307,7 @@ fn evaluate(
         writeln!(
             output,
             "Zone {}\n  before: {:?}\n  after: {:?}",
-            change.confirmation_name(),
+            change.display_name(),
             change.before,
             change.after
         )
@@ -305,12 +322,13 @@ fn evaluate(
             }
         }
         if change.after.is_none() {
-            writeln!(
-                output,
-                "Add --confirm-remove {}",
-                change.confirmation_name()
-            )
-            .map_err(io::Error::other)?;
+            if let Some(view) = &change.view {
+                writeln!(output, "Add --confirm-remove-view {view} {}", change.origin)
+                    .map_err(io::Error::other)?;
+            } else {
+                writeln!(output, "Add --confirm-remove {}", change.origin)
+                    .map_err(io::Error::other)?;
+            }
         }
         if output.len() > RESPONSE_LIMIT / 2 {
             return Err(invalid("authority preview exceeds its response budget"));
@@ -334,6 +352,7 @@ mod tests {
             expected_digest: None,
             expected_base_generation: None,
             confirmed_removals: BTreeSet::new(),
+            confirmed_view_removals: BTreeSet::new(),
         }
     }
 
@@ -447,8 +466,34 @@ mod tests {
         approve.confirmed_removals.insert("example.org.".into());
         evaluate(&store, approve, bytes, &routes, || Ok(())).unwrap();
         assert_eq!(store.snapshot().generation(), 2);
+        store.publish(br#"{"generation":3,"zones":[],"views":[{"name":"office","clients":["192.0.2.0/24"],"zones":[{"origin":"example.org.","serial":1,"primary":"ns.example.org.","records":[]}]}]}"#).unwrap();
+        let bytes = br#"{"generation":4,"zones":[]}"#;
+        let approval = || {
+            let mut approve = request("approve");
+            approve.expected_digest = Some(
+                Sha256::digest(bytes)
+                    .iter()
+                    .map(|b| format!("{b:02x}"))
+                    .collect(),
+            );
+            approve.expected_base_generation = Some(3);
+            approve
+        };
+        // A default-zone confirmation cannot authorize a scoped removal.
+        let mut wrong = approval();
+        wrong
+            .confirmed_removals
+            .insert("office/example.org.".into());
+        assert!(evaluate(&store, wrong, bytes, &routes, || Ok(())).is_err());
+        assert_eq!(store.snapshot().generation(), 3);
+        let mut correct = approval();
+        correct
+            .confirmed_view_removals
+            .insert(("office".into(), "example.org.".into()));
+        evaluate(&store, correct, bytes, &routes, || Ok(())).unwrap();
+        assert_eq!(store.snapshot().generation(), 4);
         drop(store);
-        assert_eq!(Store::open(&path).unwrap().snapshot().generation(), 2);
+        assert_eq!(Store::open(&path).unwrap().snapshot().generation(), 4);
         fs::remove_dir_all(path).unwrap();
     }
 }
