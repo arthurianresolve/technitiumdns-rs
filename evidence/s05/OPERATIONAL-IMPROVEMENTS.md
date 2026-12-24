@@ -168,3 +168,17 @@ the actual dependency through the project's normal locked test build.
 [RFC 8198 review](RFC8198-REVIEW.md) is assigned to George Dietrichsbruckner
 (MacArthur). The review disposition has not been supplied; aggressive denial
 synthesis remains unimplemented pending the requested independent review.
+
+## Audit correction: received validation lifetimes
+
+The separate model audit of `07365661` identified that the existing proof-cache
+output clamped newly received DNSKEY TTLs, but could enlarge DS TTLs when a
+validation result was reused. The focused signed regression failed on the
+pre-correction code: a fresh zero DS TTL became positive. Private failing and
+corrected logs are retained. The correction caps every successful RRset by its
+new data TTL, selected RRSIG TTL, current signature lifetime and the remaining
+monotonic validation-proof lifetime. Zero data or selected-signature TTL cannot
+be admitted to authenticated reuse. Eight validation-reuse tests now cover the
+original six schedules plus this paired data/signature control and proof aging.
+The model audit remains separate from George's review and from reference
+compatibility approval.

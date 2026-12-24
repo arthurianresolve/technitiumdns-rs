@@ -26,6 +26,7 @@ use std::{
 struct Peer {
     replies: Arc<HashMap<(Name, RecordType), Vec<Record>>>,
     requests: Arc<Mutex<Vec<Query>>>,
+    ttl_override: Option<(Arc<std::sync::atomic::AtomicU32>, bool)>,
 }
 impl DnsHandle for Peer {
     type Runtime = TokioRuntimeProvider;
@@ -35,8 +36,19 @@ impl DnsHandle for Peer {
         self.requests.lock().unwrap().push(q.clone());
         let result = if let Some(records) = self.replies.get(&(q.name().clone(), q.query_type())) {
             let mut msg = Message::response(request.metadata.id, OpCode::Query);
-            msg.add_query(q);
+            msg.add_query(q.clone());
             msg.add_answers(records.clone());
+            if q.query_type() == RecordType::DS
+                && let Some((ttl, signature_only)) = &self.ttl_override
+            {
+                for record in &mut msg.answers {
+                    if !signature_only || record.record_type() == RecordType::RRSIG {
+                        record.ttl = record
+                            .ttl
+                            .min(ttl.load(std::sync::atomic::Ordering::Relaxed));
+                    }
+                }
+            }
             DnsResponse::from_message(msg).map_err(NetError::from)
         } else {
             Err(NetError::from("unexpected synthetic validation query"))
@@ -391,4 +403,72 @@ async fn s05_dnskey_reuse_signature_expiry_invalidates_still_ttl_live_keys() {
     );
     assert_eq!(peer.count(&zone, RecordType::DNSKEY), 2);
     assert_eq!(cache.usage(), (0, 0));
+}
+
+#[tokio::test]
+async fn s05_dnskey_reuse_cached_proof_never_enlarges_fresh_ds_or_signature_ttl() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    for signature_only in [false, true] {
+        let (mut peer, anchors, zone) = fixture(60);
+        let ttl = Arc::new(AtomicU32::new(u32::MAX));
+        peer.ttl_override = Some((ttl.clone(), signature_only));
+        let h = DnssecDnsHandle::with_trust_anchor(peer.clone(), anchors.clone())
+            .validation_cache_size(64);
+        let query = Query::query(zone.clone(), RecordType::DS);
+        let prime = h
+            .lookup(query.clone(), DnsRequestOptions::default())
+            .first_answer()
+            .await
+            .unwrap();
+        assert!(
+            prime
+                .answers
+                .iter()
+                .all(|r| r.proof.is_secure() && r.ttl > 0)
+        );
+        let cache = AuthenticatedCache::new(anchors, ValidationPolicy::AnyValid, 8, 65536);
+        let h = h.authenticated_cache(cache.clone());
+        ttl.store(0, Ordering::Relaxed);
+        for _ in 0..2 {
+            let response = h
+                .lookup(query.clone(), DnsRequestOptions::default())
+                .first_answer()
+                .await
+                .unwrap();
+            assert_eq!(response.answers.len(), 2);
+            assert!(
+                response.answers.iter().all(|r| r.ttl == 0),
+                "fresh TTL enlarged; signature_only={signature_only}"
+            );
+            assert_eq!(cache.usage(), (0, 0));
+        }
+        assert_eq!(peer.count(&zone, RecordType::DS), 3);
+    }
+}
+
+#[tokio::test]
+async fn s05_dnskey_reuse_cached_proof_does_not_restart_its_lifetime() {
+    let (peer, anchors, zone) = fixture(60);
+    let h = DnssecDnsHandle::with_trust_anchor(peer.clone(), anchors).validation_cache_size(64);
+    let query = Query::query(zone.clone(), RecordType::DS);
+    let first = h
+        .lookup(query.clone(), DnsRequestOptions::default())
+        .first_answer()
+        .await
+        .unwrap();
+    let initial = first.answers.iter().map(|r| r.ttl).min().unwrap();
+    assert!(initial > 1);
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let second = h
+        .lookup(query, DnsRequestOptions::default())
+        .first_answer()
+        .await
+        .unwrap();
+    assert!(
+        second
+            .answers
+            .iter()
+            .all(|r| r.proof.is_secure() && r.ttl < initial)
+    );
+    assert_eq!(peer.count(&zone, RecordType::DS), 2);
 }

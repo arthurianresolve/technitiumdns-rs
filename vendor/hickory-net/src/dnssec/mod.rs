@@ -674,19 +674,17 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 ..
             } = rrset.into_parts();
 
-            // A cached validation proof can have a longer TTL than the DNSKEY
-            // records just received. Keep the shorter wire lifetime for reuse.
-            let adjusted_ttl = if record_type == RecordType::DNSKEY {
-                adjusted_ttl.map(|ttl| {
-                    let signature = rrsig_idx.and_then(|index| current_rrsigs.get(index));
-                    current_rrset
-                        .iter()
-                        .chain(signature)
-                        .fold(ttl, |ttl, record| ttl.min(record.ttl))
-                })
-            } else {
-                adjusted_ttl
-            };
+            // Verification reuse cannot enlarge a newly received lifetime.
+            // Apply this to every secure RRset, including DS and denial data.
+            let adjusted_ttl = adjusted_ttl.map(|ttl| {
+                let signature = rrsig_idx.and_then(|index| current_rrsigs.get(index));
+                let ttl = current_rrset.iter().chain(signature)
+                    .fold(ttl, |ttl, record| ttl.min(record.ttl));
+                match (signature.and_then(|record| record.try_borrow::<RRSIG>()), current_rrset.first()) {
+                    (Some(signature), Some(record)) => ttl.min(signature.data().authenticated_ttl(record, current_time)),
+                    _ => ttl,
+                }
+            });
 
             for mut record in current_rrset {
                 record.proof = proof;
@@ -2150,9 +2148,13 @@ impl ValidationCache {
         key: &ValidationCacheKey,
         context: &RrsetVerificationContext<'_>,
     ) -> Option<Result<RrsetProof, ProofError>> {
-        let (ttl, cached) = self.inner.lock().get_mut(key)?.clone();
-
-        if Instant::now() < ttl {
+        let (ttl, mut cached) = self.inner.lock().get_mut(key)?.clone();
+        let now = Instant::now();
+        if now < ttl {
+            if let Ok(proof) = &mut cached {
+                let remaining = u32::try_from(ttl.duration_since(now).as_secs()).unwrap_or(u32::MAX);
+                proof.adjusted_ttl = proof.adjusted_ttl.map(|value| value.min(remaining));
+            }
             debug!(
                 name = ?context.rrset.name(),
                 record_type = ?context.rrset.record_type(),
