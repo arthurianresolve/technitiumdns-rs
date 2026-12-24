@@ -21,6 +21,27 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         self.assertEqual(self.report['comparison']['paired_replies'], 56)
         self.assertEqual(self.report['comparison']['differences'], dict(flags=0, rcode=0, address=0, errors=0))
 
+    def test_historical_matrix_does_not_grant_current_runtime_credit(self):
+        for folder in evidence.ARCHIVES:
+            archived = json.loads((folder / 'report.json').read_bytes())
+            self.assertEqual(evidence.verify_archive(folder), 56)
+            with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                evidence.validate(archived)
+        archived['build']['runtime_source']['objects']['crates'] = '0' * 40
+        with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
+            evidence.validate(archived, require_current=False)
+
+    def test_native_parent_reference_is_a_pinned_repository_artifact(self):
+        parent = self.report['build']['native_parent']
+        for changed in ({**parent, 'path': '/tmp/report.json'}, {**parent, 'sha256': '0' * 64},
+                        {**parent, 'path': '../outside/report.json'}):
+            with self.subTest(reference=changed), self.assertRaises(ValueError):
+                evidence.case.native_parent_reference(changed)
+        report = copy.deepcopy(self.report)
+        report['build']['source_sha256'][parent['path']] = '0' * 64
+        with self.assertRaises(ValueError):
+            evidence.validate(report)
+
     def test_first_edns_and_plain_retry_are_both_required(self):
         for change in (lambda v: v['peer']['requests'].pop(),
                        lambda v: v['peer']['requests'].reverse()):

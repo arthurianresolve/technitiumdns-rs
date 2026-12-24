@@ -10,8 +10,12 @@ from runtime_source import validate_runtime_source
 import verify_waiter_deadlines as previous
 import waiter_retry_case as case
 
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
-GROUP_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
+ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines'
+ARCHIVE_SHA = '14851831567bf10d3a945fc0c0f187e33493e446608cdd27420043c02e066c8a'
+POOL_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-pool-refresh'
+ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, POOL_FOLDER: '0b951d00452edc2a74f05cc74cb06cd1102b92df9880f464e7e5a4937ec2f321'}
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-encrypted-refresh'
+GROUP_SHA = '6a496cdb81cad8af2019c2f6636e89e9e6eda379bd1e02834c54f39743e6d56e'
 
 
 def finite(value):
@@ -194,16 +198,17 @@ def comparison(rows):
                 maximum_ttl_delta=ttl_delta, upstream_do_differences=do_difference, approval='pending independent review')
 
 
-def validate(report):
+def validate(report, *, require_current=True):
     build = report['build']; commit = build['source_commit']; spec = case.spec()
     require((report['schema'], report['case'], report['schedule']) == (1, spec['case'], spec['schedule']) and
-            build['source_sha256'] == case.source(commit), 'retry campaign/source identity differs')
-    validate_runtime_source(build['runtime_source'], case.ROOT, commit)
-    baseline = json.loads((case.ROOT / spec['parents']['deadline_refresh']['path']).read_bytes())['build']
-    require(build['native_parent_sha256'] == spec['parents']['deadline_refresh']['sha256'] and
+            build['source_sha256'] == case.source(commit, native_parent=build.get('native_parent')), 'retry campaign/source identity differs')
+    validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
+    reference = case.native_parent_reference(build.get('native_parent'))
+    baseline = json.loads((case.ROOT / reference['path']).read_bytes())['build']
+    require(build['native_parent_sha256'] == reference['sha256'] == build['source_sha256'][reference['path']] and
             all(build[k] == baseline[k] for k in ('legacy', 'stock', 'observer')), 'retry native/legacy binaries substituted')
-    validate_runtime_source(baseline['runtime_source'], case.ROOT, baseline['source_commit'])
-    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'])
+    validate_runtime_source(baseline['runtime_source'], case.ROOT, baseline['source_commit'], require_current=require_current)
+    validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'], require_current=require_current)
     require(build['original']['sdk'] == '10.0.405' and previous.digest(build['original']['binary_sha256']) and
             build['original']['program_sha256'] == hashlib.sha256(case.original_source().encode()).hexdigest() and
             previous.digest(build['original']['build_log_sha256']), 'retry original build/observer source differs')
@@ -216,10 +221,22 @@ def validate(report):
     return len(seen)
 
 
+def verify_archive(folder=ARCHIVE_FOLDER):
+    from reviewed_evidence import verify_group
+    require(folder in ARCHIVES, 'unregistered retry deadline archive')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], ARCHIVES[folder],
+                 'historical default-worker caller retry deadlines')
+    return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
+
+
 def verify():
     from reviewed_evidence import verify_group
+    for archived in ARCHIVES:
+        require(verify_archive(archived) == 56, 'retry deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'retry deadline campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'default-worker caller retry deadlines')
+    require((FOLDER / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
+            'retry deadline refresh changed the frozen inputs')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
 
 

@@ -13,8 +13,12 @@ import waiter_deadline_case as case
 
 ARCHIVE_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines'
 ARCHIVE_SHA = 'fe9a2ca06eea69d0581511adf2a2656d6780901cd7296852106200b853e033e7'
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-counter-refresh'
-GROUP_SHA = 'ba434ef4a9c31862d7d3daf939227398efd69a0557ed93c23eb7a993afbd2c5b'
+COUNTER_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-counter-refresh'
+ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, COUNTER_FOLDER: 'ba434ef4a9c31862d7d3daf939227398efd69a0557ed93c23eb7a993afbd2c5b'}
+POOL_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-pool-refresh'
+ARCHIVES[POOL_FOLDER] = '7c2ef027581602353a84d54a32dd326f441b93be2a0f77c111c10879e846a076'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-encrypted-refresh'
+GROUP_SHA = 'e747793998faabeff0c305be93afc12432c43bc1ea6cb292ab65e09688a44e4b'
 MARKER = 'synthetic-deadline-state '
 
 
@@ -290,16 +294,18 @@ def validate(report, *, require_current=True):
     return len(ids)
 
 
-def verify_archive():
+def verify_archive(folder=ARCHIVE_FOLDER):
     from reviewed_evidence import verify_group
-    verify_group(case.ROOT, [ARCHIVE_FOLDER / 'inputs.json', ARCHIVE_FOLDER / 'report.json'],
-                 ARCHIVE_SHA, 'historical paired caller deadlines')
-    return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
+    require(folder in ARCHIVES, 'unregistered paired deadline archive')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'],
+                 ARCHIVES[folder], 'historical paired caller deadlines')
+    return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
 def verify(folder=FOLDER):
     from reviewed_evidence import verify_group
-    require(verify_archive() == 32, 'deadline historical matrix incomplete')
+    for archived in ARCHIVES:
+        require(verify_archive(archived) == 32, 'deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'deadline campaign not qualified')
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'paired caller deadlines')
     require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),

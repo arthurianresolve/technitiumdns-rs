@@ -1,0 +1,283 @@
+"""Source-bound cache-pressure packets beside local authority and separate library assertions."""
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import select
+import sys
+import subprocess
+import time
+
+from capture_process import run_trial
+from compare_authority import response, verify as verify_authority
+from compare_policy_lists import require
+from compare_resolver_pressure_reuse import verify_record
+from replay_authority import query
+from replay_native_stale_referral import require_isolated_namespace
+from replay_resolver_service import channel, daemon, receive
+from runtime_source import capture_runtime_source, validate_runtime_source
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-lifecycle'
+INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
+REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
+DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
+LIBRARY_PARENT = 'evidence/s05/native-waiter-lifecycle-encrypted-refresh/report.json'
+SELF = 'tools/reference/cache_maintenance_evidence.py'
+GROUP_SHA = 'd855d26f9902c6eb1ec990c7a47e831f984b2a36bac1db21a3d456860bc69234'
+TESTS = tuple('native::pool::tests::' + name for name in (
+    'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
+    'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
+    'pressure_falls_back_to_fifo_when_the_only_aged_entry_is_outside_the_window'))
+SOURCES = (INPUT, REFERENCE, DAEMON_PARENT, LIBRARY_PARENT, SELF,
+           'evidence/s05/cache-maintenance-lifecycle/inputs.json', 'evidence/s06/authority-reference.json',
+           'tools/reference/runtime_source.py', 'tools/reference/capture_process.py',
+           'tools/reference/compare_authority.py', 'tools/reference/compare_policy_lists.py',
+           'tools/reference/compare_resolver_pressure_reuse.py', 'tools/reference/compare_resolver_cache_admission.py',
+           'tools/reference/replay_authority.py', 'tools/reference/replay_resolver_service.py',
+           'tools/reference/replay_native_stale_referral.py', 'tools/reference/policy_report_wire.py',
+           'tools/reference/compare_resolver_sharing.py', 'tools/reference/compare_resolver_stale.py')
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def same(first, second):
+    return json.dumps(first, sort_keys=True, allow_nan=False) == json.dumps(second, sort_keys=True, allow_nan=False)
+
+
+def source(commit, current=False):
+    values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
+              for p in SOURCES}
+    require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'cache-pressure producer is dirty')
+    return values
+
+
+def fixtures():
+    from reviewed_evidence import verify_group
+    paths = [ROOT / f'evidence/s05/{stem}-{kind}.json'
+             for stem in ('resolver-doq-reuse', 'resolver-cache-pressure', 'resolver-doq-views')
+             for kind in ('inputs', 'reference')]
+    verify_group(ROOT, paths, '17c7a0899e9d9d03671b635c58e7b785a53dcbd91cf15754eab9469330d103d5',
+                 'original DoQ and pressure observations')
+    inputs = (ROOT / INPUT).read_bytes(); reference = json.loads((ROOT / REFERENCE).read_bytes())
+    require(inputs == (FOLDER / 'inputs.json').read_bytes(), 'cache-pressure frozen inputs differ')
+    verify_record(reference, inputs)
+    local, = [r for r in verify_authority() if r['id'] == 41003]
+    return json.loads(inputs), reference['trial']['rows'], local
+
+
+def zone():
+    return dict(origin='lab.example.com.', serial=1, primary='ns.lab.example.com.', records=[
+        dict(name='host.lab.example.com.', type='A', value='192.0.2.2', ttl=60)])
+
+
+def worker(binary):
+    require_isolated_namespace()
+    spec, frozen, local = fixtures(); processes = []; rows = []
+    with channel() as peer, daemon(peer, processes=processes, zone=zone(), binary=binary, entries=2) as (client, addr):
+        child = processes[0]; child_ns = os.readlink(f'/proc/{child.pid}/ns/net')
+        for index, expected in enumerate(frozen):
+            if index == 2:
+                started = time.monotonic(); time.sleep(spec['age_gap_ms'] / 1000)
+                gap_ms = (time.monotonic() - started) * 1000
+            wire = bytes.fromhex(expected['query_hex']); client.send(wire); event = None
+            if index < 3:
+                data, origin = peer.recvfrom(4096)
+                reply = data[:2] + bytes.fromhex(expected['peer']['response_hex'])[2:]
+                peer.sendto(reply, origin)
+                event = dict(source=origin, destination=peer.getsockname(), query_hex=data.hex(), response_hex=reply.hex())
+            exchange = receive(client, wire)
+            started = time.monotonic()
+            require(not select.select([client, peer], [], [], spec['observation_ms'] / 1000)[0],
+                    'cache-pressure unexpected peer work or extra reply')
+            rows.append(dict(**exchange, peer=event, quiet_ms=(time.monotonic() - started) * 1000))
+            if index == 2:
+                local_query = query(local['id'], 'host.lab.example.com', 1, 0x100)
+                client.send(local_query); authority = receive(client, local_query)
+                started = time.monotonic()
+                require(not select.select([client, peer], [], [], spec['observation_ms'] / 1000)[0],
+                        'local authority contacted peer')
+                authority['quiet_ms'] = (time.monotonic() - started) * 1000
+        record = dict(schema=1, worker_pid=os.getpid(), daemon_pid=child.pid,
+                      parent_netns=os.environ['TDNS_STALE_PARENT_NETNS'], worker_netns=os.readlink('/proc/self/ns/net'),
+                      daemon_netns=child_ns, peer=peer.getsockname(), client=client.getsockname(), listener=addr,
+                      limits=dict(entries=2), authority=zone(), gap_ms=gap_ms, rows=rows, local=authority)
+    record['exit_code'] = child.returncode
+    print('cache-maintenance-observation ' + json.dumps(record))
+
+
+def duration(value, minimum):
+    return type(value) in (int, float) and math.isfinite(value) and value >= minimum
+
+
+def endpoint(value):
+    require(type(value) is list and len(value) == 2 and value[0] == '127.0.0.1' and
+            type(value[1]) is int and 0 < value[1] < 65536, 'cache-pressure physical endpoint differs')
+    return value
+
+
+def normalize(raw):
+    spec, frozen, local = fixtures()
+    require(type(raw['schema']) is int and raw['schema'] == 1, 'cache-pressure schema differs')
+    for key in ('worker_pid', 'daemon_pid'):
+        require(type(raw[key]) is int and raw[key] > 0, 'cache-pressure process identity missing')
+    for key in ('parent_netns', 'worker_netns', 'daemon_netns'):
+        require(type(raw[key]) is str and re.fullmatch(r'net:\[\d+\]', raw[key]) is not None, 'cache-pressure namespace missing')
+    require(raw['parent_netns'] != raw['worker_netns'] == raw['daemon_netns'], 'cache-pressure namespace is not isolated')
+    require(type(raw['exit_code']) is int and raw['exit_code'] == 0 and same(raw['limits'], dict(entries=2)) and
+            same(raw['authority'], zone()), 'cache-pressure configuration or shutdown differs')
+    for key in ('peer', 'client', 'listener'):
+        endpoint(raw[key])
+    require(duration(raw['gap_ms'], spec['age_gap_ms']) and len(raw['rows']) == 4, 'cache-pressure age gap or steps missing')
+    rows = []
+    for index, (seen, expected) in enumerate(zip(raw['rows'], frozen, strict=True)):
+        require(seen['query_hex'] == expected['query_hex'] and seen['response_hex'] == expected['response_hex'] and
+                duration(seen['quiet_ms'], spec['observation_ms']), 'cache-pressure original reply or quiet window differs')
+        event = seen['peer']; native_do = None
+        if index < 3:
+            require(type(event) is dict and endpoint(event['source']) and event['destination'] == raw['peer'],
+                    'cache-pressure peer source or destination differs')
+            wire = bytes.fromhex(event['query_hex']); ident = int.from_bytes(wire[:2], 'big')
+            require(wire == query(ident, spec['names'][index], 1, 0x100, dnssec_ok=True) and
+                    event['response_hex'] == (wire[:2] + bytes.fromhex(expected['peer']['response_hex'])[2:]).hex(),
+                    'cache-pressure peer wire correlation differs')
+            native_do = True
+        else:
+            require(event is None, 'cache-pressure warm read contacted peer')
+        rows.append(dict(query_sha256=hashlib.sha256(bytes.fromhex(seen['query_hex'])).hexdigest(),
+                         response_sha256=hashlib.sha256(bytes.fromhex(seen['response_hex'])).hexdigest(),
+                         peer_requests=int(event is not None), upstream_do=native_do, quiet_ms=seen['quiet_ms']))
+    local_fields = response(raw['local'], 'host.lab.example.com', 1, 0x100)
+    require(duration(raw['local']['quiet_ms'], spec['observation_ms']) and
+            raw['local']['query_hex'] == query(local['id'], 'host.lab.example.com', 1, 0x100).hex() and
+            same(local_fields, [local[k] for k in ('flags', 'answer', 'authority', 'additional')]),
+            'cache-pressure local authority reply differs')
+    return dict(worker_pid=raw['worker_pid'], daemon_pid=raw['daemon_pid'], isolated_loopback=True,
+                original_reply_matches=4, local_reply_match=True, peer_requests=[1, 1, 1, 0],
+                gap_ms=raw['gap_ms'], rows=rows, local_quiet_ms=raw['local']['quiet_ms'],
+                local_query_sha256=hashlib.sha256(bytes.fromhex(raw['local']['query_hex'])).hexdigest(),
+                local_response_fields=local_fields)
+
+
+def library_result(log, name):
+    text = log.read_text()
+    require(f'test {name} ... ok' in text and 'running 1 test' in text and
+            'test result: ok. 1 passed; 0 failed; 0 ignored;' in text, 'cache-pressure library case did not pass exactly once')
+    return dict(case=name, tests_passed=1, log_sha256=sha(log))
+
+
+def validate(report):
+    spec, frozen, local = fixtures(); build = report['build']; commit = build['source_commit']
+    require(set(report) == {'schema', 'case', 'build', 'daemons', 'library', 'raw_sha256', 'approval'} and
+            type(report['schema']) is int and report['schema'] == 1 and report['case'] == spec['case'] and
+            build['source_sha256'] == source(commit), 'cache-pressure report or source schema differs')
+    require(type(build['runtime_source'].get('schema')) is int, 'cache-pressure runtime schema requires integer')
+    validate_runtime_source(build['runtime_source'], ROOT, commit)
+    for key, path in (('daemon', DAEMON_PARENT), ('library', LIBRARY_PARENT)):
+        parent = json.loads((ROOT / path).read_bytes())['build']
+        require(same(build[key], parent) and build['source_sha256'][path] == sha(ROOT / path), 'cache-pressure build parent differs')
+        validate_runtime_source(parent['runtime_source'], ROOT, parent['source_commit'])
+    require(len(report['daemons']) == 2 and len(report['library']) == 6, 'cache-pressure repeated profiles missing')
+    expected_names = {f'daemon-{i}.log' for i in range(2)} | {f'library-{i}.log' for i in range(6)}
+    require(set(report['raw_sha256']) == expected_names and all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v)
+            for v in report['raw_sha256'].values()), 'cache-pressure raw inventory differs')
+    identities = set()
+    for index, seen in enumerate(report['daemons']):
+        for key in ('worker_pid', 'daemon_pid'):
+            value = seen[key]; require(type(value) is int and value > 0 and value not in identities, 'cache-pressure process reused')
+            identities.add(value)
+        require(seen['isolated_loopback'] is True and type(seen['original_reply_matches']) is int and
+                seen['original_reply_matches'] == 4 and seen['local_reply_match'] is True and
+                same(seen['peer_requests'], [1, 1, 1, 0]) and duration(seen['gap_ms'], spec['age_gap_ms']) and
+                duration(seen['local_quiet_ms'], spec['observation_ms']) and len(seen['rows']) == 4 and
+                seen['local_query_sha256'] == hashlib.sha256(query(local['id'], 'host.lab.example.com', 1, 0x100)).hexdigest() and
+                same(seen['local_response_fields'], [local[k] for k in ('flags', 'answer', 'authority', 'additional')]),
+                'cache-pressure measured outcomes differ')
+        for step, (row, expected) in enumerate(zip(seen['rows'], frozen, strict=True)):
+            require(all(row[k + '_sha256'] == hashlib.sha256(bytes.fromhex(expected[k + '_hex'])).hexdigest()
+                        for k in ('query', 'response')) and type(row['peer_requests']) is int and
+                    row['peer_requests'] == int(step < 3) and row['upstream_do'] is (True if step < 3 else None) and
+                    duration(row['quiet_ms'], spec['observation_ms']), 'cache-pressure normalized wire or work differs')
+    for index, row in enumerate(report['library']):
+        require(row['case'] == TESTS[index % 3] and type(row['tests_passed']) is int and row['tests_passed'] == 1 and
+                type(row['pid']) is int and row['pid'] > 0 and row['pid'] not in identities and
+                row['log_sha256'] == report['raw_sha256'][f'library-{index}.log'], 'cache-pressure library result differs')
+        identities.add(row['pid'])
+    require(report['approval'] == 'pending independent review', 'cache-pressure approval fabricated')
+    return 8
+
+
+def read_daemon(log):
+    raw, = [json.loads(line.removeprefix('cache-maintenance-observation ')) for line in log.read_text().splitlines()
+            if line.startswith('cache-maintenance-observation ')]
+    return normalize(raw)
+
+
+def audit(work):
+    report = json.loads((work / 'report.json').read_bytes()); validate(report)
+    for name, checksum in report['raw_sha256'].items():
+        require(sha(work / name) == checksum, 'cache-pressure raw record differs')
+    require(same(report['daemons'], [read_daemon(work / f'daemon-{i}.log') for i in range(2)]),
+            'cache-pressure normalized observations differ from raw')
+    for index, row in enumerate(report['library']):
+        require(same({k: v for k, v in row.items() if k != 'pid'}, library_result(work / f'library-{index}.log', row['case'])),
+                'cache-pressure library raw result differs')
+    paths = json.loads((work / 'binaries.json').read_bytes())
+    require(sha(Path(paths['daemon'])) == report['build']['daemon']['stock']['binary_sha256'] and
+            sha(Path(paths['library'])) == report['build']['library']['variants']['stock']['binary_sha256'],
+            'cache-pressure executable changed')
+    return 8
+
+
+def collect(work, binary, library):
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    sources = source(commit, current=True); runtime = capture_runtime_source(ROOT, commit)
+    work.mkdir(); binaries = dict(daemon=str(binary), library=str(library))
+    (work / 'binaries.json').write_text(json.dumps(binaries) + '\n')
+    builds = {key: json.loads((ROOT / path).read_bytes())['build']
+              for key, path in (('daemon', DAEMON_PARENT), ('library', LIBRARY_PARENT))}
+    require(sha(binary) == builds['daemon']['stock']['binary_sha256'] and
+            sha(library) == builds['library']['variants']['stock']['binary_sha256'], 'cache-pressure supplied binary differs')
+    report = dict(schema=1, case=fixtures()[0]['case'], build=dict(source_commit=commit, source_sha256=sources,
+                  runtime_source=runtime, **builds), daemons=[], library=[], raw_sha256={}, approval='pending independent review')
+    for index in range(2):
+        name = f'daemon-{index}.log'; log = work / name
+        run_trial(['env', 'TDNS_STALE_PARENT_NETNS=' + os.readlink('/proc/self/ns/net'), 'unshare', '-Urn',
+                   sys.executable, '-B', str(ROOT / SELF), '--worker', str(binary)], cwd=ROOT, log=log)
+        report['daemons'].append(read_daemon(log)); report['raw_sha256'][name] = sha(log)
+    for index, name in enumerate(TESTS * 2):
+        path = work / f'library-{index}.log'
+        pid = run_trial(['unshare', '-Urn', str(library), name, '--exact', '--nocapture', '--test-threads=1'], cwd=ROOT, log=path)
+        report['library'].append(library_result(path, name) | dict(pid=pid))
+        report['raw_sha256'][path.name] = sha(path)
+    validate(report); (work / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    return audit(work)
+
+
+def verify():
+    from reviewed_evidence import verify_group
+    require(GROUP_SHA is not None, 'cache-pressure lifecycle replay not qualified')
+    verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'cache maintenance lifecycle replay')
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--worker', type=Path); parser.add_argument('--collect', type=Path)
+    parser.add_argument('--binary', type=Path); parser.add_argument('--library', type=Path); parser.add_argument('--audit', type=Path)
+    args = parser.parse_args()
+    if args.worker:
+        worker(args.worker.resolve())
+    elif args.collect:
+        require(args.binary is not None and args.library is not None, 'supply frozen daemon and library binaries')
+        print(collect(args.collect.resolve(), args.binary.resolve(), args.library.resolve()), 'cache maintenance processes captured and audited')
+    elif args.audit:
+        print(audit(args.audit.resolve()), 'cache maintenance raw processes audited')
+    else:
+        print(verify(), 'current-source cache maintenance processes verified; independent review remains open')

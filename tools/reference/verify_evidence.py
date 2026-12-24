@@ -257,6 +257,8 @@ from verify_source_zero_views import verify as verify_source_zero_views
 from verify_native_waiter_lifecycle import verify as verify_native_waiter_lifecycle
 from verify_original_waiter_lifecycle import verify as verify_original_waiter_lifecycle
 from verify_waiter_deadlines import verify as verify_waiter_deadlines
+from doq_views_evidence import verify as verify_doq_views_lifecycle
+from cache_maintenance_evidence import verify as verify_cache_maintenance_lifecycle
 from verify_waiter_retry_deadlines import verify as verify_waiter_retry_deadlines
 from check_resolver_negative_semantic_reference import main as check_negative_semantic_reference
 from replay_ecs_v6_covering import validate_report as validate_ecs_v6_daemon_replay
@@ -270,6 +272,10 @@ for report in ('report.json', 'report-after-doq-lifecycle.json'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                     'verify', str(ROOT / 'evidence/s03/multi-interface-udp' / report)], check=True)
 print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
+print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
+print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
+print(verify_doq_views_lifecycle(), 'current-source DoQ view replay verified; independent review remains open.')
+print(verify_cache_maintenance_lifecycle(), 'current-source cache maintenance replay verified; independent review remains open.')
 
 # Reopen the runtime review on any subsequent change to the measured source.
 if objects(ROOT, 'HEAD') != objects(ROOT, '68700e9a678ef7210f8fe5c0a155d46631fb4cff'):
@@ -4508,9 +4514,7 @@ print(verify_broad_first(), 'held broad-first publications, event order and actu
 print(verify_overlap_views(), 'two-group/view overlap, upstream socket families and independent original controls verified.')
 print(verify_ipv6_encrypted_zero_denial(), 'native IPv6 encrypted denials, fresh original controls and cache state verified.')
 print(verify_source_zero_views(), 'source-zero view coexistence, independent expiry, exact cleanup and original controls verified.')
-print(verify_native_waiter_lifecycle(), 'native library caller receivers, limits, deadlines and task/cache cleanup verified.')
 print(verify_original_waiter_lifecycle(), 'original caller continuations, bounded admission and unchanged common-input controls verified.')
-print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

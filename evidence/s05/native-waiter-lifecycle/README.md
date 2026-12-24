@@ -1,5 +1,11 @@
 # Native waiter attachment, cancellation and independent deadlines
 
+For current-runtime results, see the [transport-counter refresh](../native-waiter-lifecycle-counter-refresh/README.md).
+This report retains its frozen `2e79c4d5` observations. The verifier checks it
+at its recorded source and requires current-runtime identity for the refresh.
+Audit these historical raw captures from their frozen recipe checkout; the
+raw auditor retains its default current-source check.
+
 Candidate evidence for `S05-WAITER-CAP`, admission cases `S05-ADMISSION-001`
 and `S05-ADMISSION-002`, and shared-work questions Q025/Q026. The source and
 recipe are frozen at `2e79c4d5`. **26 fresh test processes passed** in separate
@@ -91,14 +97,13 @@ production runtime inputs unchanged.
 ## Remaining work
 
 This supplies direct **native library** attachment, task/cache state,
-configured saturation and caller-deadline evidence. The [earlier paired
-three-caller capture](../RESOLVER-WAITER-CAP.md) remains the original-server
-comparison, including its 150 ms hold and different configured client limits.
-No new original process ran here. Original per-caller attachment and waiter
-saturation, a paired timeout-edge comparison, daemon socket disconnects,
-mixed UDP/TCP load, structural coverage, independent compatibility review and
-integrated acceptance remain open. The adjudication queue remains **41
-decision-only / 39 evidence rows**; this campaign narrows an evidence row.
+configured saturation and caller-deadline evidence within its frozen source.
+The [current-runtime refresh](../native-waiter-lifecycle-counter-refresh/README.md)
+repeats these inputs after the transport-counter change. The [original campaign](../original-waiter-lifecycle/README.md)
+separately observes attachment through 513 callers. Original capacity beyond
+513, other daemon expiry schedules, socket disconnects, mixed UDP/TCP load,
+structural coverage, independent review and integrated acceptance remain open.
+The queue retains 41 complete scoped campaign cells and 39 row-specific gaps.
 
 ```sh
 python3 -B tools/reference/verify_native_waiter_lifecycle.py
@@ -117,5 +122,7 @@ changes.
 
 The later [paired daemon deadline matrix](../waiter-deadlines/README.md) supplies
 its 2,000 ms client / 6,000 ms native worker schedule across all four UDP/TCP
-pairings. Default-budget retry edges, socket cancellation and representative
-load remain separate; this archived campaign's observations are unchanged.
+pairings. The [default-worker matrix](../waiter-retry-deadlines/README.md) separately
+measures its 2,000 ms caller schedule and both late-response orders. Other expiry
+schedules, socket cancellation and representative load remain open; this
+archived campaign's observations are unchanged.

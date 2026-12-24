@@ -83,6 +83,10 @@ waiter saturation threshold.
 The later [native library lifecycle campaign](native-waiter-lifecycle/README.md)
 supplies actual receiver attachment, task/cache state, configured limits
 1/2/4/512, cancellation and separate deadlines in 26 fresh test processes.
+The [counter-runtime refresh](native-waiter-lifecycle-counter-refresh/README.md)
+repeats all 26 at `7f9d550e`, matching every one of the 2,128 snapshots after
+excluding process IDs. This requalifies library source freshness for that
+recorded runtime.
 Its stock/observer controls repeat queue joining, worker timeout and authority
 publication. The [original continuation campaign](original-waiter-lifecycle/README.md)
 then observes 1/2/3/4/512/513 actual pending callers on unchanged reference
@@ -95,15 +99,34 @@ representative mixed load and independent approval remain open.
 
 The [transport-counter refresh](waiter-deadlines-counter-refresh/README.md)
 repeats the deadline matrix at `bd76b9df`: 32 fresh processes and 104 client
-reply records matching the frozen campaign exactly. Current-runtime waiter-limit
-and library-cancellation replay remain separate from this daemon deadline result.
+reply records matching the frozen campaign exactly. Library waiter-limit and
+cancellation evidence is supplied separately by the counter-runtime refresh.
 
 The [default-worker retry matrix](waiter-retry-deadlines/README.md) adds 56 fresh
 processes at `3db346c4`, including both late-EDNS response orders and all four
 UDP/TCP caller pairings. Default-worker trials omit `worker_ms` and directly
 observe 4,000 ms. Fifty-six paired replies match byte-for-byte; the survivor
 and warm lookup retain the plain answer. Broader expiry and cancellation,
-current-runtime waiter limits, load and independent acceptance remain open.
+daemon saturation, load and independent acceptance remain open.
+
+The subsequent [library](native-waiter-lifecycle-pool-refresh/README.md) and
+[paired deadline](waiter-deadlines-pool-refresh/README.md) replays at `451cb1b8`
+include the `d66c0185` connection-pool runtime. The [default-worker replay](waiter-retry-deadlines-pool-refresh/README.md)
+at `5525917f` pins those native builds and adds 56 qualified processes.
+The `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes invalidate
+current-source credit for all three; their recorded observations remain
+historical evidence. Freshness, remaining schedules and independent approval stay open.
+
+The [encrypted-runtime library](native-waiter-lifecycle-encrypted-refresh/README.md),
+[paired deadline](waiter-deadlines-encrypted-refresh/README.md) and
+[default-worker retry](waiter-retry-deadlines-encrypted-refresh/README.md)
+replays restore their declared current-source scopes in 26, 32 and 56 fresh
+processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
+the new paired report as its build parent. These UDP-peer/library campaigns
+include the new encrypted implementation in their source snapshot without
+claiming coverage of its lifecycle behavior. Other schedules, integrated
+replay, structural coverage, representative load and independent review remain
+open.
 
 Reproduce in the isolated development environment:
 

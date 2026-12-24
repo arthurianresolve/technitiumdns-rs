@@ -86,9 +86,9 @@ immutable observations. Before/after sources and logs are retained privately.
 | Run | Validator source | Result |
 | --- | --- | --- |
 | `cleanup-before-paired` | `3db346c4` | Three Boolean/count substitutions were accepted; all three rejection assertions failed. |
-| `cleanup-after-paired` | [Corrected paired verifier](../../../tools/reference/verify_waiter_deadlines.py), SHA-256 prefix `80ff5b638b42aeac` | All three substitutions rejected; test passed. |
+| `cleanup-after-paired` | [Corrected paired verifier at 7f9d550e](https://github.com/arthurianresolve/technitiumdns-rs/blob/7f9d550e/tools/reference/verify_waiter_deadlines.py), SHA-256 prefix `80ff5b638b42aeac` | All three substitutions rejected; test passed. |
 | `cleanup-before-retry` | `3db346c4` | Two Boolean/count substitutions were accepted; both rejection assertions failed. |
-| `cleanup-after-retry` | [Corrected retry verifier](../../../tools/reference/verify_waiter_retry_deadlines.py), SHA-256 prefix `c1c186d44f3a88ee` | Both substitutions rejected; test passed. |
+| `cleanup-after-retry` | [Corrected retry verifier at 7f9d550e](https://github.com/arthurianresolve/technitiumdns-rs/blob/7f9d550e/tools/reference/verify_waiter_retry_deadlines.py), SHA-256 prefix `c1c186d44f3a88ee` | Both substitutions rejected; test passed. |
 
 All qualified profiles passed without retry. Development pilots and a rejected
 uncommitted-source preflight are retained separately and excluded. Raw packets,
@@ -110,8 +110,10 @@ source binding; this campaign does not requalify the other integrated cases.
 These observations cover the 2,000 ms caller/default-worker schedule and both
 declared late-response orders on a nonvalidating UDP upstream. Other caller or
 worker expiry schedules, complete worker-budget exhaustion, all-callers-expired
-retry, current-runtime waiter-limit/library-cancellation replay, original
-capacity beyond 513, daemon socket cancellation, representative mixed load and
+retry, original capacity beyond 513, daemon socket cancellation, representative mixed load and
 structural coverage remain open. No performance or MC/DC credit is inferred.
 Independent review and integrated acceptance remain open. The queue retains
 80 rows: 41 complete scoped campaign cells and 39 with row-specific gaps.
+
+The [native-library refresh](../native-waiter-lifecycle-counter-refresh/README.md)
+separately restores current-source waiter-limit and future-cancellation evidence.

@@ -136,7 +136,10 @@ The [transport-counter refresh](../evidence/s05/waiter-deadlines-counter-refresh
 repeats this schedule against runtime `bd76b9df` in 32 fresh processes. All 104
 client reply records match the historical campaign exactly. Its verifier keeps
 historical source validation separate from the mandatory current-runtime check.
-Waiter-limit/library-cancellation and other affected source-bound replays remain open.
+The [native-library refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
+supplies waiter-limit and library-cancellation replay for its recorded runtime:
+26 processes and 2,128 matching direct snapshots at `7f9d550e`. Other affected
+source-bound comparisons and physical socket cancellation remain open.
 
 The [default-worker retry matrix](../evidence/s05/waiter-retry-deadlines/README.md)
 adds 56 processes with a frozen original-first recipe at `3db346c4`. It records
@@ -145,6 +148,26 @@ all four UDP/TCP caller pairings. Deadline trials use 2,000 ms callers and omit
 native `worker_ms`; direct state observes the 4,000 ms default. All 56 paired
 client replies match byte-for-byte. Other expiry and cancellation schedules,
 representative load and structural coverage remain separate requirements.
+
+The later [library](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md),
+[paired deadline](../evidence/s05/waiter-deadlines-pool-refresh/README.md) and
+[default-worker retry](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
+replays qualify the `d66c0185` runtime in 26, 32 and 56 processes respectively.
+The native builds are pinned to `451cb1b8`; the retry producer is `5525917f`.
+After the `0929a981` DoQ and `fceaca8f` native DoT/DoH lifecycle changes,
+those reports require replacement for current-source credit. Earlier results
+retain only their recorded scope; Q025/Q026 answers and independent acceptance remain separate.
+
+The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
+[paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
+[default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
+replays restore their declared current-source scopes in 26, 32 and 56 fresh
+processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
+the new paired report as its build parent. These UDP-peer/library campaigns
+include the new encrypted implementation in their source snapshot without
+claiming coverage of its lifecycle behavior. Other schedules, integrated
+replay, structural coverage, representative load and independent review remain
+open.
 
 ## S05 minimized NS negative results
 

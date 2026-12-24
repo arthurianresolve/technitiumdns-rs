@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+from pathlib import Path
+import re
 import struct
 import subprocess
 
@@ -22,14 +24,27 @@ def spec():
     return data
 
 
-def sources():
+def native_parent_reference(value=None):
+    reference = spec()['parents']['deadline_refresh'] if value is None else value
+    require(type(reference) is dict and set(reference) == {'path', 'sha256'} and type(reference['path']) is str and
+            type(reference['sha256']) is str and re.fullmatch('[a-f0-9]{64}', reference['sha256']) is not None,
+            'retry native parent reference malformed')
+    path = Path(reference['path']); target = (ROOT / path).resolve()
+    require(not path.is_absolute() and '..' not in path.parts and path.parts[:2] == ('evidence', 's05') and
+            path.name == 'report.json' and target.is_relative_to(ROOT) and target.is_file() and
+            parent.sha(target) == reference['sha256'], 'retry native parent reference changed')
+    return reference
+
+
+def sources(native_parent=None):
+    reference = native_parent_reference(native_parent)
     return tuple(dict.fromkeys((INPUT, BODY, SELF, VERIFIER, 'tools/reference/waiter_retry_case.py',
-                               *parent.SOURCES, *(p['path'] for p in spec()['parents'].values()))))
+                               *parent.SOURCES, *(p['path'] for p in spec()['parents'].values()), reference['path'])))
 
 
-def source(commit, *, current=False):
+def source(commit, *, current=False, native_parent=None):
     result = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
-              for p in sources()}
+              for p in sources(native_parent)}
     require(not current or all(parent.sha(ROOT / p) == digest for p, digest in result.items()),
             'retry deadline producer is dirty')
     return result

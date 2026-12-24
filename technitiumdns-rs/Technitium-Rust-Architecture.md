@@ -226,7 +226,17 @@ The [current backend decision](../evidence/s05/RESOLVER-BACKEND-DECISION.md) def
 
 Explicit peers use FIFO eviction by default. `--forwarder-cache-sieve` gives fresh hits a second chance under the same entry and byte limits. With `--forwarding-config`, `--forwarder-question-backoff` tracks a peer’s failures for the same question and resolver namespace. Its retry window doubles from one second up to 30 seconds. The `--forwarder-health` option tracks endpoint health independently. Eligible unsigned A queries to multiple targets share work across changes in question case and ID. Each caller receives its own spelling and ID. [Forwarding trials and limits](../evidence/s05/ETCHDNS-FORWARDING.md)
 
-**Explicit DoQ forwarding.** With `--forwarding-config`, `--forwarder-doq-reuse` lets concurrent queries use separate streams on one authenticated connection. Reuse is off by default. Each forwarder keeps up to 16 slots, partitioned by view, generation, endpoint, source binding and TLS identity. On checkout, the pool retires slots aged 60 seconds or more. At capacity, it evicts the least recently used slot. Active streams keep their connection handles. If opening a stream on a reused connection fails, the daemon can try once on a replacement. The transport never replays a query after the write starts. [Session lifetime and recovery](../evidence/s03/DOQ-CACHE-RELEASE.md)
+**Explicit DoQ forwarding.** With `--forwarding-config`, opt-in
+`--forwarder-doq-reuse` multiplexes exchanges over authenticated connections
+whose keys preserve view, generation, endpoint, source and TLS identity.
+[Connection lifecycle settings](../evidence/s03/POOL-LIFECYCLE.md) bound seats,
+idle retention and absolute age. The pool retires sessions without terminating
+admitted sibling exchanges, and a closing endpoint retains capacity through
+Quinn draining. The registry holds at most 256 keys and defaults to 16 retained
+idle connections. The [current view replay](../evidence/s05/doq-views-lifecycle/README.md)
+matches 56 original replies while keeping reuse private to each view.
+[Earlier release observations](../evidence/s03/DOQ-CACHE-RELEASE.md) remain bound
+to their older source mappings.
 
 The [historical native ECS boundary diagnostic](../evidence/s05/NATIVE-ECS-BOUNDARY.md) measured an ECS-disabled route reusing a global answer across two client ECS prefixes. Native UDP/TCP forwarders support opt-in scoped ECS and source privacy rules. [DoT and DoH/2 comparisons](../evidence/s05/RESOLVER-DOT-ECS-CANDIDATE.md) cover capped outbound ECS, cold client echo and covered warm reuse. Rust preserves the cold client's /32 where the original returns /24. Native DNSCrypt and iterative ECS remain rejected. The explicit-peer scoped cache remains a distinct path. The [paired original iterative capture](../evidence/s05/resolver-iterative-unsolicited-ecs-reference.json) accepted an unsolicited ECS leaf and served it warm across clients with validation off and on; the Rust iterative replay rejected it before global-cache admission. Keep the remaining view, validation and transport matrix open under Q043 and preserve bounded cache work and the existing transport contracts.
 
@@ -249,6 +259,12 @@ limits 1/2/4/512, cancellation, independent caller deadlines and shared-worker
 survival are observed. Stock/observer controls repeat queue, worker-timeout
 and authority-publication tests. Original saturation, daemon socket lifecycle,
 load, structural coverage and independent approval remain separate.
+
+The [native-library counter refresh](../evidence/s05/native-waiter-lifecycle-counter-refresh/README.md)
+repeats all 26 processes at `7f9d550e`. Its 2,128 snapshots match the archived
+campaign after excluding process IDs. This requalifies library limit,
+cancellation and deadline evidence for that runtime; daemon socket and load
+scope remain separate. Historical validation retains its recorded source without current credit.
 
 The [original caller continuation campaign](../evidence/s05/original-waiter-lifecycle/README.md)
 adds 14 fresh processes on the unchanged pinned assemblies. Actual task
@@ -278,10 +294,38 @@ and both late-EDNS response orders, all 56 paired client replies match exactly.
 Actual retry endpoints, surviving caller state and warm selection are recorded.
 Other expiry/cancellation schedules, load and structural coverage remain open.
 
+The [connection-pool library replay](../evidence/s05/native-waiter-lifecycle-pool-refresh/README.md)
+and [paired deadline replay](../evidence/s05/waiter-deadlines-pool-refresh/README.md)
+repeat 26 and 32 processes at `451cb1b8`, including the `d66c0185` runtime.
+The [default-worker replay](../evidence/s05/waiter-retry-deadlines-pool-refresh/README.md)
+adds 56 processes at `5525917f` using those pinned native builds. All declared
+caller/cache observations pass within their recorded scope. Subsequent DoQ
+and native DoT/DoH lifecycle changes at `0929a981` and `fceaca8f` reopen
+current-source replay for all three families. The [adjudication freshness record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+separates these historical results from current runtime and acceptance gaps.
+
+The [encrypted-runtime library](../evidence/s05/native-waiter-lifecycle-encrypted-refresh/README.md),
+[paired deadline](../evidence/s05/waiter-deadlines-encrypted-refresh/README.md) and
+[default-worker retry](../evidence/s05/waiter-retry-deadlines-encrypted-refresh/README.md)
+replays restore their declared current-source scopes in 26, 32 and 56 fresh
+processes. Native builds are at `6948d1ba`; the retry producer `b9c7f5c5` pins
+the new paired report as its build parent. These UDP-peer/library campaigns
+include the new encrypted implementation in their source snapshot without
+claiming coverage of its lifecycle behavior. Other schedules, integrated
+replay, structural coverage, representative load and independent review remain
+open.
+
 The [explicit-peer oversized-diagnostic follow-up](../evidence/s05/RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
 repeats the frozen bounded SERVFAIL in four stock/observer processes. Eight
 snapshots show no retained answer or invalid-response entries or bytes and
 confirm shared-flight release. Its compatibility decision remains open.
+
+The [current cache-maintenance replay](../evidence/s05/cache-maintenance-lifecycle/README.md)
+at `c8e39f84` matches the original pressure packets in two stock daemons beside
+local authority. Six separate library processes repeat refreshed-expiry,
+bounded byte-pressure and FIFO-fallback assertions. Both stock builds are at
+`6948d1ba`. These socket and internal-state scopes remain distinct; integrated
+acceptance, representative load and structural coverage stay open.
 
 At `68700e9` the [DoQ and native cache comparison](../evidence/s05/DOQ-REUSE-AND-CACHE-PRESSURE.md)
 covered S03 stream lifetime, S05 forwarding and admission, and S06 local authority under pressure.

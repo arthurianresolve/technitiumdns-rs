@@ -106,9 +106,9 @@ processes passed without a retry. The private raw captures, configuration,
 copied assemblies and paths remain outside Git. Only packet-free synthetic
 observations and input recipes are committed.
 
-The adjudication queue remains **41 decision-only / 39 evidence rows**. This
-narrows the original attachment and bounded-admission gap. Original saturation
-beyond 513, paired timeout edges, daemon socket cancellation and mixed UDP/TCP
+The queue retains **41 complete scoped campaign cells / 39 row-specific gaps**.
+This narrows the original attachment and bounded-admission gap. Original capacity
+beyond 513, other caller/worker expiry, daemon socket cancellation and mixed UDP/TCP
 load, structural coverage, independent review and integrated acceptance remain
 separate. No question, compatibility deviation or slice is approved here.
 
@@ -126,5 +126,8 @@ python3 -B tools/reference/original_waiter_lifecycle.py --collect LOCAL_WORK
 
 The later [paired daemon deadline matrix](../waiter-deadlines/README.md) supplies
 its 2,000 ms client / 6,000 ms native worker schedule across all four UDP/TCP
-pairings. Default-budget retry edges, socket cancellation and representative
-load remain separate; this archived campaign's observations are unchanged.
+pairings. The [default-worker matrix](../waiter-retry-deadlines/README.md) separately
+measures its 2,000 ms caller schedule and both late-response orders, and the
+[native-library refresh](../native-waiter-lifecycle-counter-refresh/README.md)
+restores its library limit/cancellation scope. Other expiry schedules, socket
+cancellation and representative load remain open; these observations are unchanged.

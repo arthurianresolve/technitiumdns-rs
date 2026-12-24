@@ -26,10 +26,13 @@ def prepare(work, reference, native_parent):
     import verify_waiter_deadlines as previous
     require(audit(native_parent) == previous.verify() == 32, 'retry native parent is not qualified')
     baseline = json.loads((native_parent / 'build-record.json').read_bytes())
-    published = json.loads((ROOT / case.spec()['parents']['deadline_refresh']['path']).read_bytes())
+    published_path = previous.FOLDER / 'report.json'
+    reference_record = dict(path=published_path.relative_to(ROOT).as_posix(), sha256=parent.sha(published_path))
+    case.native_parent_reference(reference_record)
+    published = json.loads(published_path.read_bytes())
     require(baseline == published['build'], 'retry native parent build substituted')
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    sources = case.source(commit, current=True)
+    sources = case.source(commit, current=True, native_parent=reference_record)
     runtime = capture_runtime_source(ROOT, commit)
     project = work / 'original-project'; project.mkdir()
     (project / 'Program.cs').write_text(case.original_source())
@@ -51,7 +54,7 @@ def prepare(work, reference, native_parent):
     (work / 'legacy.path').write_text(str(binaries['legacy']) + '\n')
     (work / 'native-parent.path').write_text(str(native_parent) + '\n')
     record = dict(schema=1, source_commit=commit, source_sha256=sources, runtime_source=runtime,
-                  native_parent_sha256=case.spec()['parents']['deadline_refresh']['sha256'],
+                  native_parent=reference_record, native_parent_sha256=reference_record['sha256'],
                   stock=baseline['stock'], observer=baseline['observer'], legacy=baseline['legacy'],
                   original=dict(binary_sha256=parent.sha(work / 'original-bin/WaiterRetryDeadlines.dll'),
                                 program_sha256=parent.sha(project / 'Program.cs'),
@@ -172,7 +175,7 @@ def worker(work, role, mode, order, token, repeat):
 def collect(work):
     import verify_waiter_retry_deadlines as verify
     build = json.loads((work / 'build-record.json').read_bytes())
-    require(case.source(build['source_commit'], current=True) == build['source_sha256'], 'retry producer changed')
+    require(case.source(build['source_commit'], current=True, native_parent=build.get('native_parent')) == build['source_sha256'], 'retry producer changed')
     previous = os.environ.get('TDNS_DEADLINE_PARENT_NETNS'); os.environ['TDNS_DEADLINE_PARENT_NETNS'] = os.readlink('/proc/self/ns/net')
     rows = []
     try:
