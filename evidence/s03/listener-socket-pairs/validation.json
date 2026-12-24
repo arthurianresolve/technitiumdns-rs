@@ -1,0 +1,35 @@
+{
+  "case": "S03-LISTENER-SOCKET-001",
+  "run": "listener-socket-current-v2",
+  "runtime_commit": "1773846f0769d4642aa1a82e06cb0e51c7d38d47",
+  "report_sha256": "71cd1b15ae19f3f4249dddae69bec8fef556e99817ce1e214c081be037bd9987",
+  "verifier_sha256": "3d603319093674df3620d146ecfc696e073219317a86137f8aca976e68e02e20",
+  "capture": {
+    "processes": 24,
+    "instrumented": 12,
+    "ordinary": 12,
+    "native_exit": 0,
+    "log_sha256": "ad8bafc5c852803d80d6ce085dd23261df2a20ff76fbbe8f5a278c704a1989b3"
+  },
+  "audit": {
+    "native_exit": 0,
+    "reconstructed_profiles": 12,
+    "wire_checks": 24,
+    "rejection_controls": 26,
+    "log_sha256": "67bd0924e38942df99ef65daecde9da6c671cd1634a2a827542f6a97c12e8d1e"
+  },
+  "previous_attempt": {
+    "run": "listener-socket-current",
+    "status": "collector address type error before first query",
+    "log_sha256": "b57bc3879d311ef2a65a9362bd50725a89f4233d385f146a5fd3150ab190dcb6",
+    "collector_sha256": "4789c6985c5df607c99b728558b3736adace19b34633a1ca3db779aef8b2559d",
+    "credit": 0
+  },
+  "pending": [
+    "independent source, observer and completion review",
+    "original comparison",
+    "Q045 review"
+  ],
+  "candidate_pairs": 4,
+  "accepted_pairs": 0
+}

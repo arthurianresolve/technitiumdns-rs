@@ -32,6 +32,11 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+The [listener socket campaign](listener-socket-pairs/README.md)
+uses the unique physical block for `socket_matches` to link four candidate
+pairs to twelve reconstructed profiles and twelve ordinary daemon controls.
+These shared S03/S04 observations leave Q045 and independent review open.
+
 The [fresh mapping dispositions](current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
 explain four duplicate mapping names using the exact ELF records. Two symbols
 have one physical block and two have duplicate blocks still requiring per-copy

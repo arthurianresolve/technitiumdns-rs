@@ -69,3 +69,8 @@ subsequently separates four unlinked zero-counter mappings from their
 counter-bearing CFGs. Two of those symbols still have duplicate physical
 counter blocks. This narrows the mapping diagnosis without transferring counts
 or closing operational condition-pair and independent-review obligations.
+
+The [listener socket campaign](listener-socket-pairs/README.md)
+uses the unique physical block for `socket_matches` to link four candidate
+pairs to twelve reconstructed profiles and twelve ordinary daemon controls.
+These shared S03/S04 observations leave Q045 and independent review open.

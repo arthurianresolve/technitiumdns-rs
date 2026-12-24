@@ -108,6 +108,11 @@ inventory, while continuing to reject stale integrated replay reports.
 
 ## Acceptance work remaining
 
+The [listener socket campaign](../listener-socket-pairs/README.md)
+uses the unique physical block for `socket_matches` to link four candidate
+pairs to twelve reconstructed profiles and twelve ordinary daemon controls.
+These shared S03/S04 observations leave Q045 and independent review open.
+
 The [mapping supplement](MAPPING-DISPOSITIONS.md) now explains each duplicate
 name as one counter-bearing CFG and one unlinked zero-counter mapping. Two
 names have unique physical counter blocks; two retain duplicate physical
