@@ -15,8 +15,10 @@ COUNTER_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-counter-refre
 ARCHIVES = {ARCHIVE_FOLDER: ARCHIVE_SHA, COUNTER_FOLDER: '2338ec695b69259b9a5a038e019ff23ba9b545864748cc393705ee2b0e9e8293'}
 POOL_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-pool-refresh'
 ARCHIVES[POOL_FOLDER] = '0363f743f566f82ab658f0a9fe159be6c4b1e9b09334560718d60f280cf873b7'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-encrypted-refresh'
-GROUP_SHA = '2af9a3645f431f72f90826aa985ad2b469c1c340957b64117d14b99816f80a6f'
+ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-encrypted-refresh'
+ARCHIVES[ENCRYPTED_FOLDER] = '2af9a3645f431f72f90826aa985ad2b469c1c340957b64117d14b99816f80a6f'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-client-admission-refresh'
+GROUP_SHA = '4e8b6bda56f4aa3618ccfe2cd6f0605350b52f7c3de5b23bbbcea6d426258fe3'
 
 
 def validate_rows(row):

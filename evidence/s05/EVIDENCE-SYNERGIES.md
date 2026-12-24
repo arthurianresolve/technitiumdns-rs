@@ -292,3 +292,11 @@ review. The subsequent [shared client-admission change](../s03/CLIENT-FAIRNESS.m
 at `f621db4c` reopens current-source replay for this and the earlier waiter,
 DoQ and cache-maintenance snapshots. Reuse the frozen inputs and audited stock
 build recipe while producing new qualified runs on the updated runtime.
+
+The [client-admission native-library refresh](native-waiter-lifecycle-client-admission-refresh/README.md)
+at `1c88bd37` restores that declared library scope with 26 fresh processes and
+2,128 snapshots. All non-PID snapshot fields match the encrypted-runtime campaign.
+Actual stock/observer binaries and raw overlays pass audit. The default verifier
+requires the new source snapshot and keeps all four earlier groups historical.
+This closes the library freshness cell only; the five other integrated campaigns,
+physical ingress/cancellation, structural coverage and independent review remain open.
