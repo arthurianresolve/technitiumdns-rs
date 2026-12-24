@@ -13,7 +13,7 @@ still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
-Source review baseline: published `dev` at `6733d6ad` and the captured producers
+Source review baseline: published `dev` at `290d5751` and the captured producers
 below. The subsequent changes add evidence and checkers; the production runtime
 still matches all eight scopes below, including the
 shared client-admission runtime and complete crate snapshot. The library also
@@ -56,9 +56,12 @@ checker results, including current-source rejection controls. The
 [admission-option follow-up](../s03/client-admission-cli/README.md) adds four
 source-matched candidate condition pairs and raw-profile verification. Accepted
 pair credit remains zero. The [historical-checker qualification](../s03/EVIDENCE-QUALIFICATION.md)
-repairs the earlier discovery failures: 1,117 tests pass while all 28 changed-runtime
-rejection controls remain enabled. These passes do not supply missing S05/S06
-comparisons or complete current-build MC/DC evidence.
+repairs the earlier discovery failures while retaining all 28 changed-runtime
+rejection controls. The later [mapping supplement](../s03/current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
+explains four duplicate names while retaining physical-copy attribution gaps
+and 120 counterless functions. Its recorded complete reference suite passes
+1,151 tests. These results supply no accepted coverage credit; missing S05/S06
+comparisons and complete current-build MC/DC evidence remain open.
 
 ### Forwarding-index comparison status
 
