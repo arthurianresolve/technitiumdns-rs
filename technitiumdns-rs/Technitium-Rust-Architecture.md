@@ -283,6 +283,16 @@ Stale-state extensions, other routes, load, structural coverage and independent
 review remain open. Historical admission reports keep their fixed snapshots;
 current admission qualification uses the fresh source-bound record.
 
+The [current cache-state baseline](../evidence/s05/cache-state-current/README.md)
+adds 13 schedules, 52 isolated trials, 72 daemons and 108 direct snapshots at
+`3c390ff5`. This is the ninth scoped current-runtime check. It covers the
+recorded ECS/view, alias-denial, UDP/TCP and stale-replacement assertions;
+source-port reuse and signed authority integration remain separate. The
+[material-improvement ledger](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md) tracks
+the eight requested S05 changes. Preserve this baseline and reopen affected
+evidence when implementing S05-A through S05-E. Their work-group names confer
+no slice acceptance, performance or structural-coverage credit.
+
 The [cache and authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 adds direct state to 13 frozen native schedules, observes literal UDP source-port reuse
 and reconstructs the malformed-packet regression. Two signed runs each exercise a

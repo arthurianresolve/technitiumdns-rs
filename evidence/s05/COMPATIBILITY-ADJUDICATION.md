@@ -13,9 +13,9 @@ still apply. It does not mean measured zero activity or completed acceptance.
 
 ## Current-source freshness
 
-Source review baseline: published `dev` at `290d5751` and the captured producers
+Source review baseline: published `dev` at `8a7ad642` and the captured producers
 below. The subsequent changes add evidence and checkers; the production runtime
-still matches all eight scopes below, including the
+still matches all nine scopes below, including the
 shared client-admission runtime and complete crate snapshot. The library also
 has a separately audited replication at `5ab8d138` with identical binaries and
 non-PID snapshots; both reports are retained and checked.
@@ -30,8 +30,9 @@ non-PID snapshots; both reports are retained and checked.
 | [Native routing and referrals](../s06/native-integration-admission-refresh/README.md) | `8f9330b9`, stock build at `9dc5d471` | 38 daemons; 450 client observations | Native precedence/impact and bound/unbound referrals; known differences kept separate. |
 | [Legacy forwarding index](forwarding-index-current/README.md) | `b34d9a0c`, verification at `decd26ab` | 24 worker processes; 102 Rust daemons; 480 selector observations or 769 client exchanges per pass | Pinned original, current index and exact prior scanner; physical UDP with validation off; no TLS/DNSSEC or performance credit. |
 | [Native cache admission](admission-cache-current/README.md) | `939b4683`, builds at `6733d6ad` | Eight daemons; 48 client replies; 24 cache snapshots | Positive/negative SOA/EDE admission and warm selection over UDP with validation off; original differences remain separate. |
+| [Native cache-state schedules](cache-state-current/README.md) | `3c390ff5`, stock at `6733d6ad` | 13 schedules; 52 trials; 72 daemons; 108 snapshots | ECS/view selection, alias denials, UDP/TCP fallback and stale replacement; signed integration and source-port reuse remain separate. |
 
-All eight default verifiers pass their reports while retaining mandatory
+All nine default verifiers pass their reports while retaining mandatory
 current-runtime checks. Historical reports remain immutable within their
 recorded scope. The [stock-build correction](STOCK-BUILD-ISOLATION.md) records a
 rejected cache-contaminated attempt and the complete corrected paired replay.
@@ -45,7 +46,7 @@ The S03 [multi-interface UDP replay](../s03/multi-interface-udp/README.md) and
 [HTTP-Age socket tests](../s03/POOL-LIFECYCLE.md#native-route-configuration)
 likewise supply only their stated scope.
 
-The full evidence verifier now passes all eight scoped checks, then rejects the
+The full evidence verifier now passes all nine scoped checks, then rejects the
 integrated-forwarder freshness guard pinned to `68700e9`. Other affected
 comparisons and measured structural coverage still require fresh runs. These
 common gaps also apply to affected rows with an em dash in Remaining evidence;
@@ -197,6 +198,18 @@ resolves the omitted original DO field and repeats the semantic-denial
 schedules beside live authority. Other matrix and qualification requirements
 remain open.
 
+The [current cache-state refresh](cache-state-current/README.md) repeats the
+13 schedules on the current runtime with 72 daemons and 108 direct snapshots.
+It preserves their comparison scope. Literal source-port reuse and the signed
+authority-integrated runs have separate source bindings and still require their
+own current qualification.
+
+The [S05 material-improvement ledger](OPERATIONAL-IMPROVEMENTS.md) tracks the
+eight requested changes and S05-A through S05-E verification. This preserved
+baseline precedes runtime implementation; subsequent code changes reopen the
+affected current-source gates. Independent DNSSEC review and representative
+measurements remain prerequisites for the specified later phases.
+
 ## Common requirements before a decision
 
 These requirements apply to affected rows even when Remaining evidence is an
@@ -204,7 +217,7 @@ em dash. The row counts do not count these shared obligations separately.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Current integrated comparisons | Refresh affected comparisons beyond the eight qualified scopes. The forwarding-index and admission campaigns close only their declared comparisons. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
+| Current integrated comparisons | Refresh affected comparisons beyond the nine qualified scopes. Each campaign closes only its declared comparisons. Preserve the `68700e9` freshness rejection until the broader integrated evidence is qualified. |
 | Operational qualification | Specify Q042 service limits and a representative workload before qualifying load, longer soak, lock/admission cost or session capacity. Existing host measurements support only their recorded workloads. |
 | Structural coverage | Measure actual current-build condition occurrences and review the proposed pairs and complete critical denominator. The four S03 CLI candidates do not discharge S05 runtime decisions. |
 | Independent review and acceptance | Record the reviewer, candidate, exact original/Rust observations, field-level disposition and applicable integrated rerun. Keep every deviation pending and link a reviewed slice acceptance record before acceptance. |

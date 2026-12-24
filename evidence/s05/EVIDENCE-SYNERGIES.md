@@ -351,3 +351,21 @@ row-specific gaps remain, including stale-state effects and other routes for
 the two admission deviations. The main verifier now checks eight current
 scopes before retaining its broader `68700e9` rejection. Source reuse supplies
 no additional coverage, performance or independent acceptance credit.
+
+## Shared cache-state baseline for material improvements
+
+The [current cache-state campaign](cache-state-current/README.md) groups all
+13 existing schedules against one qualified stock image and one separately
+compiled cache observer. Fifty-two isolated trials execute 72 daemons and
+retain 108 direct snapshots. Existing semantic checks and independently frozen
+peer inputs remain in force; full packets stay private behind typed fields and
+digests. The task-owned dependency target is reused sequentially, with every
+repository package rebuilt for the observer and each executable frozen before
+further target use.
+
+This gives S05-A through S05-E a preserved current baseline and a reusable
+regression matrix. New runtime changes still require fresh applicable evidence.
+Signed authority integration, source-port reuse, representative workloads,
+structural coverage and independent review remain separate. The row-specific
+ledger stays at 41 recorded cells and 39 gaps; the ninth campaign closes only
+its common source-freshness scope.
