@@ -80,7 +80,7 @@ class ForwardingIndexControls(unittest.TestCase):
         name = 'probe.example.com'; query = query_wire(case.FIRST, name)
         _, end = read_name(query, 12); question = query[12:end + 4]
         answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + bytes([192, 0, 2, 14])
-        peer_query = bytearray(query); struct.pack_into('!I', peer_query, len(peer_query) - 6, 0x8000)
+        peer_query = query
         peer_reply = query[:2] + struct.pack('!5H', 0x8180, 1, 1, 0, 0) + question + answer
         client_reply = query[:2] + struct.pack('!5H', 0x8180, 1, 1, 0, 1) + question + answer + query[-11:]
         return dict(id=case.FIRST, case_id='S05-FORWARD-001', order='setup', name=name, client=case.CLIENTS[0],
@@ -104,6 +104,15 @@ class ForwardingIndexControls(unittest.TestCase):
             row = copy.deepcopy(original); change(row)
             with patch.object(case, 'cases', return_value=iter(context)), self.assertRaises(ValueError):
                 compare.physical_rows([row], [], role='index')
+
+    def test_explicit_peer_workload_preserves_clear_do(self):
+        row = self.physical_row()
+        context = [('setup', dict(id='setup', name=row['name'], client=row['client']), 'cold')]
+        peer = bytearray.fromhex(row['upstream'][0]['query_hex'])
+        struct.pack_into('!I', peer, len(peer) - 6, 0x8000)
+        row['upstream'][0]['query_hex'] = peer.hex()
+        with patch.object(case, 'cases', return_value=iter(context)), self.assertRaisesRegex(ValueError, 'EDNS'):
+            compare.physical_rows([row], [], role='index')
 
     def internal_row(self):
         names = ['x.lab.example.com', 'lab.example.com', 'example.com', 'com']

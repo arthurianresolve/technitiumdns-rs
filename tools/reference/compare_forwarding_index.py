@@ -178,7 +178,7 @@ def physical_rows(rows, selected, *, role):
                 'forwarding-index client response differs from the original-selected peer')
         require(len(row['upstream']) == (1 if phase == 'cold' else 0), 'forwarding-index cold/warm peer work differs')
         for event in row['upstream']:
-            require(event['peer'] == peer and response(event, query['name'], dnssec_ok=role != 'original') ==
+            require(event['peer'] == peer and response(event, query['name']) ==
                     ['8180', [f'{query["name"]}. 60 IN A {ADDRESSES[peer]}'], [], []],
                     'forwarding-index actual peer, upstream DO or exchange differs')
             destination = event['destination']
