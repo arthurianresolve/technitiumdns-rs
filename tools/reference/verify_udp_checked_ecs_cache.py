@@ -6,7 +6,7 @@ import subprocess
 
 from observe_s05_cache import ROOT, POOL, PROBE, overlay, validate_snapshots
 from replay_resolver_service import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 FOLDER = ROOT / 'evidence/s05/udp-checked-ecs-cache'
@@ -22,11 +22,11 @@ SOURCES = (
 )
 
 
-def validate(record, variant):
+def validate(record, variant, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-ECS-001' and
             record['crypto_version'] == '43.0.0', 'signed UDP capture identity differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     def historical(path):
         return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
     require(set(record['source_sha256']) == set(SOURCES) and
@@ -77,12 +77,12 @@ def validate(record, variant):
                         'signed UDP selected the wrong validation or scope entry')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     pids, binaries, outcomes = set(), {}, None
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
-            validate(record, variant)
+            validate(record, variant, require_current=require_current)
             require(pids.isdisjoint(record['processes']), 'signed UDP process reused between captures')
             pids.update(record['processes'])
             require(binaries.setdefault(variant, record['daemon_sha256']) == record['daemon_sha256'],

@@ -4,7 +4,10 @@ import json
 import unittest
 
 from s03_shared_review import validate
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def read(name):

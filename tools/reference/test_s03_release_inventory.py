@@ -7,7 +7,10 @@ import json
 import unittest
 
 from s03_release_inventory import FILE_TABLE, FIELDS, MAPS, file_census, parse_file_census, validate
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def read(name):

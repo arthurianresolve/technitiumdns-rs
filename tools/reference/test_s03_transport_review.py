@@ -4,7 +4,11 @@ import json
 import unittest
 
 from s03_transport_review import check_inventory, check_profiles, review, singletons
-from verify_current_transport import GROUPS, ROOT
+from verify_current_transport import GROUPS
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def read(name):

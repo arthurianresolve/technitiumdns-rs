@@ -77,18 +77,18 @@ def parents(controls, records):
     return dict(schema=1, schedule=case.load_spec()['schedule'], comparisons=result)
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'IPv6 encrypted signed-denial extension')
     records, controls, ids, anchors, certificates = {}, {}, set(), set(), set()
     for position in case.load_spec()['positions']:
         control = json.loads((folder / f'control-{position}.json').read_bytes())
-        found = shared.validate(control, 'original', position)
+        found = shared.validate(control, 'original', position, require_current=require_current)
         require(ids.isdisjoint(found), 'IPv6 denial original control process reused')
         ids.update(found); controls[position] = control
     for role in ('original', 'stock', 'observer'):
         for position in case.load_spec()['positions']:
             record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = shared.validate(record, role, position, case)
+            found = shared.validate(record, role, position, case, require_current=require_current)
             require(ids.isdisjoint(found), 'IPv6 denial process reused across builds or profiles')
             ids.update(found); records[role, position] = record
             for row in record['results']:

@@ -28,7 +28,7 @@ class ExactOverlapTests(unittest.TestCase):
         return workload(load_spec(), row['family'], row['kind'])
 
     def test_complete_matrix_and_both_independent_original_parents(self):
-        self.assertEqual(verify(), 1170)
+        self.assertEqual(verify(require_current=False), 1170)
         result = compare_parents(self.legacy)
         self.assertEqual(result['exact_typed_replies'], 80)
         self.assertEqual(result['overlap_wire_replies'], 6)
@@ -123,7 +123,7 @@ class ExactOverlapTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.records['stock'])
                 change(record)
-                validate(record, 'stock', 'default')
+                validate(record, 'stock', 'default', require_current=False)
 
 
 if __name__ == '__main__':

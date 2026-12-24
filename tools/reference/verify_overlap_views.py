@@ -182,8 +182,8 @@ def validate_main_controls(row, spec, role, position):
                     'overlap-view per-view fallback namespace or zero-retention control differs')
 
 
-def validate(record,role,position):
-    ids=identity(record,role,position)
+def validate(record,role,position, *, require_current=True):
+    ids=identity(record,role,position, require_current=require_current)
     if position=='legacy':
         compare_parents(record)
         return ids
@@ -204,8 +204,8 @@ def validate(record,role,position):
     return ids
 
 
-def identity(record, role, position):
-    assemblies = validate_identity(record, role, position, load_spec(), source_paths, runner_source, INPUT)
+def identity(record, role, position, *, require_current=True):
+    assemblies = validate_identity(record, role, position, load_spec(), source_paths, runner_source, INPUT, require_current=require_current)
     if assemblies is not None:
         app = app_identity()
         assemblies = assemblies | {app['identity'].split(', ', 1)[0]: app['sha256']}
@@ -311,13 +311,13 @@ def evidence_paths(folder=FOLDER):
             folder/'comparison.json',folder/'upstream-sockets.json']
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     from verify_short_source_ecs import validate as validate_core
     verify_group(ROOT,evidence_paths(folder),GROUP_SHA,'two-group/public-overlap view campaign')
     captures={};ids=set()
     for role,positions in (('original',['legacy',*load_spec()['positions']]),('stock',load_spec()['positions']),('observer',load_spec()['positions'])):
         for position in positions:
-            capture=json.loads((folder/f'{role}-{position}.json').read_bytes());found=validate(capture,role,position)
+            capture=json.loads((folder/f'{role}-{position}.json').read_bytes());found=validate(capture,role,position, require_current=require_current)
             require(ids.isdisjoint(found),'overlap-view process reused across captures');ids.update(found);captures[role,position]=capture
     core=json.loads((folder/'shared-core-controls.json').read_bytes());found=validate_core(core,'original','legacy')
     require(ids.isdisjoint(found),'overlap-view core control process reused');ids.update(found)

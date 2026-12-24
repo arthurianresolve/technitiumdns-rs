@@ -78,11 +78,11 @@ def snapshots(rows, pid):
                 'multi-EDE retained cache, accounting, flight or attribution differs')
 
 
-def validate(record):
+def validate(record, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-MULTI-EDE-BOUND',
             'multi-EDE cache case differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
                 for path, digest in record['source_sha256'].items()),
@@ -182,11 +182,11 @@ def capture(args):
     (args.output / 'multi-ede-cache.json').write_text(json.dumps(record, indent=2) + '\n')
 
 
-def verify():
+def verify(*, require_current=True):
     path = FOLDER / 'multi-ede-cache.json'
     require(sha(path) == '8e583384d03bf81d828f75d5ade1e3e7f8106648754258165fe46e0d85222b88',
             'multi-EDE cache evidence changed; review before replacing its digest')
-    return validate(json.loads(path.read_bytes()))
+    return validate(json.loads(path.read_bytes()), require_current=require_current)
 
 
 def main():

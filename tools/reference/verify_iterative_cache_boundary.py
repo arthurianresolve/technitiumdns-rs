@@ -8,7 +8,7 @@ from check_iterative_ecs_candidate import validate_profile
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_iterative_cache_boundary import ROOT, SOURCES
 from replay_resolver_service import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 FOLDER = ROOT / 'evidence/s05/iterative-cache-boundary'
@@ -31,10 +31,10 @@ def expected_results():
     return lines
 
 
-def validate(record, variant):
+def validate(record, variant, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-ECS-001', 'iterative case differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     def historical(path):
         return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
     require(set(record['source_sha256']) == set(SOURCES) and
@@ -92,9 +92,9 @@ def validate(record, variant):
                         entry['unchecked'] is False, 'iterative cached proof metadata differs')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     build = json.loads((folder / 'admission-build.json').read_bytes())
-    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
     require(build['schema'] == 1 and build['isolated_target'] is True and
             build['features'] == ['dnscrypt', 'tdns-resolver/fixture-roots'] and
             build['rustc'].startswith('rustc 1.99.1 '), 'isolated admission build differs')
@@ -102,7 +102,7 @@ def verify(folder=FOLDER):
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
-            validate(record, variant)
+            validate(record, variant, require_current=require_current)
             require(record['admission_daemon_sha256'] == build['binary_sha256'],
                     'admission executable differs from the isolated rebuild')
             ids = {row['pid'] for row in record['processes']}

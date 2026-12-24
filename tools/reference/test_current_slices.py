@@ -1,10 +1,11 @@
-"""Mutation checks below the digest pins for the current S00–S04 evidence."""
+"""Mutation checks below the digest pins for the archived S00–S04 evidence."""
 
 from copy import deepcopy
 import json
 import unittest
 
-from compare import ROOT
+from archived_s03_fixture import archived_root
+
 from observe_feed_status import validate as validate_feed
 from verify_current_transport import (
     GROUPS, check_views, derive, destination_pair, doq_pairs, extra_pairs, pressure_pairs, section_pairs,
@@ -18,6 +19,9 @@ from verify_s03_boundaries import (
 from verify_feed_decisions import validate as validate_feed_decisions
 from verify_foundation import verify_probe, verify_decisions, verify_config, verify_rebuild
 from verify_policy_decisions import validate as validate_policy
+
+
+ROOT = archived_root()
 
 
 def read(name):

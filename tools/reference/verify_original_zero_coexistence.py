@@ -253,7 +253,7 @@ def comparison(original, native):
                 approval='pending independent review')
 
 
-def verify(folder=FOLDER, raw_root=None):
+def verify(folder=FOLDER, raw_root=None, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'original.json', 'comparison.json')],
                  'cd36c866162d82950adf8a7acff6c6fcc863bd2fab05d36db36ab0428ae1d5d3',
                  'pinned original zero-cap lifecycle comparison')
@@ -276,7 +276,7 @@ def verify(folder=FOLDER, raw_root=None):
                   json.loads((folder / (role + '.json')).read_bytes())['results']}
     require(ids.isdisjoint(native_ids), 'original zero-cap reused a Rust process identity')
     stock = json.loads((folder / 'stock.json').read_bytes())
-    validate_native(stock, 'stock')
+    validate_native(stock, 'stock', require_current=require_current)
     require(json.loads((folder / 'comparison.json').read_bytes()) == comparison(record, stock),
             'zero-cap original/Rust comparison summary differs')
     return len(ids)

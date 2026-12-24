@@ -24,7 +24,7 @@ class SourceZeroViewControls(unittest.TestCase):
         return evidence.case.workload(evidence.case.load_spec(), row['family'], row['kind'])
 
     def test_complete_source_bound_matrix_and_both_independent_original_primitives(self):
-        self.assertEqual(evidence.verify(), 2344)
+        self.assertEqual(evidence.verify(require_current=False), 2344)
         result = evidence.parent_comparison(self.controls)['comparisons']
         self.assertEqual((result['view']['replies'], result['core']['replies']), (40, 128))
 
@@ -100,7 +100,7 @@ class SourceZeroViewControls(unittest.TestCase):
                        lambda r: r['capture_execution'].update(configured_workers=0)):
             record = copy.deepcopy(self.records['stock', 'default']); change(record)
             with self.assertRaises(ValueError):
-                evidence.validate(record, 'stock', 'default')
+                evidence.validate(record, 'stock', 'default', require_current=False)
 
     def test_elapsed_expiry_and_physical_policy_witness_cannot_be_fabricated(self):
         for alter in (

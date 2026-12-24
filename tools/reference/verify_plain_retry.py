@@ -10,7 +10,7 @@ from capture_plain_retry import ROOT, SOURCES, runner_source
 from compare_resolver_validation import same_record
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_resolver_service import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
 FOLDER = ROOT / 'evidence/s05/plain-retry-cache'
@@ -68,9 +68,9 @@ def validate_original(record):
     return ids
 
 
-def validate_native(record, variant):
+def validate_native(record, variant, *, require_current=True):
     ids = identity(record)
-    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+    validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
     baseline = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())
     binary = next(row['binary_sha256'] for row in baseline['runs'] if row['variant'] == variant)
     require(record['variant'] == variant and record['daemon_sha256'] == binary,
@@ -111,12 +111,12 @@ def validate_native(record, variant):
     return ids
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     ids = validate_original(json.loads((folder / 'original.json').read_bytes()))
     outcomes = None
     for variant in ('stock', 'observer'):
         record = json.loads((folder / (variant + '.json')).read_bytes())
-        observed = validate_native(record, variant)
+        observed = validate_native(record, variant, require_current=require_current)
         require(ids.isdisjoint(observed), 'plain-retry process reused across binaries')
         ids.update(observed)
         rows = [row['rows'] for row in record['results']]

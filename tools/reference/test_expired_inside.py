@@ -22,7 +22,7 @@ class ExpiredInsideTests(unittest.TestCase):
         return workload(self.spec, row['family'], row['kind'])
 
     def test_complete_source_bound_matrix_and_parent_controls(self):
-        self.assertEqual(verify(), 298)
+        self.assertEqual(verify(require_current=False), 298)
 
     def test_held_arrival_is_not_a_completed_exchange(self):
         for validating in (False, True):
@@ -146,7 +146,7 @@ class ExpiredInsideTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.observer)
                 mutate(record)
-                validate(record, 'observer', 'native')
+                validate(record, 'observer', 'native', require_current=False)
 
 
 if __name__ == '__main__':

@@ -7,7 +7,10 @@ import shlex
 import unittest
 
 from s03_source_syntax import DECISIONS, Source, check_detail, check_tree, dep_info_sources, validate
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def read(name):

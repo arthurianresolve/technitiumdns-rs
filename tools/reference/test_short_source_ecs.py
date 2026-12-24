@@ -17,7 +17,7 @@ class ShortSourceEcsTests(unittest.TestCase):
         cls.original = json.loads((FOLDER / 'original-legacy.json').read_bytes())
 
     def test_complete_source_bound_matrix(self):
-        self.assertEqual(verify(), 584)
+        self.assertEqual(verify(require_current=False), 584)
 
     def test_original_listener_and_client_use_the_same_family(self):
         source = (ROOT / 'tools/reference/ResolverValidation/Program.cs').read_text()
@@ -79,11 +79,11 @@ class ShortSourceEcsTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.observer)
                 mutate(record)
-                validate(record, 'observer', 'native')
+                validate(record, 'observer', 'native', require_current=False)
         record = copy.deepcopy(self.original)
         record['results'][0]['replies'][0]['reply_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'common query or response'):
-            validate(record, 'original', 'legacy')
+            validate(record, 'original', 'legacy', require_current=False)
 
 
 if __name__ == '__main__':

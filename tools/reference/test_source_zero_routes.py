@@ -25,7 +25,7 @@ class SourceZeroRoutesTests(unittest.TestCase):
         return workload(load_spec(), row['family'], row['kind'])
 
     def test_complete_source_bound_route_matrix_and_parent_controls(self):
-        self.assertEqual(verify(), 290)
+        self.assertEqual(verify(require_current=False), 290)
         self.assertEqual(compare_parent(self.legacy)['compared_replies'], 8)
 
     def test_parent_cache_enumeration_is_unordered_but_multiplicity_is_preserved(self):
@@ -104,7 +104,7 @@ class SourceZeroRoutesTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.records['stock'])
                 change(record)
-                validate(record, 'stock', 'default')
+                validate(record, 'stock', 'default', require_current=False)
 
 
 if __name__ == '__main__':

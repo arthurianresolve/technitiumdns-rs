@@ -58,3 +58,8 @@ Candidate observations remain separate from reviewed MC/DC acceptance. Q045,
 source classifications, mapping ambiguities, counterless functions and the
 complete critical denominator remain open. S03 is not accepted for the current
 extended scope.
+
+The subsequent [evidence qualification repair](EVIDENCE-QUALIFICATION.md)
+separates historical mutation tests from default current-runtime qualification
+and corrects the missing EDE source-root propagation. It leaves source-pinned
+integrated replay and structural acceptance obligations unchanged.

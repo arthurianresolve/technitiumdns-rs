@@ -10,7 +10,7 @@ import subprocess
 
 from capture_s05_cache_evidence import ROOT, SUITES, validate_record
 from compare_policy_lists import require
-from runtime_source import validate_runtime_source
+from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from observe_s05_cache import validate_snapshots
 from replay_udp_port_reuse import validate as validate_udp_reuse
 from reproduce_s05_malformed_udp import CORRECTION, TEST_NAME, TEST_PATH
@@ -24,11 +24,11 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def validate_integrated(record):
+def validate_integrated(record, *, require_current=True):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case_ids'] ==
             ['S05-VALIDATION', 'S05-STALE-001', 'S05-STALE-002'], 'integrated replay identity differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit)
+    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())
     require(all(record['daemon_sha256'] == row['daemon_binary_sha256'] and
                 record['peer_sha256'] == row['peer_binary_sha256'] for row in baseline['runs']),
@@ -149,7 +149,7 @@ def validate_tc_regression(record):
             'TC regression substituted one binary for both revisions')
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     validate_tc_regression(json.loads((folder / 'incomplete-tc-regression.json').read_bytes()))
     binaries = {}
     for suite in SUITES:
@@ -161,7 +161,7 @@ def verify(folder=FOLDER):
     records = [json.loads((folder / ('integrated-' + repeat + '.json')).read_bytes())
                for repeat in ('a', 'b')]
     for record in records:
-        validate_integrated(record)
+        validate_integrated(record, require_current=require_current)
     first, second = records
     require(set(first['process_ids']).isdisjoint(second['process_ids']) and
             first['daemon_sha256'] == second['daemon_sha256'] and
@@ -172,7 +172,7 @@ def verify(folder=FOLDER):
         for repeat in ('a', 'b'):
             record = json.loads((folder / ('udp-reuse-' + variant + '-' + repeat + '.json')).read_bytes())
             validate_udp_reuse(record)
-            validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'])
+            validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
             source = subprocess.check_output(['git', 'show', record['source_commit'] +
                                                ':tools/reference/replay_udp_port_reuse.py'], cwd=ROOT)
             require(record['source_sha256'] == hashlib.sha256(source).hexdigest() and

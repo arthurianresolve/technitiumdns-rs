@@ -2,12 +2,14 @@
 
 import copy
 import json
-from pathlib import Path
 import unittest
 
 import s03_edns_coherence as proof
 
-ROOT = Path(__file__).resolve().parents[2]
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 class EdnsCoherenceControls(unittest.TestCase):

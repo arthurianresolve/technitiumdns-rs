@@ -171,9 +171,9 @@ def validate_cache(row, spec, position):
                     'source/cap warm selection changed its reservation or missed cache')
 
 
-def validate(record, role, position):
+def validate(record, role, position, *, require_current=True):
     spec = load_spec()
-    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT)
+    assemblies = validate_identity(record, role, position, spec, source_paths, runner_source, INPUT, require_current=require_current)
     rows = record['results']
     require([(r['transport'],r['family'],r['validating'],r['kind'],r['repeat']) for r in rows] == list(profiles(spec, position)),
             'source/cap profile, address class, validation or repeats missing')
@@ -232,13 +232,13 @@ def evidence_paths(folder=FOLDER):
             *[folder/f'{role}-{p}.json' for role in ('original','stock','observer') for p in POSITIONS],folder/'comparison.json']
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT,evidence_paths(folder),GROUP_SHA,'combined source-classification and capped-echo route campaign')
     records={};ids=set()
     for role,positions in (('original',['legacy',*POSITIONS]),('stock',POSITIONS),('observer',POSITIONS)):
         for position in positions:
             record=json.loads((folder/f'{role}-{position}.json').read_bytes())
-            found=validate(record,role,position)
+            found=validate(record,role,position, require_current=require_current)
             require(ids.isdisjoint(found),'source/cap process reused across captures');ids.update(found);records[role,position]=record
     require(compare_parents(records['original','legacy']) == json.loads((folder/'parent-comparison.json').read_bytes()),'source/cap common controls differ')
     require(comparison(records) == json.loads((folder/'comparison.json').read_bytes()),'source/cap comparison differs')

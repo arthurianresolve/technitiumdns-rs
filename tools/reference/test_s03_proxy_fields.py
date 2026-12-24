@@ -5,7 +5,10 @@ import unittest
 
 from s03_proxy_fields import validate
 from s03_proxy_review import pairs
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def read(name):

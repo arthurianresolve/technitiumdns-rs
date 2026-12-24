@@ -7,8 +7,13 @@ import unittest
 from s03_invocation_pairs import DEFINITIONS, derive, pair, source_bound
 from s03_shared_measurements import SUPPLEMENTS
 from s03_shared_pairs import case_id
-from verify_current_transport import GROUPS, ROOT
+from verify_current_transport import GROUPS
+from archived_s03_fixture import archived_root
+
 from verify_s03_matrix import slots
+
+
+ROOT = archived_root()
 
 
 def read(name):

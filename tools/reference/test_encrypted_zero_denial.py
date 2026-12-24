@@ -58,7 +58,7 @@ class EncryptedZeroDenialEvidenceTests(unittest.TestCase):
         cls.observer = json.loads((FOLDER / 'observer-native.json').read_bytes())
 
     def test_complete_source_bound_matrix(self):
-        self.assertEqual(verify(), 288)
+        self.assertEqual(verify(require_current=False), 288)
 
     def test_build_source_profile_and_isolation_controls(self):
         changes = (
@@ -74,11 +74,11 @@ class EncryptedZeroDenialEvidenceTests(unittest.TestCase):
                 record = copy.deepcopy(self.stock)
                 mutate(record)
                 with self.assertRaises(ValueError):
-                    validate(record, 'stock', 'default')
+                    validate(record, 'stock', 'default', require_current=False)
         original = copy.deepcopy(self.original)
         original['results'][0]['runtime'] = None
         with self.assertRaises(ValueError):
-            validate(original, 'original', 'default')
+            validate(original, 'original', 'default', require_current=False)
 
     def test_named_route_is_checked_before_common_cache_rules(self):
         baseline = self.observer['results'][0]

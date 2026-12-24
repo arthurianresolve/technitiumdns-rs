@@ -30,7 +30,7 @@ class OverlapViewTests(unittest.TestCase):
         return workload(load_spec(), row['family'], row['kind'])
 
     def test_complete_matrix_and_independent_common_original(self):
-        self.assertEqual(verify(), 2320)
+        self.assertEqual(verify(require_current=False), 2320)
         self.assertEqual(compare_parents(self.legacy)['compared_client_replies'], 40)
 
     def test_original_first_scope_bounds_include_measured_nonvalidating_marker(self):
@@ -131,7 +131,7 @@ class OverlapViewTests(unittest.TestCase):
             record = copy.deepcopy(self.records['stock', 'default'])
             mutate(record)
             with self.assertRaises(ValueError):
-                validate(record, 'stock', 'default')
+                validate(record, 'stock', 'default', require_current=False)
 
 
 if __name__ == '__main__':

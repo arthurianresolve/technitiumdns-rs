@@ -48,14 +48,14 @@ class S05GapEvidenceTests(unittest.TestCase):
         record = json.loads((FOLDER / 'integrated-a.json').read_bytes())
         record['local_authority_controls'] -= 1
         with self.assertRaisesRegex(ValueError, 'authority control missing'):
-            validate_integrated(record)
+            validate_integrated(record, require_current=False)
 
     def test_missing_signed_stale_phase_is_rejected(self):
         record = json.loads((FOLDER / 'integrated-a.json').read_bytes())
         record['results'] = [row for row in record['results']
                              if not row.startswith('stale_signature_expiry first ')]
         with self.assertRaisesRegex(ValueError, 'stale case missing'):
-            validate_integrated(record)
+            validate_integrated(record, require_current=False)
 
     def test_inferred_port_reuse_is_rejected(self):
         record = json.loads((FOLDER / 'udp-reuse-stock-a.json').read_bytes())

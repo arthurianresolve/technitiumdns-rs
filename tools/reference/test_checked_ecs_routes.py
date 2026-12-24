@@ -17,7 +17,7 @@ class CheckedEcsRouteTests(unittest.TestCase):
         cls.observer = json.loads((FOLDER / 'observer-native.json').read_bytes())
 
     def test_complete_source_bound_matrix(self):
-        self.assertEqual(verify(), 292)
+        self.assertEqual(verify(require_current=False), 292)
 
     def test_default_and_original_forwarder_zone_are_distinct(self):
         source = (ROOT / 'tools/reference/ResolverValidation/Program.cs').read_text()
@@ -77,11 +77,11 @@ class CheckedEcsRouteTests(unittest.TestCase):
             with self.subTest(control=index), self.assertRaises(ValueError):
                 record = copy.deepcopy(self.stock)
                 mutate(record)
-                validate(record, 'stock', 'default')
+                validate(record, 'stock', 'default', require_current=False)
         record = copy.deepcopy(self.original)
         record['results'][0]['loaded_assemblies'] = None
         with self.assertRaises(ValueError):
-            validate(record, 'original', 'legacy')
+            validate(record, 'original', 'legacy', require_current=False)
 
     def test_cd_partitions_route_selection_and_answer_verdict_are_separate(self):
         changes = (
