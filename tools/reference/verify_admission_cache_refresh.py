@@ -10,10 +10,12 @@ from reviewed_evidence import verify_group
 
 PREVIOUS = case.ROOT / 'evidence/s05/admission-cache-current'
 ACCOUNTING = case.ROOT / 'evidence/s05/admission-cache-accounting-refresh'
-FOLDER = case.ROOT / 'evidence/s05/admission-cache-material-refresh'
+MATERIAL = case.ROOT / 'evidence/s05/admission-cache-material-refresh'
+FOLDER = case.ROOT / 'evidence/s05/admission-cache-f698fba4'
 PREVIOUS_SHA = '4d7e7a7c7cf6913171b2cc02579717e2387ece488040b0579a0ecc0b0f5cbc88'
 ACCOUNTING_SHA = '6d971bb08a3c2780068df33cde9099f26cc3206d7c7eeb43fec8b258d7fc39f2'
-GROUP_SHA = 'd88fb4dce15f74de8827b8ad1c4a7bfe2ee6e7ae4917450753ccd51c544dedf0'
+MATERIAL_SHA = 'd88fb4dce15f74de8827b8ad1c4a7bfe2ee6e7ae4917450753ccd51c544dedf0'
+GROUP_SHA = '30d6328acd64ee0892179e2166382c9707a95f80a4eaf6bd9a402adb05396ce8'
 
 
 def validate(report, *, current=True):
@@ -31,6 +33,9 @@ def verify():
     verify_group(case.ROOT, [ACCOUNTING / 'report.json'], ACCOUNTING_SHA, 'archived accounting admission replay')
     require(validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), current=False) == 8,
             'archived accounting admission matrix incomplete')
+    verify_group(case.ROOT, [MATERIAL/'report.json'], MATERIAL_SHA, 'archived material admission replay')
+    require(validate(json.loads((MATERIAL/'report.json').read_bytes()), current=False) == 8,
+            'archived material admission matrix incomplete')
     require(GROUP_SHA is not None, 'admission refresh campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'current native cache-admission comparison')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

@@ -18,8 +18,9 @@ ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-encrypted-re
 ARCHIVES[ENCRYPTED_FOLDER] = '6a496cdb81cad8af2019c2f6636e89e9e6eda379bd1e02834c54f39743e6d56e'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-admission-refresh'] = '24927ffd3bbe73d7fb91fb86ee83483ffcdb4e76125149af80939c0a77d42f08'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-accounting-refresh'] = 'f94385874389c427f5e063990610e5f707b08255b98f790471ca8c35823f3ed6'
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-material-refresh'
-GROUP_SHA = '4d52bfd1fdfd668e55be04fcd1f587855d1c2da5d521403a53e7cfcf30274110'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-material-refresh'] = '4d52bfd1fdfd668e55be04fcd1f587855d1c2da5d521403a53e7cfcf30274110'
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-f698fba4'
+GROUP_SHA = '39803d9813795e64a20c67fcc64a6e02daafac92eb6010390d1cfe238758a329'
 
 
 def finite(value):

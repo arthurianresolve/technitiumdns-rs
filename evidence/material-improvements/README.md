@@ -102,9 +102,24 @@ tests pass. Fresh [native waiter](../s05/native-waiter-lifecycle-f698fba4/README
 and [paired deadline](../s05/waiter-deadlines-f698fba4/README.md) campaigns pass
 26 and 32 profiles with raw audits; fifty waiter/planning tests pass.
 
-Other retry, cache, view and routing campaigns still require current-runtime
-qualification before their older records can receive current credit. Their
-refresh is in progress. Older S03 release-profile guards, independent
+Capture producer `a3b4dec1` has the same measured runtime inputs. Its remaining
+campaigns now pass their source-bound comparisons and raw audits:
+
+| Campaign | Observed result |
+|---|---|
+| [Retry deadlines](../s05/waiter-retry-deadlines-f698fba4/README.md) | 56 profiles and matching paired replies, zero TTL delta; eighteen recorded upstream DO differences. |
+| [DoQ views](../s05/doq-views-f698fba4/README.md) | Eight fresh daemon profiles and the unchanged-driver control. |
+| [Cache maintenance](../s05/cache-maintenance-f698fba4/README.md) | Two daemon and six library executions. |
+| [Routing/referrals](../s06/native-integration-f698fba4/README.md) | 38 daemons and 450 replies against frozen expectations. |
+| [Cache admission](../s05/admission-cache-f698fba4/README.md) | Eight stock/observer executions. |
+| [Cache state](../s05/cache-state-f698fba4/README.md) | Thirteen suites, 52 executions, 72 daemons and 108 publication snapshots. |
+| [Forwarding index](../s05/forwarding-index-f698fba4/README.md) | Fourteen original processes before ten candidate runs. |
+
+The six follow-up rejection suites pass 86 tests; the forwarding-index suites
+pass seventeen tests and the freshness reporter passes nine. Each superseded report
+retains its immutable digest and recorded source scope. These results belong
+to the measured runtime through dev `6ab07300`; later ingress changes on dev
+require their own freshness assessment. Older S03 release-profile guards, independent
 compatibility decisions, release condition coverage and S05/S06 acceptance
 remain open. S07 has not started.
 
