@@ -198,7 +198,7 @@ features (`-D warnings`), the locked workspace build, formatting and the API-pla
 check pass. The API check covers 287 pairs; optional upstream/client-source
 comparisons were not run.
 
-Reconciliation through dev `712e9def` changes no runtime inputs relative to that
+Reconciliation through dev `1f5527c5` changes no runtime inputs relative to that
 verified candidate. It preserves the material, accounting and `f698fba4`
 archives and their original digest pins while selecting the newer upstream
 cohorts. The merged forwarder checker requires schema 2, complete typed project
@@ -213,8 +213,10 @@ forwarder validator accepts its recorded schema-2 receipt and rejects **fifteen
 metadata controls**, including missing artifacts, false rebuild identities and
 removed baseline/adaptive regressions. That historical check grants no current
 runtime qualification. All five integrated trial groups retain their exact
-pins and recorded runtime identities. The registers contain 107 deviations and
-91 S05 engineering dispositions; pending decisions remain pending.
+pins and recorded runtime identities. All five forwarding-index groups also validate their pins and ten recorded
+runs per group; its twelve case tests pass. Its current-source guard rejects
+the older runtime receipt. The registers contain 107 deviations and 91 S05
+engineering dispositions; pending decisions remain pending.
 
 The scoped `egress.rs` hash is still
 `07136d5da2c5b01ca358ef3b70a6a1d80313bbf20eabf63f011bfb65996f313e`.

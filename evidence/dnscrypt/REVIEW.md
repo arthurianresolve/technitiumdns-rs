@@ -282,3 +282,19 @@ python3 -B tools/transport/dnscrypt/paired.py evidence/dnscrypt/paired.json --ch
 The published report preserves the previous key order. Its parsed JSON
 matches the primary capture. The reviewed file SHA-256 is
 `45de66086fb7a91b9ab6c3f039efa120eeac24f0d86826336510b05f13a81dcb`.
+
+### Decision replay at `712e9def`
+
+Both decision input digests from the earlier report failed the freshness
+check after the vendored runtime and daemon changes. A new locked offline
+Rust 1.99.1 release capture and a second build in a fresh target directory
+reproduced all 57 protocol and 18 administration site maps. The compiler,
+profile, rule and both event digests match the [previous report](https://github.com/arthurianresolve/technitiumdns-rs/blob/712e9def8b2721d03aa5166cce9d121a5713b7ef/evidence/dnscrypt/decisions.json)
+as measured in the earlier campaign. The current [report](decisions.json)
+changes the input, workspace and two executable digests for each section.
+
+The [reproduction commands](#decision-replay-at-056dcffc), source-boundary
+controls and Rust supplement formatting checks passed. The paired-sample
+check revalidated historical measurements. No new performance or MC/DC
+credit follows. The submitted SHA-256 is
+`732f653b2ad9a3c5b4f72996116f876cc5c6ebe285d9c850696655fbfa669506`.

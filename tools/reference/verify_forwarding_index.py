@@ -11,11 +11,13 @@ from reviewed_evidence import verify_group
 PREVIOUS = evidence.ROOT / 'evidence/s05/forwarding-index-current'
 ACCOUNTING = evidence.ROOT / 'evidence/s05/forwarding-index-accounting-refresh'
 MATERIAL = evidence.ROOT / 'evidence/s05/forwarding-index-material-refresh'
-FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-f698fba4'
+REFRESHED = evidence.ROOT / 'evidence/s05/forwarding-index-f698fba4'
+FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-4fc0c7d8'
 PREVIOUS_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
 ACCOUNTING_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
 MATERIAL_SHA = 'cfd05f16d93a44911e252928f8773fa88e739ee4a1eeeceef59a76216f2e5b37'
-GROUP_SHA = '4b88b05c4e1ab9bcd6bd11204e4405ad7710728951870220b156c1c29ab2ac0a'
+REFRESHED_SHA = '4b88b05c4e1ab9bcd6bd11204e4405ad7710728951870220b156c1c29ab2ac0a'
+GROUP_SHA = 'a6513a6cfc7f9d63a555e84b1f71764db763485ba585693fac7f56235f2faa49'
 
 
 def verify():
@@ -32,6 +34,10 @@ def verify():
                  'archived material forwarding-index replay')
     require(evidence.validate(json.loads((MATERIAL / 'report.json').read_bytes()), current=False) == 10,
             'archived material forwarding-index matrix incomplete')
+    verify_group(evidence.ROOT, [REFRESHED / 'inputs.json', REFRESHED / 'report.json'], REFRESHED_SHA,
+                 'archived f698fba4 forwarding-index replay')
+    require(evidence.validate(json.loads((REFRESHED / 'report.json').read_bytes()), current=False) == 10,
+            'archived f698fba4 forwarding-index matrix incomplete')
     require(GROUP_SHA is not None, 'forwarding-index campaign not qualified')
     verify_group(evidence.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'],
                  GROUP_SHA, 'forwarding-index scoped comparison')

@@ -109,7 +109,7 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
-**26 December 2026.** At `56227688` the [input check](../tools/decision-coverage/dnscrypt.py) rejects both protocol and administration digests. Both include the changed vendored Hickory sources. Administration also includes [daemon options and signals](../crates/tdnsd/src/main.rs#L907-L914), [DNS configuration](../crates/tdnsd/src/dns.rs) and [transport ingress](../crates/tdns-transport/src/ingress.rs). At `4ca5ab89` only administration was stale. Repeat the full release capture and independent `--release --check` replay for both sections. A source mismatch alone establishes no protocol regression.
+**26 December 2026.** Both input sets failed the [freshness check](../tools/decision-coverage/dnscrypt.py) at `56227688` after the vendored Hickory changes. The [release capture and clean replay at `712e9def`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-712e9def) reproduced the protocol and administration decisions. Both input checks and the source-boundary controls now pass. Structural coverage review remains open.
 
 The [release capture at `056dcffc`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-056dcffc) and its independent replay reproduced both sections for that build. They superseded the [older record](https://github.com/arthurianresolve/technitiumdns-rs/blob/0486d568/evidence/dnscrypt/decisions.json), which failed both input checks at `9e7819a3` after the lockfile change. The [161 DNSCrypt-enabled daemon tests](../evidence/s03/VALIDATION-2026-12-24.md) retain their separate functional scope.
 

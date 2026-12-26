@@ -24,9 +24,8 @@ stock daemon. A concurrent changed-CNAME run served the stale answer.
 [Two complete serial runs](integrated-forwarder-8c282fed/README.md#timing-and-reproduction)
 passed with unchanged deadlines. Concurrent timing remains open.
 
-The [current replays](RESOLVER-REPLAY-4fc0c7d8.md) cover eight of the
-nine [accounting campaigns](ACCOUNTING-REFRESH.md). The forwarding index
-still needs a current comparison. The [S03 inventory](../s03/current-refresh-d08ea0f9/README.md)
+The [current replays](RESOLVER-REPLAY-4fc0c7d8.md) cover all nine
+[accounting campaigns](ACCOUNTING-REFRESH.md). The [S03 inventory](../s03/current-refresh-d08ea0f9/README.md)
 and all 58 profiles passed reconstruction. The
 [canonical peer review](../s03/canonical-peer-condition-pairs.md) accepted
 two S03 condition pairs. S05 MC/DC remains open.
@@ -58,18 +57,15 @@ has been recorded.
 
 ### Forwarding-index comparison status
 
-The [Q033 comparison](forwarding-index-current/README.md) for `S05-FORWARD-001`
-used producer `b34d9a0c` and verification at `decd26ab`. The index and prior
-linear scanner each matched all 480 original selector observations in both
-passes. Six Rust daemon runs matched the original client bytes, selected
-peers and cold/warm work across the 769-exchange UDP schedule. The
-[source-bound report](forwarding-index-current/report.json) records 14
-original internal cache callbacks per pass. Rust callbacks were unmeasured.
-
-The [later accounting replay](forwarding-index-accounting-refresh/report.json)
-at `d217494f` records 14 original controls and ten candidate runs. The
-physical comparison used UDP with validation off. TLS, DNSSEC, reload,
-representative load and independent acceptance remain open.
+The [current Q033 comparison](forwarding-index-4fc0c7d8/report.json) for
+`S05-FORWARD-001` used producer `4fc0c7d8` and verification at `712e9def`.
+The index and prior scanner each matched all 480 original selector rows
+in both passes. Six Rust daemon runs matched client bytes, selected peers
+and upstream work across 769 UDP exchanges each. The [original campaign](forwarding-index-current/README.md)
+and [accounting replay](forwarding-index-accounting-refresh/report.json)
+retain their own scope. Rust internal callbacks remain unmeasured.
+TLS, validation, reload, representative load and independent acceptance
+remain open.
 
 ## Evidence by tested revision
 
