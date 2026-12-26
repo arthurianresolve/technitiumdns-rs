@@ -1,6 +1,7 @@
 """Integrity checks for the reviewed, offline evidence sets."""
 import hashlib
 import json
+import subprocess
 
 from compare_policy_lists import require
 from verify_policy_decisions import verify_policy_decisions
@@ -81,9 +82,37 @@ def check_transport(name, record):
         raise ValueError(f'unreviewed S03 report: {name}')
 
 
+def verify_s03_checker_archive(root):
+    """Retain the historical checker run without current-runtime or review credit."""
+    from runtime_qualification import qualify_runtime_source
+    from runtime_source import objects
+
+    path = root / 'evidence/s03/evidence-qualification-validation.json'
+    raw = path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() ==
+            '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
+            'archived checker qualification changed')
+    record = json.loads(raw)
+    require(record['case'] == 'S03-EVIDENCE-QUALIFICATION-001'
+            and same_record(record['accepted_pair_credit_delta'], 0)
+            and record['release_critical_denominator'] is record['release_coverage_percent'] is None
+            and record['independent_review'] == 'pending'
+            and record['current_qualification']['native_exit'] == 1,
+            'archived checker scope or credit differs')
+    for key in ('baseline_commit', 'reconciled_parent_commit'):
+        qualify_runtime_source(record['runtime_source'], root, record[key], require_current=False)
+    require(objects(root, record['archived_fixture_commit']) ==
+            objects(root, record['archived_fixture_runtime_commit']), 'archived checker fixture runtime differs')
+    producer = 'c3ed4ce51372fdf058b2eec079ceaa3c739715a2'
+    for name, digest in record['verification_tool_sources'].items():
+        original = subprocess.check_output(['git', 'show', producer + ':' + name], cwd=root)
+        require(hashlib.sha256(original).hexdigest() == digest, 'archived checker tool source differs')
+    return record['full_reference_discovery']['tests']
+
+
 def verify_s03(root):
     all_paths = sorted((root / 'evidence/s03').glob('*.json'))
-    additional = S03_FOLLOWUP | set(DECISION_FILES.values())
+    additional = S03_FOLLOWUP | set(DECISION_FILES.values()) | {'evidence-qualification-validation.json'}
     require({path.name for path in all_paths if path.name in additional} == additional,
             'S03 follow-up evidence set is incomplete')
     paths = [path for path in all_paths if path.name not in additional]
@@ -91,6 +120,7 @@ def verify_s03(root):
         check_transport(path.stem, json.loads(path.read_bytes()))
     verify_group(root, paths, '573055fb7c4a3913ae7a6c61bd12474215711f5d045b455a849b76fce44b48ac',
                  'S03 transport and decision summaries')
+    verify_s03_checker_archive(root)
     verify_s03_followup(root)
     qualification = [root / 'evidence/s03' / name for name in DECISION_FILES.values()]
     qualification += [root / 'evidence/s15/doq-cache-qualification' / name

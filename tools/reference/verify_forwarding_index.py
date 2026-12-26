@@ -9,9 +9,11 @@ import forwarding_index_evidence as evidence
 from reviewed_evidence import verify_group
 
 PREVIOUS = evidence.ROOT / 'evidence/s05/forwarding-index-current'
-FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-accounting-refresh'
+ACCOUNTING = evidence.ROOT / 'evidence/s05/forwarding-index-accounting-refresh'
+FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-material-refresh'
 PREVIOUS_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
-GROUP_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
+ACCOUNTING_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
+GROUP_SHA = 'cfd05f16d93a44911e252928f8773fa88e739ee4a1eeeceef59a76216f2e5b37'
 
 
 def verify():
@@ -20,6 +22,10 @@ def verify():
             'previous forwarding index matrix incomplete')
     require((PREVIOUS / 'inputs.json').read_bytes() == (FOLDER / 'inputs.json').read_bytes(),
             'forwarding-index refresh changed the frozen inputs')
+    verify_group(evidence.ROOT, [ACCOUNTING / 'inputs.json', ACCOUNTING / 'report.json'], ACCOUNTING_SHA,
+                 'archived accounting forwarding-index replay')
+    require(evidence.validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), current=False) == 10,
+            'archived accounting forwarding-index matrix incomplete')
     require(GROUP_SHA is not None, 'forwarding-index campaign not qualified')
     verify_group(evidence.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'],
                  GROUP_SHA, 'forwarding-index scoped comparison')

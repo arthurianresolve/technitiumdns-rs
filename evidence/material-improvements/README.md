@@ -47,8 +47,40 @@ rejects the older retry-deadline runtime snapshot. Fresh [native waiter](../s05/
 and [paired caller-deadline](../s05/waiter-deadlines-material-refresh/README.md)
 campaigns now pass all 26 and 32 profiles respectively, including raw audits.
 Sixty-six waiter/freshness rejection tests pass. The campaign registry covers
-the fifteen current-source entry points; it remains separate from execution
-and approval credit. Retry and subsequent source-bound campaigns still need
-their own current runs; those results will be recorded after execution.
+fifteen current-source entry points; it remains separate from execution and
+approval credit.
+
+## Further qualification at eebb4332
+
+The following captures use the same measured runtime as the checks above,
+with separately pinned producers, unchanged reference expectations and raw
+audits. Every preceding group retains its original digest and source scope.
+
+| Campaign | Observed result |
+|---|---|
+| [Default retry deadlines](../s05/waiter-retry-deadlines-material-refresh/README.md) | 56 profiles and 56 matching paired replies; 18 recorded upstream DO differences remain visible. |
+| [DoQ views](../s05/doq-views-material-refresh/README.md) | Eight fresh daemon profiles and the unchanged-driver control pass. |
+| [Cache maintenance](../s05/cache-maintenance-material-refresh/README.md) | Two daemon and six library executions pass. |
+| [Native routing/referrals](../s06/native-integration-material-refresh/README.md) | 38 daemons and 450 client replies match frozen expectations. |
+| [Forwarding index](../s05/forwarding-index-material-refresh/README.md) | The fourteen-process original gate and ten candidate runs pass comparison and raw audit. |
+| [Cache admission](../s05/admission-cache-material-refresh/README.md) | Eight positive/negative stock/observer executions pass. |
+| [Cache state](../s05/cache-state-material-refresh/README.md) | All thirteen suites pass: 52 executions, 72 daemons and 108 publication snapshots. |
+
+The follow-up rejection suites pass 81 tests, with five additional cache-state
+and five forwarding-index tests passing separately. The main verifier passes
+all fifteen refreshed entry points on this runtime. It then finds two older
+S03 issues. A tracked historical checker-run manifest was incorrectly treated
+as an unknown transport report. Its explicit archive check now pins its exact
+bytes, recorded runtime and 85 tool-source hashes at the actual producer,
+without current-runtime or approval credit; three rejection tests pass. The
+next guard rejects the old release-profile source hash for
+`crates/tdns-transport/src/egress.rs`. No source guard is bypassed and no old
+coverage pair receives current credit.
+
+While these captures ran, dev advanced through `6ab07300` with ordinary DNSSEC
+denial corrections and regression changes. Those runtime inputs differ. The
+results above remain evidence for their recorded snapshot and do not qualify
+the combined latest runtime. Reconciliation and further verification remain
+open; none of S01, S03–S06 or the pending deviations is accepted by this record.
 
 No new measured MC/DC pairs or slice acceptance are claimed. The original observation for concurrent management edits, native authority views and local online review remains an explicit evidence gap. Independent compatibility review remains pending.

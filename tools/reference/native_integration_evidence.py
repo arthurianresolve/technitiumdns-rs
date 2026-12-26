@@ -30,11 +30,13 @@ ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_FOLDER = ROOT / 'evidence/s06/native-integration-lifecycle'
 ARCHIVE_SHA = '7e2898df4936da76c75ba550280fd9c9b830e290d79a7ca2c98bcf1bf182400f'
 PREVIOUS = ROOT / 'evidence/s06/native-integration-admission-refresh'
-FOLDER = ROOT / 'evidence/s06/native-integration-accounting-refresh'
+ACCOUNTING = ROOT / 'evidence/s06/native-integration-accounting-refresh'
+FOLDER = ROOT / 'evidence/s06/native-integration-material-refresh'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 SELF = 'tools/reference/native_integration_evidence.py'
 PREVIOUS_SHA = 'f2190040359f419a8b8467c0758fb0e87458a97177c12364e737a18a7a4deafc'
-GROUP_SHA = '1eaefe9e1faeea251d97ac8529df1e1fb0b07fbc24fa4553aa3140381521a0ab'
+ACCOUNTING_SHA = '1eaefe9e1faeea251d97ac8529df1e1fb0b07fbc24fa4553aa3140381521a0ab'
+GROUP_SHA = 'cdc7bcf04dd4ebbf95c42e57c4322c8c8980de7530dc18536109781ddd5318f3'
 CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
 PROFILES = ('routes', 'referrals', 'routes', 'referrals')
 SOURCES = (SELF, PARENT,
@@ -298,6 +300,9 @@ def verify():
     verify_group(ROOT, [PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous native integration replay')
     require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 38,
             'previous native integration matrix incomplete')
+    verify_group(ROOT, [ACCOUNTING / 'report.json'], ACCOUNTING_SHA, 'archived accounting native integration replay')
+    require(validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), require_current=False) == 38,
+            'archived accounting native integration matrix incomplete')
     require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'native integration lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
