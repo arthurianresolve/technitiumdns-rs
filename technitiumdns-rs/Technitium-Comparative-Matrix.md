@@ -8,7 +8,7 @@ A green badge names the winner for one task and configuration. A documented feat
 
 [Xray-core](Technitium-Rust-Source-Audit.md#xray-core-source-supplement--23-december-2026) informed opt-in DoQ reuse and automatic cache reclamation. See [OxiDNS](#oxidns-supplement) for UDP reply sources and forwarding rules, and [EtchDNS](#etchdns-forwarding-comparison) for cache eviction, retries and shared lookups.
 
-**Verification.** The [offline verifier](../tools/reference/verify_evidence.py) passed both [Q045 comparisons](../evidence/s03/Q045-REVIEW-HANDOFF.md) and the [integrated forwarder replay](../evidence/s05/integrated-forwarder-8c282fed/README.md), then stopped at the stale [S03 inventory](../evidence/s03/current-refresh-4ca5ab89/README.md). Separate checks verified admission and cache state. [Seven other campaigns](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) and [both DNSCrypt decision profiles](Technitium-Rust-DNSCrypt.md#local-branch-integration) still need fresh captures. S03, S05 and S06 remain open.
+**Verification.** The [offline verifier](../tools/reference/verify_evidence.py) passed both [Q045 comparisons](../evidence/s03/Q045-REVIEW-HANDOFF.md), the [integrated forwarder](../evidence/s05/integrated-forwarder-8c282fed/README.md), [S03 inventory](../evidence/s03/current-refresh-d08ea0f9/README.md) and [nine resolver campaigns](../evidence/s05/RESOLVER-REPLAY-4fc0c7d8.md). [Both DNSCrypt profiles](Technitium-Rust-DNSCrypt.md#local-branch-integration) reproduced separately. S03, S05 and S06 remain open.
 
 <details>
 <summary>Test results by build</summary>
