@@ -8,6 +8,13 @@ implemented or enabled. The requested implementation order explicitly requires
 independent DNSSEC review first. S05-D does not borrow acceptance from S05-B's
 positive DS/DNSKEY cache or from existing negative-answer caching.
 
+The separate [independent audit](RFC8198-INDEPENDENT-AUDIT.md) is a static
+review of candidate `07365661`. The [implementation correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
+tracks the ordinary validation fixes and their candidate checks. The
+[97-case corpus](RFC8198-REVIEW-CORPUS.json) remains an unexecuted specification;
+neither artifact records George's review decision or approves aggressive proof
+reuse.
+
 Scope: RFC 8198 NSEC and NSEC3 denial-proof reuse for S05-VALIDATION-002 / Q040.
 Review against [RFC 8198](https://www.rfc-editor.org/rfc/rfc8198), RFC 4035,
 RFC 5155, RFC 6840, RFC 8020 and RFC 9276. These references identify the required

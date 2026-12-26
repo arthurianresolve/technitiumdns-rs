@@ -18,7 +18,7 @@ evidence; historical reports remain immutable within their recorded scope.
 | S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Opt-in bounded native DS/DNSKEY reuse added; signed and UDP regressions pass; review/comparison open |
 | S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Opt-in adaptive explicit-forwarder scheduling and physical peer regressions added; review/comparison open |
 | S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native optional control and TTL regressions added; comparison/review open |
-| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. The requested independent DNSSEC review precedes implementation/integration. | Review dossier prepared; George Dietrichsbruckner (MacArthur) designated; decision pending |
+| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. Independent DNSSEC review precedes proof admission and synthesis. | Ordinary validation audit fixes are implemented; the 97-case corpus is unexecuted, George Dietrichsbruckner (MacArthur)'s decision is pending, and aggressive synthesis remains disabled |
 | S05-E / P2 | Indexed ECS cache selection | Preserve exact-source fallback, scope-zero distinctions, expiry/accounting and per-view isolation. Compare a prefix-index candidate against the current scanner in representative daemon workloads. | Measurement required before adoption |
 | S05-E / P2 | Optional persistent positive cache | Evaluate cold-start benefit and I/O/memory cost. A candidate must enforce expiration, clock rollback handling, trust/configuration generation, isolation and admission budgets. | Measurement required before adoption |
 
@@ -58,6 +58,10 @@ direct task state. Measure overhead separately from functional evidence.
 - **S05-D:** `S05-VALIDATION-002`, Q040. Review exact and interval proofs,
   closest encloser, opt-out, wildcard, aliases, zone boundaries, policy changes,
   proof/key expiration and bounded NSEC3 work before enabling synthesis.
+  The [97-case review corpus](RFC8198-REVIEW-CORPUS.json) is an unexecuted
+  specification. The [audit correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
+  documents ordinary validation fixes only; its focused regressions do not qualify
+  proof reuse or close the review gate.
 - **S05-E:** `S05-ECS-001`, `S05-CACHE-ADMISSION-001`. Preserve all current
   selection/cleanup assertions; evaluate both families, views, overlapping and
   exact-source entries, expiration and memory accounting. Persistence tests
@@ -182,6 +186,17 @@ be admitted to authenticated reuse. Eight validation-reuse tests now cover the
 original six schedules plus this paired data/signature control and proof aging.
 The model audit remains separate from George's review and from reference
 compatibility approval.
+
+## Ordinary denial corrections after the RFC 8198 audit
+
+The [implementation correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
+disposes audit findings F1, F2, F4 and F6 for ordinary DNSSEC validation. F3 is
+the already-published received-lifetime correction above. F5 remains a design
+gate: no reusable proof token or aggressive proof store exists. Eleven signed and
+native denial regressions and the locked Rust 1.99.1 workspace suite pass on
+candidate `c15174e8`; the independent corpus has not been executed. These
+candidate checks do not replace pinned-original comparison, MC/DC, integrated
+source refresh or George's review.
 
 ## Implemented S05-C forwarding controls
 
