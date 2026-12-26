@@ -31,7 +31,8 @@ fn s05_validation_002_dname_owner_is_not_a_parent_delegation() {
 
 use futures_util::{Stream, stream};
 use hickory_net::{
-    DnsHandle, NetError, dnssec::DnssecDnsHandle, runtime::TokioRuntimeProvider, xfer::FirstAnswer,
+    DnsError, DnsHandle, NetError, dnssec::DnssecDnsHandle, runtime::TokioRuntimeProvider,
+    xfer::FirstAnswer,
 };
 use hickory_proto::{
     dnssec::{
@@ -75,8 +76,17 @@ fn hash_label(value: &str) -> String {
     .to_string()
 }
 fn nsec3(owner: &str, next: &str, opt_out: bool, types: &[RecordType]) -> Record {
+    nsec3_in_zone(owner, next, opt_out, types, "example.")
+}
+fn nsec3_in_zone(
+    owner: &str,
+    next: &str,
+    opt_out: bool,
+    types: &[RecordType],
+    zone: &str,
+) -> Record {
     Record::from_rdata(
-        name(&format!("{}.example.", hash_label(owner))),
+        name(&format!("{}.{}", hash_label(owner), zone)),
         60,
         RData::DNSSEC(DNSSECRData::NSEC3(
             NSEC3::try_new(
@@ -153,6 +163,15 @@ fn configured_with_wildcard(
     proofs: Vec<Record>,
     wildcard: Option<Name>,
 ) -> DnssecDnsHandle<Peer> {
+    configured_with_soa(query, rcode, proofs, wildcard, true)
+}
+fn configured_with_soa(
+    query: &Query,
+    rcode: ResponseCode,
+    proofs: Vec<Record>,
+    wildcard: Option<Name>,
+    include_soa: bool,
+) -> DnssecDnsHandle<Peer> {
     let zone = name("example.");
     let key = signer(&zone);
     let mut anchors = TrustAnchors::empty();
@@ -170,22 +189,24 @@ fn configured_with_wildcard(
     denial.metadata.response_code = rcode;
     // A peer AD bit is not sufficient. Opt-out-dependent conclusions must clear it.
     denial.metadata.authentic_data = true;
-    denial.add_authorities(sign(
-        vec![Record::from_rdata(
-            zone.clone(),
-            60,
-            RData::SOA(SOA::new(
-                name("ns.example."),
-                name("hostmaster.example."),
-                1,
+    if include_soa {
+        denial.add_authorities(sign(
+            vec![Record::from_rdata(
+                zone.clone(),
                 60,
-                60,
-                60,
-                60,
-            )),
-        )],
-        &key,
-    ));
+                RData::SOA(SOA::new(
+                    name("ns.example."),
+                    name("hostmaster.example."),
+                    1,
+                    60,
+                    60,
+                    60,
+                    60,
+                )),
+            )],
+            &key,
+        ));
+    }
     for proof in proofs {
         denial.add_authorities(sign(vec![proof], &key));
     }
@@ -487,6 +508,39 @@ async fn s05_validation_002_mixed_nsec3_parameters_cannot_form_one_proof() {
             .is_err()
         );
     }
+}
+
+#[tokio::test]
+async fn s05_validation_002_mixed_nsec3_zones_cannot_form_one_proof() {
+    let query = Query::query(name("a.c.x.w.example."), RecordType::A);
+    let proofs = vec![
+        nsec3_in_zone(
+            "example.",
+            "ns1.example.",
+            false,
+            &[RecordType::SOA, RecordType::NS],
+            "example.",
+        ),
+        nsec3_in_zone(
+            "x.w.other.example.",
+            "ai.other.example.",
+            false,
+            &[RecordType::MX],
+            "other.example.",
+        ),
+    ];
+    let err = configured_with_soa(&query, ResponseCode::NXDomain, proofs, None, false)
+        .lookup(query, DnsRequestOptions::default())
+        .first_answer()
+        .await
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        NetError::Dns(DnsError::Nsec {
+            proof: Proof::Bogus,
+            ..
+        })
+    ));
 }
 
 #[tokio::test]
