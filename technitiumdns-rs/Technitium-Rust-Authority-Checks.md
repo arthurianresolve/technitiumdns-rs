@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.14 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.15 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -115,7 +115,16 @@ Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645ee
 
 ## Q040 Independent DNSSEC checks
 
-The [DNSKEY reuse and source-bound S05 replay](../evidence/s05/S05-DNSKEY-REUSE-48BBEC4.md) measured fewer authenticated DNSKEY requests on valid NSEC3 denial. The retired-signature path still repeats failed key and fallback work. Keep both paths in the peer-work comparison.
+**Ordinary denial validation.** At `bb03ab7b` the [resolver package suite](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md#candidate-checks) passed, including 17 denial tests. The [RFC 8198 corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) maps 40 of 97 IDs in nine families to 53 distinct signed configurations. The other 57 cases still need fixtures or the proposed proof cache. Reconcile each mapped query and proof with its oracle before counting exact matches.
+
+| Corpus case | Specified query | Executable regression |
+|---|---|---|
+| `R8198-NSEC3-ROLES/published-wildcard-positive` | MX for `a.z.w.example.` | [A for the same owner](../crates/tdns-resolver/tests/denial_review.rs#L876-L890) |
+| `R8198-DS-CUT/optout-complete-cpe` | DS for `c.example.` | [DS for `a.example.`](../crates/tdns-resolver/tests/denial_review.rs#L448-L468) |
+
+The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) distinguishes the pre-fix parent-zone error from the sibling-zone negative control. Check signer identity independently of SOA-zone membership, especially across nested zones. Repeat the pinned-original comparisons and signed integration. [Independent review](../evidence/s05/RFC8198-REVIEW.md) remains pending. Aggressive negative synthesis stays disabled.
+
+The [DNSKEY reuse and source-bound S05 replay](../evidence/s05/S05-DNSKEY-REUSE-48BBEC4.md) measured fewer authenticated DNSKEY requests on valid NSEC3 denial. The retired-signature path still repeats failed key and fallback work. Keep both paths in the peer-work comparison. Test the separate [route-local positive DS and DNSKEY cache](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md#implemented-s05-b-reuse) with reuse disabled and enabled. Require that a reused proof cannot extend newly received data or signature TTLs.
 
 Run the [signed daemon matrix](../tools/reference/replay_signed_routes.py) and the [negative-proof replay](../tools/reference/replay_daemon_negative_proof.py) with an independent validator, explicit synthetic trust anchor and controlled validation time. The [ordinary denial comparison](../evidence/s05/NEGATIVE-PROOF-REVIEW.md) matched client replies but recorded extra cold requests. For [contradictory signed NSEC](../evidence/s05/resolver-negative-semantic-reference.json), compare the first checked reply separately. The original set AD with EDE 12. Rust returned SERVFAIL with AD clear. Q040 remains open for independent review of both differences.
 

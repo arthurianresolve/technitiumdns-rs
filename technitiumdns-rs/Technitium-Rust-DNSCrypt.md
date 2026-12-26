@@ -63,7 +63,7 @@ Each bundle record consists of a 124-byte signed certificate followed by its 32-
 
 Replace the file atomically and send SIGUSR2 to the running daemon. SIGHUP remains dedicated to authority reload. A rejected update leaves the last loaded bundle active. Retain all unexpired records unless deliberately withdrawing a key. Removing a record withdraws it immediately for new requests. A timer prunes expired records and cached shared keys. Remove expired material from disk separately. Monitor the schedule and provision successors before the last certificate expires. The service does not issue its own certificates. With no valid certificate the DNSCrypt listener stops answering until a valid reload.
 
-**Signal behaviour on Linux.** On `SIGUSR1` the [daemon](../crates/tdnsd/src/main.rs#L894-L901) prints transport counters followed by [native resolver counters](../crates/tdns-resolver/src/counters.rs) when `--resolver-config` is active. On `SIGUSR2` it prints client-admission counts. With a [DNSCrypt listener](../crates/tdnsd/src/dns.rs#L106-L110), `SIGUSR2` also requests a key-bundle reload. Check the bundle before sending that signal. A snapshot alone does not confirm reload success.
+**Signal behaviour on Linux.** On `SIGUSR1` the [daemon](../crates/tdnsd/src/main.rs#L907-L914) prints transport counters followed by [native resolver counters](../crates/tdns-resolver/src/counters.rs) when `--resolver-config` is active. On `SIGUSR2` it prints client-admission counts. With a [DNSCrypt listener](../crates/tdnsd/src/dns.rs#L106-L110), `SIGUSR2` also requests a key-bundle reload. Check the bundle before sending that signal. A snapshot alone does not confirm reload success.
 
 DNSCrypt UDP and TCP participate in [shared encrypted-client admission](../evidence/s03/CLIENT-FAIRNESS.md) alongside DoT, DoH and DoQ. The limits distinguish connections, requests and cold resolver waiters. Source ports do not create separate client identities.
 
@@ -109,7 +109,7 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
-**24 December 2026.** At `4ca5ab89` the [input check](../tools/decision-coverage/dnscrypt.py) matches the protocol sources and rejects the administration digest. The resolver snapshot changed [`main.rs`](../crates/tdnsd/src/main.rs#L894-L901) in `02bb63aa`. Repeat the full release capture and independent `--release --check` replay before relying on the administration results.
+**26 December 2026.** At `56227688` the [input check](../tools/decision-coverage/dnscrypt.py) rejects both protocol and administration digests. Both include the changed vendored Hickory sources. Administration also includes [daemon options and signals](../crates/tdnsd/src/main.rs#L907-L914), [DNS configuration](../crates/tdnsd/src/dns.rs) and [transport ingress](../crates/tdns-transport/src/ingress.rs). At `4ca5ab89` only administration was stale. Repeat the full release capture and independent `--release --check` replay for both sections. A source mismatch alone establishes no protocol regression.
 
 The [release capture at `056dcffc`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-056dcffc) and its independent replay reproduced both sections for that build. They superseded the [older record](https://github.com/arthurianresolve/technitiumdns-rs/blob/0486d568/evidence/dnscrypt/decisions.json), which failed both input checks at `9e7819a3` after the lockfile change. The [161 DNSCrypt-enabled daemon tests](../evidence/s03/VALIDATION-2026-12-24.md) retain their separate functional scope.
 
