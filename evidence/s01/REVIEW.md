@@ -44,3 +44,12 @@ S02 can proceed using the accepted S00 baseline. The maintainer must revisit
 this gate if the MSRV, fixture identity, resource contract or observer changes.
 DNS wire compatibility, real dispatcher observations and critical MC/DC
 remain outside this review.
+
+## Resource-report extension
+
+The opt-in resource report changes the resource and diagnostic contract covered
+by this historical review. S01 is reopened for Q046. The earlier acceptance
+remains evidence for its recorded revision; it does not approve the extension.
+The [implementation evidence](../material-improvements/README.md) records the
+ownership, cancellation, signal-compatibility and shutdown checks. Current
+candidate verification and independent review remain required.

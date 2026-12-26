@@ -17,7 +17,7 @@ from runtime_source import capture_runtime_source
 
 from s03_cohort import INVENTORY, ORDINARY
 SOURCE = 'crates/tdnsd/src/main.rs'
-SPANS = [(394, 9, 394, 51), (395, 12, 395, 50), (396, 12, 396, 50), (397, 12, 397, 31)]
+SPANS = [(413, 9, 413, 51), (414, 12, 414, 50), (415, 12, 415, 50), (416, 12, 416, 31)]
 EXPRESSIONS = ['encrypted_connections_per_client.is_some()', 'encrypted_streams_per_client.is_some()',
                'encrypted_waiters_per_client.is_some()', '!encrypted_listener']
 POLICY_ERROR = 'encrypted client limits require an encrypted DNS listener'

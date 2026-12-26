@@ -39,6 +39,10 @@ LAYOUTS = {
         49999, 99835, 1195731, 0xc2fd8, 0x12809e8, bytes.fromhex('10c3ab1af85d54b0f6570b796c8d64b241a32e3b'),
         '67be190b21472640721dbc4bf94a281208c51c3cc354f7cafb5e6f0cbca5b71d',
         '888ea5bac00a81741f4ca68fbffe6583097ec2b5e7efd6fac55c42ada0b241c1'),
+    'b8d7a14217985e72d5cefdeed9aadcc6a171dde37da1a55265abb417648c3fae': Layout(
+        50772, 101581, 1209503, 0xc6668, 0x12e58d8, bytes.fromhex('794a8871e4d283c98aa0fc450d98448e7848a35c'),
+        '6a009c415a16413cb7f8318871b9162908c0d8d349de18b947f9e13a32aadbcd',
+        'cf4d480ed6758b6afdfbacb719ccfdab06c90d27a2b5f738a816e87b97ecf2b5'),
 }
 
 
@@ -92,7 +96,7 @@ def branches(mapping, values):
 
 
 def read(raw, disposition):
-    """Use only the four symbols from a validated mapping disposition."""
+    """Use only symbols from a validated mapping disposition."""
     data, counters, delta = sections(raw, disposition['binary_sha256'])
     results = {}
     for symbol, row in disposition['functions'].items():

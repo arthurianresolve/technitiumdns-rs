@@ -11,8 +11,36 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
 | S06-PUBLISH-001/002 | View-aware Store publication and opt-in online control | Tests pin old snapshots, reject regressed serials and stale preview identity, verify restart recovery, and require scoped removal names. The real daemon keeps serving during a partial control frame and preview, rejects wrong digest/base, publishes the reviewed answer and recovers after restart. |
 
-The earlier S05 integration evidence retains its original source. Changing runtime inputs requires requalification through the existing checks. The new freshness report identifies changed campaigns and does not rewrite archived results or expected packets.
+The earlier S05 integration evidence retains its original source. The [fresh integrated qualification](../s05/integrated-forwarder-24c7c879/README.md) matches the current runtime and frozen expectations. The [fresh transport cohort](../s03/current-refresh-875966b3/README.md) repeats the inventory, 11 candidate pairs and 16 two-interface replies without transferring accepted coverage. The freshness report identifies other changed campaigns and does not rewrite archived results or expected packets.
 
-The first default workspace run failed the existing future-signature ECS test at its one-second peer deadline under shared-host load. Its isolated rerun passed. The isolated rerun passed. The two-thread workspace run then exposed extra diagnostic frames appended to the established signal output. Consolidated resource reporting is now opt-in with `--resource-report`. The existing counter collectors and a new running/shutdown report test verify the correction. Final results are recorded below after verification completes.
+The first default workspace run failed the existing future-signature ECS test at its one-second peer deadline under shared-host load. Its isolated rerun passed. The two-thread workspace run then exposed extra diagnostic frames appended to the established signal output. Consolidated resource reporting is now opt-in with `--resource-report`. The existing counter collectors and a new running/shutdown report test verify the correction.
+
+## Verification after the dev reconciliation
+
+The candidate at `875966b3` includes published dev at `4d2ce223`. Its measured
+runtime inputs match the fresh integrated build and capture revisions above.
+The locked Rust 1.99.1 default workspace suite passes: **1,072 passed, 16
+ignored**, across 94 result summaries including documentation tests. It ran
+with one test thread, incremental compilation disabled and development debug
+information disabled. Formatting and API-plan consistency pass; the API check
+covers 287 pairs and skips the optional client/upstream source comparisons.
+Twelve freshness/deviation tests and 84 integrated/transport evidence tests pass.
+
+An initial reconciled-candidate workspace run failed the client-fairness
+snapshot header assertion (two fields observed, three expected). A capture
+build was using the same target directory and could replace the daemon path
+while tests ran. The same test passed both alone and under workspace feature
+unification. The capture now uses a separate build target and frozen image;
+the full stable-target rerun passes. The failed run is retained outside Git
+and excluded from pass claims. No production behavior was changed for this
+verification setup issue.
+
+Raw audits reconstruct all ten admission profiles, twelve listener profiles
+and thirty-six HTTP physical profiles against the new instrumented image.
+The full evidence verifier passes the integrated and current S03 groups, then
+rejects the older retry-deadline runtime snapshot. Subsequent source-bound
+campaigns still need their own current runs. Optional DNSCrypt, final Clippy
+and remaining campaign results will be added after execution; they are not
+claimed by this record.
 
 No new measured MC/DC pairs or slice acceptance are claimed. The original observation for concurrent management edits, native authority views and local online review remains an explicit evidence gap. Independent compatibility review remains pending.

@@ -19,7 +19,7 @@ class IntegratedForwarderTests(unittest.TestCase):
     def test_complete_replay(self):
         self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
-                                                  forwarding_tests=56))
+                                                  forwarding_tests=57))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
         original = runtime_source.objects
@@ -45,14 +45,29 @@ class IntegratedForwarderTests(unittest.TestCase):
                 (lambda r: r['inputs_sha256'].update({'tools/resolver-spike/Cargo.lock': '0'*64}), 'input changed'),
                 (lambda r: r['peer'].update(tree='0'*40), 'validation peer changed'),
                 (lambda r: r['peer']['artifacts'].pop(), 'peer project rebuild'),
+                (lambda r: r['peer']['project_artifacts'].pop(), 'peer project rebuild'),
+                (lambda r: r['peer']['project_artifacts'][0].update(fresh=True), 'peer project rebuild'),
+                (lambda r: r['peer']['project_artifacts'][0].update(fresh=0), 'peer project rebuild'),
+                (lambda r: r['peer']['project_artifacts'][0].update(manifest='Cargo.toml'), 'peer project rebuild'),
                 (lambda r: r['stock']['project_artifacts'][0].update(fresh=True), 'rebuild differs'),
                 (lambda r: r['matrix'].update(observer=r['matrix']['stock']), 'role separation'),
-                (lambda r: r['forwarding_tests']['passed'].pop(), 'test coverage')):
+                (lambda r: r['forwarding_tests']['passed'].pop(), 'test coverage'),
+                (lambda r: r['forwarding_tests']['compiled'].pop(), 'test coverage'),
+                (lambda r: r['forwarding_tests']['compiled'].append('uncaptured_test'), 'test coverage')):
             with self.subTest(message=message):
                 altered = copy.deepcopy(self.build)
                 change(altered)
                 with self.assertRaisesRegex(ValueError, message):
                     trials.validate_build(altered, self.previous)
+
+    def test_equal_test_lists_still_require_the_original_regressions(self):
+        altered = copy.deepcopy(self.build)
+        baseline = json.loads((trials.BASELINE_FOLDER/'build.json').read_bytes())
+        name = baseline['forwarding_tests']['passed'][0]
+        for field in ('compiled', 'passed'):
+            altered['forwarding_tests'][field].remove(name)
+        with self.assertRaisesRegex(ValueError, 'test coverage'):
+            trials.validate_build(altered, self.previous)
 
     def test_integrated_authority_rejections(self):
         expected = json.loads((trials.S05/'cache-state/integrated-a.json').read_bytes())
