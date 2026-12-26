@@ -2,8 +2,14 @@
 
 import copy
 import importlib.util
+import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+
+import runtime_source
+import verify_s03_receive_harness as gate
+from verify_s03_followup import validate_receive_pair, verify as verify_followup
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,6 +70,79 @@ class ReceiveHarnessSourceTests(unittest.TestCase):
                 fn['count'] = True
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 collector.branch(changed, location, 'Destination7receive')
+
+
+class ReceiveHarnessEvidenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reports = [json.loads((gate.FOLDER / name).read_bytes()) for name in ('a.json', 'b.json')]
+
+    def test_pinned_current_group_and_independent_builds(self):
+        self.assertEqual(gate.verify(), dict(candidate_pairs=2, physical_executions=12, accepted_pairs=0,
+                                            release_critical_denominator=None, release_coverage_percent=None))
+
+    def test_mutations_reach_source_scope_build_and_observation_guards(self):
+        changes = [
+            (('daemon_release_credit',), True, 'scope or schema'),
+            (('accepted_pair_credit',), False, 'scope or schema'),
+            (('release_coverage_percent',), 100, 'scope or schema'),
+            (('review_status',), 'approved', 'scope or schema'),
+            (('inputs', 'crates/tdns-transport/src/udp_destination.rs'), '0' * 64, 'recorded source'),
+            (('source_sites', 'receive', 'line'), 29, 'source coordinates'),
+            (('source_sites', 'truncation', 'line'), 98, 'source coordinates'),
+            (('build', 'fresh_harness'), False, 'build identity'),
+            (('build', 'harness_overlay_sha256'), '0' * 64, 'build identity'),
+            (('observations', 0, 'execution', 'isolated_loopback'), False, 'isolated process'),
+            (('observations', 0, 'execution', 'exit_code'), False, 'isolated process'),
+            (('observations', 0, 'site', 'function_count'), True, 'isolated compiled occurrence'),
+            (('observations', 1, 'truncation_site'), {}, 'skipped truncation'),
+            (('observations', 2, 'stdout'), 'truncated accepted oversized packet', 'truncation outcome'),
+            (('controls_rejected',), collector.CONTROLS[:-1], 'rejection controls'),
+        ]
+        for path, value, reason in changes:
+            report = copy.deepcopy(self.reports[0]); cell = report
+            for key in path[:-1]:
+                cell = cell[key]
+            cell[path[-1]] = value
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, reason):
+                gate.validate(report)
+
+    def test_repetition_cannot_reuse_a_build_or_profile(self):
+        with self.assertRaisesRegex(ValueError, 'reused a build'):
+            gate.validate_repetition([self.reports[0], self.reports[0]])
+        changed = copy.deepcopy(self.reports)
+        changed[1]['observations'][0]['profile_sha256'] = changed[0]['observations'][0]['profile_sha256']
+        with self.assertRaisesRegex(ValueError, 'reused a build, process or profile'):
+            gate.validate_repetition(changed)
+
+    def test_current_runtime_guard_and_explicit_archive_mode(self):
+        actual = runtime_source.objects
+
+        def altered(root, ref):
+            result = actual(root, ref)
+            return dict(result, crates='0' * 40) if ref == 'HEAD' else result
+
+        with patch.object(runtime_source, 'objects', side_effect=altered):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+                gate.validate(self.reports[0])
+            self.assertEqual(gate.validate(self.reports[0], current=False), 2)
+        for mode in (None, 0, 1, 'false'):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+                gate.validate(self.reports[0], current=mode)
+
+    def test_historical_receive_hash_remains_strict_and_source_bound(self):
+        report = json.loads((ROOT / 'evidence/s03/udp-destination-harness-pairs-2ea9ffb.json').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'isolated receive harness identity differs'):
+            validate_receive_pair(ROOT, report, report['crate_tree'])
+        validate_receive_pair(ROOT, report, report['crate_tree'], require_current=False)
+        report['source_sha256'] = collector.sha(collector.SOURCE)
+        with self.assertRaisesRegex(ValueError, 'isolated receive harness identity differs'):
+            validate_receive_pair(ROOT, report, report['crate_tree'], require_current=False)
+
+    def test_followup_requires_current_receive_qualification_before_archiving(self):
+        with patch.object(gate, 'verify', side_effect=ValueError('current receive qualification missing')):
+            with self.assertRaisesRegex(ValueError, 'current receive qualification missing'):
+                verify_followup(ROOT, refresh_receive_harness=True)
 
 
 if __name__ == '__main__':

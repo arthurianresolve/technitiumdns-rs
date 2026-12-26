@@ -137,3 +137,29 @@ release-profile report as archived evidence. Other historical scope guards
 remain enabled. No daemon release or accepted condition-coverage credit is
 transferred. The freshness registry now covers sixteen current-source entry
 points.
+
+## Ingress reconciliation and receive harness
+
+The merge at `778e2c6f` incorporates dev `67c47cd1`, including the canonical-peer
+condition refactor and its three passing focused tests. Runtime snapshots for
+the preceding qualification remain historical after this ingress change.
+The [current receive harness](../s03/receive-harness-fe9b24ed/README.md) passes
+twelve isolated executions in two freshly compiled builds, with two candidate
+condition pairs, seven rejected controls per build and complete raw audits.
+Ten receive-harness tests pass. No earlier pair receives current credit.
+
+The first locked workspace attempt exhausted the task's memory-backed build
+directory during compilation. A completed task-only build cache was cleaned
+after its frozen images were confirmed retained. The corrected run uses the
+same source, test expectations and single-threaded test configuration; its
+result remains separate from the excluded incomplete attempt. Remaining
+runtime campaigns and older transport scopes still require qualification.
+
+The retry passes **1,086 tests, sixteen ignored**, across 95 result summaries.
+Formatting and API-plan checks pass; the API check covers 287 pairs and skips
+the optional upstream/client-source comparisons. The receive/archive/freshness
+suite passes 53 tests with the reduced archive fixture. The completed MSRV test
+executable hashes and default daemon are retained outside Git; retiring 83
+completed test executables recovered 861 MiB without changing source or tests.
+Dev later advanced to `b044931f` with additional denial work. Those incoming
+changes have been inspected but are not part of this tested runtime.

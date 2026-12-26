@@ -1,0 +1,148 @@
+"""Verify source-bound wildcard/concrete UDP and packet-truncation candidates."""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from compare_policy_lists import require
+from runtime_qualification import qualify_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+COLLECTOR = 'tools/decision-coverage/s03_udp_destination_single.py'
+FOLDER = ROOT / 'evidence/s03/receive-harness-fe9b24ed'
+GROUP_SHA = 'dc287a42dbe5f5a1cfca33c413942865799aa16bb565b55421eae9247a05c2ba'
+
+
+def collector():
+    spec = importlib.util.spec_from_file_location('s03_receive_collector', ROOT / COLLECTOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def digest(value):
+    return type(value) is str and re.fullmatch('[a-f0-9]{64}', value) is not None
+
+
+def validate(report, *, current=True):
+    require(type(current) is bool, 'receive qualification mode must be boolean')
+    tool = collector()
+    require(report['schema'] == tool.SCHEMA and report['daemon_release_credit'] is False
+            and type(report['accepted_pair_credit']) is int and report['accepted_pair_credit'] == 0
+            and report['release_critical_denominator'] is report['release_coverage_percent'] is None
+            and report['review_status'] == 'pending independent review', 'receive scope or schema differs')
+    commit = report['source_commit']
+    require(type(commit) is str and re.fullmatch('[a-f0-9]{40}', commit) is not None,
+            'receive source commit differs')
+    qualify_runtime_source(report['runtime_source'], ROOT, commit, require_current=current)
+    require(report['crate_tree'] == report['runtime_source']['objects']['crates'], 'receive crate tree differs')
+    paths = [str(path.relative_to(ROOT)) for path in (tool.SOURCE, tool.RUST, ROOT / COLLECTOR, ROOT / 'Cargo.lock')]
+    require(set(report['inputs']) == set(paths), 'receive input set differs')
+    sources = {}
+    for path in paths:
+        sources[path] = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
+        require(hashlib.sha256(sources[path]).hexdigest() == report['inputs'][path],
+                f'receive recorded source differs: {path}')
+        if current:
+            require((ROOT / path).read_bytes() == sources[path], f'receive current source differs: {path}')
+    for key, path in (('source_sha256', paths[0]), ('harness_sha256', paths[1]), ('collector_sha256', COLLECTOR)):
+        require(report[key] == report['inputs'][path], 'receive source identity differs')
+    selected = tool.locations(sources[paths[0]].decode())
+    require(report['source_sites'] == selected, 'receive source coordinates differ')
+    build = report['build']
+    require(report['profile'] == 'nightly optimized release harness'
+            and build['flags'] == tool.FLAGS and build['profile'] == 'release'
+            and build['target'] == 'x86_64-unknown-linux-gnu'
+            and type(build['compiler']) is list and build['compiler'] and 'nightly' in build['compiler'][0]
+            and 'host: x86_64-unknown-linux-gnu' in build['compiler']
+            and all(digest(build[key]) for key in ('binary_sha256', 'build_log_sha256',
+                                                  'harness_lock_sha256', 'manifest_sha256', 'harness_overlay_sha256'))
+            and build['fresh_harness'] is True
+            and build['harness_overlay_sha256'] == hashlib.sha256(tool.harness_source(sources[paths[1]].decode()).encode()).hexdigest()
+            and report['binary_sha256'] == build['binary_sha256'], 'receive build identity differs')
+    profiles, processes = set(), set()
+    for rows in (report['observations'], report['repeated_observations']):
+        require([row['case'] for row in rows] == ['S03-UDP-DEST-RECEIVE-' + case.upper() for case in tool.CASES],
+                'receive case schedule differs')
+        for case, row in zip(tool.CASES, rows, strict=True):
+            require(row['application'] == 'pass' and row['binary_sha256'] == build['binary_sha256']
+                    and all(digest(row[key]) for key in ('profile_sha256', 'export_sha256', 'worker_sha256')),
+                    'receive application or artifact identity differs')
+            observed = row['execution']
+            require(type(observed['pid']) is int and observed['pid'] > 0
+                    and type(observed['exit_code']) is int and observed['exit_code'] == 0
+                    and observed['isolated_loopback'] is True, 'receive isolated process identity differs')
+            profiles.add(row['profile_sha256']); processes.add(observed['pid'])
+            if case == 'truncated':
+                require(row['stdout'] == 'truncated rejected oversized packet', 'receive truncation outcome differs')
+            else:
+                match = re.fullmatch(case + r' received one packet from 127\.0\.0\.1:([0-9]+) at 127\.0\.0\.1:([0-9]+)', row['stdout'])
+                require(match is not None and all(0 < int(port) < 65536 for port in match.groups())
+                        and match[1] != match[2], 'receive loopback packet outcome differs')
+            for key, location, function, counts in (
+                ('site', selected['receive'], 'Destination7receive', (0, 1) if case == 'concrete' else (1, 0)),
+                ('truncation_site', selected['truncation'], 'receive_with_destination',
+                 (1, 0) if case == 'truncated' else (0, 1)),
+            ):
+                site = row[key]
+                if key == 'truncation_site' and case == 'concrete':
+                    require(site is None, 'receive skipped truncation observation differs')
+                    continue
+                require(type(site['compiled_occurrence']) is str and function in site['compiled_occurrence']
+                        and all(type(site[field]) is int for field in ('line', 'column', 'function_count', 'true_count', 'false_count'))
+                        and (site['line'], site['column']) == (location['line'], location['column'])
+                        and site['function_count'] == 1 and (site['true_count'], site['false_count']) == counts,
+                        'receive isolated compiled occurrence differs')
+        require(report['pairs'] == [tool.select_pair(rows[0], rows[1]),
+                                    tool.select_pair(rows[0], rows[2], truncation=True)],
+                'receive pair identity differs')
+    require(len(profiles) == len(processes) == 6, 'receive profile or process identity reused')
+    require(report['controls_rejected'] == tool.CONTROLS, 'receive rejection controls differ')
+    return 2
+
+
+def validate_repetition(reports, *, current=True):
+    require(len(reports) == 2, 'receive independent build repetition missing')
+    for report in reports:
+        validate(report, current=current)
+    first, second = reports
+    require(first['runtime_source'] == second['runtime_source'] and first['inputs'] == second['inputs']
+            and first['build']['binary_sha256'] != second['build']['binary_sha256']
+            and len({row['profile_sha256'] for report in reports
+                     for rows in (report['observations'], report['repeated_observations']) for row in rows}) == 12
+            and len({row['execution']['pid'] for report in reports
+                     for rows in (report['observations'], report['repeated_observations']) for row in rows}) == 12,
+            'receive independent repetition reused a build, process or profile')
+    return dict(candidate_pairs=2, physical_executions=12, accepted_pairs=0,
+                release_critical_denominator=None, release_coverage_percent=None)
+
+
+def verify():
+    require(GROUP_SHA is not None, 'receive current campaign is not qualified')
+    from reviewed_evidence import verify_group
+    paths = [FOLDER / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, paths, GROUP_SHA, 'current receive harness qualification')
+    return validate_repetition([json.loads(path.read_bytes()) for path in paths])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--audit', type=Path, nargs=2, metavar=('RUN_A', 'RUN_B'))
+    args = parser.parse_args()
+    if args.audit:
+        reports = [json.loads((path / 'observations.json').read_bytes()) for path in args.audit]
+        print(validate_repetition(reports))
+        tool = collector()
+        for path in args.audit:
+            tool.replay(path.resolve())
+    else:
+        print(verify())
+
+
+if __name__ == '__main__':
+    main()

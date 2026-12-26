@@ -12,6 +12,12 @@ from verify_current_transport import validate_map
 
 
 class ArchivedS03FixtureTests(unittest.TestCase):
+    def test_fixture_omits_unrelated_captures_without_changing_the_git_snapshot(self):
+        root = archived_root()
+        self.assertFalse((root / 'evidence/s05').exists())
+        self.assertEqual(subprocess.check_output(['git', 'rev-parse', 'HEAD:evidence/s05'], cwd=root),
+                         subprocess.check_output(['git', 'rev-parse', f'{COMMIT}:evidence/s05'], cwd=LIVE_ROOT))
+
     def test_fixture_has_the_exact_recorded_source_and_separate_head(self):
         root = archived_root()
         actual = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()

@@ -547,6 +547,28 @@
         "tools/decision-coverage"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
+    },
+    {
+      "id": "transport-receive-harness",
+      "slice": "S03",
+      "cases": [
+        "S03-UDP-DEST-RECEIVE-WILDCARD",
+        "S03-UDP-DEST-RECEIVE-CONCRETE",
+        "S03-UDP-DEST-RECEIVE-TRUNCATED"
+      ],
+      "baseline": "fe9b24ed8790cce42edceab3d6483f7b0f719a90",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference",
+        "tools/decision-coverage"
+      ],
+      "checker": "tools/reference/verify_s03_receive_harness.py"
     }
   ]
 }

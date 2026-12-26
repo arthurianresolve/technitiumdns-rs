@@ -368,13 +368,22 @@ def validate_scope_candidates(root, candidate_map, release, site_map):
             'S03 release destination candidate map differs from attributed site map')
 
 
-def validate_receive_pair(root, report, crate_tree):
+def validate_receive_pair(root, report, crate_tree, *, require_current=True):
+    require(type(require_current) is bool, 'S03 receive qualification mode must be boolean')
     source = root / 'crates/tdns-transport/src/udp_destination.rs'
+
+    def input_sha(path):
+        if require_current:
+            return sha(root / path)
+        producer = '7ece6e79532a37309091daae0cf9c8632fc057aa'
+        data = subprocess.check_output(['git', 'show', f'{producer}:{path}'], cwd=root)
+        return hashlib.sha256(data).hexdigest()
+
     require(report['schema'] == 'technitiumdns-rs.s03-udp-destination-harness-pairs.v1'
             and report['crate_tree'] == crate_tree
-            and report['source_sha256'] == sha(source)
-            and report['harness_sha256'] == sha(root / 'tools/decision-coverage/s03_udp_destination_single.rs')
-            and report['collector_sha256'] == sha(root / 'tools/decision-coverage/s03_udp_destination_single.py')
+            and report['source_sha256'] == input_sha(str(source.relative_to(root)))
+            and report['harness_sha256'] == input_sha('tools/decision-coverage/s03_udp_destination_single.rs')
+            and report['collector_sha256'] == input_sha('tools/decision-coverage/s03_udp_destination_single.py')
             and report['profile'] == 'nightly optimized release harness'
             and [pair['site'] for pair in report['pairs']] == [
                 'S03-UDP-DEST-D02', 'S03-UDP-DEST-D05']
@@ -991,12 +1000,17 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             'S03 full critical coverage was claimed without a complete release inventory')
 
 
-def verify(root, *, refresh_release_harness=False):
+def verify(root, *, refresh_release_harness=False, refresh_receive_harness=False):
     require(type(refresh_release_harness) is bool, 'S03 release-harness refresh mode must be boolean')
+    require(type(refresh_receive_harness) is bool, 'S03 receive-harness refresh mode must be boolean')
     if refresh_release_harness:
         from verify_s03_release_harness import ROOT as current_root, verify as verify_release_harness
         require(Path(root).resolve() == current_root, 'S03 current release-harness root differs')
         verify_release_harness()
+    if refresh_receive_harness:
+        from verify_s03_receive_harness import ROOT as current_root, verify as verify_receive_harness
+        require(Path(root).resolve() == current_root, 'S03 current receive-harness root differs')
+        verify_receive_harness()
     reports = {name: load(root, name) for name in CHECKSUMS}
     for path in ('tools/reference/WildcardUdp/Program.cs',
                  'tools/reference/capture_wildcard_udp.py',
@@ -1031,7 +1045,8 @@ def verify(root, *, refresh_release_harness=False):
         root, reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'], site_map)
     receive_pair = reports['evidence/s03/udp-destination-harness-pairs-2ea9ffb.json']
-    validate_receive_pair(root, receive_pair, measured_crates)
+    validate_receive_pair(root, receive_pair, measured_crates,
+                          require_current=not refresh_receive_harness)
     listener_tls = reports['evidence/s03/listener-tls-pairs-7ece6e7.json']
     validate_listener_tls_pairs(root, listener_tls, measured_crates)
     egress_source = reports['evidence/s03/egress-source-pairs-e6cfebf.json']
