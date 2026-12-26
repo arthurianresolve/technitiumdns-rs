@@ -17,7 +17,10 @@ The first default workspace run failed the existing future-signature ECS test at
 
 ## Verification after the dev reconciliation
 
-The candidate at `875966b3` includes published dev at `4d2ce223`. Its measured
+The tested candidate at `875966b3` includes published dev at `4d2ce223`. The
+subsequent merge at `aa2e2cfa` includes published dev at `d56bda62` and changes
+none of the measured runtime inputs. Its new Q045 original comparison remains
+separate from this candidate's transport evidence. The measured
 runtime inputs match the fresh integrated build and capture revisions above.
 The locked Rust 1.99.1 default workspace suite passes: **1,072 passed, 16
 ignored**, across 94 result summaries including documentation tests. It ran
@@ -25,6 +28,8 @@ with one test thread, incremental compilation disabled and development debug
 information disabled. Formatting and API-plan consistency pass; the API check
 covers 287 pairs and skips the optional client/upstream source comparisons.
 Twelve freshness/deviation tests and 84 integrated/transport evidence tests pass.
+The optional DNSCrypt daemon suite passes **168 tests, four ignored**. Strict
+all-feature workspace Clippy passes with `-D warnings`.
 
 An initial reconciled-candidate workspace run failed the client-fairness
 snapshot header assertion (two fields observed, three expected). A capture
@@ -38,9 +43,12 @@ verification setup issue.
 Raw audits reconstruct all ten admission profiles, twelve listener profiles
 and thirty-six HTTP physical profiles against the new instrumented image.
 The full evidence verifier passes the integrated and current S03 groups, then
-rejects the older retry-deadline runtime snapshot. Subsequent source-bound
-campaigns still need their own current runs. Optional DNSCrypt, final Clippy
-and remaining campaign results will be added after execution; they are not
-claimed by this record.
+rejects the older retry-deadline runtime snapshot. Fresh [native waiter](../s05/native-waiter-lifecycle-material-refresh/README.md)
+and [paired caller-deadline](../s05/waiter-deadlines-material-refresh/README.md)
+campaigns now pass all 26 and 32 profiles respectively, including raw audits.
+Sixty-six waiter/freshness rejection tests pass. The campaign registry covers
+the fifteen current-source entry points; it remains separate from execution
+and approval credit. Retry and subsequent source-bound campaigns still need
+their own current runs; those results will be recorded after execution.
 
 No new measured MC/DC pairs or slice acceptance are claimed. The original observation for concurrent management edits, native authority views and local online review remains an explicit evidence gap. Independent compatibility review remains pending.

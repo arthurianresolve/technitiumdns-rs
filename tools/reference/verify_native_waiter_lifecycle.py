@@ -18,8 +18,9 @@ ARCHIVES[POOL_FOLDER] = '0363f743f566f82ab658f0a9fe159be6c4b1e9b09334560718d60f2
 ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-encrypted-refresh'
 ARCHIVES[ENCRYPTED_FOLDER] = '2af9a3645f431f72f90826aa985ad2b469c1c340957b64117d14b99816f80a6f'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-client-admission-refresh'] = '4e8b6bda56f4aa3618ccfe2cd6f0605350b52f7c3de5b23bbbcea6d426258fe3'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-accounting-refresh'
-GROUP_SHA = 'f8e5a663cfdfb25c2507c40808c4426e2470d3a1e66220d3487fd49b959d9a92'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-accounting-refresh'] = 'f8e5a663cfdfb25c2507c40808c4426e2470d3a1e66220d3487fd49b959d9a92'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-material-refresh'
+GROUP_SHA = '5235f3c2f6d5199f8ffe46d6126727eb0447f7f2c7553173b81365de1bb4ae99'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh'] = '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'
 
 

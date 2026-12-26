@@ -20,8 +20,9 @@ ARCHIVES[POOL_FOLDER] = '7c2ef027581602353a84d54a32dd326f441b93be2a0f77c111c1087
 ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-encrypted-refresh'
 ARCHIVES[ENCRYPTED_FOLDER] = 'e747793998faabeff0c305be93afc12432c43bc1ea6cb292ab65e09688a44e4b'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-admission-refresh'] = 'c0eaf2c0291920a78614544b102227a78623aab83c9bd0c7a5b6ad1c1cba0e78'
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-accounting-refresh'
-GROUP_SHA = 'ede3d7b255a0d706b635479bd99b58cbf1723b234806237f80b1a2f6a3eeefd3'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-accounting-refresh'] = 'ede3d7b255a0d706b635479bd99b58cbf1723b234806237f80b1a2f6a3eeefd3'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-material-refresh'
+GROUP_SHA = '1d45f41dc0346c8b6d02aa79f8709c7b9c529b6c8b29f08bd94bd782d59daae2'
 MARKER = 'synthetic-deadline-state '
 
 

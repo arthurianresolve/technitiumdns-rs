@@ -35,8 +35,11 @@ its missing upper-bound outcome remains open.
 The [ordinary two-interface replay](multi-interface-udp.json) uses four daemons
 across two repetitions and two isolated client links. All 16 replies match
 destination, interface and policy expectations, including equal IPv6 link-local
-addresses. Seven negative controls are rejected. The corresponding original
-comparison and independent review remain open under Q045.
+addresses. Seven negative controls are rejected. The subsequently merged
+[pinned-original comparison](../multi-interface-udp/README.md#pinned-original-comparison)
+records both original and Rust observations on this topology at an earlier
+Rust revision. Reconciliation with this candidate and independent review remain
+open under Q045.
 
 The [previous cohort](../current-refresh-4ca5ab89/README.md) is preserved and its
 complete JSON/gzip group digest is checked separately. No old counter index or
