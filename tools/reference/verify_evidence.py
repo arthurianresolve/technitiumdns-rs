@@ -2320,7 +2320,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('f81a7e3', '314a23c86994e27d3e08b12c5c407b9cc1b30e263149b22969586496a3d2e2f1',
          '7dae482164eb4fcafe619c62a057b5fa574832b220fc1d274ae13aedd0f344b5', False),
         ('b270ae2', '9fcfed0e9388f5084290c9244289fc755ba1beb97a52181ad9e9a774d27c4200',
-         'a445d82374c5ac6a78167f24358616360d3f8f592a19ff301f50c886cbdc193d', True)):
+         'a445d82374c5ac6a78167f24358616360d3f8f592a19ff301f50c886cbdc193d', False),
+        ('8c282fe', '7f684211ca23b1b2d332df264c055eac0ba1c55f3b7d25a5f5bdd62c5f986b96',
+         '4bc4a79980cb0a020b90f87556c6646efaad7a3c2bce5a6f935158ba49b299bc', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)

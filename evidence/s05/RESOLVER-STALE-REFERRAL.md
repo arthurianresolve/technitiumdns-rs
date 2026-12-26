@@ -6,6 +6,28 @@ an NS-only response to its A refresh. The Rust resolver retains the old stale
 A and applies its failed-refresh retry policy. This difference remains pending
 independent adjudication; a matched daemon comparison is recorded below.
 
+## Replay at `8c282fed`
+
+The Q027 observer previously looked for `entry.hit()` after the resolver
+started passing the configured limits to `entry.hit(limits)`. At `f7264e39`
+the [overlay regression](../../tools/reference/test_observe_stale_referral_cache.py)
+failed before recording either read. The corrected observer instruments
+both read sites and still reconstructs the historical overlay from its
+committed source. Missing, duplicate and outdated call sites fail the check.
+
+[Stock A](resolver-stale-referral-daemon-current-8c282fe-a.json) and
+[stock B](resolver-stale-referral-daemon-current-8c282fe-b.json) matched
+[observer A](resolver-stale-referral-cache-8c282fe-a.json) and
+[observer B](resolver-stale-referral-cache-8c282fe-b.json) in separate
+loopback-only namespaces. With the default reply TTL policy, both stale
+reads served `192.0.2.1` with EDE 3 and TTLs 10 then 9. There were two
+peer requests in each run and none after the first stale reply. The
+[read snapshots](resolver-stale-referral-cache-8c282fe.json) confirmed
+the same cached generation, active retry and zero flights. Fresh replacement
+[cleared retry](resolver-stale-referral-recovery-8c282fe.json) in both
+deadline orders. The pinned original returned empty NOERROR. Other routes
+and independent adjudication remain open.
+
 ## Pinned original observation
 
 The [synthetic input](resolver-stale-referral-inputs.json) primes

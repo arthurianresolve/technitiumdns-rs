@@ -132,12 +132,20 @@ class CachedReadTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'noninteger publication field'):
                     verify_reads(changed, self.publications, self.result)
 
+    def test_historical_read_overlay_still_matches_the_committed_digest(self):
+        record = ROOT / 'evidence/s05/resolver-stale-referral-cache-b270ae2.json'
+        verify_record(json.loads(record.read_bytes()), require_current=False)
+
     def test_overlay_fails_if_either_selection_point_moves(self):
         stock = (ROOT / POOL).read_bytes()
         probe = (ROOT / PROBE).read_bytes()
-        instrumented_source(stock, probe, observe_reads=True)
+        overlay = instrumented_source(stock, probe, observe_reads=True).decode()
+        self.assertEqual(overlay.count('entry.hit(limits)'), stock.count(b'entry.hit(limits)'))
         for stage, anchor in READ_ANCHORS.items():
-            with self.subTest(stage=stage):
-                changed = stock.decode().replace(anchor, '', 1).encode()
-                with self.assertRaisesRegex(ValueError, f'{stage} point changed'):
-                    instrumented_source(changed, probe, observe_reads=True)
+            call = f'observe_stale_referral_read(&state, &key, limits, &hit, "{stage}");'
+            self.assertEqual(overlay.count(call), 1)
+            for replacement in ('', anchor * 2, anchor.replace('entry.hit(limits)', 'entry.hit()')):
+                with self.subTest(stage=stage, replacement=replacement):
+                    changed = stock.decode().replace(anchor, replacement, 1).encode()
+                    with self.assertRaisesRegex(ValueError, f'{stage} point changed'):
+                        instrumented_source(changed, probe, observe_reads=True)

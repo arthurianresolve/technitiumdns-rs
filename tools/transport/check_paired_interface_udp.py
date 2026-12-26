@@ -12,11 +12,46 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REPORT = ROOT / 'evidence/s03/multi-interface-udp/paired-interface-report.json'
+CURRENT_REPORT = ROOT / 'evidence/s03/multi-interface-udp/paired-interface-report-current.json'
 RAW_NAMES = ('reference-a', 'reference-b', 'rust-a', 'rust-b')
 PORT = 54053
 NETWORKS = ('192.0.2', '198.51.100')
-RUST_SHA256 = 'b9d0e770839f0d5eb65f449ce8fc78cf0680d46c9effd8af62b6061eef313d62'
+HISTORICAL_REPORT_SHA256 = 'dc1918dc30ca1360a89e17e15e7792f6d509f9d82ebd849f7f51c9894e8ffdc8'
+HISTORICAL_CANDIDATE_COMMIT = '4d2ce2237dcda3bdd6945cf9199446c1de097505'
+HISTORICAL_CANDIDATE_SHA256 = 'b9d0e770839f0d5eb65f449ce8fc78cf0680d46c9effd8af62b6061eef313d62'
+CURRENT_CANDIDATE_COMMIT = 'b044931fd6912fa75f27f77ed92fe4e980f9dc65'
+CURRENT_CANDIDATE_SHA256 = 'd9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5'
+CURRENT_RUST_BUILD = {
+    'cargo': 'cargo 1.99.1 (5f94df478 2026-08-27)',
+    'command': 'cargo +1.99.1 build --locked --offline --bin tdnsd',
+    'environment': {'CARGO_INCREMENTAL': '0', 'CARGO_PROFILE_DEV_DEBUG': '0'},
+    'features': ['default'],
+    'lockfile_sha256': '91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a',
+    'profile': 'dev; unoptimized; debug information disabled',
+    'rustc': 'rustc 1.99.1 (58cf8f9c3 2026-10-13)',
+    'target': 'x86_64-unknown-linux-gnu',
+}
+HISTORICAL_CAPTURE_HARNESS_SHA256 = 'bb550dffebb71d13a2da51ca4a8943ecf5cfcd80331db0f76a46f04f9d09be47'
 REFERENCE_HOST_SHA256 = '288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf'
+REFERENCE_PROBE_SHA256 = 'bb151b85cdfea803b95a64960d74b37a3c5b41027bca0846e20d1ebd90ed9f98'
+REFERENCE_SOURCE_SHA256 = '3443541495e6caa6b58e536df2cd109f4fd7bf6ab7be35458284d339344eff50'
+REFERENCE_PROJECT_SHA256 = '90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549'
+CURRENT_CAPTURE_HARNESSES_SHA256 = {
+    'paired_interface_udp.py': '908b76008a31ba57a01c2abe75b254ed2fec57ad42a34fa646e79feaf77cbe56',
+    'multi_interface_udp.py': '064e85fa8369b0d6a096f278d82a3555db262d19c2e2753dca99358bfe05da9e',
+}
+UDP_COUNTER_SCHEMA_VERSION = 1
+UDP_COUNTER_KEYS_V1 = frozenset('''
+received connection_accepted dispatched replied global_limit peer_limit stream_limit
+malformed proxy_rejected receive_failure source_selection_failure send_failure handshake_failure
+frame_timeout request_timeout write_timeout cancelled no_reply invalid_reply accept_backoff
+task_failure upstream_connect_failure upstream_source_failure upstream_timeout malformed_dns
+http_rejected
+'''.split())
+REPORT_DIGESTS = {
+    DEFAULT_REPORT.name: HISTORICAL_REPORT_SHA256,
+    CURRENT_REPORT.name: '4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139',
+}
 
 
 def require(condition, message):
@@ -30,6 +65,11 @@ def sha256(data):
 
 def file_sha256(path):
     return sha256(Path(path).read_bytes())
+
+
+def require_digest(value, label):
+    require(isinstance(value, str) and len(value) == 64 and
+            all(ch in '0123456789abcdef' for ch in value), f'{label} is not a SHA-256 digest')
 
 
 def question(family, turn, link):
@@ -110,12 +150,18 @@ def validate_capture(path, actor, repetition):
     require(raw.get('actor') == actor, f'{path}: wrong actor')
     clients = raw.get('clients', [])
     require(len(clients) == 2, f'{path}: expected two clients')
+    client_interfaces = [client.get('interface_index') for client in clients]
+    require(all(type(index) is int and index > 0 for index in client_interfaces) and
+            len(set(client_interfaces)) == 2,
+            f'{path}: client interface indices must identify two distinct interfaces')
     require(len({identity_key(client) for client in clients}) == 2,
             f'{path}: client process identities collide')
     require(len({client['namespace'] for client in clients}) == 2,
             f'{path}: client namespaces are shared')
-    require(raw.get('interfaces') and len(raw['interfaces']) == 2 and
-            len(set(raw['interfaces'])) == 2, f'{path}: server interface indices collide')
+    interfaces = raw.get('interfaces')
+    require(isinstance(interfaces, list) and len(interfaces) == 2 and
+            all(type(index) is int and index > 0 for index in interfaces) and
+            len(set(interfaces)) == 2, f'{path}: server interface indices collide')
     require(raw.get('ephemeral') and len(raw['ephemeral']) == 2,
             f'{path}: ephemeral range is missing')
     ephemeral_low, ephemeral_high = raw['ephemeral']
@@ -137,8 +183,19 @@ def validate_capture(path, actor, repetition):
         identities.append((f'daemon-v{family}', daemon))
         require(phase.get('exit') == 0 and phase.get('rebound') is True,
                 f'{path}: clean shutdown or immediate rebinding failed')
-        require(phase.get('executable') == (REFERENCE_HOST_SHA256 if actor == 'reference' else RUST_SHA256),
-                f'{path}: daemon executable digest differs')
+        executable = phase.get('executable')
+        require_digest(executable, f'{path}: daemon executable digest')
+        if actor == 'reference':
+            require(executable == REFERENCE_HOST_SHA256,
+                    f'{path}: pinned C# host digest differs')
+        if actor == 'rust':
+            require(set(phase.get('initial', {})) == UDP_COUNTER_KEYS_V1 and
+                    set(phase.get('final', {})) == UDP_COUNTER_KEYS_V1,
+                    f'{path}: Rust UDP counter event set differs from version 1')
+            if 'counter_schema_version' in phase or 'counter_event_keys' in phase:
+                require(phase.get('counter_schema_version') == UDP_COUNTER_SCHEMA_VERSION and
+                        phase.get('counter_event_keys') == sorted(UDP_COUNTER_KEYS_V1),
+                        f'{path}: Rust UDP counter schema declaration differs')
         require(len(phase.get('turns', [])) == 2, f'{path}: two completion orders are required')
         orders = []
         per_destination = {}
@@ -250,6 +307,11 @@ def validate_capture(path, actor, repetition):
             'rust_final_counters': phase.get('final') if actor == 'rust' else None,
             'upstream_edns_additionals': sorted(row['additional_records'] for row in upstream_shapes),
         })
+        if raw.get('capture_inputs') is not None:
+            phase_records[-1]['daemon_executable_sha256'] = executable
+            if actor == 'rust':
+                phase_records[-1]['rust_counter_schema_version'] = phase['counter_schema_version']
+                phase_records[-1]['rust_counter_event_keys'] = phase['counter_event_keys']
 
     require(len({identity_key(value) for _, value in identities}) == len(identities),
             f'{path}: process identities were reused within one capture')
@@ -318,10 +380,18 @@ def build_report(raw_dir, reference_probe=None, candidate_commit=None):
     reference_v6 = [row for row in observations if row['actor'] == 'reference' and row['family'] == 6]
     rust_rows = [row for row in observations if row['actor'] == 'rust']
     exact_v6_address = sum(row['source']['address'] == 'fe80::53' for row in reference_v6)
-    candidate = {
-        'binary_sha256': RUST_SHA256,
-        'commit': candidate_commit or '4d2ce2237dcda3bdd6945cf9199446c1de097505',
+    rust_binary_hashes = {
+        phase['executable']
+        for name, raw in raw_records.items() if name.startswith('rust-')
+        for phase in raw['phases']
     }
+    require(len(rust_binary_hashes) == 1, 'Rust capture binaries differ across phases')
+    candidate = {
+        'binary_sha256': next(iter(rust_binary_hashes)),
+        'commit': candidate_commit or HISTORICAL_CANDIDATE_COMMIT,
+    }
+    if candidate['commit'] == CURRENT_CANDIDATE_COMMIT:
+        candidate['build'] = CURRENT_RUST_BUILD
     reference = load_manifest()
     for name, raw in raw_records.items():
         if raw['actor'] != 'reference':
@@ -331,18 +401,47 @@ def build_report(raw_dir, reference_probe=None, candidate_commit=None):
                     f'{name}: .NET runtime differs from S00 pin')
             require(phase.get('assemblies') == reference['assemblies'],
                     f'{name}: loaded C# assemblies differ from S00 build hashes')
-    reference['dotnet_host_sha256'] = REFERENCE_HOST_SHA256
-    if reference_probe is not None:
-        reference['probe_assembly_sha256'] = file_sha256(reference_probe)
+    capture_inputs = [raw.get('capture_inputs') for raw in raw_records.values()]
+    has_capture_provenance = all(value is not None for value in capture_inputs)
+    require(has_capture_provenance or all(value is None for value in capture_inputs),
+            'capture provenance is missing from some actors or repetitions')
+    if has_capture_provenance:
+        harnesses = [value['harnesses_sha256'] for value in capture_inputs]
+        require(all(value == harnesses[0] for value in harnesses),
+                'capture harness identities differ across runs')
+        require(harnesses[0] == CURRENT_CAPTURE_HARNESSES_SHA256,
+                'captured harnesses differ from the pinned current-candidate inputs')
+        reference_inputs = [raw_records[name]['capture_inputs']['reference_probe']
+                            for name in ('reference-a', 'reference-b')]
+        require(reference_inputs[0] is not None and reference_inputs[0] == reference_inputs[1],
+                'pinned C# probe identity differs across runs')
+        probe = reference_inputs[0]
+        expected_probe = {
+            'assembly_sha256': REFERENCE_PROBE_SHA256,
+            'dotnet_host_sha256': REFERENCE_HOST_SHA256,
+            'source_sha256': REFERENCE_SOURCE_SHA256,
+            'project_sha256': REFERENCE_PROJECT_SHA256,
+        }
+        require(probe == expected_probe, 'captured C# probe or host differs from its pinned build inputs')
+        require(all(raw_records[name]['capture_inputs']['reference_probe'] is None
+                    for name in ('rust-a', 'rust-b')),
+                'Rust runs unexpectedly identify a C# probe')
+        if reference_probe is not None:
+            require(file_sha256(reference_probe) == probe['assembly_sha256'],
+                    'specified C# probe differs from the captured binary')
+        reference['dotnet_host_sha256'] = probe['dotnet_host_sha256']
+        reference['probe_assembly_sha256'] = probe['assembly_sha256']
+        capture_provenance = {'harnesses_sha256': harnesses[0], 'reference_probe': probe}
     else:
-        reference['probe_assembly_sha256'] = 'bb151b85cdfea803b95a64960d74b37a3c5b41027bca0846e20d1ebd90ed9f98'
+        reference['dotnet_host_sha256'] = REFERENCE_HOST_SHA256
+        reference['probe_assembly_sha256'] = REFERENCE_PROBE_SHA256
+        capture_provenance = None
     report = {
         'case': 'S03-UDP-DEST-002',
         'question': 'Q045',
         'status': 'evidence captured; independent review and acceptance remain open',
         'reference': reference,
         'candidate': candidate,
-        'capture_harness_sha256': file_sha256(ROOT / 'tools/transport/paired_interface_udp.py'),
         'raw_artifacts': 'retained outside Git; each local raw.json is bound by the SHA-256 below',
         'runs': runs,
         'reply_observations': sorted(observations, key=lambda row: (row['actor'], row['repetition'], row['family'], row['turn'], row['link'])),
@@ -371,6 +470,10 @@ def build_report(raw_dir, reference_probe=None, candidate_commit=None):
             'wire_comparison_scope': 'client-facing DNS response bytes; upstream requests differ because the pinned server adds an EDNS OPT record',
         },
     }
+    if capture_provenance is not None:
+        report['capture_provenance'] = capture_provenance
+    else:
+        report['capture_harness_sha256'] = HISTORICAL_CAPTURE_HARNESS_SHA256
     validate_report(report)
     return report
 
@@ -383,16 +486,40 @@ def validate_report(report):
     expected_reference = load_manifest()
     expected_reference.update({
         'dotnet_host_sha256': REFERENCE_HOST_SHA256,
-        'probe_assembly_sha256': 'bb151b85cdfea803b95a64960d74b37a3c5b41027bca0846e20d1ebd90ed9f98',
+        'probe_assembly_sha256': REFERENCE_PROBE_SHA256,
     })
     require(report.get('reference') == expected_reference, 'pinned C# identities differ from the S00 manifest')
-    require(report.get('candidate') == {
-        'binary_sha256': RUST_SHA256,
-        'commit': '4d2ce2237dcda3bdd6945cf9199446c1de097505',
-    }, 'Rust candidate identity differs')
-    require(report.get('capture_harness_sha256') ==
-            file_sha256(ROOT / 'tools/transport/paired_interface_udp.py'),
-            'capture harness digest differs')
+    candidate = report.get('candidate', {})
+    require(candidate.get('commit') in {HISTORICAL_CANDIDATE_COMMIT,
+                                        CURRENT_CANDIDATE_COMMIT} and
+            isinstance(candidate.get('binary_sha256'), str),
+            'Rust candidate identity is not a recorded Q045 candidate')
+    is_historical = candidate['commit'] == HISTORICAL_CANDIDATE_COMMIT
+    if is_historical:
+        require(candidate == {'binary_sha256': HISTORICAL_CANDIDATE_SHA256,
+                              'commit': HISTORICAL_CANDIDATE_COMMIT},
+                'historical Rust candidate binary differs')
+        require(report.get('capture_harness_sha256') == HISTORICAL_CAPTURE_HARNESS_SHA256,
+                'historical capture harness digest differs')
+        require('capture_provenance' not in report,
+                'historical report unexpectedly claims capture provenance')
+    else:
+        require(candidate == {'binary_sha256': CURRENT_CANDIDATE_SHA256,
+                              'commit': CURRENT_CANDIDATE_COMMIT,
+                              'build': CURRENT_RUST_BUILD},
+                'current Rust runtime or build identity differs')
+        require('capture_harness_sha256' not in report,
+                'current report uses an incomplete capture identity')
+        provenance = report.get('capture_provenance', {})
+        expected_probe = {
+            'assembly_sha256': REFERENCE_PROBE_SHA256,
+            'dotnet_host_sha256': REFERENCE_HOST_SHA256,
+            'source_sha256': REFERENCE_SOURCE_SHA256,
+            'project_sha256': REFERENCE_PROJECT_SHA256,
+        }
+        require(provenance == {'harnesses_sha256': CURRENT_CAPTURE_HARNESSES_SHA256,
+                               'reference_probe': expected_probe},
+                'current capture inputs are not bound to their source and binaries')
     require(report.get('raw_artifacts') ==
             'retained outside Git; each local raw.json is bound by the SHA-256 below',
             'raw evidence retention statement differs')
@@ -407,9 +534,17 @@ def validate_report(report):
         require(len(run.get('raw_sha256', '')) == 64 and
                 all(ch in '0123456789abcdef' for ch in run['raw_sha256']),
                 f"{run['name']}: raw digest is missing or malformed")
+        client_interfaces = [client.get('interface_index') for client in run.get('clients', [])]
         require(len(run.get('clients', [])) == 2 and
-                len({client['namespace'] for client in run['clients']}) == 2,
+                len({client['namespace'] for client in run['clients']}) == 2 and
+                all(type(index) is int and index > 0 for index in client_interfaces) and
+                len(set(client_interfaces)) == 2,
                 f"{run['name']}: client network isolation differs")
+        interfaces = run.get('interfaces')
+        require(isinstance(interfaces, list) and len(interfaces) == 2 and
+                all(type(index) is int and index > 0 for index in interfaces) and
+                len(set(interfaces)) == 2,
+                f"{run['name']}: server interfaces are not two distinct indices")
         require(run['server']['namespace'] not in {client['namespace'] for client in run['clients']},
                 f"{run['name']}: server shares a client namespace")
         process_keys.extend(identity_key(process) for process in run.get('processes', []))
@@ -441,6 +576,9 @@ def validate_report(report):
             if run['actor'] == 'reference':
                 require(phase['reference_context_count'] == 4,
                         f"{run['name']}: C# destination context count differs")
+                if not is_historical:
+                    require(phase.get('daemon_executable_sha256') == REFERENCE_HOST_SHA256,
+                            f"{run['name']}: C# host identity differs")
                 expected_failed = [] if phase['family'] == 4 else ['[fe80::53]:54053'] * 4
                 require(phase['failed_udp_binds'] == expected_failed,
                         f"{run['name']}: C# bind failure evidence differs")
@@ -453,7 +591,9 @@ def validate_report(report):
             else:
                 initial = phase.get('rust_initial_counters')
                 counters = phase.get('rust_final_counters')
-                require(initial and all(value == 0 for value in initial.values()),
+                require(initial and set(initial) == UDP_COUNTER_KEYS_V1 and
+                        set(counters or {}) == UDP_COUNTER_KEYS_V1 and
+                        all(value == 0 for value in initial.values()),
                         f"{run['name']}: Rust initial counters differ")
                 require(counters and counters.keys() == initial.keys() and
                         counters.get('received') == counters.get('dispatched') ==
@@ -461,6 +601,11 @@ def validate_report(report):
                         all(value == 0 for name, value in counters.items()
                             if name not in {'received', 'dispatched', 'replied'}),
                         f"{run['name']}: Rust transport counters differ")
+                if not is_historical:
+                    require(phase.get('rust_counter_schema_version') == UDP_COUNTER_SCHEMA_VERSION and
+                            phase.get('rust_counter_event_keys') == sorted(UDP_COUNTER_KEYS_V1) and
+                            phase.get('daemon_executable_sha256') == candidate['binary_sha256'],
+                            f"{run['name']}: Rust event schema or executable identity differs")
     require(len(process_keys) == len(set(process_keys)), 'process identity reused across runs')
 
     observations = report.get('reply_observations', [])
@@ -500,6 +645,20 @@ def validate_report(report):
         require(row['upstream'] == expected_upstream,
                 'upstream EDNS classification differs')
     require(len(index) == 32, 'reply observation key set is incomplete')
+
+    if is_historical:
+        alternate_rows = [row for row in observations
+                          if row['actor'] == 'reference' and row['family'] == 6 and
+                          row['source']['address'] != 'fe80::53']
+        require(len(alternate_rows) == 1 and
+                (alternate_rows[0]['repetition'], alternate_rows[0]['turn'],
+                 alternate_rows[0]['link']) == ('a', 1, 1) and
+                alternate_rows[0]['source'] == {
+                    'address': 'fe80::f830:f1ff:fe7e:500d',
+                    'flowinfo': 0,
+                    'port': 37633,
+                    'scope_id': alternate_rows[0]['destination'][3],
+                }, 'historical C# alternate reply endpoint differs from the observed row')
 
     expected_keys = {(actor, repetition, family, turn, link)
                      for actor in ('reference', 'rust') for repetition in ('a', 'b')
@@ -548,8 +707,6 @@ def validate_report(report):
         'forwarded_client_questions_matched': 32,
         'reference_ipv4_exact_sources': 8,
         'reference_ipv6_exact_sources': 0,
-        'reference_ipv6_source_address_fe80_53': 7,
-        'reference_ipv6_alternate_link_local_source_address': 1,
         'reference_ipv6_ephemeral_source_ports': 8,
         'rust_exact_sources': 16,
         'rust_scoped_ipv6_exact_sources': 8,
@@ -561,6 +718,10 @@ def validate_report(report):
     }
     for name, value in expected.items():
         require(summary.get(name) == value, f'Q045 summary {name} differs')
+    if is_historical:
+        require(summary.get('reference_ipv6_source_address_fe80_53') == 7 and
+                summary.get('reference_ipv6_alternate_link_local_source_address') == 1,
+                'historical C# source-address split differs')
 
 
 def verify_raw_against_report(raw_dir, report):
@@ -569,9 +730,22 @@ def verify_raw_against_report(raw_dir, report):
     require(regenerated == report, 'submitted report differs from independently checked raw captures')
 
 
+def load_pinned_report(path):
+    path = Path(path)
+    expected_digest = REPORT_DIGESTS.get(path.name)
+    require(expected_digest is not None, f'{path}: report has no committed digest pin')
+    raw_bytes = path.read_bytes()
+    require(sha256(raw_bytes) == expected_digest,
+            f'{path}: report bytes differ from the committed SHA-256 pin')
+    report = json.loads(raw_bytes)
+    validate_report(report)
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--report', type=Path, default=DEFAULT_REPORT)
+    parser.add_argument('--report', type=Path,
+                        help='one pinned report; omit to check every committed report')
     parser.add_argument('--raw-dir', type=Path,
                         help='optional local directory with reference-a/b and rust-a/b raw captures')
     parser.add_argument('--write-from-raw', action='store_true',
@@ -582,15 +756,23 @@ def main(argv=None):
                         help='candidate commit recorded when generating a report from raw evidence')
     args = parser.parse_args(argv)
     if args.write_from_raw:
-        require(args.raw_dir is not None, '--write-from-raw requires --raw-dir')
+        require(args.raw_dir is not None and args.report is not None,
+                '--write-from-raw requires --raw-dir and --report')
         report = build_report(args.raw_dir, args.reference_probe, args.candidate_commit)
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
-    report = json.loads(args.report.read_bytes())
-    validate_report(report)
-    if args.raw_dir is not None and not args.write_from_raw:
-        verify_raw_against_report(args.raw_dir, report)
-    print('Q045 two-interface UDP report verified: 32 exact client-facing DNS replies, 16 wire pairs, source behavior and counters accounted for; review remains open.')
+        validate_report(report)
+    else:
+        paths = [args.report] if args.report is not None else [
+            ROOT / 'evidence/s03/multi-interface-udp' / name for name in REPORT_DIGESTS
+        ]
+        require(args.raw_dir is None or len(paths) == 1,
+                '--raw-dir must be paired with exactly one --report')
+        for path in paths:
+            report = load_pinned_report(path)
+            if args.raw_dir is not None:
+                verify_raw_against_report(args.raw_dir, report)
+    print('Q045 pinned two-interface reports verified: exact report digests, event schema, topology, source behavior and counters; review remains open.')
 
 
 if __name__ == '__main__':

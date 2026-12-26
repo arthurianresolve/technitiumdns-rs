@@ -33,11 +33,16 @@ The oversized undeclared body returns 413 before either copy runs. Its
 missing upper-bound outcome remains open. The archived 1773846f profiles
 still reconstruct against their own executable and record numbers.
 
-[S03-UDP-DEST-002](multi-interface-udp.json) used four ordinary daemon
-processes across two isolated links. All 16 replies matched the destination,
-interface and policy expectations, including equal IPv6 link-local addresses.
-Seven negative controls were rejected. Q045 still requires the corresponding
-original comparison and independent review.
+[S03-UDP-DEST-002](multi-interface-udp.json) was the Rust-only inventory-seed
+run at `4ca5ab89`. It used four ordinary daemon processes across two isolated
+links. All 16 replies matched the destination, interface and policy
+expectations, including equal IPv6 link-local addresses. Seven negative
+controls were rejected. The pinned-original comparison was added later in the
+[historical paired Q045 report](../multi-interface-udp/paired-interface-report.json)
+and repeated on `b044931f` in the
+[current-source report](../multi-interface-udp/paired-interface-report-current.json).
+Both reports preserve the observed C# link-local endpoint variation and leave
+independent review open.
 
 These results grant zero accepted pairs. The critical denominator and MC/DC
 percentage remain unset. The earlier ledgers retain their original scope.

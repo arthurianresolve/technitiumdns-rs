@@ -31,16 +31,17 @@ REPLACEMENT = '''            state.flights.remove(&self.key);
             if let Some(observation) = observation {
                 eprintln!("synthetic-stale-referral-cache {observation}");
             }'''
+READ_HIT = 'entry.hit(limits)'
 READ_ANCHORS = {
     'retry-hit': '''            if let Some(entry) = stale
                 && (entry.backoff().is_some() || failure.is_some())
             {
-                return Ok(entry.hit());
+                return Ok(entry.hit(limits));
             }''',
     'refresh-fallback': '''                    if let Some(selected) = state.selected_key(&key, address, limits, false)
                         && let Some(entry) = state.cache.get(&selected)
                     {
-                        return Ok(entry.hit());
+                        return Ok(entry.hit(limits));
                     }''',
 }
 READ_PROBE = '''
@@ -89,16 +90,21 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def instrumented_source(stock, probe, *, observe_reads=False):
+def instrumented_source(stock, probe, *, observe_reads=False, archived_hit=False):
     source = stock.decode()
     require(source.count(ANCHOR) == 1, 'stale-referral publication point changed')
     source = source.replace(ANCHOR, REPLACEMENT)
     if observe_reads:
+        # Reconstruct pre-stale_reply_ttl overlays only for pinned archive records.
+        hit = 'entry.hit()' if archived_hit else READ_HIT
         for stage, anchor in READ_ANCHORS.items():
+            anchor = anchor.replace(READ_HIT, hit)
             require(source.count(anchor) == 1, f'stale-referral {stage} point changed')
-            indentation = ' ' * (16 if stage == 'retry-hit' else 24)
-            replacement = anchor.replace('return Ok(entry.hit());',
-                'let hit = entry.hit();\n'
+            statement = f'return Ok({hit});'
+            require(anchor.count(statement) == 1, f'stale-referral {stage} return changed')
+            indentation = anchor.partition(statement)[0].rsplit('\n', 1)[-1]
+            replacement = anchor.replace(statement,
+                f'let hit = {hit};\n'
                 f'{indentation}observe_stale_referral_read(&state, &key, limits, &hit, "{stage}");\n'
                 f'{indentation}return Ok(hit);')
             source = source.replace(anchor, replacement)
@@ -288,8 +294,9 @@ def verify_record(record, *, require_current=True, observer_commit=None, report_
         require((ROOT / PROBE).read_bytes() == sources[PROBE],
                 'stale-referral cache probe differs from current source')
     stock_pool, probe = sources[POOL], sources[PROBE]
-    require(record['instrumented_pool_sha256'] == hashlib.sha256(
-        instrumented_source(stock_pool, probe, observe_reads=observe_reads)).hexdigest(),
+    overlay = instrumented_source(stock_pool, probe, observe_reads=observe_reads,
+                                  archived_hit=not require_current and b'fn hit(&self) -> Hit' in stock_pool)
+    require(record['instrumented_pool_sha256'] == hashlib.sha256(overlay).hexdigest(),
         'stale-referral instrumented source overlay differs')
 
     expected_names = [
