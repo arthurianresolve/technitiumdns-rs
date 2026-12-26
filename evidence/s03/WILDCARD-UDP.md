@@ -1,6 +1,6 @@
 # S03-UDP-DEST-001 · Wildcard UDP destination identity
 
-The pinned C# server and the Linux Rust daemon preserved the query destination as the reply source for wildcard IPv4, concrete IPv4 and IPv6 loopback. On link-local IPv6 only Rust preserved the scoped address and listening port. Q045 remains open for independent review of the measured difference, registered as `S03-UDP-LINK-LOCAL`. [Original observations](q045/wildcard-udp-reference.json) · [Rust observations](q045/wildcard-udp-rust.json) · [Deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+The pinned C# server and the Linux Rust daemon preserved the query destination as the reply source for wildcard IPv4, concrete IPv4 and IPv6 loopback. On link-local IPv6 only Rust preserved the scoped address and listening port. Q045 remains open for independent review of the measured difference, registered as `S03-UDP-LINK-LOCAL`. The later two-interface pinned-original comparison is in [the paired report](multi-interface-udp/paired-interface-report.json), including the IPv6 source-address variation. [Original observations](q045/wildcard-udp-reference.json) · [Rust observations](q045/wildcard-udp-rust.json) · [Deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 
 | Query destination | C# reply source | Rust reply source |
 | --- | --- | --- |
