@@ -27,14 +27,16 @@ ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_FOLDER = ROOT / 'evidence/s05/cache-maintenance-lifecycle'
 ARCHIVE_SHA = 'd855d26f9902c6eb1ec990c7a47e831f984b2a36bac1db21a3d456860bc69234'
 PREVIOUS = ROOT / 'evidence/s05/cache-maintenance-admission-refresh'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-accounting-refresh'
+ACCOUNTING = ROOT / 'evidence/s05/cache-maintenance-accounting-refresh'
+ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-4fc0c7d8'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 LIBRARY_PARENT = 'evidence/s05/native-waiter-lifecycle-encrypted-refresh/report.json'
 SELF = 'tools/reference/cache_maintenance_evidence.py'
 PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
-GROUP_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
+GROUP_SHA = '4fb224daa00276b3eede0cefcffee9691f05ddd2527584d53f69bec6007cb8e4'
 TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -287,6 +289,9 @@ def verify():
     verify_group(ROOT, [PREVIOUS / 'inputs.json', PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous cache maintenance replay')
     require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 8,
             'previous cache maintenance matrix incomplete')
+    verify_group(ROOT, [ACCOUNTING / 'inputs.json', ACCOUNTING / 'report.json'], ACCOUNTING_SHA, 'accounting cache maintenance replay')
+    require(validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), require_current=False) == 8,
+            'accounting cache maintenance matrix incomplete')
     require(GROUP_SHA is not None, 'cache-pressure lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'cache maintenance lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
