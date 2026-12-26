@@ -13,6 +13,35 @@ MSRV 1.99.1, using development optimization and no debug information. Its digest
 is `9af6ed9661b9b80e6f2a8374b9acfe73e8a3b4a47695b983031470a179c180e9`.
 Each running daemon's executable was hashed through `/proc/PID/exe`.
 
+## Pinned-original comparison
+
+The [paired Q045 report](paired-interface-report.json) adds two captures of
+the pinned C# server and two of the Rust daemon on this same two-interface
+topology. It verifies all 32 client replies against independently constructed
+DNS bytes and compares the 16 reference/Rust response pairs. All pairs match.
+The C# original preserved all eight IPv4 reply endpoints. On IPv6, all eight
+replies used an ephemeral source port: seven came from `fe80::53`, and one
+came from `fe80::f830:f1ff:fe7e:500d`. All eight retained the receiving
+interface scope. Each original IPv6 phase logged four failures binding the
+unscoped `[fe80::53]:54053` socket. Its controller recorded separate IPv4
+destination counts and one combined IPv6 destination count of four. Rust
+preserved all 16 source endpoints, including all eight scoped IPv6 replies;
+its counters ended at four receives, dispatches and replies per phase, with
+all other UDP counters zero. Every process shut down and released both UDP and
+TCP rebinding.
+
+The C# forwarder adds an EDNS OPT record advertising a 1232-byte UDP payload
+to upstream requests; Rust forwards without that addition. DNS byte parity in
+this comparison therefore covers client-facing responses. The observed
+alternate C# source address is retained as a result. Its cause is not
+established. Raw observations remain local under
+`/dev/shm/s03-refresh-4ca5ab89.qurqcQ/q045`; the submitted report stores their
+SHA-256 digests and normalized observations, not the raw files. The offline
+checker validates the report and, when given `--raw-dir`, independently
+revalidates each local capture against it, including timestamped C# bind-failure
+logs for both address families. Q045 independent review and S03 acceptance
+remain open.
+
 ## Requalification after encrypted pool lifecycle changes
 
 The [additional source-pinned report](report-after-doq-lifecycle.json) reran the
@@ -74,6 +103,8 @@ CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 \
 python3 -B tools/transport/multi_interface_udp.py verify \
   evidence/s03/multi-interface-udp/report.json
 python3 -B -m unittest discover -s tools/reference -p test_multi_interface_udp.py
+python3 -B tools/transport/check_paired_interface_udp.py
+python3 -B -m unittest discover -s tools/transport -p 'test_paired_interface_udp.py'
 ```
 
 `NEW-CAPTURE` must not exist. The controller creates private namespaces before
@@ -102,7 +133,8 @@ Q045 and deviation `S03-UDP-LINK-LOCAL` remain pending. A reviewer still needs t
 assess the original link-local source difference, these topology and observer
 contracts, and current release/source mapping. This campaign supplies functional
 candidate evidence, without MC/DC pairs, exclusions or a coverage percentage.
-The pinned C# server has not been captured on this two-interface topology.
+The paired report records the pinned C# observation and endpoint variation;
+independent review and structural coverage work remain outstanding.
 
 ## Current client-admission runtime refresh
 

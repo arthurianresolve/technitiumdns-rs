@@ -2,7 +2,7 @@
 
 **S03 is open.** The original acceptance below covers the tested transport
 and dispatcher scope. [Q045](FOLLOWUP-2026-12-22.md) still requires independent
-review of the link-local IPv6 reply source on wildcard UDP listeners.
+review of the link-local IPv6 reply source on wildcard UDP listeners. The pinned-original result and per-reply source variation are in [the paired two-interface report](multi-interface-udp/paired-interface-report.json).
 
 The [operational improvement plan](OPERATIONAL-IMPROVEMENTS.md) orders the six
 material transport recommendations and identifies shared verification work.
