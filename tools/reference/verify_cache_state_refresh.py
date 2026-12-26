@@ -9,9 +9,11 @@ from compare_policy_lists import require
 from reviewed_evidence import verify_group
 
 PREVIOUS = case.ROOT / 'evidence/s05/cache-state-current'
-FOLDER = case.ROOT / 'evidence/s05/cache-state-accounting-refresh'
+ACCOUNTING = case.ROOT / 'evidence/s05/cache-state-accounting-refresh'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
-GROUP_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
+ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
+FOLDER = case.ROOT / 'evidence/s05/cache-state-d08ea0f9'
+GROUP_SHA = '4d4e7343036260b760bc426ccc25df3b00fafccf821a34a3d9530f483d4d78bf'
 
 
 def validate(report, *, current=True):
@@ -23,10 +25,11 @@ def validate(report, *, current=True):
 
 
 def verify():
-    verify_group(case.ROOT, [PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous cache state replay')
-    require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), current=False) == 13,
-            'previous cache state matrix incomplete')
-    require(GROUP_SHA is not None, 'cache-state refresh campaign not qualified')
+    for folder, digest in ((PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA)):
+        path = folder / 'report.json'
+        verify_group(case.ROOT, [path], digest, f'archived {folder.name}')
+        require(validate(json.loads(path.read_bytes()), current=False) == 13,
+                f'archived {folder.name} matrix incomplete')
     verify_group(case.ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'current native cache-state comparison')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
 
