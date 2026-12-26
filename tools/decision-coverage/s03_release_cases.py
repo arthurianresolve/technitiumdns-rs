@@ -8,11 +8,16 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools/reference'))
+
+from runtime_source import capture_runtime_source, validate_runtime_source
+
 RUST = ROOT / 'tools/decision-coverage/s03_release_cases.rs'
 PEER = ROOT / 'tools/decision-coverage/s03_tls12_peer.py'
 EGRESS = ROOT / 'crates/tdns-transport/src/egress.rs'
@@ -26,12 +31,42 @@ CASES = (
 TLS_DEFAULT_PEER = 'tls12 accepted TLSv1.2 dot\nclassical13 accepted TLSv1.3 dot'
 TLS_REQUIRED_PEER = ('tls12 rejected incompatible handshake\n'
                      'classical13 rejected incompatible handshake')
-SITES = (
-    ('S03-EGRESS.deadline.C1', EGRESS, 302, 8, 'connect_before', CASES[:2]),
-    ('S03-TLS-POLICY.provider.C1', CRYPTO, 18, 8, 'aws_lc_provider', CASES[2:]),
-    ('S03-TLS-POLICY.version.C1', EGRESS, 82, 29, 'from_pem_with_alpn', CASES[2:]),
-    ('S03-TLS-POLICY.digest.C1', CRYPTO, 29, 8, 'trust_digest', CASES[2:]),
+SELECTORS = (
+    ('S03-EGRESS.deadline.C1', EGRESS, 'connect_before',
+     'if deadline <= Instant::now() {', 'deadline <= Instant::now()', CASES[:2]),
+    ('S03-TLS-POLICY.provider.C1', CRYPTO, 'aws_lc_provider',
+     'if policy == TlsKeyExchangePolicy::RequireHybrid {',
+     'policy == TlsKeyExchangePolicy::RequireHybrid', CASES[2:]),
+    ('S03-TLS-POLICY.version.C1', EGRESS, 'from_pem_with_alpn',
+     'let mut config = if policy == TlsKeyExchangePolicy::RequireHybrid {',
+     'policy == TlsKeyExchangePolicy::RequireHybrid', CASES[2:]),
+    ('S03-TLS-POLICY.digest.C1', CRYPTO, 'trust_digest',
+     'if policy == TlsKeyExchangePolicy::RequireHybrid {',
+     'policy == TlsKeyExchangePolicy::RequireHybrid', CASES[2:]),
 )
+
+
+def condition_location(text, marker, statement, condition):
+    """Resolve one explicit condition in its named, normally formatted function."""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines)
+              if f'fn {marker}(' in line or f'fn {marker}<' in line]
+    if len(starts) != 1:
+        raise ValueError(f'{marker}: source function missing or ambiguous')
+    start, = starts
+    indent = lines[start][:len(lines[start]) - len(lines[start].lstrip())]
+    stop = next((i for i in range(start + 1, len(lines)) if lines[i] == indent + '}'), None)
+    matches = [] if stop is None else [i for i in range(start + 1, stop)
+                                      if lines[i].strip() == statement]
+    if len(matches) != 1 or lines[matches[0]].count(condition) != 1:
+        raise ValueError(f'{marker}: source condition missing or ambiguous')
+    line, = matches
+    return line + 1, lines[line].index(condition) + 1
+
+
+def sites():
+    return [(site, source, *condition_location(source.read_text(), marker, statement, condition),
+             marker, cases) for site, source, marker, statement, condition, cases in SELECTORS]
 
 
 def sha(path):
@@ -146,6 +181,9 @@ def observe(binary, case, pem, key, out):
 
 def replay(out):
     original = json.loads((out / 'observations.json').read_text())
+    if original['schema'] != 'technitiumdns-rs.s03-release-profile-pairs.v2':
+        raise ValueError('current replay requires source-bound v2 evidence')
+    validate_runtime_source(original['runtime_source'], ROOT, original['runtime_commit'])
     if original['crate_tree'] != run('git', 'rev-parse', 'HEAD:crates').strip():
         raise ValueError('runtime crate tree changed')
     for name, digest in original['inputs'].items():
@@ -182,7 +220,7 @@ def replay(out):
             raise ValueError(f'{case}: coverage export changed')
         report = json.loads(coverage)
         sites = {site: branch(report, source, line, col, marker)
-                 for site, source, line, col, marker, cases in SITES if case in cases}
+                 for site, source, line, col, marker, cases in sites() if case in cases}
         if sites != row['sites']:
             raise ValueError(f'{case}: compiled mapping changed')
         if case.startswith('S03-TLS'):
@@ -199,7 +237,7 @@ def replay(out):
             raise ValueError(f'{case}: TCP application observation changed')
         restored.append(row)
     pairs = [pair(*[row for row in restored if row['case'] in cases], site)
-             for site, _, _, _, _, cases in SITES]
+             for site, _, _, _, _, cases in sites()]
     if pairs != original['pairs'] or len(restored) != len(CASES):
         raise ValueError('reconstructed pairs differ')
     print(json.dumps({'replay': str(clean), 'pairs': [row['id'] for row in pairs]}, indent=2))
@@ -216,7 +254,10 @@ def main():
     (ROOT / '.reference').mkdir(exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix='s03-release-cases.', dir=ROOT / '.reference'))
     print(f'S03 release-profile case directory {out}', flush=True)
-    sources = (RUST, PEER, EGRESS, CRYPTO, ROOT / 'Cargo.lock')
+    commit = run('git', 'rev-parse', 'HEAD').strip()
+    snapshot = capture_runtime_source(ROOT, commit)
+    locations = sites()
+    sources = (RUST, PEER, EGRESS, CRYPTO, ROOT / 'Cargo.lock', Path(__file__))
     before = {str(path.relative_to(ROOT)): sha(path) for path in sources}
     harness = out / 'harness'
     (harness / 'src').mkdir(parents=True)
@@ -264,7 +305,7 @@ def main():
         exported.write_text(coverage)
         report = json.loads(coverage)
         sites = {site: branch(report, source, line, col, marker)
-                 for site, source, line, col, marker, cases in SITES if case in cases}
+                 for site, source, line, col, marker, cases in locations if case in cases}
         observations.append({'case': case, 'application': 'pass',
                              'application_output': stdout.strip(),
                              'peer_observation': peer_output,
@@ -274,36 +315,42 @@ def main():
     if len({row['profile_sha256'] for row in observations}) != len(CASES):
         raise ValueError('profiles were merged or reused')
     pairs = [pair(*[row for row in observations if row['case'] in cases], site)
-             for site, _, _, _, _, cases in SITES]
+             for site, _, _, _, _, cases in locations]
     controls = []
     changed = json.loads(json.dumps(observations))
     changed[1]['binary_sha256'] = 'wrong'
-    controls.append(reject('wrong binary', lambda: pair(changed[0], changed[1], SITES[0][0])))
+    controls.append(reject('wrong binary', lambda: pair(changed[0], changed[1], locations[0][0])))
     changed = json.loads(json.dumps(observations))
     changed[1]['case'] = changed[0]['case']
-    controls.append(reject('same case', lambda: pair(changed[0], changed[1], SITES[0][0])))
+    controls.append(reject('same case', lambda: pair(changed[0], changed[1], locations[0][0])))
     changed = json.loads(json.dumps(observations))
     changed[1]['profile_sha256'] = changed[0]['profile_sha256']
-    controls.append(reject('reused profile', lambda: pair(changed[0], changed[1], SITES[0][0])))
+    controls.append(reject('reused profile', lambda: pair(changed[0], changed[1], locations[0][0])))
     changed = json.loads(json.dumps(observations))
-    changed[1]['sites'][SITES[0][0]]['compiled_occurrence'] = 'wrong'
-    controls.append(reject('wrong occurrence', lambda: pair(changed[0], changed[1], SITES[0][0])))
+    changed[1]['sites'][locations[0][0]]['compiled_occurrence'] = 'wrong'
+    controls.append(reject('wrong occurrence', lambda: pair(changed[0], changed[1], locations[0][0])))
     changed = json.loads(json.dumps(observations))
-    changed[1]['sites'][SITES[0][0]]['true_count'] = 0
-    controls.append(reject('lost outcome', lambda: pair(changed[0], changed[1], SITES[0][0])))
+    changed[1]['sites'][locations[0][0]]['true_count'] = 0
+    controls.append(reject('lost outcome', lambda: pair(changed[0], changed[1], locations[0][0])))
     changed = json.loads(json.dumps(observations))
     changed[1]['application'] = 'failed'
-    controls.append(reject('failed application', lambda: pair(changed[0], changed[1], SITES[0][0])))
+    controls.append(reject('failed application', lambda: pair(changed[0], changed[1], locations[0][0])))
     merged = out / 'merged.profdata'
     run(llvm / 'llvm-profdata', 'merge', out / f'{CASES[0]}.profraw',
         out / f'{CASES[1]}.profraw', '-o', merged)
     merged_report = json.loads(run(llvm / 'llvm-cov', 'export', binary,
                                    f'-instr-profile={merged}', EGRESS))
     controls.append(reject('merged cases', lambda: branch(
-        merged_report, EGRESS, 302, 8, 'connect_before')))
-    result = {'schema': 'technitiumdns-rs.s03-release-profile-pairs.v1',
-              'runtime_commit': run('git', 'rev-parse', 'HEAD').strip(),
+        merged_report, *locations[0][1:5])))
+    validate_runtime_source(snapshot, ROOT, commit)
+    if before != {str(path.relative_to(ROOT)): sha(path) for path in sources}:
+        raise ValueError('source changed during measurement')
+    result = {'schema': 'technitiumdns-rs.s03-release-profile-pairs.v2',
+              'runtime_commit': commit, 'runtime_source': snapshot,
               'crate_tree': run('git', 'rev-parse', 'HEAD:crates').strip(),
+              'source_sites': [dict(id=site, path=str(source.relative_to(ROOT)), line=line,
+                                    column=col, function=marker)
+                               for site, source, line, col, marker, _ in locations],
               'build': {'compiler': run('rustc', f'+{TOOLCHAIN}', '--version', '--verbose').splitlines(),
                         'flags': FLAGS, 'profile': 'release', 'target': 'x86_64-unknown-linux-gnu',
                         'binary_sha256': sha(binary), 'build_log_sha256': sha(out / 'build.jsonl'),
