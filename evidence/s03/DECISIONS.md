@@ -133,6 +133,14 @@ attribution.
 
 ## Q045 destination and current-source rerun
 
+The current-source follow-up in [canonical-peer condition pairs](canonical-peer-condition-pairs.md)
+splits historical `canonical_peer` slot `106.0` into the IPv6-family and
+IPv4-mapped conditions. Three instrumented default-feature release-daemon
+cases map both outcomes for both compiled conditions at the live `tdnsd`
+occurrence; an independent review passed both pair comparisons. This closes
+that scoped daemon measurement gap without changing the historical
+`b83dc4c1` ledgers or the broader S03 release denominator.
+
 On source commit `25cdaf3ca3620f66f2eece1454dcac5a3747ff9b`, the recursion
 and UDP glue collectors each repeated four passing application observations
 and their two eligible condition pairs in separate nightly test builds.
