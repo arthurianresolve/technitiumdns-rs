@@ -16,11 +16,16 @@ Use this index to find the relevant project files. Derive required cases, integr
 | Q029–Q033 | `Operational-Resilience.md` for state transitions, integration reruns and controls |
 | Authority, zone transfers, signing and sockets | `Authority-Checks.md` and the owning gate in `Behaviour-Questions.tsv` |
 | Resolver algorithm interoperability | `PQ-DNSSEC.md` and the linked source-bound replays |
+| Wildcard UDP reply source and interface scope | Q045, `evidence/s03/WILDCARD-UDP.md` and `evidence/s03/multi-interface-udp/README.md` |
 | Structural evidence | `Decision-Scope.tsv` and `Decision-Coverage.md`. The area list guides review of actual Rust code |
 
 The question's gate is its first required decision. Keep later integration results separate under the same case ID with a backend and run identifier. Search the exit rows and specialist documents as well as the register. A slice without a new question can still have mandatory work.
 
 ## First checks and follow-through
+
+Check the slice's `evidence/sNN/OPERATIONAL-IMPROVEMENTS.md` when present. Reconcile its cases with the comparative matrix, current implementation and linked follow-ups. A recommendation may already have code while its integrated comparison, workload trial or review remains open.
+
+For a reopened slice, compare the earlier acceptance scope with the current exit row and questions. Name the trigger, carry forward valid observations and identify affected integration reruns. Check earlier gates even when a later slice has an acceptance record. For Q045, compare client bytes, source address, port, interface scope, handler counts and upstream changes separately.
 
 | Slice | Start here |
 |---|---|
