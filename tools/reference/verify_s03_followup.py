@@ -226,7 +226,8 @@ def validate_release_mapping(root, release, crate_tree, site_map):
             'S03 release mapping or unmeasured denominator differs')
 
 
-def validate_release_pairs(root, report, crate_tree):
+def validate_release_pairs(root, report, crate_tree, *, require_current=True):
+    require(type(require_current) is bool, 'S03 release-profile qualification mode must be boolean')
     cases = ('S03-EGRESS-DEADLINE-001', 'S03-EGRESS-DEADLINE-002',
              'S03-TLS-POLICY-001', 'S03-TLS-POLICY-002')
     pair_ids = ('S03-EGRESS.deadline.C1', 'S03-TLS-POLICY.provider.C1',
@@ -246,7 +247,15 @@ def validate_release_pairs(root, report, crate_tree):
             and report['review_status'] == 'pending independent review',
             'S03 release-profile pair identity or scope differs')
     for path, digest in report['inputs'].items():
-        require(sha(root / path) == digest, f'S03 release-profile input differs: {path}')
+        if require_current:
+            observed = sha(root / path)
+        else:
+            # Runtime inputs predate the harness. Bind all archived bytes to
+            # the commit that first published this immutable report and tools.
+            producer = 'c7f44e459663b57b5e93cd85e4b3b2f576fbfcfe'
+            archived = subprocess.check_output(['git', 'show', f'{producer}:{path}'], cwd=root)
+            observed = hashlib.sha256(archived).hexdigest()
+        require(observed == digest, f'S03 release-profile input differs: {path}')
     observations = report['observations']
     require(all(row['application'] == 'pass'
                 and row['binary_sha256'] == report['build']['binary_sha256']
@@ -982,7 +991,12 @@ def validate_status(root, status, recursion, udp, destination, release_pairs, re
             'S03 full critical coverage was claimed without a complete release inventory')
 
 
-def verify(root):
+def verify(root, *, refresh_release_harness=False):
+    require(type(refresh_release_harness) is bool, 'S03 release-harness refresh mode must be boolean')
+    if refresh_release_harness:
+        from verify_s03_release_harness import ROOT as current_root, verify as verify_release_harness
+        require(Path(root).resolve() == current_root, 'S03 current release-harness root differs')
+        verify_release_harness()
     reports = {name: load(root, name) for name in CHECKSUMS}
     for path in ('tools/reference/WildcardUdp/Program.cs',
                  'tools/reference/capture_wildcard_udp.py',
@@ -1011,7 +1025,8 @@ def verify(root):
     validate_release_mapping(root, reports['evidence/s03/release-instrumentation-a7dd593.json'],
                              measured_crates, site_map)
     release_pairs = reports['evidence/s03/release-profile-pairs-64944a7.json']
-    validate_release_pairs(root, release_pairs, measured_crates)
+    validate_release_pairs(root, release_pairs, measured_crates,
+                           require_current=not refresh_release_harness)
     validate_scope_candidates(
         root, reports['evidence/s03/release-scope-candidates-a7dd593.json'],
         reports['evidence/s03/release-instrumentation-a7dd593.json'], site_map)

@@ -121,7 +121,7 @@ def verify_s03(root):
     verify_group(root, paths, '573055fb7c4a3913ae7a6c61bd12474215711f5d045b455a849b76fce44b48ac',
                  'S03 transport and decision summaries')
     verify_s03_checker_archive(root)
-    verify_s03_followup(root)
+    verify_s03_followup(root, refresh_release_harness=True)
     qualification = [root / 'evidence/s03' / name for name in DECISION_FILES.values()]
     qualification += [root / 'evidence/s15/doq-cache-qualification' / name
                       for name in ('netem.json', 'mixed-ttl.json', 'allocations.json', 'socket-recovery.json', 'msrv-replays.json')]

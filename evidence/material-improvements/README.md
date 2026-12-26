@@ -124,3 +124,16 @@ compatibility decisions, release condition coverage and S05/S06 acceptance
 remain open. S07 has not started.
 
 No new measured MC/DC pairs or slice acceptance are claimed. The original observation for concurrent management edits, native authority views and local online review remains an explicit evidence gap. Independent compatibility review remains pending.
+
+## Release-harness source refresh
+
+The [source-bound egress/TLS harness](../s03/release-harness-e2918637/README.md)
+repeats all four cases in two independent optimized nightly builds at
+`e2918637`. All eight raw profiles reconstruct and both runs reject seven
+controls. The current report records `egress.rs` hash `07136d5d…`; the older
+`e5103d71…` hash remains bound to its original publication. The follow-up
+verifier requires the new current qualification before checking that older
+release-profile report as archived evidence. Other historical scope guards
+remain enabled. No daemon release or accepted condition-coverage credit is
+transferred. The freshness registry now covers sixteen current-source entry
+points.

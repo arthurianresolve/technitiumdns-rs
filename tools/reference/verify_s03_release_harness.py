@@ -1,0 +1,162 @@
+"""Qualify current release-harness candidates without transferring archived pair credit."""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from compare_policy_lists import require
+from runtime_qualification import qualify_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+COLLECTOR = 'tools/decision-coverage/s03_release_cases.py'
+FOLDER = ROOT / 'evidence/s03/release-harness-e2918637'
+GROUP_SHA = '8a8e8c715436778d143682d28f013c49da178db002418fcb1c7a010bd068342e'
+CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
+            'lost outcome', 'failed application', 'merged cases']
+SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
+         'or a complete S03 denominator.')
+
+
+def collector():
+    spec = importlib.util.spec_from_file_location('s03_release_harness_collector', ROOT / COLLECTOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def blob(commit, path):
+    return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
+
+
+def digest(value):
+    return type(value) is str and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def validate(report, *, current=True):
+    require(type(current) is bool, 'release-harness qualification mode must be boolean')
+    require(report['schema'] == 'technitiumdns-rs.s03-release-profile-pairs.v2'
+            and report['scope_limit'] == SCOPE
+            and report['review_status'] == 'pending independent review',
+            'release-harness schema or scope differs')
+    commit = report['runtime_commit']
+    require(type(commit) is str and re.fullmatch('[0-9a-f]{40}', commit) is not None,
+            'release-harness source commit differs')
+    qualify_runtime_source(report['runtime_source'], ROOT, commit, require_current=current)
+    require(report['crate_tree'] == report['runtime_source']['objects']['crates'],
+            'release-harness crate tree differs')
+    tool = collector()
+    paths = [str(path.relative_to(ROOT)) for path in
+             (tool.RUST, tool.PEER, tool.EGRESS, tool.CRYPTO, ROOT / 'Cargo.lock', ROOT / COLLECTOR)]
+    require(set(report['inputs']) == set(paths), 'release-harness input set differs')
+    sources = {path: blob(commit, path) for path in paths}
+    for path, data in sources.items():
+        require(report['inputs'][path] == hashlib.sha256(data).hexdigest(),
+                f'release-harness recorded source differs: {path}')
+        if current:
+            require((ROOT / path).read_bytes() == data,
+                    f'release-harness current input differs: {path}')
+    sites = []
+    for name, path, function, statement, condition, _ in tool.SELECTORS:
+        relative = str(path.relative_to(ROOT))
+        line, column = tool.condition_location(sources[relative].decode(), function, statement, condition)
+        sites.append(dict(id=name, path=relative, line=line, column=column, function=function))
+    require(report['source_sites'] == sites, 'release-harness source locations differ')
+    build = report['build']
+    require(build['flags'] == tool.FLAGS and build['profile'] == 'release'
+            and build['target'] == 'x86_64-unknown-linux-gnu'
+            and type(build['compiler']) is list and build['compiler']
+            and 'nightly' in build['compiler'][0]
+            and 'host: x86_64-unknown-linux-gnu' in build['compiler']
+            and all(digest(build[key]) for key in ('binary_sha256', 'build_log_sha256',
+                                                  'harness_lock_sha256', 'certificate_sha256')),
+            'release-harness build identity differs')
+    rows = report['observations']
+    require([row['case'] for row in rows] == list(tool.CASES)
+            and len({row['profile_sha256'] for row in rows}) == 4,
+            'release-harness case schedule or distinct profiles differ')
+    for index, row in enumerate(rows):
+        require(row['application'] == 'pass' and row['binary_sha256'] == build['binary_sha256']
+                and all(digest(row[key]) for key in ('profile_sha256', 'stdout_sha256', 'export_sha256')),
+                'release-harness application or artifact identity differs')
+        expected = {
+            0: 'S03-EGRESS-DEADLINE-001 connected 127.0.0.1:54099',
+            1: 'S03-EGRESS-DEADLINE-002 timeout no-connection 127.0.0.1:54099',
+            2: ('S03-TLS-POLICY-001 accepted-tls12 accepted-classical13 digest '
+                + build['certificate_sha256']),
+        }
+        output = row['application_output']
+        if index < 3:
+            require(output == expected[index], 'release-harness application outcome differs')
+        else:
+            prefix = 'S03-TLS-POLICY-002 rejected-tls12 rejected-classical13 digest '
+            require(output.startswith(prefix) and digest(output[len(prefix):])
+                    and output[len(prefix):] != build['certificate_sha256'],
+                    'release-harness required-policy outcome differs')
+        require(row['stdout_sha256'] == hashlib.sha256((output + '\n').encode()).hexdigest()
+                and row['peer_observation'] == (None if index < 2 else
+                    tool.TLS_DEFAULT_PEER if index == 2 else tool.TLS_REQUIRED_PEER),
+                'release-harness stdout or peer outcome differs')
+        selected = [selector for selector in tool.SELECTORS if row['case'] in selector[-1]]
+        require(set(row['sites']) == {selector[0] for selector in selected},
+                'release-harness condition set differs')
+        for name, _, function, *_ in selected:
+            observed = row['sites'][name]
+            require(type(observed['compiled_occurrence']) is str
+                    and function in observed['compiled_occurrence']
+                    and all(type(observed[key]) is int and observed[key] in (0, 1)
+                            for key in ('true_count', 'false_count'))
+                    and [observed['true_count'], observed['false_count']] ==
+                    ([0, 1] if index % 2 == 0 else [1, 0]),
+                    'release-harness isolated condition occurrence differs')
+    pairs = [tool.pair(*[row for row in rows if row['case'] in selector[-1]], selector[0])
+             for selector in tool.SELECTORS]
+    require(report['pairs'] == pairs and report['controls_rejected'] == CONTROLS,
+            'release-harness candidate pairs or rejection controls differ')
+    return 4
+
+
+def validate_repetition(reports, *, current=True):
+    require(len(reports) == 2, 'release-harness independent repetition missing')
+    for report in reports:
+        validate(report, current=current)
+    first, second = reports
+    require(first['runtime_source'] == second['runtime_source']
+            and first['inputs'] == second['inputs'] and first['source_sites'] == second['source_sites']
+            and first['build']['binary_sha256'] != second['build']['binary_sha256']
+            and first['build']['certificate_sha256'] != second['build']['certificate_sha256']
+            and len({row['profile_sha256'] for report in reports
+                     for row in report['observations']}) == 8,
+            'release-harness repetition reused build, certificate or profile identity')
+    return dict(candidate_pairs=4, repeated_executions=8, accepted_pairs=0,
+                release_critical_denominator=None, release_coverage_percent=None)
+
+
+def verify():
+    require(GROUP_SHA is not None, 'release-harness campaign is not qualified')
+    from reviewed_evidence import verify_group
+    paths = [FOLDER / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, paths, GROUP_SHA, 'current release-harness qualification')
+    return validate_repetition([json.loads(path.read_bytes()) for path in paths])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--audit', type=Path, nargs=2, metavar=('RUN_A', 'RUN_B'))
+    args = parser.parse_args()
+    if args.audit:
+        reports = [json.loads((path / 'observations.json').read_bytes()) for path in args.audit]
+        print(validate_repetition(reports))
+        tool = collector()
+        for path in args.audit:
+            tool.replay(path.resolve())
+    else:
+        print(verify())
+
+
+if __name__ == '__main__':
+    main()
