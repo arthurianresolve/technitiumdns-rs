@@ -14,6 +14,16 @@ SPEC.loader.exec_module(collector)
 
 
 class ReceiveHarnessSourceTests(unittest.TestCase):
+    def test_build_overlay_only_rebinds_the_original_module(self):
+        original = collector.RUST.read_text()
+        result = collector.harness_source(original)
+        before = '#[path = "../../crates/tdns-transport/src/udp_destination.rs"]'
+        after = f'#[path = "{collector.SOURCE}"]'
+        self.assertEqual(result.replace(after, before), original)
+        for source in (original + original, original.replace(before, 'mod different;')):
+            with self.assertRaisesRegex(ValueError, 'module binding differs'):
+                collector.harness_source(source)
+
     def test_locations_follow_source_and_reject_ambiguous_conditions(self):
         text = collector.SOURCE.read_text()
         locations = collector.locations(text)

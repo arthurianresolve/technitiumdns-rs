@@ -60,6 +60,13 @@ def locations(text):
     return found
 
 
+def harness_source(text):
+    original = '#[path = "../../crates/tdns-transport/src/udp_destination.rs"]'
+    if text.count(original) != 1:
+        raise ValueError('receive harness module binding differs')
+    return text.replace(original, f'#[path = "{SOURCE}"]')
+
+
 def branch(report, location, marker):
     found = []
     for data in report['data']:
@@ -153,8 +160,15 @@ def replay(output):
     if (sha(output / 'build.jsonl') != build['build_log_sha256']
             or sha(output / 'Cargo.lock') != build['harness_lock_sha256']
             or sha(output / 'Cargo.toml') != build['manifest_sha256']
+            or sha(output / 'harness.rs') != build['harness_overlay_sha256']
+            or (output / 'harness.rs').read_text() != harness_source(RUST.read_text())
             or sha(binary) != build['binary_sha256']):
         raise ValueError('receive replay build identity differs')
+    artifacts = [json.loads(line) for line in (output / 'build.jsonl').read_text().splitlines() if line.startswith('{')]
+    artifact, = [row for row in artifacts if row.get('reason') == 'compiler-artifact'
+                 and row.get('executable') and row['target']['name'] == 's03-udp-receive']
+    if artifact['fresh'] is not False:
+        raise ValueError('receive harness reused a preceding build')
     llvm = Path(run('rustc', f'+{TOOLCHAIN}', '--print', 'sysroot').strip())
     llvm /= 'lib/rustlib/x86_64-unknown-linux-gnu/bin'
     selected = locations(SOURCE.read_text())
@@ -213,6 +227,7 @@ def main():
             raise ValueError(f'receive collector input is not committed: {path}')
     selected = locations(SOURCE.read_text())
     output = Path(tempfile.mkdtemp(prefix='s03-udp-receive.', dir=ROOT / '.reference'))
+    (output / 'harness.rs').write_text(harness_source(RUST.read_text()))
     manifest = output / 'Cargo.toml'
     manifest.write_text(f'''[package]
 name = "s03-udp-receive"
@@ -224,7 +239,7 @@ rust-version = "1.99.1"
 
 [[bin]]
 name = "s03-udp-receive"
-path = "{RUST}"
+path = "{output / 'harness.rs'}"
 
 [dependencies]
 libc = "=0.2.191"
@@ -245,8 +260,11 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
                 '--manifest-path', str(manifest), '--message-format=json', env=env, timeout=600)
     (output / 'build.jsonl').write_text(build)
     artifacts = [json.loads(line) for line in build.splitlines() if line.startswith('{')]
-    binary, = [Path(row['executable']) for row in artifacts if row.get('reason') == 'compiler-artifact'
-               and row.get('executable') and row['target']['name'] == 's03-udp-receive']
+    artifact, = [row for row in artifacts if row.get('reason') == 'compiler-artifact'
+                 and row.get('executable') and row['target']['name'] == 's03-udp-receive']
+    if artifact['fresh'] is not False:
+        raise ValueError('receive harness reused a preceding build')
+    binary = Path(artifact['executable'])
     binary_digest = sha(binary)
     shutil.copy2(binary, output / 'binary')
     observations = []
@@ -339,7 +357,8 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
               'build': dict(compiler=run('rustc', f'+{TOOLCHAIN}', '--version', '--verbose').splitlines(),
                             flags=FLAGS, profile='release', target='x86_64-unknown-linux-gnu',
                             binary_sha256=binary_digest, build_log_sha256=sha(output / 'build.jsonl'),
-                            harness_lock_sha256=sha(output / 'Cargo.lock'), manifest_sha256=sha(manifest)),
+                            harness_lock_sha256=sha(output / 'Cargo.lock'), manifest_sha256=sha(manifest),
+                            harness_overlay_sha256=sha(output / 'harness.rs'), fresh_harness=True),
               'controls_rejected': controls, 'review_status': 'pending independent review',
               'daemon_release_credit': False, 'accepted_pair_credit': 0,
               'release_critical_denominator': None, 'release_coverage_percent': None}
