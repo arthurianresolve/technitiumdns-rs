@@ -5,8 +5,8 @@ The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-De
 maps each ID to its case, pinned Technitium observation or evidence gap, intended
 Rust behavior, implementation, regressions and review status.
 
-The queue has **85 entries: 41 with no additional row-specific evidence listed
-and 44 with row-specific evidence gaps**. These counts describe the recorded
+The queue has **89 entries: 41 with no additional row-specific evidence listed
+and 48 with row-specific evidence gaps**. These counts describe the recorded
 campaigns, not approval readiness. An em dash in Remaining evidence means no
 additional measurement is listed for that row; the [common requirements](#common-requirements-before-a-decision)
 still apply. It does not mean measured zero activity or completed acceptance.
@@ -16,6 +16,13 @@ still apply. It does not mean measured zero activity or completed acceptance.
 The [accounting refresh](ACCOUNTING-REFRESH.md) repeated these nine campaigns
 against the runtime through `d217494f`. Validation reuse and adaptive forwarding
 changed the runtime again. Those measurements remain tied to their producers.
+
+Candidate `c15174e8` changes ordinary NSEC3 denial conclusions, DS opt-out proof
+requirements, DNAME denial classification and interval validation. The
+[correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md) lists passing
+functional checks and explicit pinned-original gaps. Earlier campaigns do not
+qualify those changed paths; integrated signed comparisons and independent
+review remain open.
 
 The nine campaigns below were qualified against the runtime published at
 `9ccb37ea`. S05-A changes resolver sources and **reopens their current-source
@@ -248,6 +255,10 @@ Report deliberate differences separately from compatibility matches.
 | --- | --- | --- | --- |
 | S05-ADAPTIVE-UPSTREAM | Opt-in latency preference, bounded recovery and retry spacing with physical peer and daemon controls. | Original configured comparison, operational workload and integrated replay. | Pending independent review. |
 | S05-VALIDATION-TTL-CAP | Secure RRsets retain newly received data/signature and remaining proof lifetimes; signed failing/corrected regression. | Original server comparison and integrated replay of the correction. | Pending independent review. |
+| S05-NSEC3-OPTOUT-AD | Complete opt-out-dependent denial clears AD and marks conclusion data insecure while retaining authenticated NSEC3 and selected signatures. | Pinned-original complete/incomplete opt-out response comparison and integrated signed replay. | Pending independent review. |
+| S05-DS-OPTOUT-COMPLETE | Parent DS denial without an exact matching owner requires the complete closest-encloser and opt-out next-closer proof. | Pinned-original incomplete/complete DS proof comparison and integrated authority replay. | Pending independent review. |
+| S05-DNAME-OWNER-NODATA | Exact-owner DNAME NODATA is distinct from parent delegation; descendant denial restrictions remain. | Pinned-original exact-owner and descendant comparison. | Pending independent review. |
+| S05-NSEC3-INTERVAL-CONTEXT | Malformed SHA-1 endpoint shapes and mixed zone/parameter proof sets are rejected. | Pinned-original malformed and mixed-zone comparison and integrated DNSSEC replay. | Pending independent review. |
 | S05-AUTHENTICATED-REUSE | Bounded opt-in positive DS/DNSKEY reuse with route/view isolation and signed candidate checks. | Original configured comparison, complete policy matrix and current integrated replay. | Pending independent review. |
 | S05-BACKGROUND-RESERVATION | Configurable foreground seats and independent background caps; held-peer candidate checks. | Original configured comparison, daemon load and current integrated replay. | Pending independent review. |
 | S05-STALE-REPLY-TTL | Native reply TTL independent of retry and refresh settings, with signature-lifetime protection. | Original configured TTL comparison and current integrated replay. | Pending independent review. |

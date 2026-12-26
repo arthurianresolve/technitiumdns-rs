@@ -93,7 +93,7 @@
  * limitations under the License.
  */
 
-use core::fmt::Display;
+use core::{cell::Cell, fmt::Display};
 
 use super::{Proof, proof_log_yield};
 use crate::proto::{
@@ -105,7 +105,25 @@ use crate::proto::{
     rr::{Label, Name, RData, Record, RecordType},
 };
 
+/// Ordinary response conclusion. This is not a reusable proof token: it
+/// deliberately carries no authority to synthesize a different question.
+pub(super) struct Nsec3Conclusion {
+    pub proof: Proof,
+    pub opt_out_dependency: bool,
+}
+impl From<Proof> for Nsec3Conclusion {
+    fn from(proof: Proof) -> Self { Self { proof, opt_out_dependency: false } }
+}
+
+#[cfg(test)]
 pub(super) fn verify_nsec3(
+    query: &Query, soa: Option<&Name>, response_code: ResponseCode, answers: &[Record],
+    nsec3s: &[(&Name, &NSEC3)], soft: u16, hard: u16,
+) -> Proof {
+    verify_nsec3_conclusion(query, soa, response_code, answers, nsec3s, soft, hard).proof
+}
+
+pub(super) fn verify_nsec3_conclusion(
     query: &Query,
     soa: Option<&Name>,
     response_code: ResponseCode,
@@ -113,18 +131,18 @@ pub(super) fn verify_nsec3(
     nsec3s: &[(&Name, &NSEC3)],
     nsec3_soft_iteration_limit: u16,
     nsec3_hard_iteration_limit: u16,
-) -> Proof {
+) -> Nsec3Conclusion {
     debug_assert!(!nsec3s.is_empty()); // checked in the caller
 
     let records = match convert_nsec3_records(query, soa, nsec3s) {
         Ok(records) => records,
-        Err(proof) => return proof,
+        Err(proof) => return proof.into(),
     };
     debug_assert!(!records.is_empty()); // `nsec3s` was not empty, and we returned on any invalid values
 
     let cx = match Context::new(query, soa, &records) {
         Ok(cx) => cx,
-        Err(proof) => return proof,
+        Err(proof) => return proof.into(),
     };
 
     // Protect against high iteration counts by returning Proof::Bogus (triggering a SERVFAIL
@@ -140,7 +158,7 @@ pub(super) fn verify_nsec3(
                 "iteration count {iterations} is over {nsec3_hard_iteration_limit}",
                 iterations = cx.iterations
             ),
-        );
+        ).into();
     } else if cx.iterations > nsec3_soft_iteration_limit {
         return nsec3_yield(
             Proof::Insecure,
@@ -149,7 +167,7 @@ pub(super) fn verify_nsec3(
                 "iteration count {iterations} is over {nsec3_soft_iteration_limit}",
                 iterations = cx.iterations
             ),
-        );
+        ).into();
     }
 
     // Basic sanity checks are done.
@@ -159,7 +177,7 @@ pub(super) fn verify_nsec3(
     // 3. Name is serviced by wildcard that has a record of this type
     // 4. Name is serviced by wildcard that doesn't have a record of this type
 
-    match response_code {
+    let proof = match response_code {
         // Case 1:
         ResponseCode::NXDomain => validate_nxdomain_response(&cx),
 
@@ -185,7 +203,8 @@ pub(super) fn verify_nsec3(
             Proof::Bogus,
             format_args!("unsupported response code ({response_code})"),
         ),
-    }
+    };
+    Nsec3Conclusion { proof, opt_out_dependency: cx.opt_out_dependency.get() }
 }
 
 /// Verifies whether these NSEC3 records prove that there is an insecure delegation at this name, or
@@ -213,7 +232,7 @@ pub(super) fn verify_nsec3_insecure_delegation(zone: &Name, nsec3s: &[(&Name, &N
     };
 
     // Check for matching record.
-    let (hashed_zone_name, base32_hashed_zone_name) = cx.hash_and_label(zone);
+    let (_, base32_hashed_zone_name) = cx.hash_and_label(zone);
     if let Some(info) = records
         .iter()
         .find(|info| info.matches(zone, &base32_hashed_zone_name))
@@ -224,12 +243,6 @@ pub(super) fn verify_nsec3_insecure_delegation(zone: &Name, nsec3s: &[(&Name, &N
             && !type_set.contains(RecordType::SOA);
     }
 
-    // Check for covering record with opt-out flag set.
-    if let Some(info) =
-        find_covering_record(&records, zone, &hashed_zone_name, &base32_hashed_zone_name)
-    {
-        return info.nsec3_data.opt_out();
-    }
 
     cx.next_closer_opt_out_proof()
 }
@@ -284,7 +297,10 @@ fn validate_nxdomain_response(cx: &Context<'_>) -> Proof {
     match (closest_encloser, next_closer, closest_encloser_wildcard) {
         // Got all three components - we proved that there's no `query_name`
         // in the zone
-        (Some(_), Some(_), Some(_)) => cx.proof(Proof::Secure, "direct proof"),
+        (Some(_), Some((_, next)), Some(_)) => {
+            cx.opt_out_dependency.set(next.nsec3_data.opt_out());
+            cx.proof(Proof::Secure, "direct proof")
+        },
         // `query_name`'s parent is the zone apex itself, so there's no need to send its NSEC3
         // record. Still we have to show that both `query_name` doesn't exist and there's no
         // wildcard to service it.
@@ -292,10 +308,8 @@ fn validate_nxdomain_response(cx: &Context<'_>) -> Proof {
             if cx.query.name().base_name() == next_closer_nsec3.zone_name
                 && next_closer_nsec3.zone_name == wildcard_nsec3.zone_name =>
         {
-            cx.proof(
-                Proof::Secure,
-                "no direct or wildcard proof, but parent name of query is zone apex",
-            )
+            cx.opt_out_dependency.set(next_closer_nsec3.nsec3_data.opt_out());
+            cx.proof(Proof::Secure, "no direct or wildcard proof, but parent name of query is zone apex")
         }
         _ => cx.proof(Proof::Bogus, "no proof of non-existence"),
     }
@@ -318,7 +332,7 @@ fn validate_nodata_response(
     // 4. Name is serviced by wildcard that has a record of this type
     // 5. Name is serviced by wildcard that doesn't have a record of this type
 
-    let (hashed_query_name, base32_hashed_query_name) = cx.hash_and_label(cx.query.name());
+    let (_, base32_hashed_query_name) = cx.hash_and_label(cx.query.name());
     let query_name_record = cx
         .nsec3s
         .iter()
@@ -430,24 +444,12 @@ fn validate_nodata_response(
     // *Note*: the case of an opt-out NSEC3 record having the same original owner
     // name as the hashed query name and not having the DS bit set in the type flags
     // is covered here by case 2.
-    if query_type == RecordType::DS
-        && find_covering_record(
-            cx.nsec3s,
-            &cx.query.name,
-            &hashed_query_name,
-            &base32_hashed_query_name,
-        )
-        .is_some_and(|x| x.nsec3_data.opt_out())
-    {
-        return cx.proof(Proof::Secure, "DS query covered by opt-out proof");
-    }
-
-    // RFC 5155 § 8.6: the next closer name may be an empty non-terminal above the query name.
-    if query_type == RecordType::DS && cx.next_closer_opt_out_proof() {
-        return cx.proof(
-            Proof::Secure,
-            "DS query next closer name covered by opt-out proof",
-        );
+    if query_type == RecordType::DS {
+        if cx.next_closer_opt_out_proof() {
+            cx.opt_out_dependency.set(true);
+            return cx.proof(Proof::Secure, "complete parent DS opt-out proof");
+        }
+        return cx.proof(Proof::Bogus, "missing complete parent DS opt-out proof");
     }
 
     let (proof, reason) = match wildcard_encloser_num_labels {
@@ -483,7 +485,10 @@ fn validate_nodata_response(
                 &next_closer_name_info.base32_hashed_name,
             );
             match next_closer_record {
-                Some(_) => (Proof::Secure, "covering next closer record"),
+                Some(next) => {
+                    cx.opt_out_dependency.set(next.nsec3_data.opt_out());
+                    (Proof::Secure, "covering next closer record")
+                },
                 None => (Proof::Bogus, "no covering next closer record"),
             }
         }
@@ -500,14 +505,12 @@ fn validate_nodata_response(
                 closest_encloser_wildcard,
             ) = cx.closest_encloser_proof_with_wildcard(true);
             match (closest_encloser, next_closer, closest_encloser_wildcard) {
-                (Some(_), Some(_), Some((_, wildcard)))
+                (Some(_), Some((_, next)), Some((_, wildcard)))
                     if !wildcard.nsec3_data.type_set().contains(query_type)
                         && !wildcard.nsec3_data.type_set().contains(RecordType::CNAME) =>
                 {
-                    (
-                        Proof::Secure,
-                        "servicing wildcard with closest encloser proof",
-                    )
+                    cx.opt_out_dependency.set(next.nsec3_data.opt_out());
+                    (Proof::Secure, "servicing wildcard with closest encloser proof")
                 }
                 (None, None, None) if Some(cx.query.name()) == cx.soa => {
                     (Proof::Bogus, "apex NODATA with no NSEC3 matching H(QNAME)")
@@ -539,6 +542,7 @@ struct Context<'a> {
     hash_algorithm: Nsec3HashAlgorithm,
     salt: &'a [u8],
     iterations: u16,
+    opt_out_dependency: Cell<bool>,
 }
 
 impl<'a> Context<'a> {
@@ -549,12 +553,13 @@ impl<'a> Context<'a> {
         nsec3s: &'a [Nsec3RecordInfo<'a>],
     ) -> Result<Self, Proof> {
         // RFC 5155 8.2 - all NSEC3 records share the same NSEC3 params
-        let first = &nsec3s[0];
+        let Some(first) = nsec3s.first() else { return Err(Proof::Bogus); };
+        if !first.zone_name.zone_of(query.name()) { return Err(Proof::Bogus); }
         let hash_algorithm = first.nsec3_data.hash_algorithm();
         let salt = first.nsec3_data.salt();
         let iterations = first.nsec3_data.iterations();
         if nsec3s.iter().any(|r| {
-            r.nsec3_data.hash_algorithm() != hash_algorithm
+            r.zone_name != first.zone_name || r.nsec3_data.hash_algorithm() != hash_algorithm
                 || r.nsec3_data.salt() != salt
                 || r.nsec3_data.iterations() != iterations
         }) {
@@ -567,6 +572,7 @@ impl<'a> Context<'a> {
             hash_algorithm,
             salt,
             iterations,
+            opt_out_dependency: Cell::new(false),
         })
     }
 
@@ -646,7 +652,7 @@ impl<'a> Context<'a> {
             closest_encloser_candidates.iter().find_map(|candidate| {
                 self.nsec3s.iter().find(|nsec| {
                     nsec.matches(&candidate.name, &candidate.base32_hashed_name)
-                        && !nsec.nsec3_data.is_ancestor_delegation()
+                        && !nsec.nsec3_data.blocks_descendant_denial()
                 })
             })
         else {
@@ -687,9 +693,9 @@ impl<'a> Context<'a> {
 
     /// Checks for a closest encloser proof whose next closer name is covered by an opt-out record.
     fn next_closer_opt_out_proof(&'a self) -> bool {
-        self.closest_encloser_proof()
-            .next_closer
-            .is_some_and(|(_, record)| record.nsec3_data.opt_out())
+        let proof = self.closest_encloser_proof();
+        proof.closest_encloser.is_some()
+            && proof.next_closer.is_some_and(|(_, record)| record.nsec3_data.opt_out())
     }
 
     /// Hashes a name and returns both the hash digest and the base32-encoded form.
@@ -854,6 +860,12 @@ impl<'a> Nsec3RecordInfo<'a> {
             ));
         }
 
+        if rdata.hash_algorithm() == Nsec3HashAlgorithm::SHA1
+            && (base32_hashed_name.len() != 32 || rdata.next_hashed_owner_name().len() != 20
+                || data_encoding::BASE32_DNSSEC.decode(&base32_hashed_name.to_ascii_uppercase())
+                    .map_or(true, |digest| digest.len() != 20)) {
+            return Err(nsec3_yield(Proof::Bogus, query, "invalid algorithm-sized NSEC3 interval"));
+        }
         let Ok(base32_hashed_name) = Label::from_raw_bytes(base32_hashed_name) else {
             return Err(nsec3_yield(
                 Proof::Bogus,

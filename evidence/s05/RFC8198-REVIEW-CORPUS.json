@@ -1,0 +1,4242 @@
+{
+  "schema_version": "1.0",
+  "corpus_id": "S05-RFC8198-REVIEW-CORPUS-001",
+  "title": "Standards-derived RFC 8198 functional corpus specification",
+  "evidence_kind": "unexecuted_functional_specification",
+  "status": "pending_independent_review",
+  "parent_case_ids": [
+    "S05-VALIDATION-002",
+    "Q040"
+  ],
+  "audit_source_revision": "07365661577c5bd84ca4efc12bad8fc5a346aaa8",
+  "author": {
+    "model": "GPT-6.1 Sol",
+    "reasoning_effort": "extra-high",
+    "role": "independent_model_specification_author_not_designated_reviewer"
+  },
+  "independent_review": {
+    "designated_reviewer": "George Dietrichsbruckner (MacArthur)",
+    "status": "pending",
+    "approval_received": false,
+    "independence_and_reviewer_identity_not_asserted_by_model": true
+  },
+  "execution": {
+    "candidate_executed": false,
+    "candidate_output_used_to_derive_expectations": false,
+    "builds_run": false,
+    "reference_or_candidate_tests_run": false,
+    "measured_results": [],
+    "primary_agents_correction_reviewed_or_certified": false
+  },
+  "scope": {
+    "synthetic_names_only": true,
+    "external_targets": [],
+    "operational_exploit_steps": false,
+    "full_packets": false,
+    "private_paths": false,
+    "permitted_use": "Defensive functional correctness, proof-role and cache-boundary specification; materialization and execution require separately reviewed fixtures.",
+    "aggressive_admission_must_remain_disabled": true,
+    "gate_reason": "George's design disposition and independently reviewed corpus are pending; no S05 acceptance or release/MC/DC credit is supplied.",
+    "excluded_initial_synthesis": [
+      "all opt-out proofs",
+      "wildcard-positive synthesis",
+      "CNAME/DNAME-chain synthesis",
+      "unsupported delegation and descendant cuts",
+      "live locally published authority bindings without generation ownership",
+      "cross-view, cross-route, cross-policy, cross-trust-generation or ineligible ECS-partition reuse",
+      "stale or persistent denial proof reuse"
+    ]
+  },
+  "oracle_contract": {
+    "independence": "Expected semantic decisions derive from the cited RFC rules and independently specified zone facts, not candidate output or agreement counts.",
+    "fixture_status": "Specification only: symbolic synthetic intervals and keys still require independent materialization, digests and review.",
+    "required_frozen_inputs": [
+      "authoritative zone source and existence facts",
+      "exact proof-role mapping for every question",
+      "independently supplied synthetic anchor/key manifest",
+      "wire projections and expected client flags/TTLs",
+      "controlled wall and monotonic clock schedule",
+      "source/scope/view/route/policy/trust/setup/authority generation identities",
+      "declared budget and iteration policy",
+      "observer-positive controls and expected ordinary-resolution peer events"
+    ],
+    "immutable_baselines": "Preserve all existing pinned original fixtures unchanged; record standards improvements and original-observation gaps separately before acceptance.",
+    "no_algorithm_strength_claims": true,
+    "base_request": {
+      "qclass": "IN",
+      "dnssec_ok": true,
+      "authentic_data_requested": false,
+      "checking_disabled": false,
+      "recursion_desired": true
+    },
+    "base_authentication_assumptions": [
+      "all required RRsets and selected signatures are independently valid and locally anchored unless the case says otherwise",
+      "wall time and all received TTL bounds are positive/current unless varied",
+      "no unrelated zone cut or alias exists unless specified",
+      "complete independently valid ordinary resolution is available only in explicitly identified fallback controls"
+    ],
+    "expected_result_language": {
+      "set": "AD set for the base DO=1, CD=0 request only if the full returned answer and negative conclusion meet authentication rules.",
+      "clear": "AD clear for this asserted result; an independently completed later ordinary-resolution answer is evaluated on its own merits.",
+      "reject_negative_conclusion": "Do not return the supplied denial as authenticated; retry or perform ordinary resolution when applicable. SERVFAIL_if_no_valid_alternative applies only when no acceptable completed answer remains.",
+      "requires_parent_resolution": "The child-side input does not determine the final DS result; final rcode/AD comes from the independently specified parent control.",
+      "project_profile_vs_standard": "All-optout admission exclusion, private context generations, strict advertised-PQ policy, positive-verdict remaining-lifetime cap, conservative truncated AD output, budgets and worker lifecycle are declared project contracts pending review. They are not falsely attributed as exact RFC-mandated implementations.",
+      "family_variations": "A case's explicit query and expected fields override base assumptions; required variations must each receive their own independently frozen case identity at materialization."
+    },
+    "ttl_rule": "Never retain or synthesize beyond any applicable remaining received data/signature TTL, Original TTL, current signature validity and SOA negative-cache lifetime. Monotonic aging cannot be renewed by hits; a separately declared aggressive maximum may be stricter.",
+    "signature_boundary": "RFC4035 section 5.3.1 allows validation at exact expiration; remaining cache lifetime is then zero, so retention/reuse is forbidden. This specification does not silently replace inclusive ordinary validation with an exclusive cache boundary."
+  },
+  "profiles": [
+    {
+      "profile_id": "review-profile-nonoptout",
+      "kind": "proposed_synthetic",
+      "zone": "corpus.example.",
+      "nsec3": {
+        "hash_algorithm": 1,
+        "hash_name": "SHA-1",
+        "iterations": 0,
+        "salt_hex": "",
+        "opt_out": false
+      },
+      "signatures": "independently created current supported signatures; no candidate-generated oracle",
+      "status": "not_materialized_pending_review"
+    },
+    {
+      "profile_id": "review-profile-rfc5155-role-oracles",
+      "kind": "published_role_oracle",
+      "zone": "example.",
+      "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+      "iteration_policy": "explicitly allow the published 12-iteration parameter value for role correctness tests; operational iteration policy tested independently",
+      "authentication": "current-validity acceptance expectations are conditional on independently authenticated equivalent records; the historical published RRSIG bytes are not current validation fixtures"
+    }
+  ],
+  "standards_rationale": [
+    {
+      "id": "RFC4035-3.2.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-3.2.3",
+      "rule": "AD requires the response data and relevant negative-answer proof to meet the resolver's authentication criteria.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4035-5.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-5.2",
+      "rule": "Authenticate a delegation through the parent DS; a child-side apex denial does not prove parent DS absence.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4035-5.3.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-5.3.1",
+      "rule": "Authenticate the key and check owner/class/type/signer/labels and inclusive signature inception/expiration validity.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4035-5.3.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-5.3.3",
+      "rule": "Authenticated TTL is no greater than the received RRset TTL, received selected RRSIG TTL, Original TTL and signature expiration minus current time.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4035-5.3.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-5.3.4",
+      "rule": "Validate wildcard expansion and establish that no closer name would have matched.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4035-5.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-5.4",
+      "rule": "Authenticate all required NSEC RRsets, distinguish exact type denial from name denial, prove wildcard absence, retry for incomplete proofs with bounded work, and ignore NSEC/RRSIG bitmap settings as evidence of those records' nonexistence.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4035-5.5",
+      "url": "https://www.rfc-editor.org/rfc/rfc4035#section-5.5",
+      "rule": "When no signature validates, checked recursive resolution fails; CD permits inspection of the full response without an authenticated assertion.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4034-3.1.5",
+      "url": "https://www.rfc-editor.org/rfc/rfc4034#section-3.1.5",
+      "rule": "Use DNS serial-number time comparison for RRSIG inception and expiration.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC4034-6.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc4034#section-6.1",
+      "rule": "Canonical DNS name ordering compares labels rootward first, folds ASCII case and uses unsigned-octet lexicographic label ordering.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-3",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-3",
+      "rule": "NSEC3 owner and successor represent algorithm-sized hashes; the owner is unpadded base32hex plus the zone and the successor is binary.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.1",
+      "rule": "Ignore unknown NSEC3 hash types; with no usable denial proof a signed-zone negative conclusion is not authenticated.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.2",
+      "rule": "Ignore NSEC3 flags other than 0 or 1; mixed parameters may be rejected, and incompatible parameters cannot be combined into one proof.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.3",
+      "rule": "A closest-provable-encloser proof requires a matching longest proper ancestor and a covering next-closer record from the proper zone; a closest-encloser match must not have DNAME or NS without SOA.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.4",
+      "rule": "NSEC3 NXDOMAIN requires the closest-encloser proof and a covering wildcard-at-closest-encloser proof.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.5",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.5",
+      "rule": "For non-DS NODATA require a matching NSEC3 with QTYPE and CNAME absent; an empty bitmap also represents an empty non-terminal.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.6",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.6",
+      "rule": "For unmatched DS require a closest-provable-encloser proof and an opt-out next-closer cover, rather than a covering QNAME hash alone.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.7",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.7",
+      "rule": "Wildcard NODATA requires a closest-encloser proof and an exact wildcard hash match excluding QTYPE and CNAME.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.8",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.8",
+      "rule": "A verified wildcard answer supplies a candidate closest encloser; a next-closer covering proof is still required.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-8.9",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-8.9",
+      "rule": "An unsigned referral needs parent-side matching NS/no-DS/no-SOA evidence, or a complete closest-provable-encloser proof with opt-out next closer.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-9.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#section-9.2",
+      "rule": "AD MUST NOT be set when a closest-(provable)-encloser proof depends on an opt-out next-closer covering record.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC5155-appendix-A",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-A",
+      "rule": "Published example zone and hash vectors, not current live validation oracles.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.1",
+      "rule": "Published name-error example with closest encloser x.w.example., next closer c.x.w.example. and absent wildcard *.x.w.example.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.2",
+      "rule": "Published exact ns1.example. MX NODATA example.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.2.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.2.1",
+      "rule": "Published y.w.example. A empty-non-terminal NODATA example.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.3",
+      "rule": "Published opt-out unsigned referral for c.example.; it does not authenticate delegation existence.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.4",
+      "rule": "Published a.z.w.example. MX wildcard expansion, with z.w.example. as next closer.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.5",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.5",
+      "rule": "Published a.z.w.example. AAAA wildcard NODATA with matching w.example. and *.w.example. hashes.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC5155-appendix-B.6",
+      "url": "https://www.rfc-editor.org/rfc/rfc5155#appendix-B.6",
+      "rule": "Published child-apex example. DS reply is insufficient to deny parent DS and requires a parent query.",
+      "kind": "published_example"
+    },
+    {
+      "id": "RFC6840-4.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc6840#section-4.1",
+      "rule": "Parent-side delegation evidence cannot deny child types or descendants; DNAME forbids descendant denial, not valid type denial at the DNAME owner.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6840-4.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc6840#section-4.3",
+      "rule": "NODATA validation must exclude CNAME in the matching NSEC/NSEC3 bitmap.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6840-4.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc6840#section-4.4",
+      "rule": "DS absence alone does not establish a delegation; authenticate NS presence or the relevant opt-out possibility.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6840-5.7",
+      "url": "https://www.rfc-editor.org/rfc/rfc6840#section-5.7",
+      "rule": "Query AD signals that a requester understands authenticated-data status even with DO clear.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6840-5.8",
+      "url": "https://www.rfc-editor.org/rfc/rfc6840#section-5.8",
+      "rule": "The adopted output profile sets AD only when the request has DO or AD and the response satisfies authentication rules.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6840-5.10",
+      "url": "https://www.rfc-editor.org/rfc/rfc6840#section-5.10",
+      "rule": "Nested trust-anchor selection is a declared validation policy; do not assume one anchor-policy result transfers to another.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6672-2.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc6672#section-2.3",
+      "rule": "A DNAME does not redirect its own owner name; ordinary owner matching applies there.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6672-3.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc6672#section-3.1",
+      "rule": "A DNAME used below its owner supplies a synthesized CNAME, which need not have its own signature; authenticate and check the DNAME-derived substitution.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC6672-5.3.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc6672#section-5.3.4",
+      "rule": "Validators must understand DNAME and must not accept denials that contradict DNAME semantics.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC2308-2.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc2308#section-2.1",
+      "rule": "NXDOMAIN says the name does not exist, whereas a CNAME owner can exist even if its terminal target does not.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC2308-2.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc2308#section-2.2",
+      "rule": "NOERROR with no requested data is distinct from NXDOMAIN.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC2308-5",
+      "url": "https://www.rfc-editor.org/rfc/rfc2308#section-5",
+      "rule": "Negative-cache lifetime is limited by SOA TTL and SOA.MINIMUM; zero TTL is not retained.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8020-2",
+      "url": "https://www.rfc-editor.org/rfc/rfc8020#section-2",
+      "rule": "NXDOMAIN and descendant-cut use require a genuine name-error conclusion; do not infer a cut from NODATA.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8020-3.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc8020#section-3.1",
+      "rule": "Empty non-terminals exist and must not be classified as NXDOMAIN.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC7871-7.3.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc7871#section-7.3.1",
+      "rule": "Cache ECS responses according to the response's eligible source/scope semantics.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC7871-7.3.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc7871#section-7.3.2",
+      "rule": "A cached ECS answer may be returned only for an eligible matching client partition.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC7871-7.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc7871#section-7.4",
+      "rule": "Delegations and negative answers have special ECS handling; do not discard scope provenance.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC7871-9",
+      "url": "https://www.rfc-editor.org/rfc/rfc7871#section-9",
+      "rule": "DNSSEC authentication does not erase ECS applicability boundaries.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8198-5",
+      "url": "https://www.rfc-editor.org/rfc/rfc8198#section-5",
+      "rule": "Use sufficient locally validated cached information; otherwise perform ordinary resolution.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8198-5.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc8198#section-5.1",
+      "rule": "NSEC synthesis must satisfy the full RFC 4035 denial proof for the new question.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8198-5.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc8198#section-5.2",
+      "rule": "NSEC3 synthesis must satisfy the relevant RFC 5155 proof; a covering opt-out NSEC3 cannot establish the name's nonexistence.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8198-5.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8198#section-5.3",
+      "rule": "Wildcard synthesis requires proof that the name would not exist without the wildcard and the cached wildcard RRset; missing wildcard data requires fallback.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC8198-5.4",
+      "url": "https://www.rfc-editor.org/rfc/rfc8198#section-5.4",
+      "rule": "Apply remaining proof and negative-cache lifetimes; a 10,800-second maximum is recommended, and smaller SOA.MINIMUM should reduce effective denial TTL.",
+      "kind": "standards"
+    },
+    {
+      "id": "RFC9276-3.2",
+      "url": "https://www.rfc-editor.org/rfc/rfc9276#section-3.2",
+      "rule": "A declared restrictive iteration policy may return insecure or SERVFAIL for excessive authenticated NSEC3 iterations; unsupported-parameter EDE is conditional on validation.",
+      "kind": "standards"
+    }
+  ],
+  "published_rfc5155_oracles": {
+    "source_url": "https://www.rfc-editor.org/rfc/rfc5155.txt",
+    "source_document_sha256": "c3083458ed7ef69360397a7a6ec44374b245e4e5a03725c834c54908cb7f77ff",
+    "source_sections": [
+      "Appendix A",
+      "Appendix B.1",
+      "Appendix B.2",
+      "Appendix B.2.1",
+      "Appendix B.3",
+      "Appendix B.4",
+      "Appendix B.5",
+      "Appendix B.6"
+    ],
+    "parameters": {
+      "parameters_id": "RFC5155-APPENDIX-PARAMETERS",
+      "hash_algorithm": 1,
+      "hash_name": "SHA-1",
+      "iterations": 12,
+      "salt_hex": "aabbccdd",
+      "nsec3_record_flags": 1,
+      "opt_out": true,
+      "nsec3param_flags": 0,
+      "owner_digest_octets": 20,
+      "next_digest_octets": 20
+    },
+    "signature_context": {
+      "published_rrsig_algorithm": 7,
+      "published_zone_key_tag": 40430,
+      "published_inception_utc": "2005-10-21T00:00:00Z",
+      "published_expiration_utc": "2015-04-20T23:59:59Z",
+      "full_signature_bytes_included": false,
+      "modern_wall_time_acceptance": "published historical signatures are expired and must not be accepted as current",
+      "hash_and_role_vectors_are_not_modern_algorithm_policy_approval": true
+    },
+    "original_name_hashes": {
+      "example.": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom",
+      "a.example.": "35mthgpgcu1qg68fab165klnsnk3dpvl",
+      "ai.example.": "gjeqe526plbf1g8mklp59enfd789njgi",
+      "ns1.example.": "2t7b4g4vsa5smi47k61mv5bv1a22bojr",
+      "ns2.example.": "q04jkcevqvmu85r014c7dkba38o0ji5r",
+      "w.example.": "k8udemvp1j2f7eg6jebps17vp3n8i58h",
+      "*.w.example.": "r53bq7cc2uvmubfu5ocmm6pers9tk9en",
+      "x.w.example.": "b4um86eghhds6nea196smvmlo4ors995",
+      "y.w.example.": "ji6neoaepv8b5o6k4ev33abha8ht9fgc",
+      "x.y.w.example.": "2vptu5timamqttgl4luu9kg21e0aor3s",
+      "xx.example.": "t644ebqk9bibcna874givr6joj62mlhv",
+      "c.x.w.example.": "0va5bpr2ou0vk0lbqeeljri88laipsfh",
+      "*.x.w.example.": "92pqneegtaue7pjatc3l3qnk738c6v5m",
+      "c.example.": "4g6p9u5gvfshp30pqecj98b3maqbn1ck",
+      "z.w.example.": "qlu7gtfaeh0ek0c05ksfhdpbcgglbe03"
+    },
+    "intervals": [
+      {
+        "interval_id": "RFC5155-APEX",
+        "zone": "example.",
+        "owner_hash_base32hex": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom",
+        "owner_name": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "next_hash_base32hex": "2t7b4g4vsa5smi47k61mv5bv1a22bojr",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "contains": [
+            "MX",
+            "DNSKEY",
+            "NS",
+            "SOA",
+            "NSEC3PARAM",
+            "RRSIG"
+          ]
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-A",
+        "zone": "example.",
+        "owner_hash_base32hex": "35mthgpgcu1qg68fab165klnsnk3dpvl",
+        "owner_name": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "next_hash_base32hex": "b4um86eghhds6nea196smvmlo4ors995",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "contains": [
+            "NS",
+            "DS",
+            "RRSIG"
+          ],
+          "soa": false
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-X-W",
+        "zone": "example.",
+        "owner_hash_base32hex": "b4um86eghhds6nea196smvmlo4ors995",
+        "owner_name": "b4um86eghhds6nea196smvmlo4ors995.example.",
+        "next_hash_base32hex": "gjeqe526plbf1g8mklp59enfd789njgi",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "contains": [
+            "MX",
+            "RRSIG"
+          ]
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-NS1",
+        "zone": "example.",
+        "owner_hash_base32hex": "2t7b4g4vsa5smi47k61mv5bv1a22bojr",
+        "owner_name": "2t7b4g4vsa5smi47k61mv5bv1a22bojr.example.",
+        "next_hash_base32hex": "2vptu5timamqttgl4luu9kg21e0aor3s",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "excludes": [
+            "MX",
+            "CNAME"
+          ],
+          "note": "This specification uses the published exact-name hash and absent MX/CNAME assertions, not a byte-identical full bitmap/signature fixture."
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-Y-W",
+        "zone": "example.",
+        "owner_hash_base32hex": "ji6neoaepv8b5o6k4ev33abha8ht9fgc",
+        "owner_name": "ji6neoaepv8b5o6k4ev33abha8ht9fgc.example.",
+        "next_hash_base32hex": "k8udemvp1j2f7eg6jebps17vp3n8i58h",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "empty": true
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-W",
+        "zone": "example.",
+        "owner_hash_base32hex": "k8udemvp1j2f7eg6jebps17vp3n8i58h",
+        "owner_name": "k8udemvp1j2f7eg6jebps17vp3n8i58h.example.",
+        "next_hash_base32hex": "kohar7mbb8dc2ce8a9qvl8hon4k53uhi",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "empty": true
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-NS2",
+        "zone": "example.",
+        "owner_hash_base32hex": "q04jkcevqvmu85r014c7dkba38o0ji5r",
+        "owner_name": "q04jkcevqvmu85r014c7dkba38o0ji5r.example.",
+        "next_hash_base32hex": "r53bq7cc2uvmubfu5ocmm6pers9tk9en",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "contains": [
+            "A",
+            "RRSIG"
+          ]
+        },
+        "full_rrset_or_packet": false
+      },
+      {
+        "interval_id": "RFC5155-WILDCARD-W",
+        "zone": "example.",
+        "owner_hash_base32hex": "r53bq7cc2uvmubfu5ocmm6pers9tk9en",
+        "owner_name": "r53bq7cc2uvmubfu5ocmm6pers9tk9en.example.",
+        "next_hash_base32hex": "t644ebqk9bibcna874givr6joj62mlhv",
+        "parameters_ref": "RFC5155-APPENDIX-PARAMETERS",
+        "bitmap_constraints_used_by_specification": {
+          "contains": [
+            "MX",
+            "RRSIG"
+          ],
+          "excludes": [
+            "AAAA",
+            "CNAME"
+          ]
+        },
+        "full_rrset_or_packet": false
+      }
+    ],
+    "examples": [
+      {
+        "example_id": "RFC5155-B.1",
+        "source": "RFC5155-appendix-B.1",
+        "query": {
+          "qname": "a.c.x.w.example.",
+          "qtype": "A",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NXDOMAIN",
+        "roles": [
+          {
+            "role": "closest_encloser_match",
+            "original_name": "x.w.example.",
+            "hash_base32hex": "b4um86eghhds6nea196smvmlo4ors995",
+            "interval_ref": "RFC5155-X-W"
+          },
+          {
+            "role": "next_closer_cover",
+            "original_name": "c.x.w.example.",
+            "hash_base32hex": "0va5bpr2ou0vk0lbqeeljri88laipsfh",
+            "interval_ref": "RFC5155-APEX",
+            "optout_dependent": true
+          },
+          {
+            "role": "wildcard_cover",
+            "original_name": "*.x.w.example.",
+            "hash_base32hex": "92pqneegtaue7pjatc3l3qnk738c6v5m",
+            "interval_ref": "RFC5155-A"
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "complete_name_error_proof_with_optout_dependency",
+          "ad": "clear",
+          "aggressive_admission_must_remain_disabled": true,
+          "rationale": [
+            "RFC5155-8.4",
+            "RFC5155-9.2",
+            "RFC8198-5.2"
+          ]
+        }
+      },
+      {
+        "example_id": "RFC5155-B.2",
+        "source": "RFC5155-appendix-B.2",
+        "query": {
+          "qname": "ns1.example.",
+          "qtype": "MX",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NOERROR",
+        "roles": [
+          {
+            "role": "exact_qname_match",
+            "original_name": "ns1.example.",
+            "hash_base32hex": "2t7b4g4vsa5smi47k61mv5bv1a22bojr",
+            "interval_ref": "RFC5155-NS1",
+            "bitmap_excludes": [
+              "MX",
+              "CNAME"
+            ],
+            "next_closer_optout_dependency": false
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "secure_exact_nodata",
+          "ad": "set_for_base_request",
+          "aggressive_admission_must_remain_disabled": true,
+          "note": "The initial all-optout exclusion is a project scope rule even for this exact-owner proof.",
+          "rationale": [
+            "RFC5155-8.5",
+            "RFC5155-9.2"
+          ]
+        }
+      },
+      {
+        "example_id": "RFC5155-B.2.1",
+        "source": "RFC5155-appendix-B.2.1",
+        "query": {
+          "qname": "y.w.example.",
+          "qtype": "A",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NOERROR",
+        "roles": [
+          {
+            "role": "exact_empty_nonterminal_match",
+            "original_name": "y.w.example.",
+            "hash_base32hex": "ji6neoaepv8b5o6k4ev33abha8ht9fgc",
+            "interval_ref": "RFC5155-Y-W",
+            "bitmap_empty": true,
+            "next_closer_optout_dependency": false
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "secure_ent_nodata",
+          "ad": "set_for_base_request",
+          "aggressive_admission_must_remain_disabled": true,
+          "rationale": [
+            "RFC5155-8.5",
+            "RFC8020-3.1"
+          ]
+        }
+      },
+      {
+        "example_id": "RFC5155-B.3",
+        "source": "RFC5155-appendix-B.3",
+        "query": {
+          "qname": "mc.c.example.",
+          "qtype": "MX",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NOERROR",
+        "roles": [
+          {
+            "role": "unsigned_child_referral",
+            "child": "c.example.",
+            "is_final_negative_answer": false
+          },
+          {
+            "role": "closest_provable_encloser_match",
+            "original_name": "example.",
+            "hash_base32hex": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom",
+            "interval_ref": "RFC5155-APEX"
+          },
+          {
+            "role": "next_closer_cover",
+            "original_name": "c.example.",
+            "hash_base32hex": "4g6p9u5gvfshp30pqecj98b3maqbn1ck",
+            "interval_ref": "RFC5155-A",
+            "optout_dependent": true
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "permitted_optout_referral_not_proof_child_exists",
+          "ad": "clear",
+          "aggressive_admission_must_remain_disabled": true,
+          "rationale": [
+            "RFC5155-8.9",
+            "RFC5155-9.2"
+          ]
+        }
+      },
+      {
+        "example_id": "RFC5155-B.4",
+        "source": "RFC5155-appendix-B.4",
+        "query": {
+          "qname": "a.z.w.example.",
+          "qtype": "MX",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NOERROR",
+        "roles": [
+          {
+            "role": "verified_positive_wildcard_rrset",
+            "wildcard_name": "*.w.example.",
+            "expanded_owner": "a.z.w.example.",
+            "rrsig_labels": 2,
+            "closest_encloser_from_answer": "w.example."
+          },
+          {
+            "role": "next_closer_cover",
+            "original_name": "z.w.example.",
+            "hash_base32hex": "qlu7gtfaeh0ek0c05ksfhdpbcgglbe03",
+            "interval_ref": "RFC5155-NS2",
+            "optout_dependent": true
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "permitted_wildcard_expansion_with_optout_dependency",
+          "ad": "clear",
+          "aggressive_admission_must_remain_disabled": true,
+          "rationale": [
+            "RFC5155-8.8",
+            "RFC5155-9.2",
+            "RFC8198-5.3"
+          ]
+        }
+      },
+      {
+        "example_id": "RFC5155-B.5",
+        "source": "RFC5155-appendix-B.5",
+        "query": {
+          "qname": "a.z.w.example.",
+          "qtype": "AAAA",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NOERROR",
+        "roles": [
+          {
+            "role": "closest_encloser_match",
+            "original_name": "w.example.",
+            "hash_base32hex": "k8udemvp1j2f7eg6jebps17vp3n8i58h",
+            "interval_ref": "RFC5155-W"
+          },
+          {
+            "role": "next_closer_cover",
+            "original_name": "z.w.example.",
+            "hash_base32hex": "qlu7gtfaeh0ek0c05ksfhdpbcgglbe03",
+            "interval_ref": "RFC5155-NS2",
+            "optout_dependent": true
+          },
+          {
+            "role": "wildcard_exact_match",
+            "original_name": "*.w.example.",
+            "hash_base32hex": "r53bq7cc2uvmubfu5ocmm6pers9tk9en",
+            "interval_ref": "RFC5155-WILDCARD-W",
+            "bitmap_excludes": [
+              "AAAA",
+              "CNAME"
+            ]
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "complete_wildcard_nodata_with_optout_dependency",
+          "ad": "clear",
+          "aggressive_admission_must_remain_disabled": true,
+          "rationale": [
+            "RFC5155-8.7",
+            "RFC5155-9.2"
+          ]
+        }
+      },
+      {
+        "example_id": "RFC5155-B.6",
+        "source": "RFC5155-appendix-B.6",
+        "query": {
+          "qname": "example.",
+          "qtype": "DS",
+          "qclass": "IN"
+        },
+        "zone": "example.",
+        "input_rcode": "NOERROR",
+        "roles": [
+          {
+            "role": "child_apex_match",
+            "original_name": "example.",
+            "hash_base32hex": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom",
+            "interval_ref": "RFC5155-APEX",
+            "soa_bit": true,
+            "proves_parent_ds_absence": false
+          }
+        ],
+        "expected_if_current_independently_authenticated": {
+          "ordinary_acceptance": "child_side_record_cannot_prove_parent_ds_absence",
+          "ad": "clear_for_claimed_ds_denial",
+          "next_action": "ordinary_parent_resolution",
+          "aggressive_admission_must_remain_disabled": true,
+          "rationale": [
+            "RFC4035-5.2",
+            "RFC5155-8.9"
+          ]
+        }
+      }
+    ],
+    "preservation_rules": [
+      "Keep published names, hashes, 12-iteration salt parameters and opt-out flags unchanged when labeling a vector as the RFC example.",
+      "A separately materialized opt-out-cleared or parameter-changed variant must be identified as a new independent synthetic fixture, not an unchanged RFC example.",
+      "The examples supply no complete packet or external target.",
+      "No candidate output may fill absent expected digests or role decisions."
+    ]
+  },
+  "families": [
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC-EXACT",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Distinguish exact-owner NODATA from positive data, CNAME and known denial-record existence.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "exact_owner": "host.corpus.example.",
+        "owner_types": [
+          "A",
+          "NSEC",
+          "RRSIG"
+        ],
+        "successor": "z.corpus.example."
+      },
+      "representative_query": {
+        "qname": "host.corpus.example.",
+        "qtype": "MX",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "authenticated_zone_soa",
+        "authenticated_selected_rrsigs",
+        "exact_nsec_owner",
+        "qtype_absent",
+        "cname_absent"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "missing-mx",
+          "query": {
+            "qname": "host.corpus.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "exact_nsec_owner",
+            "qtype_absent",
+            "cname_absent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_for_exact_nodata"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC6840-4.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT/missing-mx"
+        },
+        {
+          "case_suffix": "qtype-present",
+          "query": {
+            "qname": "host.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "exact_nsec_owner",
+            "bitmap_contains_qtype",
+            "negative_answer_claim"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_negative_conclusion",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT/qtype-present"
+        },
+        {
+          "case_suffix": "cname-present",
+          "query": {
+            "qname": "host.corpus.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "exact_nsec_owner",
+            "bitmap_contains_cname",
+            "negative_answer_claim"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_negative_conclusion_and_resolve_alias_if_available",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6840-4.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT/cname-present"
+        },
+        {
+          "case_suffix": "existing-owner-nxdomain",
+          "query": {
+            "qname": "host.corpus.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "exact_authenticated_owner",
+            "name_error_claim"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_negative_conclusion",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT/existing-owner-nxdomain"
+        },
+        {
+          "case_suffix": "known-nsec-or-rrsig",
+          "query": {
+            "qname": "host.corpus.example.",
+            "qtype": "NSEC",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "authenticated_nsec_at_qname",
+            "negative_claim_despite_known_record"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_nodata_for_known_present_type",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [
+            "Repeat qtype RRSIG; clear or set NSEC/RRSIG bitmap bits without changing independently known record existence."
+          ],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig"
+        },
+        {
+          "case_suffix": "class-mismatch",
+          "query": {
+            "qname": "host.corpus.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "foreign_class_component",
+            "otherwise_complete_exact_proof"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_mixed_class_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT/class-mismatch"
+        }
+      ],
+      "required_variations": [
+        "NSEC and CNAME bitmap bits independently varied.",
+        "Same-owner positive control returns the independently present RRset rather than a negative answer.",
+        "Case folding and question spelling vary without changing owner identity."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.4",
+        "RFC6840-4.3"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC-NAME",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Require complete query/next-closer and wildcard absence for a new-name NXDOMAIN.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "closest_encloser": "corpus.example.",
+        "valid_interval": {
+          "owner": "corpus.example.",
+          "next": "z.corpus.example."
+        },
+        "wildcard": "*.corpus.example."
+      },
+      "representative_query": {
+        "qname": "absent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "authenticated_zone_soa",
+        "authenticated_selected_rrsigs",
+        "authenticated_closest_encloser",
+        "next_closer_absence",
+        "wildcard_absence_at_closest_encloser"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "complete",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_for_reviewed_interval_nxdomain"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME/complete"
+        },
+        {
+          "case_suffix": "missing-query-role",
+          "query": {
+            "qname": "absent.branch.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "wildcard_absence_only"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "require_complete_proof_or_retry",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME/missing-query-role"
+        },
+        {
+          "case_suffix": "missing-wildcard-role",
+          "query": {
+            "qname": "absent.branch.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "query_absence_only"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "require_complete_proof_or_retry",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME/missing-wildcard-role"
+        },
+        {
+          "case_suffix": "deeper-closest-encloser",
+          "query": {
+            "qname": "absent.branch.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "branch_exists",
+            "next_closer_absence",
+            "wildcard_absence_at_branch_not_apex"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_for_matching_encloser_context"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME/deeper-closest-encloser"
+        },
+        {
+          "case_suffix": "wildcard-exists",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "query_absence",
+            "matching_applicable_wildcard_exists"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_nxdomain_and_resolve_applicable_wildcard",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME/wildcard-exists"
+        },
+        {
+          "case_suffix": "one-record-multiple-roles",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "one_authenticated_nsec_proves_all_required_roles"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_if_each_role_independently_established"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME/one-record-multiple-roles"
+        }
+      ],
+      "required_variations": [
+        "Use independently specified intervals where query and wildcard roles require separate records, then one valid combined-role interval.",
+        "Omit one role without accidentally preserving it in another record.",
+        "Reverse record order; proof validity must not depend on first-match order."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.4",
+        "RFC8198-5.1"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-ENT",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Preserve empty-non-terminal existence and wildcard inhibition.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "ent": "ent.corpus.example.",
+        "descendant": "leaf.ent.corpus.example.",
+        "nsec_owner": "a.corpus.example.",
+        "nsec_next": "leaf.ent.corpus.example."
+      },
+      "representative_query": {
+        "qname": "ent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "ent_existence",
+        "requested_type_absence",
+        "authenticated_zone_and_selected_signatures"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "nsec-ent-nodata",
+          "query": {
+            "qname": "ent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "covering_nsec_next_name_is_descendant_of_qname",
+            "qname_exists_as_ent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_for_reviewed_ent_nodata"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8020-3.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ENT/nsec-ent-nodata"
+        },
+        {
+          "case_suffix": "nsec-ent-nxdomain",
+          "query": {
+            "qname": "ent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "covering_nsec_next_name_is_descendant_of_qname"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_nxdomain_at_existing_ent",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC8020-3.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ENT/nsec-ent-nxdomain"
+        },
+        {
+          "case_suffix": "nsec3-ent-exact",
+          "query": {
+            "qname": "y.w.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "RFC5155-B.2.1",
+            "exact_nsec3_match",
+            "empty_bitmap"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_initial_scope_when_published_optout_flag_preserved"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.5",
+            "RFC5155-appendix-B.2.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ENT/nsec3-ent-exact"
+        },
+        {
+          "case_suffix": "ent-inhibits-parent-wildcard",
+          "query": {
+            "qname": "ent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "ent_exists",
+            "wildcard_exists_at_parent_but_not_applicable"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_ent_nodata_not_parent_wildcard_answer",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_for_reviewed_ent_rule"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.5",
+            "RFC8020-3.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ENT/ent-inhibits-parent-wildcard"
+        },
+        {
+          "case_suffix": "wrap-is-not-descendant-ent",
+          "query": {
+            "qname": "zz.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "last_nsec_next_is_zone_apex",
+            "complete_query_and_wildcard_absence"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_if_complete_not_based_on_false_ent_inference"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC4034-6.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ENT/wrap-is-not-descendant-ent"
+        }
+      ],
+      "required_variations": [
+        "One-label and deeper ENT.",
+        "Existing ordinary sibling versus empty node.",
+        "Never infer ENT solely because a wrap successor is the zone apex.",
+        "RFC B.2.1 exact hash vector is a role oracle; no published historical signature is treated as current."
+      ],
+      "rfc_rationale": [
+        "RFC5155-8.5",
+        "RFC8020-3.1",
+        "RFC4035-5.4"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-CANONICAL",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Require canonical DNS name ordering and exclusive same-zone endpoints.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "oracle": "RFC4034 section 6.1 independently reviewed ordering; no candidate comparator output"
+      },
+      "representative_query": {
+        "qname": "absent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "authenticated_same_zone_interval",
+        "exclusive_owner_and_successor_endpoints",
+        "complete_denial_roles"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "interior",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4034-6.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/interior"
+        },
+        {
+          "case_suffix": "owner-endpoint",
+          "query": {
+            "qname": "a.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "qname_equals_nsec_owner"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_interval_nonexistence_at_owner",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4034-6.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/owner-endpoint"
+        },
+        {
+          "case_suffix": "successor-endpoint",
+          "query": {
+            "qname": "z.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "qname_equals_nsec_successor"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_interval_nonexistence_at_existing_successor",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4034-6.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/successor-endpoint"
+        },
+        {
+          "case_suffix": "same-zone-wrap",
+          "query": {
+            "qname": "zz.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "verified_last_owner_to_apex_wrap",
+            "wildcard_absence"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_with_verified_zone_wrap"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4034-6.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/same-zone-wrap"
+        },
+        {
+          "case_suffix": "other-zone-wrap",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "other.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "individually_authenticated_unrelated_zone_interval"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_cross_zone_denial",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/other-zone-wrap"
+        },
+        {
+          "case_suffix": "single-owner-chain",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "apex_owner_equals_successor",
+            "same_authenticated_zone",
+            "complete_wildcard_absence"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_if_no_existing_qname_or_cut_is_denied"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4034-6.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/single-owner-chain"
+        }
+      ],
+      "required_variations": [
+        "RFC4034 worked ordering including escaped octets and unsigned values.",
+        "ASCII case folds, rootward label order, shorter equal-prefix labels.",
+        "Apex itself is existing, never denied by its own wrap.",
+        "Do not use string sorting or transport arrival order as an oracle."
+      ],
+      "rfc_rationale": [
+        "RFC4034-6.1",
+        "RFC4035-5.4"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-DS-CUT",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Keep parent DS authority separate from child data and require complete opt-out delegation proofs.",
+      "zone_model": {
+        "parent": "corpus.example.",
+        "child": "cut.corpus.example.",
+        "parent_bitmap": [
+          "NS",
+          "NSEC",
+          "RRSIG"
+        ],
+        "child_apex_bitmap": [
+          "NS",
+          "SOA",
+          "DNSKEY",
+          "NSEC",
+          "RRSIG"
+        ]
+      },
+      "representative_query": {
+        "qname": "cut.corpus.example.",
+        "qtype": "DS",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "proper_parent_zone",
+        "exact_no_ds_or_complete_optout_cpe",
+        "selected_parent_signature"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "parent-exact-no-ds",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "parent_exact_cut",
+            "ns_present",
+            "ds_cname_soa_absent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_authenticated_ds_absence",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_initial_cut_scope_until_reviewed"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.2",
+            "RFC5155-8.6",
+            "RFC5155-8.9",
+            "RFC6840-4.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/parent-exact-no-ds"
+        },
+        {
+          "case_suffix": "child-apex-no-ds",
+          "query": {
+            "qname": "example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "RFC5155-B.6",
+            "child_apex_soa_present"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_child_proof_for_parent_ds_and_query_parent",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "requires_parent_resolution",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.2",
+            "RFC5155-8.9",
+            "RFC5155-appendix-B.6"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/child-apex-no-ds"
+        },
+        {
+          "case_suffix": "parent-ds-present",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "parent_bitmap_ds_present",
+            "negative_claim"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_no_ds_conclusion",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.2",
+            "RFC5155-8.6"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/parent-ds-present"
+        },
+        {
+          "case_suffix": "non-ds-at-cut",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "parent_side_delegation_nsec",
+            "requested_child_type_absent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_parent_denial_of_child_type",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "requires_child_resolution",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6840-4.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/non-ds-at-cut"
+        },
+        {
+          "case_suffix": "optout-complete-cpe",
+          "query": {
+            "qname": "c.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "closest_provable_encloser_example",
+            "next_closer_c_example_covered_optout"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_optout_ds_proof_without_authenticating_child_existence",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.6",
+            "RFC5155-9.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/optout-complete-cpe"
+        },
+        {
+          "case_suffix": "optout-missing-cpe",
+          "query": {
+            "qname": "c.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "qname_hash_covered_optout",
+            "no_closest_encloser_match"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_incomplete_ds_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.6"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/optout-missing-cpe"
+        },
+        {
+          "case_suffix": "mixed-parent-child",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "individually_valid_parent_component",
+            "individually_valid_child_component",
+            "no_complete_single_parent_proof"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_cross_zone_proof_combination",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.2",
+            "RFC5155-8.9"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DS-CUT/mixed-parent-child"
+        }
+      ],
+      "required_variations": [
+        "NSEC and NSEC3.",
+        "Exact NS/no-DS proof versus ordinary non-delegation DS absence: only the former proves a delegation is insecure.",
+        "Secure and independently proven insecure enclosing zones; AD clear for insecure final data.",
+        "SOA/NS/DS/CNAME bits independently varied without changing signer provenance."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.2",
+        "RFC6840-4.1",
+        "RFC6840-4.4",
+        "RFC5155-8.6",
+        "RFC5155-8.9"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-DNAME",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Separate a DNAME owner's ordinary type denial from redirection of its descendants.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "owner": "redir.corpus.example.",
+        "target": "target.other.example.",
+        "owner_types": [
+          "DNAME",
+          "NSEC",
+          "RRSIG"
+        ],
+        "other_signed_zone": "other.example."
+      },
+      "representative_query": {
+        "qname": "redir.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "exact_owner_or_descendant_classification",
+        "dname_bitmap",
+        "authenticated_alias_or_denial"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "owner-missing-a",
+          "query": {
+            "qname": "redir.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "exact_owner",
+            "dname_present",
+            "a_and_cname_absent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_owner_nodata",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_initial_alias_related_scope_until_reviewed"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6672-2.3",
+            "RFC6840-4.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DNAME/owner-missing-a"
+        },
+        {
+          "case_suffix": "owner-dname-query",
+          "query": {
+            "qname": "redir.corpus.example.",
+            "qtype": "DNAME",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "exact_owner_positive_dname_rrset"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_positive",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_a_negative_proof_admission"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6672-2.3",
+            "RFC6672-3.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DNAME/owner-dname-query"
+        },
+        {
+          "case_suffix": "descendant-denial",
+          "query": {
+            "qname": "leaf.redir.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "dname_bit_at_ancestor",
+            "negative_descendant_claim"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_denial_below_dname",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "requires_ordinary_alias_resolution",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6840-4.1",
+            "RFC6672-5.3.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DNAME/descendant-denial"
+        },
+        {
+          "case_suffix": "descendant-redirection",
+          "query": {
+            "qname": "leaf.redir.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "signed_dname",
+            "derived_unsigned_cname_checked_against_dname",
+            "independently_secure_terminal_rrset"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_authenticated_dname_resolution",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_alias_synthesis"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6672-3.1",
+            "RFC6672-5.3.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DNAME/descendant-redirection"
+        },
+        {
+          "case_suffix": "true-delegation-control",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "parent_side_ns_no_soa_cut",
+            "non_ds_negative_claim"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_parent_denial_of_child_type",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "requires_child_resolution",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6840-4.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DNAME/true-delegation-control"
+        },
+        {
+          "case_suffix": "cname-terminal-negative",
+          "query": {
+            "qname": "alias.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "other.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_cname_owner_exists",
+            "complete_terminal_negative_for_other_zone"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_complete_authenticated_terminal_negative_without_denial_of_alias_owner",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_alias_chain_synthesis"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC2308-2.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-DNAME/cname-terminal-negative"
+        }
+      ],
+      "required_variations": [
+        "Repeat with exact NSEC and matching NSEC3 owner proof.",
+        "Requested type present, CNAME present and absent-owner variants.",
+        "DNAME substitution and terminal proof remain ordinary resolution controls, not initial aggressive scope.",
+        "Missing terminal trust or proof clears AD and prevents authenticated completion."
+      ],
+      "rfc_rationale": [
+        "RFC6672-2.3",
+        "RFC6672-3.1",
+        "RFC6840-4.1"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Verify NSEC3 closest-encloser, next-closer and wildcard roles independently of record counts.",
+      "zone_model": {
+        "published_examples": [
+          "RFC5155-B.1",
+          "RFC5155-B.2",
+          "RFC5155-B.4",
+          "RFC5155-B.5"
+        ],
+        "synthetic_nonoptout_profile": "review-profile-nonoptout"
+      },
+      "representative_query": {
+        "qname": "a.c.x.w.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "authenticated_zone_soa",
+        "authenticated_selected_rrsigs",
+        "same_zone_and_nsec3_parameters",
+        "closest_encloser_hash_match",
+        "next_closer_hash_cover",
+        "wildcard_hash_cover"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "published-name-error",
+          "query": {
+            "qname": "a.c.x.w.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "RFC5155-B.1"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_complete_optout_denial_roles",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.4",
+            "RFC5155-9.2",
+            "RFC5155-appendix-B.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-name-error"
+        },
+        {
+          "case_suffix": "nonoptout-name-error",
+          "query": {
+            "qname": "absent.branch.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "same_zone_and_nsec3_parameters",
+            "closest_encloser_hash_match",
+            "next_closer_hash_cover",
+            "wildcard_hash_cover"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_for_reviewed_nonoptout_scope"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.4",
+            "RFC8198-5.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES/nonoptout-name-error"
+        },
+        {
+          "case_suffix": "published-exact-nodata",
+          "query": {
+            "qname": "ns1.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "RFC5155-B.2",
+            "matching_qname_hash",
+            "mx_cname_absent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_exact_nodata",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_initial_all_optout_rule"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.5",
+            "RFC5155-appendix-B.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-exact-nodata"
+        },
+        {
+          "case_suffix": "published-wildcard-positive",
+          "query": {
+            "qname": "a.z.w.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "RFC5155-B.4",
+            "verified_wildcard_answer",
+            "next_closer_cover_optout"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_wildcard_response_with_optout_dependency",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout_and_wildcard_positive_scope"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.8",
+            "RFC5155-9.2",
+            "RFC5155-appendix-B.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-wildcard-positive"
+        },
+        {
+          "case_suffix": "published-wildcard-nodata",
+          "query": {
+            "qname": "a.z.w.example.",
+            "qtype": "AAAA",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "RFC5155-B.5",
+            "matching_closest_encloser",
+            "next_closer_cover_optout",
+            "matching_wildcard_no_aaaa_no_cname"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_complete_wildcard_nodata_with_optout_dependency",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.7",
+            "RFC5155-9.2",
+            "RFC5155-appendix-B.5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-wildcard-nodata"
+        },
+        {
+          "case_suffix": "missing-or-wrong-role",
+          "query": {
+            "qname": "absent.branch.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "only_two_required_roles_or_wrong_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_incomplete_or_wrong_role_combination",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES/missing-or-wrong-role"
+        }
+      ],
+      "required_variations": [
+        "One signed record can satisfy several roles only if each match/cover relation holds independently.",
+        "Omit each role independently; exact endpoints do not count as covering.",
+        "Do not silently rewrite published opt-out flags to obtain AD set.",
+        "Separately materialize and sign any non-opt-out variant; its provenance is synthetic, not a byte-identical RFC vector."
+      ],
+      "rfc_rationale": [
+        "RFC5155-8.3",
+        "RFC5155-8.4",
+        "RFC5155-8.5",
+        "RFC5155-8.7",
+        "RFC5155-8.8"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Accept complete ordinary opt-out proofs where permitted, suppress AD when next-closer-dependent, and forbid initial aggressive admission.",
+      "zone_model": {
+        "zone": "example.",
+        "published_optout_flags": 1,
+        "closest_provable_encloser": "example.",
+        "delegation": "c.example."
+      },
+      "representative_query": {
+        "qname": "c.example.",
+        "qtype": "DS",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "explicit_exact_vs_covering_role",
+        "complete_cpe_if_unmatched",
+        "optout_dependency_retained"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "complete-ds-cpe",
+          "query": {
+            "qname": "c.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "matching_cpe_example",
+            "covering_next_closer_c_example_optout"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_optout_ds_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.6",
+            "RFC5155-9.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-ds-cpe"
+        },
+        {
+          "case_suffix": "complete-unsigned-referral",
+          "query": {
+            "qname": "mc.c.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "RFC5155-B.3",
+            "parent_side_unsigned_referral",
+            "complete_cpe"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_referral_to_possibly_existing_insecure_child",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NOERROR_referral_not_final_negative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout_and_cut_scope"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.9",
+            "RFC5155-9.2",
+            "RFC5155-appendix-B.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
+        },
+        {
+          "case_suffix": "missing-cpe",
+          "query": {
+            "qname": "c.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "covering_optout_qname_only"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_incomplete_optout_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.3",
+            "RFC5155-8.6"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/missing-cpe"
+        },
+        {
+          "case_suffix": "next-closer-not-optout",
+          "query": {
+            "qname": "c.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "matching_cpe",
+            "unmatched_ds_next_closer_cover_without_optout"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_this_unmatched_ds_optout_conclusion",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.6"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/next-closer-not-optout"
+        },
+        {
+          "case_suffix": "exact-owner-optout-flag",
+          "query": {
+            "qname": "ns1.example.",
+            "qtype": "MX",
+            "qclass": "IN"
+          },
+          "zone": "example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "exact_qname_match",
+            "mx_cname_absent",
+            "optout_flag_on_exact_record_but_no_next_closer_dependence"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_exact_nodata",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_by_initial_all_optout_policy"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.5",
+            "RFC5155-9.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/exact-owner-optout-flag"
+        },
+        {
+          "case_suffix": "covering-optout-synthesis",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_covering_optout_interval",
+            "no_independent_proof_new_name_nonexistent"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ordinary_resolution_required_not_accept_cached_nonexistence",
+            "client_ad_for_base_request": "clear_until_ordinary_resolution",
+            "expected_checked_client_rcode": "depends_on_independent_ordinary_control",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_optout"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC8198-5.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/covering-optout-synthesis"
+        }
+      ],
+      "required_variations": [
+        "Complete NXDOMAIN, wildcard NODATA and wildcard positive next-closer dependency.",
+        "Remove closest-encloser or next-closer role without altering the oracle.",
+        "Exact-owner opt-out presence alone is not the same as next-closer opt-out dependence.",
+        "Opt-out next-closer record can be separate from a non-opt-out closest-encloser match."
+      ],
+      "rfc_rationale": [
+        "RFC5155-8.3",
+        "RFC5155-8.6",
+        "RFC5155-8.9",
+        "RFC5155-9.2",
+        "RFC8198-5.2"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Require algorithm-sized canonical endpoint shapes, common zone and a compatible complete parameter set.",
+      "zone_model": {
+        "synthetic_zone": "corpus.example.",
+        "second_zone": "other.example.",
+        "supported_hash_profile": {
+          "algorithm": 1,
+          "owner_digest_octets": 20,
+          "next_digest_octets": 20,
+          "owner_base32hex_characters": 32
+        }
+      },
+      "representative_query": {
+        "qname": "absent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "decoded_algorithm_sized_owner_hash",
+        "algorithm_sized_next_hash",
+        "authenticated_signer_zone",
+        "single_compatible_complete_parameter_set"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "valid-shape",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "same_zone_and_nsec3_parameters",
+            "closest_encloser_hash_match",
+            "next_closer_hash_cover",
+            "wildcard_hash_cover"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_if_nonoptout_and_all_other_gates_pass"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-3",
+            "RFC5155-8.3",
+            "RFC5155-8.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/valid-shape"
+        },
+        {
+          "case_suffix": "bad-owner-size-or-encoding",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "otherwise_signed_record",
+            "owner_not_valid_20_octet_sha1_base32hex"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_malformed_interval_as_usable_denial_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [
+            "Owner decodes to 19 or 21 octets.",
+            "Owner label uses invalid base32hex encoding; no concrete invalid packet is included."
+          ],
+          "rfc_rationale": [
+            "RFC5155-3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-owner-size-or-encoding"
+        },
+        {
+          "case_suffix": "bad-next-size",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "otherwise_signed_record",
+            "next_hash_not_20_octets_for_sha1"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_malformed_interval_as_usable_denial_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [
+            "Next digest length 19, 21 or zero; only shape descriptors are specified."
+          ],
+          "rfc_rationale": [
+            "RFC5155-3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-next-size"
+        },
+        {
+          "case_suffix": "unknown-algorithm-or-flags",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "only_unknown_hash_type_or_disallowed_flag_records"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ignore_unusable_records_and_do_not_authenticate_negative",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [
+            "Known hash algorithm plus a complete valid proof remains a separate positive control.",
+            "Flags 0 and 1 versus other flag values."
+          ],
+          "rfc_rationale": [
+            "RFC5155-8.1",
+            "RFC5155-8.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/unknown-algorithm-or-flags"
+        },
+        {
+          "case_suffix": "mixed-incomplete-parameters",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "individually_authenticated_partial_sets_with_different_salt_or_iterations_or_algorithm",
+            "no_complete_single_parameter_set"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_cross_parameter_combination",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.2",
+            "RFC8198-5.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-incomplete-parameters"
+        },
+        {
+          "case_suffix": "mixed-zones",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "individually_valid_components_in_corpus_and_other_zones",
+            "no_complete_single_zone_proof"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_cross_zone_combination",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC5155-8.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-zones"
+        },
+        {
+          "case_suffix": "multiple-complete-parameter-sets",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "at_least_one_independently_complete_same_zone_parameter_set"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "either_reject_mixed_response_or_select_one_complete_consistent_set_per_declared_policy",
+            "client_ad_for_base_request": "set_only_if_one_complete_set_is_accepted",
+            "expected_checked_client_rcode": "NXDOMAIN_from_one_independently_complete_consistent_set_else_SERVFAIL",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "requires_declared_mixed_parameter_policy"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC5155-8.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE/multiple-complete-parameter-sets"
+        }
+      ],
+      "required_variations": [
+        "No SOA versus authenticated SOA: zone still requires authenticated provenance.",
+        "Salt, iterations, hash algorithm and signer-zone varied independently.",
+        "Do not classify every mixed-parameter response as necessarily bogus: RFC5155 section 8.2 permits rejecting it, while selecting one complete consistent set is a separately reviewed policy.",
+        "Published 12-iteration vector profile and new zero-iteration profile must not be combined."
+      ],
+      "rfc_rationale": [
+        "RFC5155-3",
+        "RFC5155-8.1",
+        "RFC5155-8.2",
+        "RFC5155-8.3"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-AUTHENTICATION",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Require locally anchored complete proof authentication rather than signatures or an upstream AD assertion alone.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "parent": "example.",
+        "independent_second_zone": "other.example.",
+        "anchors": "independently supplied synthetic anchor manifest"
+      },
+      "representative_query": {
+        "qname": "absent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "authenticated_ds_dnskey_chain",
+        "complete_semantic_denial",
+        "selected_current_signatures"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "anchored-valid",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_if_other_scope_gates_pass"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.2",
+            "RFC4035-5.3.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/anchored-valid"
+        },
+        {
+          "case_suffix": "same-leaf-wrong-or-changed-ds",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "leaf_signature_unchanged",
+            "no_valid_chain_under_current_parent_ds"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_bogus_under_current_chain",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.2",
+            "RFC4035-5.5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/same-leaf-wrong-or-changed-ds"
+        },
+        {
+          "case_suffix": "wrong-key-or-untrusted-signer",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "no_locally_authenticated_covering_signature"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_bogus",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/wrong-key-or-untrusted-signer"
+        },
+        {
+          "case_suffix": "expired-or-not-yet-valid",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "selected_signature_outside_validity_window"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_bogus",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/expired-or-not-yet-valid"
+        },
+        {
+          "case_suffix": "valid-selected-plus-unverified-spare",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "valid_selected_signature",
+            "unusable_alternative_signature",
+            "complete_other_roles"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_via_valid_selected_signature",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "only_selected_authenticated_signature_may_support_proof"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.3.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/valid-selected-plus-unverified-spare"
+        },
+        {
+          "case_suffix": "ad-only-peer-assertion",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "upstream_ad_set",
+            "no_sufficient_locally_authenticated_proof"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "do_not_accept_peer_ad_as_local_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-3.2.3",
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/ad-only-peer-assertion"
+        },
+        {
+          "case_suffix": "unrelated-signed-component",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "individually_signed_unrelated_rrset",
+            "required_role_missing"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_incomplete_correlated_proof",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-AUTHENTICATION/unrelated-signed-component"
+        }
+      ],
+      "required_variations": [
+        "Supported independent signing algorithm; historical RFC algorithm-7 signatures are not reused as current keys.",
+        "One trust boundary varied at a time; missing DS with valid parent no-DS proof is an insecure-zone control, not automatically a wrong-DS case.",
+        "Ordinary policy versus project-specific strict advertised-PQ policy has separate oracle rules.",
+        "SOA, every selected denial RRset and every selected signature checked independently."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.2",
+        "RFC4035-5.3.1",
+        "RFC4035-5.4",
+        "RFC4035-5.5"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-LIFETIME",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Keep wire, signature, negative-cache and monotonic lifetimes independent and nonrenewing.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "time": "controlled abstract wall seconds and monotonic elapsed seconds; no host clock changes required"
+      },
+      "representative_query": {
+        "qname": "absent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "complete_authenticated_proof",
+        "retained_received_ttls",
+        "selected_signature_windows",
+        "soa_ttl_and_minimum"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "minimum-lifetime",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_until_minimum_remaining_bound",
+            "ttl_rule": "min(remaining_received_RRset_TTL, remaining_selected_RRSIG_TTL, remaining_Original_TTL, serial_signature_expiration_minus_wall_now, remaining_SOA_TTL, remaining_SOA_MINIMUM, declared_aggressive_maximum)"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3",
+            "RFC2308-5",
+            "RFC8198-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFETIME/minimum-lifetime"
+        },
+        {
+          "case_suffix": "received-zero-ttl",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "valid_current_signatures",
+            "one_limiting_received_ttl_zero"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_current_response_with_zero_lifetime",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_retainable"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3",
+            "RFC2308-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFETIME/received-zero-ttl"
+        },
+        {
+          "case_suffix": "exact-inception",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "wall_now_equals_signature_inception",
+            "other_bounds_positive"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_at_inclusive_inception",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_if_remaining_lifetimes_positive"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFETIME/exact-inception"
+        },
+        {
+          "case_suffix": "exact-expiration",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "wall_now_equals_signature_expiration"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "signature_time_rule_allows_current_validation_but_remaining_lifetime_is_zero",
+            "client_ad_for_base_request": "set_only_if_current_complete_response_is_returned_as_authenticated",
+            "expected_checked_client_rcode": "NXDOMAIN_or_fresh_resolution_result",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_retainable_or_reusable",
+            "boundary_note": "RFC4035 section 5.3.1 uses inclusive expiration; cache use requiring a positive remaining lifetime is a distinct, stricter retention rule."
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.3.3"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFETIME/exact-expiration"
+        },
+        {
+          "case_suffix": "after-expiration-or-before-inception",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "selected_signature_not_current"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_current_authentication",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFETIME/after-expiration-or-before-inception"
+        },
+        {
+          "case_suffix": "clock-and-publication-transition",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "proof_was_live_at_selection",
+            "wall_or_monotonic_bound_fails_at_publication"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "do_not_publish_authenticated_cached_negative_using_expired_proof",
+            "client_ad_for_base_request": "clear_until_fresh_validation",
+            "expected_checked_client_rcode": "depends_on_fresh_ordinary_resolution",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC8198-5",
+            "RFC8198-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFETIME/clock-and-publication-transition"
+        }
+      ],
+      "required_variations": [
+        "Received RRset TTL, selected-RRSIG TTL, Original TTL, SOA TTL and SOA.MINIMUM each is the unique limiting value.",
+        "Zero on each bound independently; slow validation/admission consumes elapsed lifetime.",
+        "Hits never refresh stored-at or expiry.",
+        "Wall clock forward/backward movement must not bypass monotonic expiry; rollback before inception is rejected.",
+        "RFC4034 serial-time wrap; prohibit ambiguous comparisons outside declared serial-number interval assumptions.",
+        "10,800-second maximum is an RFC8198 recommendation; its adoption is a proposed policy pending review, not a universal MUST.",
+        "Secure stale denial/proof reuse remains outside initial scope."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.3.1",
+        "RFC4035-5.3.3",
+        "RFC4034-3.1.5",
+        "RFC2308-5",
+        "RFC8198-5.4"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-ISOLATION",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Do not transfer proof validity across view, route, policy, trust, ECS or authority generations.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "contexts": [
+          "view-A/route-1/trust-1/policy-ordinary/setup-1",
+          "view-B/route-1/trust-1/policy-ordinary/setup-1",
+          "view-A/route-2/trust-1/policy-ordinary/setup-1"
+        ],
+        "authority_generation": "independent publication identifier"
+      },
+      "representative_query": {
+        "qname": "different.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "immutable_context_ownership",
+        "eligible_ecs_partition",
+        "current_trust_policy_and_publication_generation"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "same-context",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ordinary_control_accepts_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_with_identical_ownership"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC8198-5",
+            "RFC7871-7.3.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ISOLATION/same-context"
+        },
+        {
+          "case_suffix": "different-view-or-route",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "proof_from_other_private_context"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "require_independent_ordinary_resolution_in_target_context",
+            "client_ad_for_base_request": "not_inherited_from_source_context",
+            "expected_checked_client_rcode": "target_context_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-3.2.3",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ISOLATION/different-view-or-route"
+        },
+        {
+          "case_suffix": "changed-trust-or-policy",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "proof_under_old_anchor_or_validation_policy"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "require_target_generation_validation",
+            "client_ad_for_base_request": "not_inherited_from_old_verdict",
+            "expected_checked_client_rcode": "target_generation_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC6840-5.10"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ISOLATION/changed-trust-or-policy"
+        },
+        {
+          "case_suffix": "ecs-outside-eligible-scope",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "signed_denial_for_other_ecs_answer_partition"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "require_ordinary_resolution_for_eligible_partition",
+            "client_ad_for_base_request": "not_inherited_from_other_partition",
+            "expected_checked_client_rcode": "target_partition_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC7871-7.3.1",
+            "RFC7871-7.3.2",
+            "RFC7871-7.4",
+            "RFC7871-9"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ISOLATION/ecs-outside-eligible-scope"
+        },
+        {
+          "case_suffix": "authority-publication-changed",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "old_live_authority_generation"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "require_current_authority_resolution",
+            "client_ad_for_base_request": "not_inherited_from_old_generation",
+            "expected_checked_client_rcode": "current_authority_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "excluded_live_authority_scope_until_generation_binding_reviewed"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-3.2.3",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ISOLATION/authority-publication-changed"
+        },
+        {
+          "case_suffix": "cd-bypass",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN",
+            "checking_disabled": true
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "unchecked_caller",
+            "no_local_checked_verdict_required"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "bypass_per_declared_project_policy_not_a_new_secure_proof",
+            "client_ad_for_base_request": "clear_for_unvalidated_result",
+            "expected_checked_client_rcode": "raw_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.5",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-ISOLATION/cd-bypass"
+        }
+      ],
+      "required_variations": [
+        "Change exactly one private boundary at a time.",
+        "Both priming orders and both address families.",
+        "Absent ECS, explicit source /0, reported scope /0, overlapping scope and exact-source fallback remain distinct descriptors.",
+        "A signature authenticates zone data, not its applicability to a different private view or ECS answer partition.",
+        "CD may return separately already-authenticated data with AD under standards; this project's bypass-only profile does not invent a checked verdict from raw CD data.",
+        "Strict advertised-PQ policy and generation invalidation are project contracts pending review, not new RFC requirements."
+      ],
+      "rfc_rationale": [
+        "RFC8198-5",
+        "RFC7871-7.3.1",
+        "RFC7871-7.3.2",
+        "RFC7871-7.4",
+        "RFC6840-5.10"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-BUDGET",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Treat admission/work-budget exhaustion as a bounded proof miss with intact ordinary-resolution correctness.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "limits": "independently declared finite entry, byte, per-zone and per-query operation budgets"
+      },
+      "representative_query": {
+        "qname": "different.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "complete_proof_if_accepted",
+        "charge_before_atomic_publication",
+        "all_indexes_and_data_share_ownership"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "within-budgets",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ordinary_control_accepts_secure_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_after_review_with_complete_charge"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-BUDGET/within-budgets"
+        },
+        {
+          "case_suffix": "entry-or-byte-or-zone-limit",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "valid_proof_exceeds_one_declared_retention_budget"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ordinary_control_still_valid_proof_store_miss",
+            "client_ad_for_base_request": "set_only_from_ordinary_validated_response",
+            "expected_checked_client_rcode": "NXDOMAIN_from_ordinary_control",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_retained_due_to_budget"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-BUDGET/entry-or-byte-or-zone-limit"
+        },
+        {
+          "case_suffix": "query-work-limit",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "candidate_selection_exceeds_declared_hash_scan_or_signature_budget"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "stop_synthesis_and_use_bounded_ordinary_resolution",
+            "client_ad_for_base_request": "set_only_if_ordinary_completion_authenticates",
+            "expected_checked_client_rcode": "ordinary_control_rcode_or_bounded_failure",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible_for_this_budget"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-BUDGET/query-work-limit"
+        },
+        {
+          "case_suffix": "iteration-policy-limit",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_nsec3_parameters_above_declared_policy"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "apply_declared_RFC9276_insecure_or_SERVFAIL_policy_without_unbounded_hashing",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "declared_insecure_answer_or_SERVFAIL",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC9276-3.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-BUDGET/iteration-policy-limit"
+        },
+        {
+          "case_suffix": "eviction-and-expiry",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "proof_was_evicted_or_expired",
+            "no_dangling_index_authority"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ordinary_resolution_required",
+            "client_ad_for_base_request": "set_only_from_new_valid_response",
+            "expected_checked_client_rcode": "ordinary_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible_until_new_complete_admission"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC8198-5",
+            "RFC8198-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-BUDGET/eviction-and-expiry"
+        },
+        {
+          "case_suffix": "partial-admission",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "some_required_records_cannot_be_charged"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "do_not_publish_partial_negative_proof",
+            "client_ad_for_base_request": "clear_until_complete_ordinary_resolution",
+            "expected_checked_client_rcode": "ordinary_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-BUDGET/partial-admission"
+        }
+      ],
+      "required_variations": [
+        "Boundary minus one, exactly boundary and boundary plus one for each declared budget independently.",
+        "Account parsed names, RDATA, signatures, indexes, keys and serialization reservations.",
+        "Reclaim every data/index charge atomically; preserve separate views and unrelated entries.",
+        "Simultaneous expiry and queued foreground request; bounded cleanup and no partial answer.",
+        "Budget sizes and foreground seat allocation are project policies, not values specified by these RFCs.",
+        "EDE 27 only when the unsupported authenticated parameters meet RFC9276 conditions."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.4",
+        "RFC8198-5",
+        "RFC8198-5.4",
+        "RFC9276-3.2"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-LIFECYCLE",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Preserve complete publication, caller deadlines and fallback correctness during concurrency.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "controlled_schedule": "abstract held completion/cancellation events; no external endpoints"
+      },
+      "representative_query": {
+        "qname": "different.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "complete_live_proof_at_publication",
+        "independent_caller_ownership",
+        "ordinary_fallback_when_needed"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "two-new-names",
+          "query": {
+            "qname": "first-new.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "one_complete_proof_set_covers_two_independently_checked_new_questions"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "ordinary_controls_for_both_names_accept_secure_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_only_if_each_new_question_has_complete_roles"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC8198-5",
+            "RFC8198-5.1",
+            "RFC8198-5.2"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFECYCLE/two-new-names"
+        },
+        {
+          "case_suffix": "one-caller-cancels",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "surviving_caller",
+            "admitted_worker_still_has_publication_right",
+            "proof_still_current"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "surviving_caller_may_receive_complete_authenticated_result",
+            "client_ad_for_base_request": "set_for_surviving_validated_result",
+            "expected_checked_client_rcode": "NXDOMAIN_for_survivor",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "requires_reviewed_project_lifecycle_contract"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFECYCLE/one-caller-cancels"
+        },
+        {
+          "case_suffix": "proof-expires-while-held",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "proof_expires_before_publication"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "fallback_or_bounded_failure_no_stale_negative_assertion",
+            "client_ad_for_base_request": "clear_until_new_authentication",
+            "expected_checked_client_rcode": "ordinary_control_rcode_or_bounded_failure",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC8198-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFECYCLE/proof-expires-while-held"
+        },
+        {
+          "case_suffix": "worker-times-out",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "ordinary_fallback_not_complete_before_worker_budget"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "bounded_failure_no_partial_negative_publication",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "bounded_timeout_or_SERVFAIL_per_declared_transport_policy",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFECYCLE/worker-times-out"
+        },
+        {
+          "case_suffix": "cleanup-and-foreground",
+          "query": {
+            "qname": "different.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "bounded_expiry_cleanup",
+            "independent_foreground_request"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "foreground_progress_and_complete_ordinary_validation_remain_possible",
+            "client_ad_for_base_request": "set_only_for_complete_valid_result",
+            "expected_checked_client_rcode": "ordinary_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "requires_bounded_maintenance"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-LIFECYCLE/cleanup-and-foreground"
+        }
+      ],
+      "required_variations": [
+        "Reverse completion and priming order.",
+        "Independent caller deadlines; expired caller must not corrupt surviving output.",
+        "A waiter joining existing work does not change proof ownership.",
+        "An unsupported synthesis miss must not become a fabricated negative or cached failure.",
+        "Scheduling, cancellation and reserved worker semantics are project contracts to approve separately."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.4",
+        "RFC8198-5",
+        "RFC8198-5.4"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-WIRE",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Render the authenticated result per caller while preserving proof visibility and DNSSEC flags.",
+      "zone_model": {
+        "apex": "corpus.example.",
+        "all_data_and_proofs": "independently valid and complete unless explicitly marked"
+      },
+      "representative_query": {
+        "qname": "absent.corpus.example.",
+        "qtype": "A",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "complete_proof_projection",
+        "per_client_question_and_flags",
+        "normal_wire_size_handling"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "do-one",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN",
+            "dnssec_ok": true,
+            "authentic_data_requested": false,
+            "checking_disabled": false
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligible_after_review",
+            "required_client_projection": "selected denial/SOA RRsets and necessary RRSIGs available to DO client"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-3.2.3",
+            "RFC6840-5.8",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-WIRE/do-one"
+        },
+        {
+          "case_suffix": "do-zero-ad-zero",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN",
+            "dnssec_ok": false,
+            "authentic_data_requested": false,
+            "checking_disabled": false
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "clear_under_adopted_RFC6840_SHOULD_profile",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligibility_independent_of_client_proof_visibility"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6840-5.8"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-WIRE/do-zero-ad-zero"
+        },
+        {
+          "case_suffix": "do-zero-ad-one",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN",
+            "dnssec_ok": false,
+            "authentic_data_requested": true,
+            "checking_disabled": false
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "authenticated_zone_soa",
+            "authenticated_selected_rrsigs",
+            "authenticated_closest_encloser",
+            "next_closer_absence",
+            "wildcard_absence_at_closest_encloser"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_complete_negative",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NXDOMAIN",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "eligibility_independent_of_client_proof_visibility"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC6840-5.7",
+            "RFC6840-5.8"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-WIRE/do-zero-ad-one"
+        },
+        {
+          "case_suffix": "cd-one-bogus-inspection",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN",
+            "dnssec_ok": true,
+            "checking_disabled": true
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "raw_failed_proof_available_for_inspection"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "return_raw_inspection_without_authenticated_conclusion_per_CD",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "NXDOMAIN_raw_input",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-WIRE/cd-one-bogus-inspection"
+        },
+        {
+          "case_suffix": "wire-limit",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "complete_internal_answer_exceeds_current_udp_reply_budget"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "preserve_normal_truncation_and_retry_semantics_not_partial_authenticated_synthesis",
+            "client_ad_for_base_request": "clear_under_proposed_conservative_truncation_profile",
+            "expected_checked_client_rcode": "NXDOMAIN_with_TC_or_complete_TCP_control_per_wire_policy",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "requires_reviewed_complete_output",
+            "policy_note": "This conservative AD output choice is pending independent review; RFC4035 does not make every TC reply automatically bogus."
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.4",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-WIRE/wire-limit"
+        },
+        {
+          "case_suffix": "client-metadata-and-diagnostic",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "different_client_id_case_do_cd",
+            "unrelated_peer_opt_ede_or_additional_metadata"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "retain_only_current_caller_metadata_and_reviewed_diagnostic_policy",
+            "client_ad_for_base_request": "set_only_for_current_complete_authenticated_response",
+            "expected_checked_client_rcode": "independent_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "diagnostic_failure_results_ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-3.2.3",
+            "RFC8198-5"
+          ],
+          "case_id": "S05-VALIDATION-002/R8198-WIRE/client-metadata-and-diagnostic"
+        }
+      ],
+      "required_variations": [
+        "UDP, TCP and configured encrypted transports use the same semantic expected answer; transport framing is not a DNSSEC oracle.",
+        "Question spelling and ID copied per caller.",
+        "Returned TTLs satisfy lifetime family minima.",
+        "Do not repeat unrelated peer/client OPT, advisory text or additional records across synthesized replies.",
+        "A valid positive carrying advisory EDE is distinct from a local bogus diagnostic; preserve the separately declared positive-EDE policy."
+      ],
+      "rfc_rationale": [
+        "RFC4035-3.2.3",
+        "RFC4035-5.4",
+        "RFC4035-5.5",
+        "RFC6840-5.7",
+        "RFC6840-5.8"
+      ]
+    },
+    {
+      "family_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL",
+      "parent_case_ids": [
+        "S05-VALIDATION-002",
+        "Q040"
+      ],
+      "purpose": "Keep repeated validation verdicts from enlarging newly received DS or selected-signature lifetimes.",
+      "zone_model": {
+        "parent": "corpus.example.",
+        "child": "cut.corpus.example.",
+        "authenticated_data": "same-content DS and selected RRSIG; independent received TTL variations"
+      },
+      "representative_query": {
+        "qname": "cut.corpus.example.",
+        "qtype": "DS",
+        "qclass": "IN"
+      },
+      "required_proof_roles": [
+        "authenticated_parent_ds",
+        "received_data_ttl",
+        "received_selected_rrsig_ttl",
+        "current_signature_window",
+        "monotonic_verdict_remaining_lifetime"
+      ],
+      "aggressive_admission_must_remain_disabled": true,
+      "cases": [
+        {
+          "case_suffix": "shorter-data-ttl",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "same_signed_content",
+            "prior_validation_verdict",
+            "new_received_ds_ttl_is_shorter"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_with_fresh_received_ttl_cap",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_a_denial_proof_admission",
+            "ttl_rule": "new_DS_TTL <= min(new_received_DS_TTL, new_received_selected_RRSIG_TTL, Original_TTL, current_signature_remaining, any_reused_verdict_remaining_cap)"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3"
+          ],
+          "case_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL/shorter-data-ttl"
+        },
+        {
+          "case_suffix": "shorter-signature-ttl",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "same_signed_content",
+            "new_received_selected_rrsig_ttl_is_unique_minimum"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_with_selected_wire_signature_ttl_cap",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_a_denial_proof_admission"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3"
+          ],
+          "case_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL/shorter-signature-ttl"
+        },
+        {
+          "case_suffix": "zero-data-or-selected-signature-ttl",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "valid_current_signature",
+            "one_received_lifetime_zero"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_current_zero_lifetime_result_without_retention",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_retainable",
+            "positive_authenticated_cache_retention": "zero_entries_and_zero_charge_for_this_result"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3",
+            "RFC2308-5"
+          ],
+          "case_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL/zero-data-or-selected-signature-ttl"
+        },
+        {
+          "case_suffix": "first-admission-signature-minimum",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "no_prior_verdict",
+            "received_signature_ttl_shorter_than_data"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_secure_with_received_signature_limit",
+            "client_ad_for_base_request": "set",
+            "expected_checked_client_rcode": "NOERROR",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "not_a_denial_proof_admission"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3"
+          ],
+          "case_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL/first-admission-signature-minimum"
+        },
+        {
+          "case_suffix": "expired-or-future-after-verdict",
+          "query": {
+            "qname": "cut.corpus.example.",
+            "qtype": "DS",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NOERROR",
+          "proof_roles": [
+            "old_validation_verdict",
+            "selected_signature_not_current_now"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "reject_current_authentication_despite_old_verdict",
+            "client_ad_for_base_request": "clear",
+            "expected_checked_client_rcode": "SERVFAIL_if_no_valid_alternative",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "ineligible"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.1",
+            "RFC4035-5.5"
+          ],
+          "case_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL/expired-or-future-after-verdict"
+        },
+        {
+          "case_suffix": "parallel-rrset-controls",
+          "query": {
+            "qname": "absent.corpus.example.",
+            "qtype": "A",
+            "qclass": "IN"
+          },
+          "zone": "corpus.example.",
+          "input_rcode": "NXDOMAIN",
+          "proof_roles": [
+            "same_lifetime_constraints_applied_to_dnskey_soa_nsec_nsec3"
+          ],
+          "expected": {
+            "ordinary_validation_acceptance": "accept_only_with_each_selected_rrset_fresh_bound_preserved",
+            "client_ad_for_base_request": "set_only_if_complete_response_current",
+            "expected_checked_client_rcode": "independent_control_rcode",
+            "aggressive_admission_must_remain_disabled": true,
+            "future_eligibility_after_independent_review": "denial_eligibility_separately_reviewed"
+          },
+          "required_variations": [],
+          "rfc_rationale": [
+            "RFC4035-5.3.3",
+            "RFC8198-5.4"
+          ],
+          "case_id": "S05-VALIDATION-002/DS-REUSE-RECEIVED-TTL/parallel-rrset-controls"
+        }
+      ],
+      "required_variations": [
+        "Repeat after ordinary positive authenticated-cache eviction while a normal validation verdict could remain.",
+        "A cache miss is not permission to reset old proof lifetime.",
+        "Vary first and later received data/signature TTLs independently, including zero and values above/below remaining verdict lifetime.",
+        "Record client TTL, positive-cache admission/charge and actual peer events separately.",
+        "No change to the primary agent's proposed correction is reviewed or certified by this specification."
+      ],
+      "rfc_rationale": [
+        "RFC4035-5.3.1",
+        "RFC4035-5.3.3"
+      ],
+      "additional_parent_case_ids": [
+        "S05-DNSKEY-REUSE",
+        "S05-ECS-VALIDATION-WORK",
+        "Q044"
+      ]
+    }
+  ],
+  "observation_contract": {
+    "before_execution": "George's independent review remains pending; aggressive admission remains disabled in every family.",
+    "later_trial_pairing": [
+      "Independent cold ordinary resolution for the selected question under its exact context.",
+      "Independent priming response with frozen proof-role provenance.",
+      "A different covered or uncovered name/type, rather than only a same-question warm hit.",
+      "Separate observation of client projection, selected role identities, admission/eviction/accounting and actual peer events."
+    ],
+    "observer_positive_controls": [
+      "An ordinary control known to require upstream work must produce an observed peer event before zero events are interpreted.",
+      "Record declined/missing observations as evidence gaps, never measured zero.",
+      "Reverse priming/arrival order and run distinct isolated processes when execution is later authorized."
+    ],
+    "comparator_mutation_controls": [
+      "expected interval endpoint",
+      "expected bitmap constraint",
+      "expected proof owner",
+      "selected role",
+      "signature boundary",
+      "namespace/context identity",
+      "peer observation"
+    ],
+    "no_coverage_credit": "Functional outcomes and synthetic truth tables do not establish MC/DC. Map actual project-owned condition occurrences in each compiled configuration independently.",
+    "review_required_before_acceptance": [
+      "exact frozen input and expected-output digests",
+      "independently checked proof-role mapping",
+      "explicit standards versus project-policy disposition",
+      "candidate revision and actual execution record",
+      "compatibility deviation review and original-evidence gaps",
+      "George's independent findings and decision",
+      "separate S05 slice acceptance"
+    ]
+  }
+}

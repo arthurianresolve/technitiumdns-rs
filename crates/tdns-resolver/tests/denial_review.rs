@@ -1,0 +1,681 @@
+//! Standards-derived ordinary-denial regressions from the RFC 8198 audit.
+//! These do not implement or qualify aggressive synthesis.
+use hickory_proto::{
+    dnssec::{
+        Nsec3HashAlgorithm,
+        rdata::{NSEC, NSEC3},
+    },
+    rr::{Name, RecordType},
+};
+
+#[test]
+fn s05_validation_002_dname_owner_is_not_a_parent_delegation() {
+    let nsec = NSEC::new_cover_self(
+        Name::from_ascii("next.example.").unwrap(),
+        [RecordType::DNAME, RecordType::NSEC, RecordType::RRSIG],
+    );
+    let nsec3 = NSEC3::try_new(
+        Nsec3HashAlgorithm::SHA1,
+        false,
+        0,
+        vec![],
+        vec![0; 20],
+        [RecordType::DNAME, RecordType::RRSIG],
+    )
+    .unwrap();
+    // RFC 6840 section 4.1 restricts descendants of DNAME, not an absent
+    // ordinary type at the authoritative DNAME owner's own name.
+    assert!(!nsec.is_ancestor_delegation());
+    assert!(!nsec3.is_ancestor_delegation());
+}
+
+use futures_util::{Stream, stream};
+use hickory_net::{
+    DnsError, DnsHandle, NetError, dnssec::DnssecDnsHandle, runtime::TokioRuntimeProvider,
+    xfer::FirstAnswer,
+};
+use hickory_proto::{
+    dnssec::{
+        DnssecSigner, Proof, SigningKey, TrustAnchors,
+        crypto::Ed25519SigningKey,
+        rdata::{DNSKEY, DNSSECRData, RRSIG},
+    },
+    op::{DnsRequest, DnsRequestOptions, DnsResponse, Message, OpCode, Query, ResponseCode},
+    rr::{DNSClass, LowerName, RData, Record, RecordSet, rdata::SOA},
+};
+use std::{
+    collections::HashMap,
+    pin::Pin,
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
+
+const SALT: [u8; 4] = [0xaa, 0xbb, 0xcc, 0xdd];
+fn name(value: &str) -> Name {
+    Name::from_ascii(value).unwrap()
+}
+fn digest(value: &str) -> Vec<u8> {
+    Nsec3HashAlgorithm::SHA1
+        .hash(&SALT, &name(value), 12)
+        .unwrap()
+        .as_ref()
+        .to_vec()
+}
+fn hash_label(value: &str) -> String {
+    NSEC3::try_new(
+        Nsec3HashAlgorithm::SHA1,
+        false,
+        12,
+        SALT.to_vec(),
+        digest(value),
+        [],
+    )
+    .unwrap()
+    .next_hashed_owner_name_base32()
+    .unwrap()
+    .to_string()
+}
+fn nsec3(owner: &str, next: &str, opt_out: bool, types: &[RecordType]) -> Record {
+    nsec3_in_zone(owner, next, opt_out, types, "example.")
+}
+fn nsec3_in_zone(
+    owner: &str,
+    next: &str,
+    opt_out: bool,
+    types: &[RecordType],
+    zone: &str,
+) -> Record {
+    Record::from_rdata(
+        name(&format!("{}.{}", hash_label(owner), zone)),
+        60,
+        RData::DNSSEC(DNSSECRData::NSEC3(
+            NSEC3::try_new(
+                Nsec3HashAlgorithm::SHA1,
+                opt_out,
+                12,
+                SALT.to_vec(),
+                digest(next),
+                types.iter().copied(),
+            )
+            .unwrap(),
+        )),
+    )
+}
+fn signer(zone: &Name) -> DnssecSigner {
+    let key = Ed25519SigningKey::from_pkcs8(&Ed25519SigningKey::generate_pkcs8().unwrap()).unwrap();
+    let public = key.to_public_key().unwrap();
+    DnssecSigner::new(
+        DNSKEY::from_key(&public),
+        Box::new(key),
+        zone.clone(),
+        Duration::from_secs(7200),
+    )
+}
+fn sign(records: Vec<Record>, key: &DnssecSigner) -> Vec<Record> {
+    let first = &records[0];
+    let mut set = RecordSet::with_ttl(first.name.clone(), first.record_type(), 60);
+    for r in &records {
+        set.insert(r.clone(), 0);
+    }
+    let sig = RRSIG::from_rrset(
+        &set,
+        DNSClass::IN,
+        (SystemTime::now() - Duration::from_secs(60)).into(),
+        key,
+    )
+    .unwrap();
+    let mut out = records.clone();
+    out.push(Record::from_rdata(
+        first.name.clone(),
+        60,
+        RData::DNSSEC(DNSSECRData::RRSIG(sig)),
+    ));
+    out
+}
+#[derive(Clone)]
+struct Peer {
+    messages: Arc<HashMap<(Name, RecordType), Message>>,
+}
+impl DnsHandle for Peer {
+    type Runtime = TokioRuntimeProvider;
+    type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
+    fn send(&self, request: DnsRequest) -> Self::Response {
+        let query = request.queries[0].clone();
+        let response = self
+            .messages
+            .get(&(query.name().clone(), query.query_type()))
+            .map(|stored| {
+                let mut message = stored.clone();
+                message.metadata.id = request.metadata.id;
+                message.add_query(query);
+                DnsResponse::from_message(message).map_err(NetError::from)
+            })
+            .unwrap_or_else(|| Err(NetError::from("unexpected synthetic denial query")));
+        Box::pin(stream::once(std::future::ready(response)))
+    }
+}
+fn configured(query: &Query, rcode: ResponseCode, proofs: Vec<Record>) -> DnssecDnsHandle<Peer> {
+    configured_with_wildcard(query, rcode, proofs, None)
+}
+fn configured_with_wildcard(
+    query: &Query,
+    rcode: ResponseCode,
+    proofs: Vec<Record>,
+    wildcard: Option<Name>,
+) -> DnssecDnsHandle<Peer> {
+    configured_with_soa(query, rcode, proofs, wildcard, true)
+}
+fn configured_with_soa(
+    query: &Query,
+    rcode: ResponseCode,
+    proofs: Vec<Record>,
+    wildcard: Option<Name>,
+    include_soa: bool,
+) -> DnssecDnsHandle<Peer> {
+    let zone = name("example.");
+    let key = signer(&zone);
+    let mut anchors = TrustAnchors::empty();
+    anchors.insert_with_name(&key.key().to_public_key().unwrap(), LowerName::from(&zone));
+    let mut dnskeys = Message::response(0, OpCode::Query);
+    dnskeys.add_answers(sign(
+        vec![Record::from_rdata(
+            zone.clone(),
+            60,
+            RData::DNSSEC(DNSSECRData::DNSKEY(key.to_dnskey())),
+        )],
+        &key,
+    ));
+    let mut denial = Message::response(0, OpCode::Query);
+    denial.metadata.response_code = rcode;
+    // A peer AD bit is not sufficient. Opt-out-dependent conclusions must clear it.
+    denial.metadata.authentic_data = true;
+    if include_soa {
+        denial.add_authorities(sign(
+            vec![Record::from_rdata(
+                zone.clone(),
+                60,
+                RData::SOA(SOA::new(
+                    name("ns.example."),
+                    name("hostmaster.example."),
+                    1,
+                    60,
+                    60,
+                    60,
+                    60,
+                )),
+            )],
+            &key,
+        ));
+    }
+    for proof in proofs {
+        denial.add_authorities(sign(vec![proof], &key));
+    }
+    if let Some(owner) = wildcard {
+        let mut expanded = sign(
+            vec![Record::from_rdata(
+                owner,
+                60,
+                RData::A(hickory_proto::rr::rdata::A([192, 0, 2, 1].into())),
+            )],
+            &key,
+        );
+        for record in &mut expanded {
+            record.name = query.name().clone();
+        }
+        denial.add_answers(expanded);
+    }
+    DnssecDnsHandle::with_trust_anchor(
+        Peer {
+            messages: Arc::new(HashMap::from([
+                ((zone, RecordType::DNSKEY), dnskeys),
+                ((query.name().clone(), query.query_type()), denial),
+            ])),
+        },
+        Arc::new(anchors),
+    )
+}
+async fn denial(
+    query: Query,
+    rcode: ResponseCode,
+    proofs: Vec<Record>,
+) -> Result<DnsResponse, NetError> {
+    configured(&query, rcode, proofs)
+        .lookup(query, DnsRequestOptions::default())
+        .first_answer()
+        .await
+}
+fn name_error(opt_out: bool) -> Vec<Record> {
+    // RFC 5155 Appendix B.1 roles. Hashes are checked against the published vector.
+    vec![
+        nsec3(
+            "example.",
+            "ns1.example.",
+            opt_out,
+            &[RecordType::SOA, RecordType::NS, RecordType::DNSKEY],
+        ),
+        nsec3("x.w.example.", "ai.example.", false, &[RecordType::MX]),
+        nsec3(
+            "a.example.",
+            "x.w.example.",
+            false,
+            &[RecordType::DS, RecordType::NS],
+        ),
+    ]
+}
+#[test]
+fn s05_validation_002_nsec3_hashes_match_independent_rfc5155_examples() {
+    assert_eq!(
+        hash_label("example.").to_ascii_lowercase(),
+        "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom"
+    );
+    assert_eq!(
+        hash_label("ns1.example.").to_ascii_lowercase(),
+        "2t7b4g4vsa5smi47k61mv5bv1a22bojr"
+    );
+    assert_eq!(
+        hash_label("x.w.example.").to_ascii_lowercase(),
+        "b4um86eghhds6nea196smvmlo4ors995"
+    );
+}
+#[tokio::test]
+async fn s05_validation_002_opt_out_changes_ad_without_inventing_a_bogus_verdict() {
+    for opt_out in [false, true] {
+        let reply = denial(
+            Query::query(name("a.c.x.w.example."), RecordType::A),
+            ResponseCode::NXDomain,
+            name_error(opt_out),
+        )
+        .await
+        .unwrap();
+        assert_eq!(reply.metadata.authentic_data, !opt_out);
+        assert!(
+            reply
+                .authorities
+                .iter()
+                .any(|r| r.record_type() == RecordType::NSEC3 && r.proof == Proof::Secure)
+        );
+        assert_eq!(reply.soa().unwrap().proof().is_secure(), !opt_out);
+    }
+}
+#[tokio::test]
+async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
+    // Complete CE and next-closer roles are required even when an interval
+    // also directly covers the queried DS owner (RFC 5155 sections 8.6/8.9).
+    let closest = nsec3(
+        "example.",
+        "ns1.example.",
+        false,
+        &[RecordType::SOA, RecordType::NS],
+    );
+    let covering = nsec3("ns1.example.", "x.w.example.", true, &[RecordType::A]);
+    let query = Query::query(name("a.example."), RecordType::DS);
+    assert!(
+        denial(query.clone(), ResponseCode::NoError, vec![covering.clone()])
+            .await
+            .is_err()
+    );
+    let complete = denial(query, ResponseCode::NoError, vec![closest, covering])
+        .await
+        .unwrap();
+    assert!(!complete.metadata.authentic_data);
+}
+#[tokio::test]
+async fn s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions() {
+    for use_nsec3 in [false, true] {
+        let proof = |types: &[RecordType]| {
+            if use_nsec3 {
+                nsec3("ns1.example.", "x.y.w.example.", false, types)
+            } else {
+                Record::from_rdata(
+                    name("ns1.example."),
+                    60,
+                    RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
+                        name("z.example."),
+                        types.iter().copied(),
+                    ))),
+                )
+            }
+        };
+        let own = denial(
+            Query::query(name("ns1.example."), RecordType::A),
+            ResponseCode::NoError,
+            vec![proof(&[RecordType::DNAME])],
+        )
+        .await
+        .unwrap();
+        assert!(own.soa().unwrap().proof().is_secure());
+
+        for (query_type, types) in [
+            (RecordType::DNAME, vec![RecordType::DNAME]),
+            (RecordType::A, vec![RecordType::CNAME]),
+            (RecordType::A, vec![RecordType::NS]),
+        ] {
+            assert!(
+                denial(
+                    Query::query(name("ns1.example."), query_type),
+                    ResponseCode::NoError,
+                    vec![proof(&types)],
+                )
+                .await
+                .is_err()
+            );
+        }
+        assert!(
+            denial(
+                Query::query(name("child.ns1.example."), RecordType::A),
+                ResponseCode::NXDomain,
+                vec![proof(&[RecordType::DNAME])]
+            )
+            .await
+            .is_err()
+        );
+    }
+}
+#[tokio::test]
+async fn s05_validation_002_nsec3_interval_shape_is_checked_after_authentication() {
+    for (owner, bytes) in [
+        ("short.example.", vec![0; 20]),
+        ("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.example.", vec![0; 20]),
+        ("2t7b4g4vsa5smi47k61mv5bv1a22bojr.example.", vec![0; 19]),
+        ("2t7b4g4vsa5smi47k61mv5bv1a22bojr.example.", vec![0; 21]),
+    ] {
+        let proof = Record::from_rdata(
+            name(owner),
+            60,
+            RData::DNSSEC(DNSSECRData::NSEC3(
+                NSEC3::try_new(
+                    Nsec3HashAlgorithm::SHA1,
+                    false,
+                    12,
+                    SALT.to_vec(),
+                    bytes,
+                    [RecordType::A],
+                )
+                .unwrap(),
+            )),
+        );
+        assert!(
+            denial(
+                Query::query(name("ns1.example."), RecordType::MX),
+                ResponseCode::NoError,
+                vec![proof]
+            )
+            .await
+            .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn s05_validation_002_wildcard_positive_and_nodata_preserve_opt_out_dependence() {
+    for opt_out in [false, true] {
+        let covering = nsec3("ns2.example.", "*.w.example.", opt_out, &[RecordType::A]);
+        let query = Query::query(name("a.z.w.example."), RecordType::A);
+        let handle = configured_with_wildcard(
+            &query,
+            ResponseCode::NoError,
+            vec![covering.clone()],
+            Some(name("*.w.example.")),
+        );
+        let positive = handle
+            .lookup(query, DnsRequestOptions::default())
+            .first_answer()
+            .await
+            .unwrap();
+        assert_eq!(positive.metadata.authentic_data, !opt_out);
+        assert_eq!(
+            positive
+                .answers
+                .iter()
+                .find(|r| r.record_type() == RecordType::A)
+                .unwrap()
+                .proof
+                .is_secure(),
+            !opt_out
+        );
+        let nodata = denial(
+            Query::query(name("a.z.w.example."), RecordType::AAAA),
+            ResponseCode::NoError,
+            vec![
+                nsec3("w.example.", "ns2.example.", false, &[]),
+                covering,
+                nsec3("*.w.example.", "example.", false, &[RecordType::MX]),
+            ],
+        )
+        .await
+        .unwrap();
+        assert_eq!(nodata.metadata.authentic_data, !opt_out);
+        assert_eq!(nodata.soa().unwrap().proof().is_secure(), !opt_out);
+    }
+}
+#[tokio::test]
+async fn s05_validation_002_exact_owner_and_child_cut_flags_have_distinct_rules() {
+    for opt_out in [false, true] {
+        let exact = nsec3("a.example.", "x.w.example.", opt_out, &[RecordType::NS]);
+        let ds = denial(
+            Query::query(name("a.example."), RecordType::DS),
+            ResponseCode::NoError,
+            vec![exact.clone()],
+        )
+        .await
+        .unwrap();
+        assert!(ds.metadata.authentic_data);
+        assert!(ds.soa().unwrap().proof().is_secure());
+        assert!(
+            denial(
+                Query::query(name("a.example."), RecordType::A),
+                ResponseCode::NoError,
+                vec![exact]
+            )
+            .await
+            .is_err()
+        );
+        let child = nsec3(
+            "a.example.",
+            "x.w.example.",
+            opt_out,
+            &[RecordType::NS, RecordType::SOA],
+        );
+        assert!(
+            denial(
+                Query::query(name("a.example."), RecordType::DS),
+                ResponseCode::NoError,
+                vec![child]
+            )
+            .await
+            .is_err()
+        );
+    }
+}
+#[tokio::test]
+async fn s05_validation_002_mixed_nsec3_parameters_cannot_form_one_proof() {
+    for changed_salt in [false, true] {
+        let mut proofs = name_error(false);
+        if let RData::DNSSEC(DNSSECRData::NSEC3(original)) = &proofs[2].data {
+            let replacement = NSEC3::try_new(
+                Nsec3HashAlgorithm::SHA1,
+                false,
+                if changed_salt {
+                    original.iterations()
+                } else {
+                    original.iterations() + 1
+                },
+                if changed_salt {
+                    vec![1, 2, 3, 4]
+                } else {
+                    original.salt().to_vec()
+                },
+                original.next_hashed_owner_name().to_vec(),
+                original.type_bit_maps(),
+            )
+            .unwrap();
+            proofs[2].data = RData::DNSSEC(DNSSECRData::NSEC3(replacement));
+        }
+        assert!(
+            denial(
+                Query::query(name("a.c.x.w.example."), RecordType::A),
+                ResponseCode::NXDomain,
+                proofs
+            )
+            .await
+            .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn s05_validation_002_mixed_nsec3_zones_cannot_form_one_proof() {
+    let query = Query::query(name("a.c.x.w.example."), RecordType::A);
+    let proofs = vec![
+        nsec3_in_zone(
+            "example.",
+            "ns1.example.",
+            false,
+            &[RecordType::SOA, RecordType::NS],
+            "example.",
+        ),
+        nsec3_in_zone(
+            "x.w.other.example.",
+            "ai.other.example.",
+            false,
+            &[RecordType::MX],
+            "other.example.",
+        ),
+    ];
+    let err = configured_with_soa(&query, ResponseCode::NXDomain, proofs, None, false)
+        .lookup(query, DnsRequestOptions::default())
+        .first_answer()
+        .await
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        NetError::Dns(DnsError::Nsec {
+            proof: Proof::Bogus,
+            ..
+        })
+    ));
+}
+
+#[tokio::test]
+async fn s05_validation_002_native_bound_child_clears_ad_and_preserves_signed_opt_out_data() {
+    use base64::Engine;
+    use hickory_proto::{dnssec::PublicKey, op::Edns};
+    use tdns_engine::Resolve;
+    use tdns_transport::{Ingress, Transport};
+    use tdns_wire::datagram::Datagram;
+    use tokio::{net::UdpSocket, time::Instant};
+    for (wildcard, authoritative) in [(false, true), (true, true), (false, false)] {
+        let query = Query::query(
+            name(if wildcard {
+                "a.z.w.example."
+            } else {
+                "a.c.x.w.example."
+            }),
+            RecordType::A,
+        );
+        let (rcode, proofs, owner) = if wildcard {
+            (
+                ResponseCode::NoError,
+                vec![nsec3(
+                    "ns2.example.",
+                    "*.w.example.",
+                    true,
+                    &[RecordType::A],
+                )],
+                Some(name("*.w.example.")),
+            )
+        } else {
+            (ResponseCode::NXDomain, name_error(true), None)
+        };
+        let handle = configured_with_wildcard(&query, rcode, proofs, owner);
+        let messages = handle.inner().messages.clone();
+        let key = messages[&(name("example."), RecordType::DNSKEY)].answers[0]
+            .try_borrow::<DNSKEY>()
+            .unwrap()
+            .data()
+            .clone();
+        let anchor = format!(
+            "257 3 15 {}",
+            base64::engine::general_purpose::STANDARD.encode(key.public_key().public_bytes())
+        );
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let address = socket.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let mut buffer = [0; 4096];
+            loop {
+                let (n, source) = socket.recv_from(&mut buffer).await.unwrap();
+                let request = Message::from_vec(&buffer[..n]).unwrap();
+                let question = request.queries[0].clone();
+                let mut response =
+                    messages[&(question.name().clone(), question.query_type())].clone();
+                response.metadata.id = request.metadata.id;
+                response.metadata.authoritative = authoritative;
+                response.add_query(question);
+                socket
+                    .send_to(&response.to_vec().unwrap(), source)
+                    .await
+                    .unwrap();
+            }
+        });
+        let config = serde_json::json!({"views":[{"clients":"127.0.0.0/8","default":{"mode":"udp","address":address,"validate":false},
+            "delegations":[{"zone":"example.","address":address,"validate":true,"trust_anchor":anchor}]}]});
+        let service = tdns_resolver::Setup::read(config.to_string().as_bytes())
+            .unwrap()
+            .service;
+        let mut request = Message::query();
+        request.metadata.recursion_desired = true;
+        request.add_query(query);
+        let mut edns = Edns::new();
+        edns.set_dnssec_ok(true);
+        request.set_edns(edns);
+        let request = Datagram::decode(&request.to_vec().unwrap()).unwrap();
+        let ingress = Ingress {
+            peer: "127.0.0.1:53001".parse().unwrap(),
+            proxy_peer: None,
+            listener: "127.0.0.1:53002".parse().unwrap(),
+            transport: Transport::Udp,
+            deadline: Instant::now() + Duration::from_secs(2),
+        };
+        let cut = tdns_engine::Delegation {
+            zone: name("example."),
+            addresses: vec![address.ip()],
+            signers: vec![],
+            generation: 1,
+        };
+        let response = service
+            .delegation(&request, ingress, cut)
+            .unwrap()
+            .await
+            .unwrap()
+            .unwrap();
+        let message = Message::from_vec(&response.encode_public().unwrap()).unwrap();
+        assert!(!message.metadata.authentic_data);
+        if authoritative {
+            assert_eq!(
+                message.metadata.response_code, rcode,
+                "native reply: {message:?}"
+            );
+            let records = if wildcard {
+                &message.answers
+            } else {
+                &message.authorities
+            };
+            assert!(
+                records
+                    .iter()
+                    .any(|rr| rr.record_type() == RecordType::RRSIG)
+            );
+            assert!(records.iter().any(|rr| rr.record_type()
+                == if wildcard {
+                    RecordType::A
+                } else {
+                    RecordType::SOA
+                }));
+        } else {
+            assert_eq!(message.metadata.response_code, ResponseCode::ServFail);
+            assert!(message.answers.is_empty() && message.authorities.is_empty());
+        }
+        server.abort();
+        let _ = server.await;
+    }
+}
