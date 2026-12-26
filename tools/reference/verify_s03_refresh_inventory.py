@@ -210,9 +210,12 @@ def controls(report):
 def verify():
     from reviewed_evidence import verify_group
     from s03_cohort import PREVIOUS
-    archived = sorted(path for path in PREVIOUS.iterdir() if path.suffix in ('.json', '.gz'))
-    verify_group(ROOT, archived, '0ec692f3d594eaa62dc9d63e5ed03586d9b76e59df790fefd91c0ffa681045d6',
-                 'archived S03 source cohort')
+    for folder, digest in (
+            (ROOT/'evidence/s03/current-refresh-4ca5ab89',
+             '0ec692f3d594eaa62dc9d63e5ed03586d9b76e59df790fefd91c0ffa681045d6'),
+            (PREVIOUS, 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b')):
+        archived = sorted(path for path in folder.iterdir() if path.suffix in ('.json', '.gz'))
+        verify_group(ROOT, archived, digest, 'archived S03 source cohort')
     summary = json.loads((REPORT.parent/'summary.json').read_bytes())
     require(sha256(REPORT.read_bytes()).hexdigest() == summary['inventory_sha256'], 'submitted inventory digest differs')
     report = json.loads(gzip.decompress(REPORT.read_bytes()))

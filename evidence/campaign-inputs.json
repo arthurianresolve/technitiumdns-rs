@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "875966b3bfbe62cd43bb09ad43562a03ba50c843",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -74,7 +74,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "afda24e25d87ede2a19399d7d3c884596f939529",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -117,7 +117,7 @@
         "S05-FORWARD-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "24c7c8795b5568036b298b8f58b51e9795110249",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -171,7 +171,7 @@
       "cases": [
         "S03-CURRENT-REFRESH-001"
       ],
-      "baseline": "875966b3bfbe62cd43bb09ad43562a03ba50c843",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -191,7 +191,7 @@
       "cases": [
         "S03-MAPPING-DISPOSITION-001"
       ],
-      "baseline": "875966b3bfbe62cd43bb09ad43562a03ba50c843",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -211,7 +211,7 @@
       "cases": [
         "S03-CLIENT-FAIRNESS-001"
       ],
-      "baseline": "875966b3bfbe62cd43bb09ad43562a03ba50c843",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -231,7 +231,7 @@
       "cases": [
         "S03-LISTENER-SOCKET-001"
       ],
-      "baseline": "875966b3bfbe62cd43bb09ad43562a03ba50c843",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",
@@ -251,7 +251,7 @@
       "cases": [
         "S03-HTTP-PHYSICAL-001"
       ],
-      "baseline": "875966b3bfbe62cd43bb09ad43562a03ba50c843",
+      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
       "inputs": [
         "crates",
         "vendor",

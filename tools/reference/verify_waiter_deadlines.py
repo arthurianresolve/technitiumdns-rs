@@ -21,8 +21,9 @@ ENCRYPTED_FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-encrypted-refresh'
 ARCHIVES[ENCRYPTED_FOLDER] = 'e747793998faabeff0c305be93afc12432c43bc1ea6cb292ab65e09688a44e4b'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-admission-refresh'] = 'c0eaf2c0291920a78614544b102227a78623aab83c9bd0c7a5b6ad1c1cba0e78'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-accounting-refresh'] = 'ede3d7b255a0d706b635479bd99b58cbf1723b234806237f80b1a2f6a3eeefd3'
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-material-refresh'
-GROUP_SHA = '1d45f41dc0346c8b6d02aa79f8709c7b9c529b6c8b29f08bd94bd782d59daae2'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-material-refresh'] = '1d45f41dc0346c8b6d02aa79f8709c7b9c529b6c8b29f08bd94bd782d59daae2'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-f698fba4'
+GROUP_SHA = 'b251f6a53b964ea6da9a060d23cf39132039de959a0bd1f26a8f4af415c1f1b5'
 MARKER = 'synthetic-deadline-state '
 
 

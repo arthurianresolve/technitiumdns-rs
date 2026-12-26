@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_http_physical as capture
 
 REPORT = CURRENT/'http-physical.json'
-REPORT_HASH = 'c972e718bf3e6be9e63538719f30a7e3b3ca79030f010da7b28ad0b7342a436d'
+REPORT_HASH = '0cf487cfa6697dbfbe52fef95894273a5fe7f9755cd14af4db265c172892b13f'
 ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
 ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'
 AUTHORITY = 'fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4'
@@ -49,6 +49,7 @@ def record_ids(metadata):
         '63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c': (4800, 11908),
         '582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e': (4804, 11186),
         'b8d7a14217985e72d5cefdeed9aadcc6a171dde37da1a55265abb417648c3fae': (4937, 10144),
+        '05f4df737ba9c9f996afbb5dd18473a289791ab07666d24dc8905c79e3a86992': (4937, 10144),
     }[metadata['binary_sha256']['instrumented']]
 
 

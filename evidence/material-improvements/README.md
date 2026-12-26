@@ -83,4 +83,29 @@ results above remain evidence for their recorded snapshot and do not qualify
 the combined latest runtime. Reconciliation and further verification remain
 open; none of S01, S03–S06 or the pending deviations is accepted by this record.
 
+## Combined candidate at f698fba4
+
+The branch now includes dev through `6ab07300`. On this combined runtime,
+the locked Rust 1.99.1 workspace suite passes **1,083 tests, sixteen ignored**,
+and the focused ordinary-denial regression suite passes eleven tests. The
+optional DNSCrypt daemon suite passes **168 tests, four ignored**. Strict
+all-feature workspace Clippy, workspace build, formatting and the API-plan
+check pass. No host default toolchain or production service was changed.
+
+The [new integrated qualification](../s05/integrated-forwarder-f698fba4/README.md)
+passes 94 authority controls, 512 signed ECS replies, 256 cache selections,
+sixteen denial publications and all 57 release forwarding tests. The
+[new scoped transport cohort](../s03/current-refresh-f698fba4/README.md) repeats
+its eleven candidate pairs and sixteen ordinary two-interface replies, with
+all 58 raw profiles reconstructed. Eighty-seven focused integration/transport
+tests pass. Fresh [native waiter](../s05/native-waiter-lifecycle-f698fba4/README.md)
+and [paired deadline](../s05/waiter-deadlines-f698fba4/README.md) campaigns pass
+26 and 32 profiles with raw audits; fifty waiter/planning tests pass.
+
+Other retry, cache, view and routing campaigns still require current-runtime
+qualification before their older records can receive current credit. Their
+refresh is in progress. Older S03 release-profile guards, independent
+compatibility decisions, release condition coverage and S05/S06 acceptance
+remain open. S07 has not started.
+
 No new measured MC/DC pairs or slice acceptance are claimed. The original observation for concurrent management edits, native authority views and local online review remains an explicit evidence gap. Independent compatibility review remains pending.

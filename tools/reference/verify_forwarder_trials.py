@@ -16,9 +16,11 @@ from runtime_qualification import qualify_runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 S05 = ROOT / 'evidence/s05'
 ARCHIVE = S05 / 'forwarder-trials-056dcffc'
-FOLDER = S05 / 'integrated-forwarder-24c7c879'
+FOLDER = S05 / 'integrated-forwarder-f698fba4'
+PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
-INTEGRATED_SHA = '3ed64313a8a99de6cd2aa00f94326cf33b077c073b3575674ad01691f9058e27'
+INTEGRATED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
+PREVIOUS_SHA = '3ed64313a8a99de6cd2aa00f94326cf33b077c073b3575674ad01691f9058e27'
 BASELINE_SHA = 'bb3117bad09bf959dcc59074584a3b9951c93c052a7d1f1dc49d641209b8b355'
 GROUP_SHA = 'b421fc6125a93d9cf8b6c2114117c0fe4c43d09ba3e9776aac10e46e9bc675ef'
 
@@ -105,8 +107,10 @@ def validate_build(build, previous):
 
 def verify():
     verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), GROUP_SHA, 'archived forwarder trials')
-    verify_group(ROOT, sorted(BASELINE_FOLDER.glob('*.json')), BASELINE_SHA,
-                 'archived integrated forwarder trials')
+    for folder, digest in ((BASELINE_FOLDER, BASELINE_SHA), (PREVIOUS_FOLDER, PREVIOUS_SHA)):
+        verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
+        archived = json.loads((folder/'build.json').read_bytes())
+        qualify_runtime_source(archived['runtime_source'], ROOT, archived['source_commit'], require_current=False)
     verify_group(ROOT, sorted(FOLDER.glob('*.json')), INTEGRATED_SHA, 'integrated forwarder trials')
     previous = json.loads((ARCHIVE / 'build.json').read_bytes())
     qualify_runtime_source(previous['runtime_source'], ROOT, previous['source_commit'], require_current=False)
