@@ -83,7 +83,16 @@ in that build. The [current daemon trials](current/README.md#additional-boundary
 isolate D04 and D10 with synthetic syscall results. The [D07 cases](current/pktinfo.json)
 on this same build vary only the packet destination field. Both loopback and
 the simulated unspecified address are outside the IPv4 multicast range.
-This leaves the separate canonical peer slot `106.0` open in the scope.
+The former compound canonical-peer slot `106.0` is now two explicit source
+decisions: an IPv6-family `let-else` and an IPv4-mapped `if let`. The former
+let-chain skipped its mapped operand on IPv4, so the family pair had no fixed
+mapped operand. Three default-feature release-daemon cases map the family
+decision to false/true and the mapped decision to false/true at the same compiled
+`canonical_peer` occurrence. See the [condition-pair evidence](canonical-peer-condition-pairs.md).
+The three cases run against the current default-feature release daemon and
+record both calls for the kernel peer and listener destination. Independent
+pair review passed; the historical full-release denominator is
+unchanged.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.

@@ -20,7 +20,7 @@ classification.
 | `S03-UDP-DEST` · `udp_destination.rs:156-160` | Receive result success, `WouldBlock` retry and other error arms | Attribute one invocation of each result |
 | `S03-UDP-DEST` · `udp_destination.rs:189-231` | Write readiness `?`, send-family match, `sendmsg` result, success/`WouldBlock`/other error arms | Both families, one retry and error outcomes, with peer and reply-source checks |
 | `S03-UDP-DEST` · `ingress.rs:172-180` | `tokio::select!` cancellation/completion/receive arms, `active.finish?`, and receive success/invalid-data/other-error match | Distinguish cancellation, task completion and each receive result |
-| `S03-UDP-DEST` · `ingress.rs:222-228` | `canonical_peer` IPv6 arm and IPv4-mapped `Option` extraction | Native IPv4, IPv4-mapped IPv6 and ordinary IPv6 peers |
+| `S03-UDP-DEST` · `ingress.rs:280-285` | `canonical_peer` IPv6-family `let-else` and IPv4-mapped `if let` are separate decisions. The former compound let-chain skipped its mapped operand on IPv4, so the family pair had no fixed mapped operand. | [Three default-feature release-daemon cases](canonical-peer-condition-pairs.md) map both outcomes for each compiled condition at two invocations per request (kernel peer and listener destination). Independent review passed for both pairs; the historical full-release denominator remains open. |
 | `S03-TLS-POLICY` · `backend.rs:488-490` | `matches!(target.mode, Mode::Tls \| Mode::Https).then(...)` and `transpose()?` select TLS setup and propagate its error; no branch record in the selected daemon export | Plain, DoT and DoH routes, plus invalid TLS setup; attribute the source occurrence before claiming release coverage |
 
 The UDP table identifies the source-only constructs behind the ten mapped

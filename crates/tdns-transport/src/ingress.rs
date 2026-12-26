@@ -277,9 +277,10 @@ where
 }
 
 fn canonical_peer(address: SocketAddr) -> SocketAddr {
-    if let SocketAddr::V6(v6) = address
-        && let Some(ip) = v6.ip().to_ipv4_mapped()
-    {
+    let SocketAddr::V6(v6) = address else {
+        return address;
+    };
+    if let Some(ip) = v6.ip().to_ipv4_mapped() {
         return SocketAddr::new(ip.into(), v6.port());
     }
     address
@@ -702,6 +703,38 @@ impl Tasks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::{Ipv4Addr, SocketAddrV6};
+
+    #[test]
+    fn s03_udp_dest_002_canonical_peer_preserves_ipv4() {
+        let address = SocketAddr::from(([192, 0, 2, 1], 53000));
+        assert_eq!(canonical_peer(address), address);
+    }
+
+    #[test]
+    fn s03_udp_dest_002_canonical_peer_preserves_native_ipv6() {
+        let address = SocketAddr::V6(SocketAddrV6::new(
+            "2001:db8::1".parse().unwrap(),
+            53000,
+            0,
+            7,
+        ));
+        assert_eq!(canonical_peer(address), address);
+    }
+
+    #[test]
+    fn s03_udp_dest_002_canonical_peer_unmaps_ipv4_mapped_ipv6() {
+        let address = SocketAddr::V6(SocketAddrV6::new(
+            Ipv4Addr::new(192, 0, 2, 1).to_ipv6_mapped(),
+            53000,
+            0,
+            7,
+        ));
+        assert_eq!(
+            canonical_peer(address),
+            SocketAddr::from(([192, 0, 2, 1], 53000))
+        );
+    }
 
     #[cfg(unix)]
     #[test]

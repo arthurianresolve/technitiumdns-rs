@@ -1,0 +1,238 @@
+{
+  "schema": "technitiumdns-rs.s03-canonical-peer-condition-pairs.v2",
+  "scope": "S03-UDP-DEST",
+  "candidate_commit": "6ab07300ca0491d54707f548c48b8577c01b02d6",
+  "crate_tree": "ff7b6c3f50c4a36a255780cce4a354364959bd45",
+  "source_sha256": "2bff4e85fcc92bb2668ac48e5be6263cdfd47c0c0e6fb4257889c6870888b0ad",
+  "collector_sha256": "e693f9481618e1349b6f860440fe9c40150599bb2b44ece2e298ce8815f850af",
+  "lock_sha256": "91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a",
+  "binary_sha256": "d16746f0c467d6ed66b4b821be274faa47c9cf9a17cceb8d3725511d5713f1ca",
+  "daemon_binary_sha256": "7e32c3ffa76fdc81473f3c88f862a360d2e3abf603a0b7309c3c907bd722e056",
+  "profile": "optimized release test binary; instrumented condition counters",
+  "daemon_profile": "default-feature optimized release tdnsd; instrumented condition counters",
+  "toolchain": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+  "stdout_sha256": {
+    "ipv4": "aac28228167baae2eea20ee83b502ba6ee6c85ba4e470497f10ff8b7ec687c7d",
+    "native_ipv6": "21d4252bf3c696d556a5976a1fbde8be2d0e4a446c5b5d802663f2fee62459a0",
+    "mapped_ipv6": "15ae14162b1272c2abcd5814b6d8bc845a63880746f7c6e84e8e02f413462aca"
+  },
+  "observations": [
+    {
+      "case": "S03-UDP-DEST-CANONICAL-PEER-IPV4",
+      "test": "ingress::tests::s03_udp_dest_002_canonical_peer_preserves_ipv4",
+      "application": "pass",
+      "profile_sha256": "e30f77a20b93b4d21a803225e82e819fb9b4f58ef937ab4a3f811c61f33d1e4b",
+      "export_sha256": "f3a18e3b790b8ba3fa9866a2e235e59458637142440e9ffc9418b57b67ebd376",
+      "compiled_occurrence": "_RNvNtCs3AW31ohZeAt_14tdns_transport7ingress14canonical_peer",
+      "function_count": 1,
+      "sites": {
+        "ipv6": {
+          "branch_index": 0,
+          "line": 280,
+          "column": 9,
+          "true_count": 0,
+          "false_count": 1
+        },
+        "mapped": {
+          "branch_index": 1,
+          "line": 283,
+          "column": 12,
+          "true_count": 0,
+          "false_count": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CANONICAL-PEER-NATIVE_IPV6",
+      "test": "ingress::tests::s03_udp_dest_002_canonical_peer_preserves_native_ipv6",
+      "application": "pass",
+      "profile_sha256": "4608c828820fc03c42d83dc4c9b194df62b45280c7d64e2fa4d02480d94f66e7",
+      "export_sha256": "58734c9b95b91625e86434b8818a894859b610b357e3cf4de2c33ba5c6332006",
+      "compiled_occurrence": "_RNvNtCs3AW31ohZeAt_14tdns_transport7ingress14canonical_peer",
+      "function_count": 1,
+      "sites": {
+        "ipv6": {
+          "branch_index": 0,
+          "line": 280,
+          "column": 9,
+          "true_count": 1,
+          "false_count": 0
+        },
+        "mapped": {
+          "branch_index": 1,
+          "line": 283,
+          "column": 12,
+          "true_count": 0,
+          "false_count": 1
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CANONICAL-PEER-MAPPED_IPV6",
+      "test": "ingress::tests::s03_udp_dest_002_canonical_peer_unmaps_ipv4_mapped_ipv6",
+      "application": "pass",
+      "profile_sha256": "dedbb3bf6c317a57841205e79f5cce10423e351af0347e50f25b50df572da431",
+      "export_sha256": "6125fd8c909390c38d5461db4699207884e35f248b8df3301fa54a6f9fffe764",
+      "compiled_occurrence": "_RNvNtCs3AW31ohZeAt_14tdns_transport7ingress14canonical_peer",
+      "function_count": 1,
+      "sites": {
+        "ipv6": {
+          "branch_index": 0,
+          "line": 280,
+          "column": 9,
+          "true_count": 1,
+          "false_count": 0
+        },
+        "mapped": {
+          "branch_index": 1,
+          "line": 283,
+          "column": 12,
+          "true_count": 1,
+          "false_count": 0
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "site": "S03-UDP-DEST-CANONICAL-PEER-IPV6",
+      "cases": [
+        "S03-UDP-DEST-CANONICAL-PEER-IPV4",
+        "S03-UDP-DEST-CANONICAL-PEER-NATIVE_IPV6"
+      ],
+      "compiled_occurrence": "_RNvNtCs3AW31ohZeAt_14tdns_transport7ingress14canonical_peer",
+      "verdict": "release-profile condition pair candidate; independent review pending"
+    },
+    {
+      "site": "S03-UDP-DEST-CANONICAL-PEER-MAPPED",
+      "cases": [
+        "S03-UDP-DEST-CANONICAL-PEER-NATIVE_IPV6",
+        "S03-UDP-DEST-CANONICAL-PEER-MAPPED_IPV6"
+      ],
+      "compiled_occurrence": "_RNvNtCs3AW31ohZeAt_14tdns_transport7ingress14canonical_peer",
+      "verdict": "release-profile condition pair candidate; independent review pending"
+    }
+  ],
+  "daemon_observations": [
+    {
+      "case": "S03-UDP-DEST-CANONICAL-PEER-DAEMON-IPV4",
+      "application": "REFUSED with matching transaction ID and question",
+      "request": "530101000001000000000000076578616d706c6504746573740000010001",
+      "response": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source_ip": "127.0.0.1",
+      "response_source_port_matches_listener": true,
+      "listener_family": "ipv4",
+      "client_family": "ipv4",
+      "profile_sha256": "4c4460945beb7b620694fa850932ba8c64e5a4b492b3eb34f1e80c6463afe549",
+      "export_sha256": "5eeadc6901ca1df6597028d72d4964d5f71439ec81b32f9ce76dadcf235e7bb3",
+      "compiled_occurrence": "_RNvNtCscbZ4quBpkJY_14tdns_transport7ingress14canonical_peer",
+      "function_count": 2,
+      "sites": {
+        "ipv6": {
+          "branch_index": 0,
+          "line": 280,
+          "column": 9,
+          "true_count": 0,
+          "false_count": 2
+        },
+        "mapped": {
+          "branch_index": 1,
+          "line": 283,
+          "column": 12,
+          "true_count": 0,
+          "false_count": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CANONICAL-PEER-DAEMON-NATIVE_IPV6",
+      "application": "REFUSED with matching transaction ID and question",
+      "request": "530101000001000000000000076578616d706c6504746573740000010001",
+      "response": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source_ip": "::1",
+      "response_source_port_matches_listener": true,
+      "listener_family": "ipv6",
+      "client_family": "ipv6",
+      "profile_sha256": "ce66e037e01a7dc1f8dfc4e4e6601bf328bac4825c7f2da0610367ce431a23ed",
+      "export_sha256": "181d560f9b22274e1b6d2a12090a3ccf8c920e75e27491e3e11a37673baece24",
+      "compiled_occurrence": "_RNvNtCscbZ4quBpkJY_14tdns_transport7ingress14canonical_peer",
+      "function_count": 2,
+      "sites": {
+        "ipv6": {
+          "branch_index": 0,
+          "line": 280,
+          "column": 9,
+          "true_count": 2,
+          "false_count": 0
+        },
+        "mapped": {
+          "branch_index": 1,
+          "line": 283,
+          "column": 12,
+          "true_count": 0,
+          "false_count": 2
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CANONICAL-PEER-DAEMON-MAPPED_IPV6",
+      "application": "REFUSED with matching transaction ID and question",
+      "request": "530101000001000000000000076578616d706c6504746573740000010001",
+      "response": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source_ip": "127.0.0.1",
+      "response_source_port_matches_listener": true,
+      "listener_family": "ipv6",
+      "client_family": "ipv4",
+      "profile_sha256": "cb41d787ceb700339635f7c58cb807957c1d182da05fd81294be883ae4236791",
+      "export_sha256": "762b6b2cb6f1d42b60861b8b9fae57e24554be7b88bd0c4542bba29408bdd2be",
+      "compiled_occurrence": "_RNvNtCscbZ4quBpkJY_14tdns_transport7ingress14canonical_peer",
+      "function_count": 2,
+      "sites": {
+        "ipv6": {
+          "branch_index": 0,
+          "line": 280,
+          "column": 9,
+          "true_count": 2,
+          "false_count": 0
+        },
+        "mapped": {
+          "branch_index": 1,
+          "line": 283,
+          "column": 12,
+          "true_count": 2,
+          "false_count": 0
+        }
+      }
+    }
+  ],
+  "daemon_pairs": [
+    {
+      "site": "S03-UDP-DEST-CANONICAL-PEER-IPV6",
+      "cases": [
+        "S03-UDP-DEST-CANONICAL-PEER-DAEMON-IPV4",
+        "S03-UDP-DEST-CANONICAL-PEER-DAEMON-NATIVE_IPV6"
+      ],
+      "compiled_occurrence": "_RNvNtCscbZ4quBpkJY_14tdns_transport7ingress14canonical_peer",
+      "invocations_per_case": [
+        "kernel peer",
+        "listener destination"
+      ],
+      "verdict": "current default-feature daemon release pair candidate; independent review pending"
+    },
+    {
+      "site": "S03-UDP-DEST-CANONICAL-PEER-MAPPED",
+      "cases": [
+        "S03-UDP-DEST-CANONICAL-PEER-DAEMON-NATIVE_IPV6",
+        "S03-UDP-DEST-CANONICAL-PEER-DAEMON-MAPPED_IPV6"
+      ],
+      "compiled_occurrence": "_RNvNtCscbZ4quBpkJY_14tdns_transport7ingress14canonical_peer",
+      "invocations_per_case": [
+        "kernel peer",
+        "listener destination"
+      ],
+      "verdict": "current default-feature daemon release pair candidate; independent review pending"
+    }
+  ],
+  "daemon_release_credit": false,
+  "review_status": "independent review pending"
+}

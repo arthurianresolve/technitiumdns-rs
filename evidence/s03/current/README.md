@@ -791,8 +791,12 @@ python3 -B tools/reference/verify_current_transport.py
   outside the multicast range. The control returns REFUSED. The simulated
   destination takes the invalid-data path and sends no reply. Each profile
   has one complete datagram. The vectors at slots `142.0` and `143.0` are
-  `FF` and `T-`. The remaining destination slot, `106.0`, lacks a fixed
-  IPv6 operand on the IPv4 path.
+  `FF` and `T-`. The former compound destination slot `106.0` has since been
+  split into two `canonical_peer` source decisions. [Three current
+  default-feature daemon trials](../canonical-peer-condition-pairs.md)
+  exercise both outcomes at one compiled daemon occurrence. The historical
+  daemon ledger and release denominator are unchanged; independent pair
+  review passed.
 * The [16 QUIC cases](credit.json) isolate eight pairs across native and
   configured listeners. They vary HTTP/3 setup credit and request
   completeness, then stall HTTP/3 and DoQ replies with a zero stream
