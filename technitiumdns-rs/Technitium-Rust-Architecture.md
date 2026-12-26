@@ -273,6 +273,8 @@ The earlier comparisons retain their measured scope.
 
 **Integrated forwarder.** The [build record](../evidence/s05/integrated-forwarder-9a58c9bb/build.json) binds the `65210f39` runtime, `9a58c9bb` UDP and encrypted ECS captures, and `eb62ec7f` signed authority replay. The daemon sources match across all three. The validation peer has a separate lockfile. Two runs each reproduced 109 ordered results with 47 local authority controls and 32 pending signature differences. Six signed DoT and DoH/2 profiles produced 512 replies and 256 observed cache selections. Sixteen TTL-zero denial publications preserved disjoint entries and removed covering entries. These results leave compatibility and independent review open.
 
+**Current-source integrated-forwarder refresh.** The [8c282fed replay](../evidence/s05/integrated-forwarder-8c282fed/README.md) now binds the authority, encrypted ECS, denial and explicit-forwarder schedules to one runtime tree. The verifier passed 94 authority controls, 512 signed ECS replies, 256 cache snapshots, 16 denial publications and 57 forwarding tests. Its 32 signature differences per signed run remain pending; this refresh closes source freshness only, not S05 coverage or acceptance.
+
 At `cfcae463` the nine checks and the separate [explicit-forwarder replay](../evidence/s05/ETCHDNS-FORWARDING.md#release-replay-at-056dcffc) passed before the former integrated check stopped at `68700e9a`. The [adjudication record](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) and [stock build correction](../evidence/s05/STOCK-BUILD-ISOLATION.md) identify the producers and rebuilt executables.
 
 **Nine historical resolver and authority checks**
