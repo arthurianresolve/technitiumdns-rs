@@ -26,8 +26,9 @@ passed with unchanged deadlines. Concurrent timing remains open.
 
 The [accounting refresh](ACCOUNTING-REFRESH.md) through `d217494f` remains
 historical. The other seven campaigns still need current captures. The
-full verifier passed Q045 and the forwarder replay, then stopped at the
-[S03 inventory](../s03/current-refresh-4ca5ab89/README.md). The
+full verifier passed Q045, the forwarder replay and the refreshed
+[S03 inventory](../s03/current-refresh-d08ea0f9/README.md), then stopped
+at the retry-deadline report. The
 [canonical peer review](../s03/canonical-peer-condition-pairs.md) accepted
 two S03 condition pairs. S05 MC/DC remains open.
 

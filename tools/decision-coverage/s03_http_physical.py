@@ -26,8 +26,8 @@ SCHEDULE = [(n, f'{proto}/{kind}', role) for n in range(2) for proto in PROTOCOL
             for kind in KINDS for role in ('ordinary', 'instrumented')]
 PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
 PAIRS = [
-    dict(record=11186, branch=0, cases=['get-short', 'get-minimum']),
-    dict(record=11186, branch=1, cases=['get-maximum', 'decoded-limit']),
+    dict(record=10624, branch=0, cases=['get-short', 'get-minimum']),
+    dict(record=10624, branch=1, cases=['get-maximum', 'decoded-limit']),
     dict(record=4804, branch=0, cases=['post-short', 'post-minimum']),
 ]
 
@@ -36,7 +36,7 @@ def bindings():
     inventory, disposition, ordinary, *_ = listener.binding()
     name, = [name for name in disposition['functions'] if name.endswith('17validate_dns_size')]
     row = disposition['functions'][name]
-    require([b['physical_record'] for b in row['physical_counter_records']] == [4804, 11186] and
+    require([b['physical_record'] for b in row['physical_counter_records']] == [4804, 10624] and
             [r['span'] for r in row['live_mapping']['regions'] if r['kind'] == 4] ==
             [[227, 8, 227, 25], [230, 8, 230, 22]], 'HTTP size mapping differs')
     tools = ('tools/decision-coverage/s03_http_physical.py', 'tools/reference/s03_physical_profile.py',
