@@ -322,36 +322,49 @@ async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
 #[tokio::test]
 async fn s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions() {
     for use_nsec3 in [false, true] {
-        let proof = if use_nsec3 {
-            nsec3(
-                "ns1.example.",
-                "x.y.w.example.",
-                false,
-                &[RecordType::DNAME],
-            )
-        } else {
-            Record::from_rdata(
-                name("ns1.example."),
-                60,
-                RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
-                    name("z.example."),
-                    [RecordType::DNAME],
-                ))),
-            )
+        let proof = |types: &[RecordType]| {
+            if use_nsec3 {
+                nsec3("ns1.example.", "x.y.w.example.", false, types)
+            } else {
+                Record::from_rdata(
+                    name("ns1.example."),
+                    60,
+                    RData::DNSSEC(DNSSECRData::NSEC(NSEC::new_cover_self(
+                        name("z.example."),
+                        types.iter().copied(),
+                    ))),
+                )
+            }
         };
         let own = denial(
             Query::query(name("ns1.example."), RecordType::A),
             ResponseCode::NoError,
-            vec![proof.clone()],
+            vec![proof(&[RecordType::DNAME])],
         )
         .await
         .unwrap();
         assert!(own.soa().unwrap().proof().is_secure());
+
+        for (query_type, types) in [
+            (RecordType::DNAME, vec![RecordType::DNAME]),
+            (RecordType::A, vec![RecordType::CNAME]),
+            (RecordType::A, vec![RecordType::NS]),
+        ] {
+            assert!(
+                denial(
+                    Query::query(name("ns1.example."), query_type),
+                    ResponseCode::NoError,
+                    vec![proof(&types)],
+                )
+                .await
+                .is_err()
+            );
+        }
         assert!(
             denial(
                 Query::query(name("child.ns1.example."), RecordType::A),
                 ResponseCode::NXDomain,
-                vec![proof]
+                vec![proof(&[RecordType::DNAME])]
             )
             .await
             .is_err()
