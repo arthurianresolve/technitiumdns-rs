@@ -1,0 +1,114 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -75,7 +75,7 @@
+     }))
+ }
+
+-#[path = "../../../../tools/transport/udp_waitone.rs"]
++mod poll;
+ mod waitone;
+
+ fn main() -> io::Result<()> {
+@@ -103,7 +103,8 @@
+         return Err(io::Error::other("requires an isolated loopback namespace"));
+     }
+     match std::env::var("S03_RX").as_deref() {
+-        Ok("waitone") if mode == Mode::Reuse => waitone::run(),
++        Ok("waitone") if mode == Mode::Reuse => waitone::run(false),
++        Ok("poll") if mode == Mode::Reuse => waitone::run(true),
+         Ok("fixed") => fixed(mode),
+         _ => Err(io::ErrorKind::InvalidInput.into()),
+     }
+@@ -229,7 +230,7 @@
+                 copied_bytes,
+             } = counts;
+             println!(
+-                "singletons=0 timeouts=0 queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
++                "polls=0 hits=0 singletons=0 timeouts=0 queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
+             );
+             return Ok(());
+         }
+--- a/src/waitone.rs
++++ b/src/waitone.rs
+@@ -3,7 +3,7 @@
+ use std::io::{self, IoSlice, IoSliceMut, Write};
+ use std::net::UdpSocket;
+ use std::os::fd::AsRawFd;
+-use std::time::Duration;
++use std::time::{Duration, Instant};
+
+ use nix::sys::socket::{
+     ControlMessage, MsgFlags, MultiHeaders, SockaddrIn, getsockopt, recvmmsg, sendmsg, setsockopt,
+@@ -12,7 +12,7 @@
+
+ use super::{Counts, SIZE, WIDTH, metadata};
+
+-pub(super) fn run() -> io::Result<()> {
++pub(super) fn run(enabled: bool) -> io::Result<()> {
+     let socket = UdpSocket::bind("0.0.0.0:0")?;
+     setsockopt(&socket, sockopt::Ipv4PacketInfo, &true)?;
+     let queue = getsockopt(&socket, sockopt::RcvBuf)?;
+@@ -26,27 +26,43 @@
+     let mut payload = Vec::with_capacity(SIZE);
+     let mut counts = Counts::default();
+     let mut singletons = 0u64;
++    let mut budget = super::poll::Budget::new(Instant::now());
++    let mut polls = 0u64;
++    let mut hits = 0u64;
+     let mut timeouts = 0u64;
+     println!("127.0.0.1:{}", socket.local_addr()?.port());
+     io::stdout().flush()?;
+     loop {
++        let polling = enabled && budget.active(Instant::now());
++        let flags = if polling {
++            polls += 1;
++            MsgFlags::MSG_DONTWAIT
++        } else {
++            MsgFlags::MSG_WAITFORONE
++        };
+         counts.calls += 1;
+         let mut slices = buffers.each_mut().map(|b| [IoSliceMut::new(b)]);
+         let messages = match recvmmsg(
+             socket.as_raw_fd(),
+             &mut headers,
+             &mut slices,
+-            MsgFlags::MSG_WAITFORONE,
++            flags,
+             None,
+         ) {
+             Ok(messages) => messages,
+             Err(nix::errno::Errno::EAGAIN) => {
++                if polling {
++                    std::hint::spin_loop();
++                    continue;
++                }
++                budget.reset();
+                 timeouts += 1;
+                 continue;
+             }
+             Err(nix::errno::Errno::EINTR) => continue,
+             Err(error) => return Err(error.into()),
+         };
++        hits += u64::from(polling);
+         let mut ready = [None; WIDTH];
+         let mut length = 0;
+         for message in messages {
+@@ -97,6 +113,9 @@
+             counts.replied += 1;
+             counts.max_send = 1;
+         }
++        if enabled {
++            budget.after_reply(Instant::now(), length);
++        }
+         if stop {
+             let Counts {
+                 calls,
+@@ -109,7 +128,7 @@
+                 copied_bytes,
+             } = counts;
+             println!(
+-                "singletons={singletons} timeouts={timeouts} queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
++                "polls={polls} hits={hits} singletons={singletons} timeouts={timeouts} queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
+             );
+             return Ok(());
+         }

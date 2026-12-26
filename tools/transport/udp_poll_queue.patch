@@ -1,0 +1,47 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -113,10 +113,7 @@
+ #[tokio::main(flavor = "current_thread")]
+ async fn fixed(mode: Mode) -> io::Result<()> {
+     let socket = UdpSocket::bind("0.0.0.0:0").await?;
+-    let queue = nix::sys::socket::getsockopt(&socket, nix::sys::socket::sockopt::RcvBuf)?;
+-    if queue != 212_992 {
+-        return Err(io::Error::other("unexpected effective listener queue"));
+-    }
++    let queue = waitone::configure_queue(&socket)?;
+     let destination = Destination::new(&socket)?;
+     let port = socket.local_addr()?.port();
+     let width = if mode == Mode::Copy { 1 } else { WIDTH };
+--- a/src/waitone.rs
++++ b/src/waitone.rs
+@@ -12,13 +12,26 @@
+
+ use super::{Counts, SIZE, WIDTH, metadata};
+
++pub(super) fn configure_queue(socket: &impl std::os::fd::AsFd) -> io::Result<usize> {
++    let expected = match std::env::var("S03_QUEUE").as_deref() {
++        Ok("default") => 212_992,
++        Ok("double") => {
++            setsockopt(socket, sockopt::RcvBuf, &212_992)?;
++            425_984
++        }
++        _ => return Err(io::ErrorKind::InvalidInput.into()),
++    };
++    let queue = getsockopt(socket, sockopt::RcvBuf)?;
++    if queue != expected {
++        return Err(io::Error::other("unexpected effective listener queue"));
++    }
++    Ok(queue)
++}
++
+ pub(super) fn run(enabled: bool) -> io::Result<()> {
+     let socket = UdpSocket::bind("0.0.0.0:0")?;
+     setsockopt(&socket, sockopt::Ipv4PacketInfo, &true)?;
+-    let queue = getsockopt(&socket, sockopt::RcvBuf)?;
+-    if queue != 212_992 {
+-        return Err(io::Error::other("unexpected effective listener queue"));
+-    }
++    let queue = configure_queue(&socket)?;
+     socket.set_read_timeout(Some(Duration::from_millis(100)))?;
+     let mut headers =
+         MultiHeaders::<SockaddrIn>::preallocate(WIDTH, Some(nix::cmsg_space!(libc::in_pktinfo)));
