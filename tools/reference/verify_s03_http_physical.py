@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_http_physical as capture
 
 REPORT = CURRENT/'http-physical.json'
-REPORT_HASH = '0cf487cfa6697dbfbe52fef95894273a5fe7f9755cd14af4db265c172892b13f'
+REPORT_HASH = 'cbda227106d05f93a5f81bd941003622d8609b424a8bec93a32ed4118b908cad'
 ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
 ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'
 AUTHORITY = 'fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4'
@@ -46,6 +46,7 @@ def expected_blocks(case, records):
 def record_ids(metadata):
     # Independent of the per-case observations, bound to the exact executable.
     return {
+        '82353f22f09665cbae0f2f9e0697f0d1cd0c3d65fa2d7745ef076a89b824bf06': (4804, 10624),
         '63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c': (4800, 11908),
         '582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e': (4804, 11186),
         'b8d7a14217985e72d5cefdeed9aadcc6a171dde37da1a55265abb417648c3fae': (4937, 10144),

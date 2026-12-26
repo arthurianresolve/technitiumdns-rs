@@ -16,12 +16,16 @@ from runtime_qualification import qualify_runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 S05 = ROOT / 'evidence/s05'
 ARCHIVE = S05 / 'forwarder-trials-056dcffc'
-FOLDER = S05 / 'integrated-forwarder-f698fba4'
+REFRESHED_FOLDER = S05 / 'integrated-forwarder-f698fba4'
+FOLDER = S05 / 'integrated-forwarder-8c282fed'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
-INTEGRATED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
+REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
+INTEGRATED_SHA = '5bf8f2355916862b18efd5f53c6cf56a0ecca1c61581023327dd5069e367505f'
 PREVIOUS_SHA = '3ed64313a8a99de6cd2aa00f94326cf33b077c073b3575674ad01691f9058e27'
 BASELINE_SHA = 'bb3117bad09bf959dcc59074584a3b9951c93c052a7d1f1dc49d641209b8b355'
+TEST_SOURCE = 'crates/tdnsd/tests/forwarding_config.rs'
+ADAPTIVE_TEST = 's05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits'
 GROUP_SHA = 'b421fc6125a93d9cf8b6c2114117c0fe4c43d09ba3e9776aac10e46e9bc675ef'
 
 
@@ -51,7 +55,7 @@ def compare(report, expected, binary):
 
 
 def validate_build(build, previous):
-    require(type(build['schema']) is int and build['schema'] in (1, 2) and build['review_status'] == 'Independent review pending'
+    require(type(build['schema']) is int and build['schema'] == 2 and build['review_status'] == 'Independent review pending'
             and build['rustc'].startswith('rustc 1.99.1 '), 'forwarder build or approval differs')
     for key in ('source_commit', 'capture_commit', 'peer_commit'):
         commit = build[key]
@@ -82,35 +86,40 @@ def validate_build(build, previous):
             require(same_record(item['project_artifacts'], previous['stock']['project_artifacts']),
                     'forwarder project or vendor rebuild differs')
     expected = {r['target'] for r in previous['stock']['project_artifacts']} - {'tdnsd'}
-    require(sorted(build['peer']['artifacts']) == sorted(expected | {'tdns-resolver-spike'}),
-            'forwarder peer project rebuild differs')
-    if build['schema'] == 2:
-        peer_artifacts = [dict(row) for row in previous['stock']['project_artifacts']
-                          if row['target'] != 'tdnsd']
-        peer_artifacts.append(dict(manifest='tools/resolver-spike/Cargo.toml',
-                                   target='tdns-resolver-spike', fresh=False))
-        peer_artifacts.sort(key=lambda row: row['manifest'])
-        require(same_record(build['peer']['project_artifacts'], peer_artifacts),
+    if 'artifacts' in build['peer']:
+        require(sorted(build['peer']['artifacts']) == sorted(expected | {'tdns-resolver-spike'}),
                 'forwarder peer project rebuild differs')
+    peer_artifacts = [dict(row) for row in previous['stock']['project_artifacts']
+                      if row['target'] != 'tdnsd']
+    peer_artifacts.append(dict(manifest='tools/resolver-spike/Cargo.toml',
+                               target='tdns-resolver-spike', fresh=False))
+    peer_artifacts.sort(key=lambda row: row['manifest'])
+    require(same_record(build['peer']['project_artifacts'], peer_artifacts),
+            'forwarder peer project rebuild differs')
     require(build['signed']['binary_sha256'] == build['matrix']['stock']
             and len({build[k]['binary_sha256'] for k in ('stock', 'signed', 'observer', 'peer')} |
                     {build['matrix']['observer']}) == 5, 'forwarder role separation differs')
     tests = build['forwarding_tests']
     baseline_tests = json.loads((BASELINE_FOLDER / 'build.json').read_bytes())['forwarding_tests']['passed']
-    compiled = tests.get('compiled', baseline_tests) if build['schema'] == 1 else tests['compiled']
+    compiled = tests['compiled']
+    required_tests = set(baseline_tests) | {ADAPTIVE_TEST}
     require(len(tests['passed']) == len(set(tests['passed'])) and
             len(compiled) == len(set(compiled)) and set(tests['passed']) == set(compiled) and
-            set(baseline_tests) <= set(tests['passed']) and
+            required_tests <= set(tests['passed']) and
+            all(re.fullmatch('[a-f0-9]{64}', tests[k])
+                for k in ('daemon_sha256', 'test_binary_sha256', 'log_sha256')) and
             set(previous['sharing']['passed']) <= set(tests['passed']) and
             tests['daemon_sha256'] != build['stock']['binary_sha256'], 'forwarder release test coverage differs')
 
 
 def verify():
     verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), GROUP_SHA, 'archived forwarder trials')
-    for folder, digest in ((BASELINE_FOLDER, BASELINE_SHA), (PREVIOUS_FOLDER, PREVIOUS_SHA)):
+    for folder, digest in ((BASELINE_FOLDER, BASELINE_SHA), (PREVIOUS_FOLDER, PREVIOUS_SHA),
+                           (REFRESHED_FOLDER, REFRESHED_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
-        qualify_runtime_source(archived['runtime_source'], ROOT, archived['source_commit'], require_current=False)
+        for key in ('source_commit', 'capture_commit', 'peer_commit'):
+            qualify_runtime_source(archived['runtime_source'], ROOT, archived[key], require_current=False)
     verify_group(ROOT, sorted(FOLDER.glob('*.json')), INTEGRATED_SHA, 'integrated forwarder trials')
     previous = json.loads((ARCHIVE / 'build.json').read_bytes())
     qualify_runtime_source(previous['runtime_source'], ROOT, previous['source_commit'], require_current=False)

@@ -11,11 +11,13 @@ from reviewed_evidence import verify_group
 PREVIOUS = case.ROOT / 'evidence/s05/cache-state-current'
 ACCOUNTING = case.ROOT / 'evidence/s05/cache-state-accounting-refresh'
 MATERIAL = case.ROOT / 'evidence/s05/cache-state-material-refresh'
-FOLDER = case.ROOT / 'evidence/s05/cache-state-f698fba4'
+REFRESHED = case.ROOT / 'evidence/s05/cache-state-f698fba4'
+REFRESHED_SHA = 'c2f34d1873bdb388a231942517c48b5617f5436cd14d3d021fecd42013c38356'
+FOLDER = case.ROOT / 'evidence/s05/cache-state-d08ea0f9'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
 ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
 MATERIAL_SHA = '584aacb738b4bb52566c1ef30ff9d1e794640e9fddb6c8736ad938c7f1aa5bf4'
-GROUP_SHA = 'c2f34d1873bdb388a231942517c48b5617f5436cd14d3d021fecd42013c38356'
+GROUP_SHA = '4d4e7343036260b760bc426ccc25df3b00fafccf821a34a3d9530f483d4d78bf'
 
 
 def validate(report, *, current=True):
@@ -36,6 +38,9 @@ def verify():
     verify_group(case.ROOT, [MATERIAL/'report.json'], MATERIAL_SHA, 'archived material cache-state replay')
     require(validate(json.loads((MATERIAL/'report.json').read_bytes()), current=False) == 13,
             'archived material cache-state matrix incomplete')
+    verify_group(case.ROOT, [REFRESHED/'report.json'], REFRESHED_SHA, 'archived f698fba4 cache-state replay')
+    require(validate(json.loads((REFRESHED/'report.json').read_bytes()), current=False) == 13,
+            'archived f698fba4 cache-state matrix incomplete')
     require(GROUP_SHA is not None, 'cache-state refresh campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'current native cache-state comparison')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

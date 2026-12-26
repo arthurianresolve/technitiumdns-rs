@@ -17,7 +17,7 @@ from runtime_source import capture_runtime_source
 
 from s03_cohort import INVENTORY, ORDINARY
 SOURCE = 'crates/tdnsd/src/main.rs'
-SPANS = [(413, 9, 413, 51), (414, 12, 414, 50), (415, 12, 415, 50), (416, 12, 416, 31)]
+SPANS = [(402, 9, 402, 51), (403, 12, 403, 50), (404, 12, 404, 50), (405, 12, 405, 31)]
 EXPRESSIONS = ['encrypted_connections_per_client.is_some()', 'encrypted_streams_per_client.is_some()',
                'encrypted_waiters_per_client.is_some()', '!encrypted_listener']
 POLICY_ERROR = 'encrypted client limits require an encrypted DNS listener'
@@ -87,7 +87,7 @@ def observe(binary, name, directory, raw):
     return dict(pid=pid, argv=argv, application=observed, outcome=outcome(name, observed), case_verdict='pass')
 
 
-def collect(work, instrumented, ordinary):
+def collect(work, instrumented, ordinary, build_root=ROOT):
     require([line.split(':')[0].strip() for line in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
             'use a private user/network namespace containing only lo')
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
@@ -98,6 +98,10 @@ def collect(work, instrumented, ordinary):
     require(sha(instrumented) == inventory['build']['binary_sha256'] and sha(ordinary) == baseline['binary_sha256'],
             'executable identities differ')
     runtime = capture_runtime_source(ROOT, inventory['build']['source_commit'])
+    require(capture_runtime_source(build_root, inventory['build']['source_commit']) == runtime,
+            'instrumented checkout runtime differs')
+    compiled_source = build_root / SOURCE
+    require(compiled_source.read_bytes() == (ROOT / SOURCE).read_bytes(), 'instrumented CLI source differs')
     source = (ROOT/SOURCE).read_bytes(); lines = source.splitlines()
     sites = [next(s for s in inventory['sites'] if s['path'] == SOURCE and s['span'] == list(span)) for span in SPANS]
     for site, expression in zip(sites, EXPRESSIONS, strict=True):
@@ -130,7 +134,7 @@ def collect(work, instrumented, ordinary):
                 if role == 'instrumented':
                     profile = directory/'case.profdata'
                     subprocess.run([llvm/'llvm-profdata', 'merge', raw, '-o', profile], check=True, capture_output=True)
-                    export = subprocess.check_output([llvm/'llvm-cov', 'export', binary, f'-instr-profile={profile}', ROOT/SOURCE])
+                    export = subprocess.check_output([llvm/'llvm-cov', 'export', binary, f'-instr-profile={profile}', compiled_source])
                     (directory/'export.json.gz').write_bytes(gzip.compress(export, mtime=0))
                     data, = json.loads(export)['data']; matches = [f for f in data['functions'] if f['name'] == name]
                     require(len(matches) == 1 and matches[0]['count'] == 1, 'condition function invocation is ambiguous')
@@ -138,7 +142,7 @@ def collect(work, instrumented, ordinary):
                     for index, span in zip(indices, SPANS, strict=True):
                         branch = function['branches'][index]
                         require(len(branch) == 9 and branch[-1] == 4 and tuple(branch[:4]) == span and
-                                Path(function['filenames'][branch[6]]) == ROOT/SOURCE, 'compiled condition occurrence differs')
+                                Path(function['filenames'][branch[6]]) == compiled_source, 'compiled condition occurrence differs')
                     row.update(function_entries=1, counts=[function['branches'][i][4:6] for i in indices],
                                raw_sha256=sha(raw), export_sha256=sha256(export).hexdigest())
                     require(row['counts'] == expected_counts(CASES[case]['trace']), 'actual primitive evaluations differ')
@@ -167,5 +171,7 @@ if __name__ == '__main__':
     parser.add_argument('work', type=Path)
     parser.add_argument('--instrumented', type=Path, required=True)
     parser.add_argument('--ordinary', type=Path, required=True)
+    parser.add_argument('--build-root', type=Path, default=ROOT,
+                        help='source checkout used to compile the instrumented executable')
     args = parser.parse_args()
-    collect(args.work.resolve(), args.instrumented.resolve(), args.ordinary.resolve())
+    collect(args.work.resolve(), args.instrumented.resolve(), args.ordinary.resolve(), args.build_root.resolve())

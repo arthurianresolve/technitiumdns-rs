@@ -185,3 +185,43 @@ transport/native counter collectors also pass. The implementation and tests
 remain subject to locked workspace checks, current-source captures and
 independent review; these focused passes grant no slice acceptance or MC/DC
 credit.
+
+
+## Resource-monitor verification and evidence reconciliation
+
+The runtime at `47b090ba` includes the explicit-peer resource monitor and dev
+through `bf890482`. Its locked Rust 1.99.1 workspace suite passes **1,097 tests,
+sixteen ignored**, across 95 result summaries. The full DNSCrypt-enabled daemon
+package passes **170 tests, four ignored**. The `fixture-roots` ordinary-denial
+suite passes seventeen tests. Strict workspace Clippy with all targets and
+features (`-D warnings`), the locked workspace build, formatting and the API-plan
+check pass. The API check covers 287 pairs; optional upstream/client-source
+comparisons were not run.
+
+Reconciliation through dev `712e9def` changes no runtime inputs relative to that
+verified candidate. It preserves the material, accounting and `f698fba4`
+archives and their original digest pins while selecting the newer upstream
+cohorts. The merged forwarder checker requires schema 2, complete typed project
+artifact receipts and every baseline and adaptive regression, and permits
+additional executed regressions. Legacy name-only peer artifact lists remain
+checked when present. Every supplied build input remains bound to its producer
+and checkout; independent expected observations remain immutable.
+
+The focused archive, waiter, freshness, resource-evidence and register suite
+passes **123 tests**. At the actual historical producer checkout, the merged
+forwarder validator accepts its recorded schema-2 receipt and rejects **fifteen
+metadata controls**, including missing artifacts, false rebuild identities and
+removed baseline/adaptive regressions. That historical check grants no current
+runtime qualification. All five integrated trial groups retain their exact
+pins and recorded runtime identities. The registers contain 107 deviations and
+91 S05 engineering dispositions; pending decisions remain pending.
+
+The scoped `egress.rs` hash is still
+`07136d5da2c5b01ca358ef3b70a6a1d80313bbf20eabf63f011bfb65996f313e`.
+The recorded egress/TLS harness validates its eight repeated executions against
+its captured source. The complete runtime has since changed: current-source
+checks for integrated forwarding, S03 inventory, HTTP, listeners and the
+release harness correctly reject the stale receipts. The full evidence gate
+therefore remains open. Fresh captures, independent compatibility decisions,
+condition coverage and the remaining material recommendations are still
+required; this publication grants no slice acceptance.

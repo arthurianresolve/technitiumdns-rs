@@ -44,11 +44,13 @@ class IntegratedForwarderTests(unittest.TestCase):
                 (lambda r: r['inputs_sha256'].pop('Cargo.lock'), 'fixture set'),
                 (lambda r: r['inputs_sha256'].update({'tools/resolver-spike/Cargo.lock': '0'*64}), 'input changed'),
                 (lambda r: r['peer'].update(tree='0'*40), 'validation peer changed'),
-                (lambda r: r['peer']['artifacts'].pop(), 'peer project rebuild'),
+                (lambda r: r['peer'].update(artifacts=[]), 'peer project rebuild'),
+                (lambda r: r.update(schema=1), 'build or approval'),
                 (lambda r: r['peer']['project_artifacts'].pop(), 'peer project rebuild'),
                 (lambda r: r['peer']['project_artifacts'][0].update(fresh=True), 'peer project rebuild'),
                 (lambda r: r['peer']['project_artifacts'][0].update(fresh=0), 'peer project rebuild'),
                 (lambda r: r['peer']['project_artifacts'][0].update(manifest='Cargo.toml'), 'peer project rebuild'),
+                (lambda r: r['inputs_sha256'].update({trials.TEST_SOURCE: '0' * 64}), 'input changed'),
                 (lambda r: r['stock']['project_artifacts'][0].update(fresh=True), 'rebuild differs'),
                 (lambda r: r['matrix'].update(observer=r['matrix']['stock']), 'role separation'),
                 (lambda r: r['forwarding_tests']['passed'].pop(), 'test coverage'),
@@ -68,6 +70,14 @@ class IntegratedForwarderTests(unittest.TestCase):
             altered['forwarding_tests'][field].remove(name)
         with self.assertRaisesRegex(ValueError, 'test coverage'):
             trials.validate_build(altered, self.previous)
+
+    def test_equal_test_lists_cannot_drop_adaptive_or_archived_cases(self):
+        for name in (trials.ADAPTIVE_TEST, self.previous['sharing']['passed'][0]):
+            altered = copy.deepcopy(self.build)
+            for field in ('compiled', 'passed'):
+                altered['forwarding_tests'][field].remove(name)
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'test coverage'):
+                trials.validate_build(altered, self.previous)
 
     def test_integrated_authority_rejections(self):
         expected = json.loads((trials.S05/'cache-state/integrated-a.json').read_bytes())
