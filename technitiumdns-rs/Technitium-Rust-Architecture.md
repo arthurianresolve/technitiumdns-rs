@@ -257,10 +257,11 @@ has a [review dossier](../evidence/s05/RFC8198-REVIEW.md) with a designated revi
 and a separate model audit. George’s review decision remains pending.
 
 The later [ordinary-denial correction record](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md)
-maps audit findings F1–F6 to the candidate implementation and regression
-results. The ordinary fixes do not implement a reusable denial-proof store.
-The [97-case corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) remains
-unexecuted; no RFC 8198 synthesis or independent approval is claimed.
+maps audit findings F1–F8 to the candidate implementation and regression
+results. Forty of the 97 corpus cases across nine families pass in 54
+unique signed fixture configurations. The other cases and pinned-original comparisons
+remain open. The ordinary fixes do not implement a reusable denial-proof store;
+no RFC 8198 synthesis or independent approval is claimed.
 
 
 The [accounting refresh](../evidence/s05/ACCOUNTING-REFRESH.md) repeated

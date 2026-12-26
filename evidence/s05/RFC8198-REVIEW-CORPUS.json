@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "corpus_id": "S05-RFC8198-REVIEW-CORPUS-001",
   "title": "Standards-derived RFC 8198 functional corpus specification",
-  "evidence_kind": "unexecuted_functional_specification",
+  "evidence_kind": "partially_materialized_functional_specification",
   "status": "pending_independent_review",
   "parent_case_ids": [
     "S05-VALIDATION-002",
@@ -21,20 +21,300 @@
     "independence_and_reviewer_identity_not_asserted_by_model": true
   },
   "execution": {
-    "candidate_executed": false,
+    "candidate_executed": true,
+    "complete_corpus_executed": false,
     "candidate_output_used_to_derive_expectations": false,
-    "builds_run": false,
-    "reference_or_candidate_tests_run": false,
-    "measured_results": [],
+    "builds_run": true,
+    "reference_or_candidate_tests_run": true,
+    "measured_results": [
+      {
+        "case_id": "S05-VALIDATION-002/R8198-NSEC-EXACT",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_exact_nsec_cannot_prove_nsec_or_rrsig_absence",
+          "s05_validation_002_nsec_exact_owner_corpus_controls"
+        ],
+        "case_count": 6,
+        "tested_variants": 15,
+        "result": "pass_after_fix",
+        "expected": "The six NSEC-EXACT cases reject or accept according to their independent case oracle; the NSEC/RRSIG bitmap matrix rejects every query independent of bitmap contents.",
+        "observed": "All fifteen signed synthetic cases matched their expected outcomes after the correction. The pre-fix run authenticated the empty-bitmap NSEC case.",
+        "pre_fix_reproduction": "r8198-nsec-rrsig-before-fix.log (local-only test log)",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 2 (task-local target directory omitted)"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_opt_out_changes_ad_without_inventing_a_bogus_verdict",
+          "s05_validation_002_published_nsec3_exact_nodata_is_secure",
+          "s05_validation_002_wildcard_positive_and_nodata_preserve_opt_out_dependence",
+          "s05_validation_002_nsec3_name_error_requires_each_proof_role"
+        ],
+        "case_count": 6,
+        "tested_variants": 10,
+        "result": "pass",
+        "expected": "RFC 5155 Appendix B.1 NXDOMAIN roles and exact NODATA authenticate; wildcard-positive and wildcard-NODATA roles preserve the next-closer opt-out dependency in AD classification.",
+        "observed": "All ten signed role and missing-role variants matched the case oracles; the name-error controls also omit each required record in turn.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 2 (task-local target directory omitted)"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-DNAME",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions"
+        ],
+        "case_count": 2,
+        "tested_variants": 4,
+        "result": "pass",
+        "expected": "Exact DNAME-owner NODATA is accepted; an NSEC/NSEC3 proof must not claim denial below that owner.",
+        "observed": "Both exact-owner NODATA and descendant-denial controls matched for NSEC and NSEC3.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-DS-CUT",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_ds_coverage_requires_a_complete_parent_proof"
+        ],
+        "case_count": 2,
+        "tested_variants": 2,
+        "result": "pass",
+        "expected": "A covering opt-out proof without the complete closest-encloser role is rejected; the complete parent-side proof is accepted as insecure.",
+        "observed": "The incomplete proof failed validation and the complete proof returned with AD clear.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_ds_coverage_requires_a_complete_parent_proof",
+          "s05_validation_002_exact_owner_and_child_cut_flags_have_distinct_rules"
+        ],
+        "case_count": 3,
+        "tested_variants": 4,
+        "result": "pass",
+        "expected": "Opt-out DS proofs require complete roles, while exact-owner DS absence stays secure regardless of the owner NSEC3 opt-out bit.",
+        "observed": "Complete and incomplete covering proofs and both exact-owner opt-out flag settings matched their expected outcomes.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_published_nsec3_exact_nodata_is_secure",
+          "s05_validation_002_nsec3_interval_shape_is_checked_after_authentication",
+          "s05_validation_002_mixed_nsec3_parameters_cannot_form_one_proof",
+          "s05_validation_002_mixed_nsec3_zones_cannot_form_one_proof"
+        ],
+        "case_count": 5,
+        "tested_variants": 8,
+        "result": "pass",
+        "expected": "Valid SHA-1 NSEC3 proof shapes validate; malformed owner/successor lengths, incompatible parameters and cross-zone roles do not complete denial proof.",
+        "observed": "All signed shape and proof-context controls matched; the valid NODATA control is shared with the NSEC3-ROLES family.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-NSEC-NAME",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_nsec_name_error_corpus_controls"
+        ],
+        "case_count": 6,
+        "tested_variants": 6,
+        "result": "pass",
+        "expected": "Locally signed NSEC pairs establish query-name and wildcard absence, with missing-role controls, a deeper existing closest encloser, an existing wildcard contradiction and a single NSEC covering both absence roles.",
+        "observed": "Six signed NSEC query/proof configurations matched the complete-proof, missing-role, deeper-encloser, wildcard-exists and one-record-role oracles.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-ENT",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_nsec_ent_and_canonical_corpus_controls"
+        ],
+        "case_count": 4,
+        "tested_variants": 4,
+        "result": "pass",
+        "expected": "Signed NSEC records distinguish a descendant successor that proves an empty non-terminal from an apex wrap; the controls include an applicable parent wildcard.",
+        "observed": "Four signed NSEC query/proof configurations matched the empty-non-terminal NODATA, NXDOMAIN rejection, parent-wildcard inhibition and wrap controls.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      },
+      {
+        "case_id": "S05-VALIDATION-002/R8198-CANONICAL",
+        "candidate_revision": "bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a",
+        "tests": [
+          "s05_validation_002_nsec_name_error_corpus_controls",
+          "s05_validation_002_nsec_exact_owner_corpus_controls",
+          "s05_validation_002_nsec_ent_and_canonical_corpus_controls"
+        ],
+        "case_count": 6,
+        "tested_variants": 6,
+        "result": "pass",
+        "expected": "Signed NSEC interval interior, exact owner and successor, same-zone wrap, independently anchored unrelated-zone wrap and parent-zone interval, and a single-owner apex chain. The interior, owner endpoint and same-zone wrap reuse fixtures mapped by NSEC-NAME, NSEC-EXACT and ENT.",
+        "observed": "Six canonical-order case mappings passed; three reuse exact fixtures from NSEC-NAME, NSEC-EXACT and ENT. The remaining endpoint and zone-context cases have signed controls.",
+        "post_fix_command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1"
+      }
+    ],
     "primary_agents_correction_reviewed_or_certified": false
   },
+  "materialization": {
+    "case_count": 97,
+    "materialized_case_count": 40,
+    "unmaterialized_case_count": 57,
+    "materialized_variants": 53,
+    "variant_counting": "Unique signed query/proof fixture configurations, deduplicated across case-family mappings; shared fixture mappings are identified in the family results.",
+    "status": "partial; 57 cases, independent review and pinned-original comparisons remain open"
+  },
+  "materialized_families": [
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC-EXACT",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-NSEC-EXACT/missing-mx",
+        "S05-VALIDATION-002/R8198-NSEC-EXACT/qtype-present",
+        "S05-VALIDATION-002/R8198-NSEC-EXACT/cname-present",
+        "S05-VALIDATION-002/R8198-NSEC-EXACT/existing-owner-nxdomain",
+        "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig",
+        "S05-VALIDATION-002/R8198-NSEC-EXACT/class-mismatch"
+      ],
+      "fixture": "Signed NSEC records under the corpus.example. test anchor. The exact owner, bitmap, response code, class and query-type combinations are specified by the named integration tests; known-nsec-or-rrsig expands to ten bitmap/query variants.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_exact_nsec_cannot_prove_nsec_or_rrsig_absence",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_exact_owner_corpus_controls"
+      ],
+      "result": "15/15 variants passed after the exact NSEC/RRSIG correction"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC3-ROLES",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-name-error",
+        "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-exact-nodata",
+        "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-wildcard-positive",
+        "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-wildcard-nodata",
+        "S05-VALIDATION-002/R8198-NSEC3-ROLES/nonoptout-name-error",
+        "S05-VALIDATION-002/R8198-NSEC3-ROLES/missing-or-wrong-role"
+      ],
+      "fixture": "Signed RFC 5155 Appendix B.1 role records using SHA-1, salt aabbccdd, 12 iterations and the example. signer/anchor. The exact no-data case uses the RFC 5155 B.2 exact hash role; wildcard cases vary only the covering next-closer opt-out flag.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_opt_out_changes_ad_without_inventing_a_bogus_verdict",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_published_nsec3_exact_nodata_is_secure",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_wildcard_positive_and_nodata_preserve_opt_out_dependence",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec3_name_error_requires_each_proof_role"
+      ],
+      "result": "6 case IDs; 10 signed role and missing-role variants passed"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-DNAME",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-DNAME/owner-missing-a",
+        "S05-VALIDATION-002/R8198-DNAME/descendant-denial"
+      ],
+      "fixture": "Signed exact-owner NSEC and NSEC3 DNAME-only records, plus descendant queries, under the corpus.example. anchor. Both encodings are exercised.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions"
+      ],
+      "result": "2 case IDs; 4 signed NSEC/NSEC3 variants passed"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-DS-CUT",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-DS-CUT/optout-complete-cpe",
+        "S05-VALIDATION-002/R8198-DS-CUT/optout-missing-cpe"
+      ],
+      "fixture": "Signed NSEC3 DS response for a.example. with and without the authenticated closest-encloser RRset; the next-closer proof carries opt-out.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_ds_coverage_requires_a_complete_parent_proof"
+      ],
+      "result": "2 case IDs; 2 signed complete/incomplete proof variants passed"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-ds-cpe",
+        "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/missing-cpe",
+        "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/exact-owner-optout-flag"
+      ],
+      "fixture": "Signed SHA-1 NSEC3 DS proofs with the complete and missing closest-encloser role, plus exact-owner DS NODATA with opt-out clear and set.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_ds_coverage_requires_a_complete_parent_proof",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_exact_owner_and_child_cut_flags_have_distinct_rules"
+      ],
+      "result": "3 case IDs; 4 signed complete/incomplete and exact-owner flag variants passed"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC3-SHAPE",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-NSEC3-SHAPE/valid-shape",
+        "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-owner-size-or-encoding",
+        "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-next-size",
+        "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-incomplete-parameters",
+        "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-zones"
+      ],
+      "fixture": "Signed RFC 5155 exact NODATA control; malformed NSEC3 owner labels and 19/21-byte SHA-1 successors; mixed-iteration and mixed-salt proofs; and a proof whose owner is in another zone.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_published_nsec3_exact_nodata_is_secure",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec3_interval_shape_is_checked_after_authentication",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_mixed_nsec3_parameters_cannot_form_one_proof",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_mixed_nsec3_zones_cannot_form_one_proof"
+      ],
+      "result": "5 case IDs; 8 signed configurations passed (one valid-shape configuration is shared with NSEC3-ROLES)"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-NSEC-NAME",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-NSEC-NAME/complete",
+        "S05-VALIDATION-002/R8198-NSEC-NAME/missing-query-role",
+        "S05-VALIDATION-002/R8198-NSEC-NAME/missing-wildcard-role",
+        "S05-VALIDATION-002/R8198-NSEC-NAME/deeper-closest-encloser",
+        "S05-VALIDATION-002/R8198-NSEC-NAME/wildcard-exists",
+        "S05-VALIDATION-002/R8198-NSEC-NAME/one-record-multiple-roles"
+      ],
+      "fixture": "Locally signed NSEC pairs establish query-name and wildcard absence, with missing-role controls, a deeper existing closest encloser, an existing wildcard contradiction and a single NSEC covering both absence roles.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_name_error_corpus_controls"
+      ],
+      "result": "6 case IDs; 6 signed NSEC query/proof configurations passed"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-ENT",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-ENT/nsec-ent-nodata",
+        "S05-VALIDATION-002/R8198-ENT/nsec-ent-nxdomain",
+        "S05-VALIDATION-002/R8198-ENT/ent-inhibits-parent-wildcard",
+        "S05-VALIDATION-002/R8198-ENT/wrap-is-not-descendant-ent"
+      ],
+      "fixture": "Signed NSEC records distinguish a descendant successor that proves an empty non-terminal from an apex wrap; the controls include an applicable parent wildcard.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_ent_and_canonical_corpus_controls"
+      ],
+      "result": "4 case IDs; 4 signed NSEC query/proof configurations passed"
+    },
+    {
+      "family_id": "S05-VALIDATION-002/R8198-CANONICAL",
+      "case_ids": [
+        "S05-VALIDATION-002/R8198-CANONICAL/interior",
+        "S05-VALIDATION-002/R8198-CANONICAL/owner-endpoint",
+        "S05-VALIDATION-002/R8198-CANONICAL/successor-endpoint",
+        "S05-VALIDATION-002/R8198-CANONICAL/same-zone-wrap",
+        "S05-VALIDATION-002/R8198-CANONICAL/other-zone-wrap",
+        "S05-VALIDATION-002/R8198-CANONICAL/single-owner-chain"
+      ],
+      "fixture": "Signed NSEC interval interior, exact owner and successor, same-zone wrap, independently anchored unrelated-zone wrap and parent-zone interval, and a single-owner apex chain. The interior, owner endpoint and same-zone wrap reuse fixtures mapped by NSEC-NAME, NSEC-EXACT and ENT.",
+      "candidate_tests": [
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_name_error_corpus_controls",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_exact_owner_corpus_controls",
+        "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_ent_and_canonical_corpus_controls"
+      ],
+      "result": "6 case mappings passed, with 3 exact fixture configurations reused across families"
+    }
+  ],
   "scope": {
     "synthetic_names_only": true,
     "external_targets": [],
     "operational_exploit_steps": false,
     "full_packets": false,
     "private_paths": false,
-    "permitted_use": "Defensive functional correctness, proof-role and cache-boundary specification; materialization and execution require separately reviewed fixtures.",
+    "permitted_use": "Defensive functional correctness, proof-role and cache-boundary specification. Materialized synthetic cases may be executed as candidate regressions; independent review remains required for approval and any aggressive-proof implementation.",
     "aggressive_admission_must_remain_disabled": true,
     "gate_reason": "George's design disposition and independently reviewed corpus are pending; no S05 acceptance or release/MC/DC credit is supplied.",
     "excluded_initial_synthesis": [
@@ -49,7 +329,7 @@
   },
   "oracle_contract": {
     "independence": "Expected semantic decisions derive from the cited RFC rules and independently specified zone facts, not candidate output or agreement counts.",
-    "fixture_status": "Specification only: symbolic synthetic intervals and keys still require independent materialization, digests and review.",
+    "fixture_status": "Partially materialized: all six NSEC-EXACT cases have signed synthetic inputs and candidate tests; other symbolic cases still require fixture generation and review.",
     "required_frozen_inputs": [
       "authoritative zone source and existence facts",
       "exact proof-role mapping for every question",
@@ -1035,6 +1315,37 @@
           "required_variations": [
             "Repeat qtype RRSIG; clear or set NSEC/RRSIG bitmap bits without changing independently known record existence."
           ],
+          "materialized_fixture": {
+            "fixture_id": "R8198-NSEC-EXACT-known-nsec-or-rrsig-matrix-v1",
+            "fixture_type": "locally signed exact-owner NSEC NODATA response",
+            "zone": "corpus.example.",
+            "owner": "host.corpus.example.",
+            "successor": "next.corpus.example.",
+            "response_code": "NOERROR",
+            "query_types": [
+              "NSEC",
+              "RRSIG"
+            ],
+            "type_bitmap_variants": [
+              [],
+              [
+                "A"
+              ],
+              [
+                "NSEC"
+              ],
+              [
+                "RRSIG"
+              ],
+              [
+                "NSEC",
+                "RRSIG"
+              ]
+            ],
+            "signature_and_anchor": "A test-only Ed25519 signer is locally trusted for corpus.example.; each generated NSEC RRset and SOA is signed before validation.",
+            "expected_for_every_variant": "reject_nodata_for_known_present_type",
+            "candidate_test": "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_exact_nsec_cannot_prove_nsec_or_rrsig_absence"
+          },
           "rfc_rationale": [
             "RFC4035-5.4"
           ],
@@ -1607,7 +1918,17 @@
             "RFC4035-5.3.1",
             "RFC4035-5.4"
           ],
-          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/other-zone-wrap"
+          "case_id": "S05-VALIDATION-002/R8198-CANONICAL/other-zone-wrap",
+          "materialized_fixture": {
+            "fixture_id": "R8198-CANONICAL-other-zone-wrap-v1",
+            "candidate_test": "crates/tdns-resolver/tests/denial_review.rs::s05_validation_002_nsec_ent_and_canonical_corpus_controls",
+            "signed_controls": [
+              "independently anchored other.example. wrap covering a.corpus.example. query",
+              "independently anchored example. interval covering absent.corpus.example. beneath corpus.example. SOA"
+            ],
+            "expected": "Reject both: neither unrelated-zone interval nor parent-zone interval can prove nonexistence in the response SOA zone.",
+            "pre_fix_observation": "The parent-zone interval was accepted as a child-zone NXDOMAIN proof before filtering NSEC records to the authenticated SOA zone."
+          }
         },
         {
           "case_suffix": "single-owner-chain",
