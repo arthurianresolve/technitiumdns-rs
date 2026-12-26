@@ -1,5 +1,10 @@
 # Current egress deadline and TLS policy harness
 
+This is the historical `e2918637` capture. Its two reports remain source-bound
+to that runtime and are verified in archive mode. The current-source repeat is
+in [release-harness-accf4b56](../release-harness-accf4b56/README.md); the
+historical records and pair identities remain unchanged.
+
 At producer `e2918637`, two separate optimized nightly harness builds repeat
 the four frozen egress-deadline and TLS-policy cases. Both runs yield the four
 candidate condition pairs and reject all seven negative controls. The raw

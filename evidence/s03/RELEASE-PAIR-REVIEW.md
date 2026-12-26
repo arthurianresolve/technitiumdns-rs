@@ -1,5 +1,10 @@
 # S03 release-profile harness observations
 
+The [historical `64944a7e` campaign](release-profile-pairs-64944a7.json) is
+preserved and archive-checked. The current-source repeat is recorded in the
+[`accf4b56` harness campaign](release-harness-accf4b56/README.md). It repeats
+the four candidate pairs without adding accepted coverage credit.
+
 At runtime crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`, a
 development-only Rust runner linked `tdns-transport` under Cargo's optimized
 release profile with pinned nightly condition mapping. The runtime crate tree

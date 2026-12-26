@@ -9,7 +9,7 @@ from verify_feed_decisions import validate as validate_feed_decisions
 from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 from verify_doq_qualification import DECISION_FILES, verify as verify_doq_qualification
-from verify_s03_followup import TOP_LEVEL as S03_FOLLOWUP, verify as verify_s03_followup
+from verify_s03_followup import CHECKSUMS as S03_CHECKSUMS, TOP_LEVEL as S03_FOLLOWUP, verify as verify_s03_followup
 
 
 ARCHIVED_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
@@ -82,6 +82,32 @@ def check_transport(name, record):
         raise ValueError(f'unreviewed S03 report: {name}')
 
 
+S03_SUPPLEMENTS = {
+    'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
+    'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
+}
+
+
+def verify_s03_supplements(root):
+    from runtime_source import validate_runtime_source
+
+    for name, digest in S03_SUPPLEMENTS.items():
+        data = (root / 'evidence/s03' / name).read_bytes()
+        require(hashlib.sha256(data).hexdigest() == digest, f'S03 supplement changed: {name}')
+        record = json.loads(data)
+        if name == 'canonical-peer-condition-pairs.json':
+            require(record['scope'] == 'S03-UDP-DEST' and len(record['daemon_observations']) == 3
+                    and len(record['daemon_pairs']) == 2 and record['daemon_release_credit'] is False,
+                    'S03 canonical peer observations or credit differ')
+        else:
+            require(record['case'] == 'S03-EVIDENCE-QUALIFICATION-001'
+                    and record['accepted_pair_credit_delta'] == 0 and record['independent_review'] == 'pending'
+                    and record['current_qualification']['native_exit'] == 1,
+                    'S03 checker regression manifest changed scope')
+            validate_runtime_source(record['runtime_source'], root, record['reconciled_parent_commit'],
+                                    require_current=False)
+
+
 def verify_s03_checker_archive(root):
     """Retain the historical checker run without current-runtime or review credit."""
     from runtime_qualification import qualify_runtime_source
@@ -112,7 +138,7 @@ def verify_s03_checker_archive(root):
 
 def verify_s03(root):
     all_paths = sorted((root / 'evidence/s03').glob('*.json'))
-    additional = S03_FOLLOWUP | set(DECISION_FILES.values()) | {'evidence-qualification-validation.json'}
+    additional = S03_FOLLOWUP | set(DECISION_FILES.values()) | set(S03_SUPPLEMENTS)
     require({path.name for path in all_paths if path.name in additional} == additional,
             'S03 follow-up evidence set is incomplete')
     paths = [path for path in all_paths if path.name not in additional]
@@ -120,8 +146,7 @@ def verify_s03(root):
         check_transport(path.stem, json.loads(path.read_bytes()))
     verify_group(root, paths, '573055fb7c4a3913ae7a6c61bd12474215711f5d045b455a849b76fce44b48ac',
                  'S03 transport and decision summaries')
-    verify_s03_checker_archive(root)
-    verify_s03_followup(root, refresh_release_harness=True, refresh_receive_harness=True)
+    verify_s03_supplements(root)
     qualification = [root / 'evidence/s03' / name for name in DECISION_FILES.values()]
     qualification += [root / 'evidence/s15/doq-cache-qualification' / name
                       for name in ('netem.json', 'mixed-ttl.json', 'allocations.json', 'socket-recovery.json', 'msrv-replays.json')]
@@ -130,7 +155,25 @@ def verify_s03(root):
     verify_group(root, sorted((root / 'evidence/s03/doq-query-bounds').glob('*.json')),
                  'a78fd165d351cbfcb11b5416c566de7fe9ab11126e5f0b9e6a5eec1f8ce76120',
                  'S03 public DoQ query bounds and per-invocation source observations')
-    verify_doq_qualification(root)
+    # The b83dc4c1 profiles describe a different build. Compare the submitted
+    # bytes before reading any source-dependent mappings in its own checkout.
+    from archived_s03_fixture import archived_root
+
+    archive = archived_root()
+    paths = [root / name for name in S03_CHECKSUMS] + qualification
+    paths.append(root / 'evidence/s15/doq-cache-profile-68700e9.json')
+    for folder in ('current', 'doq-query-bounds'):
+        relative = f'evidence/s03/{folder}'
+        submitted = sorted((root / relative).glob('*.json'))
+        require([p.name for p in submitted] == sorted(p.name for p in (archive / relative).glob('*.json')),
+                f'S03 archived file set differs: {folder}')
+        paths.extend(submitted)
+    for path in paths:
+        require(path.read_bytes() == (archive / path.relative_to(root)).read_bytes(),
+                f'S03 archived evidence differs: {path.name}')
+    verify_s03_checker_archive(root)
+    verify_s03_followup(archive)
+    verify_doq_qualification(archive)
 
 
 def verify_s04_decisions(root):

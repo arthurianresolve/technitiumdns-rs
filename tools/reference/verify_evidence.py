@@ -10,6 +10,7 @@ import unittest
 from compare import compare, ROOT
 from verify_foundation import verify_foundation
 from verify_current_transport import verify_current_transport
+from archived_s03_fixture import archived_root
 from compare_resolver_pressure_reuse import verify_record as verify_pressure_reuse
 from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
 from compare_resolver_ecs_unsolicited_doh2 import require_doh
@@ -337,8 +338,9 @@ verify_foundation(ROOT)
 print('S01 probe and S02 reference fixtures, provenance and condition vectors agree.')
 
 verify_s03(ROOT)
-verify_current_transport(ROOT)
-print('S03 historical summaries, Q045 handler counters and current release slots agree. Full MC/DC remains unmeasured.')
+verify_current_transport(archived_root())
+print('S03 archived summaries, Q045 counters and release slots agree with their measured source. '
+      'Current inventory and profiles are checked separately. No historical pair credit transfers.')
 
 s04 = ROOT / 'evidence/s04'
 reproduction = json.loads((folder / 'review-2026-12-15/reproduction.json').read_text())

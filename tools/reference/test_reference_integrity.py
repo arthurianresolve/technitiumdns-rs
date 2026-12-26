@@ -15,7 +15,7 @@ from reviewed_evidence import (
     check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
     check_forwarded_validation, check_iterative_validation, check_transport,
     check_validation, check_worker_trials,
-    verify_s00, verify_s04_decisions,
+    S03_SUPPLEMENTS, verify_s00, verify_s03, verify_s03_supplements, verify_s04_decisions,
 )
 
 
@@ -66,6 +66,30 @@ class ReferenceIntegrityTests(unittest.TestCase):
 
 
 class SupplementalEvidenceTests(unittest.TestCase):
+    def test_s03_supplements_are_required_and_pinned(self):
+        verify_s03_supplements(ROOT)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / 'evidence/s03'
+            folder.mkdir(parents=True)
+            for path in (ROOT / 'evidence/s03').glob('*.json'):
+                shutil.copyfile(path, folder / path.name)
+            extra = folder / 'unexpected.json'
+            extra.write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'unreviewed S03 report'):
+                verify_s03(root)
+            extra.unlink()
+            for name in S03_SUPPLEMENTS:
+                path = folder / name
+                original = path.read_bytes()
+                path.unlink()
+                with self.assertRaisesRegex(ValueError, 'evidence set is incomplete'):
+                    verify_s03(root)
+                path.write_bytes(original + b' ')
+                with self.assertRaisesRegex(ValueError, 'S03 supplement changed'):
+                    verify_s03(root)
+                path.write_bytes(original)
+
     def test_transport_counts_and_coverage_pairs_are_required(self):
         for name, patch_fields in (
             ('egress-comparison', dict(observed_queries=0)),

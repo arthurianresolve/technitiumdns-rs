@@ -14,8 +14,10 @@ from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_release_cases.py'
-FOLDER = ROOT / 'evidence/s03/release-harness-e2918637'
-GROUP_SHA = '8a8e8c715436778d143682d28f013c49da178db002418fcb1c7a010bd068342e'
+ARCHIVE = ROOT / 'evidence/s03/release-harness-e2918637'
+ARCHIVE_GROUP_SHA = '8a8e8c715436778d143682d28f013c49da178db002418fcb1c7a010bd068342e'
+FOLDER = ROOT / 'evidence/s03/release-harness-accf4b56'
+GROUP_SHA = 'a9997f1aac041e2fcdaaec87e327db65c91247cdae3b67f4157bafd96fcc871d'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
@@ -139,6 +141,9 @@ def validate_repetition(reports, *, current=True):
 def verify():
     require(GROUP_SHA is not None, 'release-harness campaign is not qualified')
     from reviewed_evidence import verify_group
+    archived = [ARCHIVE / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, archived, ARCHIVE_GROUP_SHA, 'archived e2918637 release-harness qualification')
+    validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
     paths = [FOLDER / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, paths, GROUP_SHA, 'current release-harness qualification')
     return validate_repetition([json.loads(path.read_bytes()) for path in paths])
