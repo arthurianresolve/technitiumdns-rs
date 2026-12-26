@@ -1,0 +1,234 @@
+//! Read-only ownership samples for the explicit-peer forwarding family.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use tdns_cache::ScopedCache;
+use tokio::sync::{Mutex, Semaphore};
+
+use crate::{
+    CachedReply, Flight, FlightKey, ForwarderLimits, InvalidResponseCache,
+    MAX_INVALID_RESPONSE_BYTES, MAX_INVALID_RESPONSE_ENTRIES, MultiFlightKey, PeerForwarder,
+    QuestionKey,
+};
+
+/// Observe one shared capacity/cache domain without retaining its socket pools.
+/// Peer, transport and private-view clones share these same resources.
+#[derive(Clone)]
+pub struct ForwarderResourceMonitor {
+    active: Arc<Semaphore>,
+    queued: Arc<Semaphore>,
+    waiters: Arc<Semaphore>,
+    cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
+    invalid_responses: Arc<Mutex<InvalidResponseCache>>,
+    flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
+    multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,
+    limits: ForwarderLimits,
+    queued_capacity: usize,
+}
+
+/// Independently sampled owners. A busy collection is `None`, never a measured
+/// zero. Charged cache bytes describe the cache accounting model, not RSS.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ForwarderResourceSnapshot {
+    pub active_limit: usize,
+    pub active_in_use: usize,
+    pub queue_limit: usize,
+    pub queued_in_use: usize,
+    pub waiter_limit: usize,
+    pub waiters_in_use: usize,
+    pub single_flights: Option<usize>,
+    pub multi_flights: Option<usize>,
+    pub cache_entry_limit: usize,
+    pub cache_entries: Option<usize>,
+    pub cache_byte_limit: usize,
+    pub cache_reserved_bytes: Option<usize>,
+    pub failure_entry_limit: usize,
+    pub failure_entries: Option<usize>,
+    pub failure_order_entries: Option<usize>,
+    pub failure_byte_limit: usize,
+    pub failure_reserved_bytes: Option<usize>,
+}
+
+impl ForwarderResourceSnapshot {
+    pub fn quiescent(&self) -> bool {
+        self.active_in_use == 0
+            && self.queued_in_use == 0
+            && self.waiters_in_use == 0
+            && self.single_flights == Some(0)
+            && self.multi_flights == Some(0)
+            && self.cache_entries.is_some()
+            && self.failure_entries.is_some()
+    }
+}
+
+impl ForwarderResourceMonitor {
+    /// Sampling never waits for a resolver lock or acquires a work permit.
+    pub fn snapshot(&self) -> ForwarderResourceSnapshot {
+        let cache = self
+            .cache
+            .try_lock()
+            .ok()
+            .map(|cache| (cache.len(), cache.bytes()));
+        let failures = self
+            .invalid_responses
+            .try_lock()
+            .ok()
+            .map(|state| (state.entries.len(), state.bytes, state.order.len()));
+        ForwarderResourceSnapshot {
+            active_limit: self.limits.active.get(),
+            active_in_use: self.limits.active.get() - self.active.available_permits(),
+            queue_limit: self.queued_capacity,
+            queued_in_use: self.queued_capacity - self.queued.available_permits(),
+            waiter_limit: self.limits.waiters.get(),
+            waiters_in_use: self.limits.waiters.get() - self.waiters.available_permits(),
+            single_flights: self.flights.try_lock().ok().map(|flights| flights.len()),
+            multi_flights: self
+                .multi_flights
+                .try_lock()
+                .ok()
+                .map(|flights| flights.len()),
+            cache_entry_limit: self.limits.cache.entries.get(),
+            cache_entries: cache.map(|value| value.0),
+            cache_byte_limit: self.limits.cache.bytes.get(),
+            cache_reserved_bytes: cache.map(|value| value.1),
+            failure_entry_limit: self
+                .limits
+                .cache
+                .entries
+                .get()
+                .min(MAX_INVALID_RESPONSE_ENTRIES),
+            failure_entries: failures.map(|value| value.0),
+            failure_order_entries: failures.map(|value| value.2),
+            failure_byte_limit: self
+                .limits
+                .cache
+                .bytes
+                .get()
+                .min(MAX_INVALID_RESPONSE_BYTES),
+            failure_reserved_bytes: failures.map(|value| value.1),
+        }
+    }
+}
+
+impl PeerForwarder {
+    pub fn resource_monitor(&self) -> ForwarderResourceMonitor {
+        ForwarderResourceMonitor {
+            active: self.active.clone(),
+            queued: self.queued.clone(),
+            waiters: self.waiters.clone(),
+            cache: self.cache.clone(),
+            invalid_responses: self.invalid_responses.clone(),
+            flights: self.flights.clone(),
+            multi_flights: self.multi_flights.clone(),
+            limits: self.limits,
+            queued_capacity: self.queued_capacity,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::num::NonZeroUsize;
+    use tdns_cache::CacheLimits;
+    use tdns_transport::OutboundSources;
+
+    fn forwarder() -> PeerForwarder {
+        PeerForwarder::new(
+            "127.0.0.1:53001".parse().unwrap(),
+            OutboundSources::default(),
+            ForwarderLimits {
+                cache: CacheLimits {
+                    entries: NonZeroUsize::new(8).unwrap(),
+                    bytes: NonZeroUsize::new(8192).unwrap(),
+                },
+                active: NonZeroUsize::new(2).unwrap(),
+                waiters: NonZeroUsize::new(3).unwrap(),
+                udp_payload: 1232,
+                max_ecs_v4: 24,
+                max_ecs_v6: 56,
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn s01_resource_001_peer_clones_share_sampled_ownership_and_recover() {
+        let first = forwarder();
+        let other = forwarder();
+        let peer = first
+            .for_peer("127.0.0.1:53002".parse().unwrap(), crate::PeerProtocol::Tcp)
+            .unwrap();
+        let monitor = first.resource_monitor();
+        assert!(monitor.snapshot().quiescent());
+        let active = peer.active.try_acquire().unwrap();
+        let queued = peer.queued.try_acquire().unwrap();
+        let waiter = peer.waiters.try_acquire().unwrap();
+        let snapshot = monitor.snapshot();
+        assert_eq!(
+            (
+                snapshot.active_limit,
+                snapshot.queue_limit,
+                snapshot.waiter_limit
+            ),
+            (2, 100, 3)
+        );
+        assert_eq!(
+            (
+                snapshot.active_in_use,
+                snapshot.queued_in_use,
+                snapshot.waiters_in_use
+            ),
+            (1, 1, 1)
+        );
+        assert!(!snapshot.quiescent());
+        assert_eq!(snapshot.cache_entries, Some(0));
+        assert_eq!(snapshot.cache_reserved_bytes, Some(0));
+        assert!(other.resource_monitor().snapshot().quiescent());
+        drop((active, queued, waiter));
+        assert!(monitor.snapshot().quiescent());
+    }
+
+    #[test]
+    fn s01_resource_001_busy_collection_is_unavailable_without_blocking() {
+        let forwarder = forwarder();
+        let monitor = forwarder.resource_monitor();
+        let cache = forwarder.cache.try_lock().unwrap();
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.cache_entries, None);
+        assert_eq!(snapshot.single_flights, Some(0));
+        assert!(!snapshot.quiescent());
+        drop(cache);
+        let failures = forwarder.invalid_responses.try_lock().unwrap();
+        assert!(!monitor.snapshot().quiescent());
+        drop(failures);
+        let cache = forwarder.cache.try_lock().unwrap();
+        let failures = forwarder.invalid_responses.try_lock().unwrap();
+        let flights = forwarder.flights.try_lock().unwrap();
+        let multi = forwarder.multi_flights.try_lock().unwrap();
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.cache_entries, None);
+        assert_eq!(snapshot.cache_reserved_bytes, None);
+        assert_eq!(snapshot.failure_entries, None);
+        assert_eq!(snapshot.failure_order_entries, None);
+        assert_eq!(snapshot.failure_reserved_bytes, None);
+        assert_eq!(snapshot.single_flights, None);
+        assert_eq!(snapshot.multi_flights, None);
+        assert!(!snapshot.quiescent());
+        drop((cache, failures, flights, multi));
+        assert!(monitor.snapshot().quiescent());
+    }
+
+    #[test]
+    fn s01_resource_001_monitor_does_not_retain_encrypted_socket_pools() {
+        let forwarder = forwarder();
+        let dot = Arc::downgrade(&forwarder.dot);
+        let doh = Arc::downgrade(&forwarder.doh);
+        let doq = Arc::downgrade(&forwarder.doq);
+        let monitor = forwarder.resource_monitor();
+        drop(forwarder);
+        assert!(dot.upgrade().is_none() && doh.upgrade().is_none() && doq.upgrade().is_none());
+        assert!(monitor.snapshot().quiescent());
+    }
+}

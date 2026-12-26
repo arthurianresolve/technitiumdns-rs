@@ -958,7 +958,7 @@ async fn run(config: Args) -> io::Result<()> {
     #[cfg(not(feature = "dnscrypt"))]
     services.spawn(serve(admin, wait_for_shutdown(watch.clone())));
     let policy = blocking.map(|service| service.start(&mut services, watch.clone()));
-    if let Some(authority) = native_authority {
+    let forwarder_resources = if let Some(authority) = native_authority {
         dns::start_native(
             listeners,
             &mut services,
@@ -968,6 +968,7 @@ async fn run(config: Args) -> io::Result<()> {
             native_setup,
             authority,
         )?;
+        None
     } else {
         dns::start(
             listeners,
@@ -976,6 +977,7 @@ async fn run(config: Args) -> io::Result<()> {
             policy,
             limits,
             dns::ResolverConfig {
+                report_resources: config.resource_report,
                 health: config.health,
                 adaptive_health: config
                     .adaptive_health
@@ -996,8 +998,8 @@ async fn run(config: Args) -> io::Result<()> {
                 waiters: config.resolver_waiters,
                 cache_entries: config.forwarder_cache_entries,
             },
-        )?;
-    }
+        )?
+    };
     io::stdout().lock().write_all(&readiness)?;
     let first = loop {
         tokio::select! {
@@ -1006,7 +1008,7 @@ async fn run(config: Args) -> io::Result<()> {
                 let _ = tdns_transport::transport_counters().write(&mut stderr);
                 if let Some(counters) = &resolver_counters { let _ = counters.snapshot().write(&mut stderr); }
                 if config.resource_report {
-                    let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), "running");
+                    let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), forwarder_resources.as_ref(), "running");
                 }
             }
             _ = client_stats.recv() => {
@@ -1024,9 +1026,16 @@ async fn run(config: Args) -> io::Result<()> {
     while let Some(exit) = services.join_next().await {
         result = result.and(exit.map_err(io::Error::other).and_then(|exit| exit));
     }
-    if let Some(monitor) = &resources {
+    if resources.is_some() || forwarder_resources.is_some() {
         let until = tokio::time::Instant::now() + Duration::from_millis(100);
-        while !monitor.snapshot().quiescent() && tokio::time::Instant::now() < until {
+        while (resources
+            .as_ref()
+            .is_some_and(|monitor| !monitor.snapshot().quiescent())
+            || forwarder_resources
+                .as_ref()
+                .is_some_and(|monitor| !monitor.snapshot().quiescent()))
+            && tokio::time::Instant::now() < until
+        {
             tokio::task::yield_now().await;
         }
     }
@@ -1036,6 +1045,7 @@ async fn run(config: Args) -> io::Result<()> {
             ingress_limits,
             &clients,
             resources.as_ref(),
+            forwarder_resources.as_ref(),
             "shutdown",
         );
     }
@@ -1047,6 +1057,7 @@ fn write_resource_report(
     ingress: IngressLimits,
     clients: &tdns_transport::ClientAdmission,
     native: Option<&tdns_resolver::ResourceMonitor>,
+    forwarder: Option<&tdns_resolver::ForwarderResourceMonitor>,
     phase: &str,
 ) -> io::Result<()> {
     let limits = clients.limits();
@@ -1071,6 +1082,16 @@ fn write_resource_report(
         )?;
     } else {
         writeln!(out, "native_resource_budget unavailable=true")?;
+    }
+    if let Some(monitor) = forwarder {
+        let snapshot = monitor.snapshot();
+        writeln!(
+            out,
+            "forwarder_resource_budget version=1 quiescent={} {snapshot:?}",
+            snapshot.quiescent()
+        )?;
+    } else {
+        writeln!(out, "forwarder_resource_budget unavailable=true")?;
     }
     Ok(())
 }

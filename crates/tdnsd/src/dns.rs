@@ -591,6 +591,7 @@ pub(crate) struct DispatchLimits {
 }
 
 pub(crate) struct ResolverConfig {
+    pub(crate) report_resources: bool,
     pub(crate) health: bool,
     pub(crate) adaptive_health: Option<tdns_resolver::HealthSettings>,
     pub(crate) sieve: bool,
@@ -616,8 +617,9 @@ pub(crate) fn start(
     policy: Option<ActivePolicy>,
     limits: DispatchLimits,
     resolver_config: ResolverConfig,
-) -> io::Result<()> {
+) -> io::Result<Option<tdns_resolver::ForwarderResourceMonitor>> {
     let ResolverConfig {
+        report_resources,
         health,
         adaptive_health,
         sieve,
@@ -730,6 +732,10 @@ pub(crate) fn start(
         Some(policy) => (policy.clients, policy.core, policy.advanced),
         None => (Vec::new(), None, None),
     };
+    let monitor = resolver
+        .as_ref()
+        .filter(|_| report_resources)
+        .map(PeerForwarder::resource_monitor);
     let dispatcher = Dispatcher::new(
         Unconfigured,
         ConfiguredResolver {
@@ -776,7 +782,7 @@ pub(crate) fn start(
             limits.clients.clone(),
         );
     }
-    Ok(())
+    Ok(monitor)
 }
 
 pub(crate) fn start_native(

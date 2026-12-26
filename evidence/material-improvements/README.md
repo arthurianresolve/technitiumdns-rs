@@ -5,7 +5,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | Case | Implementation | Regression and observation |
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | Nine Python tests cover unrelated commits, changed/staged/deleted/new inputs, ignored Cargo configuration, missing revisions/paths, literal path handling and malformed registry entries. The campaign inventory remains partial. |
-| S01-RESOURCE-001 | Native ResourceMonitor and daemon resource report | The real held-UDP pool test observes one worker with two waiters, cancellation with the worker preserved, and final quiescence with reconciled cache byte charges. Resource limits beyond the reported owners remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon resource report | The held native UDP test observes one worker with two waiters, cancellation with the worker preserved, and final quiescence. The explicit-peer daemon regression holds one exchange with two callers, checks configured capacities and shared ownership, verifies cache reuse without another peer query, and reconciles shutdown. Busy collections remain unavailable. Resource limits beyond the reported owners remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -163,3 +163,25 @@ executable hashes and default daemon are retained outside Git; retiring 83
 completed test executables recovered 861 MiB without changing source or tests.
 Dev later advanced to `b044931f` with additional denial work. Those incoming
 changes have been inspected but are not part of this tested runtime.
+
+## Explicit-peer resource accounting
+
+The merge at `aeddce76` incorporates dev through `b044931f`, retaining the
+material scope rows and the updated ordinary-denial scope. Its focused
+`fixture-roots` denial suite passes seventeen regressions. Earlier runtime
+campaigns retain their original scope and require current-source qualification.
+
+The S01 extension adds the explicit-peer monitor described in the
+[implementation tracker](../../technitiumdns-rs/Technitium-Material-Improvements.md#feed-configuration-and-resource-diagnostics).
+Three library regressions pass for shared capacity domains, unavailable busy
+collections and socket-pool release. The isolated daemon counter suite passes five
+tests, including a real held UDP exchange with two callers, one cache entry,
+no extra warm peer work and quiescent shutdown. A held-worker shutdown control
+reports remaining ownership instead of a false zero. A before/after probe in
+isolated loopback namespaces observes zero explicit-peer frames from the
+pre-extension Rust daemon and two from the candidate (running and shutdown).
+Matched Technitium resource-report observations remain an evidence gap. The existing ordinary
+transport/native counter collectors also pass. The implementation and tests
+remain subject to locked workspace checks, current-source captures and
+independent review; these focused passes grant no slice acceptance or MC/DC
+credit.

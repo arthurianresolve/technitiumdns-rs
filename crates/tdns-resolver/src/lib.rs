@@ -27,6 +27,8 @@ use tokio::time::{Instant, sleep_until, timeout_at};
 
 mod counters;
 pub use counters::{ResolverCounters, ResolverEvent, ResolverSnapshot};
+mod forwarder_resources;
+pub use forwarder_resources::{ForwarderResourceMonitor, ForwarderResourceSnapshot};
 pub mod dnssec;
 mod health;
 pub use health::HealthSettings;

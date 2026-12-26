@@ -77,11 +77,203 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "native_resource_budget unavailable=true"
         );
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "forwarder_resource_budget unavailable=true"
+        );
     };
     signal(&daemon, "-USR1");
     read_report("running");
     signal(&daemon, "-TERM");
     read_report("shutdown");
+    assert!(daemon.0.wait().unwrap().success());
+}
+
+#[test]
+fn s01_resource_001_explicit_forwarder_reports_shared_work_cache_and_shutdown() {
+    explicit_forwarder_resources(false);
+}
+
+#[test]
+fn s01_resource_001_shutdown_exposes_unfinished_shared_worker() {
+    explicit_forwarder_resources(true);
+}
+
+fn explicit_forwarder_resources(stop_with_held_work: bool) {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let mut daemon = Daemon(
+        Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--upstream-udp",
+                &peer.local_addr().unwrap().to_string(),
+                "--resource-report",
+                "--resolver-active",
+                "1",
+                "--resolver-waiters",
+                "2",
+                "--forwarder-cache-entries",
+                "4",
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (ready, readiness) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if ready.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let stderr = daemon.0.stderr.take().unwrap();
+    let (output, lines) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if output.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let address: SocketAddr = loop {
+        let line = readiness.recv_timeout(Duration::from_secs(3)).unwrap();
+        if let Some(address) = line.strip_prefix("DNS listening on ") {
+            break address.parse().unwrap();
+        }
+    };
+    let read_report = |phase: &str| {
+        let mut observed_phase = false;
+        loop {
+            let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+            if line.starts_with("resource_budget version=1 ") {
+                assert!(line.contains(&format!("phase={phase}")));
+                observed_phase = true;
+            }
+            if line.starts_with("forwarder_resource_budget version=1 ") {
+                assert!(observed_phase);
+                break line;
+            }
+        }
+    };
+    let first = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let second = UdpSocket::bind("127.0.0.1:0").unwrap();
+    for client in [&first, &second] {
+        client.connect(address).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+    }
+    let wire = b"\x41\x01\x01\0\0\x01\0\0\0\0\0\0\x04held\x08resource\x07example\0\0\x01\0\x01";
+    first.send(wire).unwrap();
+    let mut buffer = [0; 2048];
+    let (length, source) = peer.recv_from(&mut buffer).unwrap();
+    let query = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+    assert_eq!(query.queries.len(), 1);
+    assert_eq!(query.queries[0].name().to_ascii(), "held.resource.example.");
+    assert_eq!(
+        query.queries[0].query_type(),
+        hickory_proto::rr::RecordType::A
+    );
+    let mut joined = wire.to_vec();
+    joined[1] = 2;
+    second.send(&joined).unwrap();
+    let until = Instant::now() + Duration::from_secs(3);
+    loop {
+        signal(&daemon, "-USR1");
+        let report = read_report("running");
+        if report.contains("waiters_in_use: 2") && report.contains("single_flights: Some(1)") {
+            assert!(report.contains("quiescent=false"));
+            assert!(report.contains("active_limit: 1") && report.contains("active_in_use: 1"));
+            assert!(report.contains("queue_limit: 50") && report.contains("queued_in_use: 0"));
+            assert!(report.contains("cache_entry_limit: 4"));
+            break;
+        }
+        assert!(
+            Instant::now() < until,
+            "shared forwarder ownership was not observed: {report}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let mut reply =
+        hickory_proto::op::Message::response(query.metadata.id, hickory_proto::op::OpCode::Query);
+    reply.metadata.recursion_available = true;
+    reply.metadata.recursion_desired = true;
+    reply.add_query(query.queries[0].clone());
+    reply.add_answer(hickory_proto::rr::Record::from_rdata(
+        query.queries[0].name().clone(),
+        60,
+        hickory_proto::rr::RData::A(hickory_proto::rr::rdata::A([192, 0, 2, 77].into())),
+    ));
+    peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
+    let verify_reply = |wire: &[u8], id| {
+        let received = hickory_proto::op::Message::from_vec(wire).unwrap();
+        assert_eq!(received.metadata.id, id);
+        assert_eq!(
+            received.metadata.response_code,
+            hickory_proto::op::ResponseCode::NoError
+        );
+        assert_eq!(received.queries.len(), 1);
+        assert_eq!(
+            received.queries[0].name().to_ascii(),
+            "held.resource.example."
+        );
+        assert_eq!(received.answers.len(), 1);
+        assert!(received.answers[0].to_string().contains("192.0.2.77"));
+    };
+    for (client, id) in [(&first, 0x4101), (&second, 0x4102)] {
+        let length = client.recv(&mut buffer).unwrap();
+        verify_reply(&buffer[..length], id);
+    }
+    first.send(wire).unwrap();
+    let length = first.recv(&mut buffer).unwrap();
+    verify_reply(&buffer[..length], 0x4101);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+    ));
+    let until = Instant::now() + Duration::from_secs(3);
+    loop {
+        signal(&daemon, "-USR1");
+        let report = read_report("running");
+        if report.contains("quiescent=true") {
+            assert!(report.contains("cache_entries: Some(1)"));
+            assert!(
+                report.contains("cache_reserved_bytes: Some(")
+                    && !report.contains("cache_reserved_bytes: Some(0)")
+            );
+            break;
+        }
+        assert!(
+            Instant::now() < until,
+            "forwarder work did not recover: {report}"
+        );
+    }
+    if stop_with_held_work {
+        peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        first
+            .send(b"\x42\x01\x01\0\0\x01\0\0\0\0\0\0\x05other\x08resource\x07example\0\0\x01\0\x01")
+            .unwrap();
+        let (length, _) = peer.recv_from(&mut buffer).unwrap();
+        let held = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+        assert_eq!(held.queries[0].name().to_ascii(), "other.resource.example.");
+    }
+    signal(&daemon, "-TERM");
+    let report = read_report("shutdown");
+    if stop_with_held_work {
+        assert!(report.contains("quiescent=false"));
+        assert!(report.contains("active_in_use: 1") && report.contains("single_flights: Some(1)"));
+    } else {
+        assert!(report.contains("quiescent=true"));
+    }
     assert!(daemon.0.wait().unwrap().success());
 }
 
