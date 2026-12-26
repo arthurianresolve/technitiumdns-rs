@@ -257,6 +257,11 @@ has a [review dossier](../evidence/s05/RFC8198-REVIEW.md) with a designated revi
 and a separate model audit. George’s review decision remains pending.
 
 
+The [accounting refresh](../evidence/s05/ACCOUNTING-REFRESH.md) repeated
+all nine comparison campaigns for the runtime through `d217494f`. At
+`b8a2d41e` the integrated-forwarder check again rejected a changed runtime.
+The earlier comparisons retain their measured scope.
+
 **Verification on 24 December 2026.** At `4ca5ab89` the [offline verifier](../tools/reference/verify_evidence.py) passed the [integrated forwarder](../evidence/s05/integrated-forwarder-9a58c9bb/README.md), then stopped at the [S03 inventory](../evidence/s03/current-refresh-1773846f/README.md). The [new S03 inventory and profiles](../evidence/s03/current-refresh-4ca5ab89/README.md) pass on the same runtime. The native resolver and daemon changed in `02bb63aa`. Running the nine checks below separately found seven runtime mismatches and two changed producer inputs (cache admission and cache state). All nine require fresh captures.
 
 **Integrated forwarder.** The [build record](../evidence/s05/integrated-forwarder-9a58c9bb/build.json) binds the `65210f39` runtime, `9a58c9bb` UDP and encrypted ECS captures, and `eb62ec7f` signed authority replay. The daemon sources match across all three. The validation peer has a separate lockfile. Two runs each reproduced 109 ordered results with 47 local authority controls and 32 pending signature differences. Six signed DoT and DoH/2 profiles produced 512 replies and 256 observed cache selections. Sixteen TTL-zero denial publications preserved disjoint entries and removed covering entries. These results leave compatibility and independent review open.

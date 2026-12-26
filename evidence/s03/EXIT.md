@@ -25,8 +25,13 @@ and [120 concurrent samples](udp-reply-evaluation/CONCURRENT.md) both support
 deferring production batching. The [queue trials](udp-queue-evaluation/README.md)
 and [adaptive trials](udp-adaptive-evaluation/README.md) added 384 processes.
 Fixed batching with reuse exceeded the throughput threshold in all four
-schedules and met the full rule twice. Current structural coverage and independent
-review remain open.
+schedules and met the full rule twice. The [dedicated receiver](udp-waitone-evaluation/README.md),
+[larger queue](udp-buffered-evaluation/README.md), [bounded polling](udp-poll-evaluation/README.md)
+and [combined experiment](udp-poll-queue-evaluation/README.md) added 720 processes.
+The combination cleared p99 against both controls twice. It passed every
+limit against default copy twice. One pair lost 366 extra packets against
+doubled-queue copy. Production batching, current structural coverage and
+independent review remain open.
 
 Codex reviewed the controlled transport and dispatcher scope on 2026-12-15 UTC.
 The tested implementation is `ceb56e839d772d8590edcaaecd8b3575546d754f` on

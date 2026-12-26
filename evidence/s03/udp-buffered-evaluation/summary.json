@@ -1,0 +1,162 @@
+[
+  {
+    "copy": {
+      "median_replies_s": 99112.24476912624,
+      "median_low_p99_us": 171.075,
+      "median_receive_calls": 16693.5,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 1671,
+        "overload": 8410
+      },
+      "client_drops": 0
+    },
+    "double-copy": {
+      "median_replies_s": 103020.25349270987,
+      "median_low_p99_us": 150.59949999999998,
+      "median_receive_calls": 16775.0,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 7485
+      },
+      "client_drops": 0,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 16,
+        "loss_free_median": 0.9856053348737668,
+        "throughput": 1.0307005531694369,
+        "span": [
+          0.392623874544191,
+          6.525903661174666
+        ],
+        "low_p99": 0.9604498207364514,
+        "cpu": 1.0,
+        "worst_extra_loss": 2553,
+        "extra_loss_pairs": 7,
+        "passed": false
+      }
+    },
+    "waitone": {
+      "median_replies_s": 107560.91274148211,
+      "median_low_p99_us": 131.5245,
+      "median_receive_calls": 6736.5,
+      "median_singletons": 1150.5,
+      "timeouts": 16,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 8775
+      },
+      "client_drops": 1333,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 16,
+        "loss_free_median": 1.0872222035179613,
+        "throughput": 1.1523795504543533,
+        "span": [
+          0.8628161996402602,
+          6.697908510096952
+        ],
+        "low_p99": 0.7400656804397177,
+        "cpu": 0.8461538461538461,
+        "worst_extra_loss": 1468,
+        "extra_loss_pairs": 9,
+        "passed": false
+      },
+      "vs_double-copy": {
+        "loss_free_saturation_pairs": 24,
+        "loss_free_median": 1.1104995001143838,
+        "throughput": 1.1104995001143838,
+        "span": [
+          0.8065656383764527,
+          2.5529858784884696
+        ],
+        "low_p99": 0.8273061654544112,
+        "cpu": 0.8397435897435898,
+        "worst_extra_loss": 1315,
+        "extra_loss_pairs": 8,
+        "passed": false
+      }
+    }
+  },
+  {
+    "copy": {
+      "median_replies_s": 11376.077406708791,
+      "median_low_p99_us": 1656.416,
+      "median_receive_calls": 15483.5,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 10747,
+        "overload": 30919
+      },
+      "client_drops": 2359
+    },
+    "double-copy": {
+      "median_replies_s": 58349.3806929234,
+      "median_low_p99_us": 278.488,
+      "median_receive_calls": 15621.5,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 38023
+      },
+      "client_drops": 211,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 7,
+        "loss_free_median": 1.0443281407454772,
+        "throughput": 3.748711948155008,
+        "span": [
+          0.8283276740132571,
+          9.389369829312894
+        ],
+        "low_p99": 1.0181817471542975,
+        "cpu": 1.0,
+        "worst_extra_loss": 3702,
+        "extra_loss_pairs": 9,
+        "passed": false
+      }
+    },
+    "waitone": {
+      "median_replies_s": 78784.04109065366,
+      "median_low_p99_us": 166.33350000000002,
+      "median_receive_calls": 5285.0,
+      "median_singletons": 1087.5,
+      "timeouts": 37,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 25188
+      },
+      "client_drops": 0,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 7,
+        "loss_free_median": 1.0651755399985328,
+        "throughput": 3.7256577616213846,
+        "span": [
+          1.0245432533784515,
+          17.02393192579698
+        ],
+        "low_p99": 1.1378206171183738,
+        "cpu": 0.9166666666666666,
+        "worst_extra_loss": 3083,
+        "extra_loss_pairs": 8,
+        "passed": false
+      },
+      "vs_double-copy": {
+        "loss_free_saturation_pairs": 24,
+        "loss_free_median": 1.0190972277750479,
+        "throughput": 1.0190972277750479,
+        "span": [
+          0.7275551849875784,
+          3.96689464413929
+        ],
+        "low_p99": 0.8002948589484802,
+        "cpu": 0.8516483516483516,
+        "worst_extra_loss": 1648,
+        "extra_loss_pairs": 8,
+        "passed": false
+      }
+    }
+  }
+]

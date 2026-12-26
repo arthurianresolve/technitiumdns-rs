@@ -1,0 +1,45 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -75,8 +75,10 @@
+     }))
+ }
+
+-#[tokio::main(flavor = "current_thread")]
+-async fn main() -> io::Result<()> {
++#[path = "../../../../tools/transport/udp_waitone.rs"]
++mod waitone;
++
++fn main() -> io::Result<()> {
+     let args: Vec<_> = std::env::args().skip(1).collect();
+     let mode = match args
+         .iter()
+@@ -100,7 +102,20 @@
+     {
+         return Err(io::Error::other("requires an isolated loopback namespace"));
+     }
++    match std::env::var("S03_RX").as_deref() {
++        Ok("waitone") if mode == Mode::Reuse => waitone::run(),
++        Ok("fixed") => fixed(mode),
++        _ => Err(io::ErrorKind::InvalidInput.into()),
++    }
++}
++
++#[tokio::main(flavor = "current_thread")]
++async fn fixed(mode: Mode) -> io::Result<()> {
+     let socket = UdpSocket::bind("0.0.0.0:0").await?;
++    let queue = nix::sys::socket::getsockopt(&socket, nix::sys::socket::sockopt::RcvBuf)?;
++    if queue != 212_992 {
++        return Err(io::Error::other("unexpected effective listener queue"));
++    }
+     let destination = Destination::new(&socket)?;
+     let port = socket.local_addr()?.port();
+     let width = if mode == Mode::Copy { 1 } else { WIDTH };
+@@ -214,7 +229,7 @@
+                 copied_bytes,
+             } = counts;
+             println!(
+-                "calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
++                "singletons=0 timeouts=0 queue={queue} calls={calls} received={received} replied={replied} rejected={rejected} max_batch={max_batch} send_attempts={send_attempts} max_send={max_send} copied_bytes={copied_bytes}"
+             );
+             return Ok(());
+         }

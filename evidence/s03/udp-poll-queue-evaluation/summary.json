@@ -1,0 +1,174 @@
+[
+  {
+    "copy": {
+      "median_replies_s": 123987.86996495146,
+      "median_low_p99_us": 146.199,
+      "median_receive_calls": 16669.5,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 99,
+        "overload": 4505
+      },
+      "client_drops": 0,
+      "polls": 0,
+      "hits": 0
+    },
+    "double-copy": {
+      "median_replies_s": 125898.37015975453,
+      "median_low_p99_us": 158.84550000000002,
+      "median_receive_calls": 16739.0,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 7657
+      },
+      "client_drops": 0,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 23,
+        "loss_free_median": 1.013074983309139,
+        "throughput": 1.0137324858985834,
+        "span": [
+          0.7960424596019915,
+          2.5839677270685426
+        ],
+        "low_p99": 1.0108872460156357,
+        "cpu": 1.0,
+        "worst_extra_loss": 5135,
+        "extra_loss_pairs": 6,
+        "passed": false
+      },
+      "polls": 0,
+      "hits": 0
+    },
+    "poll": {
+      "median_replies_s": 137304.39440417517,
+      "median_low_p99_us": 116.65700000000001,
+      "median_receive_calls": 5005.5,
+      "median_singletons": 308.5,
+      "timeouts": 5,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 7
+      },
+      "client_drops": 0,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 23,
+        "loss_free_median": 1.1081133080145795,
+        "throughput": 1.1117643281654594,
+        "span": [
+          0.9758407682908197,
+          2.756715310447135
+        ],
+        "low_p99": 0.8063153119601472,
+        "cpu": 0.9,
+        "worst_extra_loss": 0,
+        "extra_loss_pairs": 0,
+        "passed": true
+      },
+      "polls": 27604,
+      "hits": 3598,
+      "vs_double-copy": {
+        "loss_free_saturation_pairs": 24,
+        "loss_free_median": 1.0895342237756152,
+        "throughput": 1.0895342237756152,
+        "span": [
+          0.9619976334203902,
+          1.2688335608828343
+        ],
+        "low_p99": 0.7663181040731448,
+        "cpu": 0.9,
+        "worst_extra_loss": 0,
+        "extra_loss_pairs": 0,
+        "passed": true
+      }
+    }
+  },
+  {
+    "copy": {
+      "median_replies_s": 125708.9773118929,
+      "median_low_p99_us": 163.027,
+      "median_receive_calls": 16548.5,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 123,
+        "overload": 7435
+      },
+      "client_drops": 0,
+      "polls": 0,
+      "hits": 0
+    },
+    "double-copy": {
+      "median_replies_s": 125313.00288486744,
+      "median_low_p99_us": 161.79149999999998,
+      "median_receive_calls": 16765.5,
+      "median_singletons": 0.0,
+      "timeouts": 0,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 2957
+      },
+      "client_drops": 0,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 23,
+        "loss_free_median": 0.9925856010010138,
+        "throughput": 0.9955014036318874,
+        "span": [
+          0.6515804716334884,
+          2.286659704237504
+        ],
+        "low_p99": 0.9818434300690697,
+        "cpu": 1.0,
+        "worst_extra_loss": 1500,
+        "extra_loss_pairs": 3,
+        "passed": false
+      },
+      "polls": 0,
+      "hits": 0
+    },
+    "poll": {
+      "median_replies_s": 135439.99137433758,
+      "median_low_p99_us": 127.321,
+      "median_receive_calls": 5054.5,
+      "median_singletons": 287.0,
+      "timeouts": 3,
+      "listener_drops": {
+        "saturation": 0,
+        "overload": 366
+      },
+      "client_drops": 0,
+      "vs_copy": {
+        "loss_free_saturation_pairs": 23,
+        "loss_free_median": 1.0966180355141304,
+        "throughput": 1.0976751291971945,
+        "span": [
+          0.948389199018347,
+          2.1781256317514615
+        ],
+        "low_p99": 0.7662305586617499,
+        "cpu": 0.9,
+        "worst_extra_loss": 0,
+        "extra_loss_pairs": 0,
+        "passed": true
+      },
+      "polls": 27075,
+      "hits": 3560,
+      "vs_double-copy": {
+        "loss_free_saturation_pairs": 24,
+        "loss_free_median": 1.0747420152350218,
+        "throughput": 1.0747420152350218,
+        "span": [
+          0.9485787305281773,
+          1.7578121625824141
+        ],
+        "low_p99": 0.8017311672639911,
+        "cpu": 0.9,
+        "worst_extra_loss": 366,
+        "extra_loss_pairs": 1,
+        "passed": false
+      }
+    }
+  }
+]
