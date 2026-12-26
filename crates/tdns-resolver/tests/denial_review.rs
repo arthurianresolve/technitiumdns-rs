@@ -101,6 +101,16 @@ fn nsec3_in_zone(
         )),
     )
 }
+fn nsec(owner: &str, next: &str, types: &[RecordType]) -> Record {
+    Record::from_rdata(
+        name(owner),
+        60,
+        RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
+            name(next),
+            types.iter().copied(),
+        ))),
+    )
+}
 fn signer(zone: &Name) -> DnssecSigner {
     let key = Ed25519SigningKey::from_pkcs8(&Ed25519SigningKey::generate_pkcs8().unwrap()).unwrap();
     let public = key.to_public_key().unwrap();
@@ -172,7 +182,23 @@ fn configured_with_soa(
     wildcard: Option<Name>,
     include_soa: bool,
 ) -> DnssecDnsHandle<Peer> {
-    let zone = name("example.");
+    configured_with_soa_in_zone(
+        query,
+        rcode,
+        proofs,
+        wildcard,
+        name("example."),
+        include_soa,
+    )
+}
+fn configured_with_soa_in_zone(
+    query: &Query,
+    rcode: ResponseCode,
+    proofs: Vec<Record>,
+    wildcard: Option<Name>,
+    zone: Name,
+    include_soa: bool,
+) -> DnssecDnsHandle<Peer> {
     let key = signer(&zone);
     let mut anchors = TrustAnchors::empty();
     anchors.insert_with_name(&key.key().to_public_key().unwrap(), LowerName::from(&zone));
@@ -195,8 +221,8 @@ fn configured_with_soa(
                 zone.clone(),
                 60,
                 RData::SOA(SOA::new(
-                    name("ns.example."),
-                    name("hostmaster.example."),
+                    zone.prepend_label("ns").unwrap(),
+                    zone.prepend_label("hostmaster").unwrap(),
                     1,
                     60,
                     60,
@@ -234,12 +260,86 @@ fn configured_with_soa(
         Arc::new(anchors),
     )
 }
+fn configured_with_foreign_nsec(
+    query: &Query,
+    foreign_zone: Name,
+    proof: Record,
+) -> DnssecDnsHandle<Peer> {
+    let zone = name("corpus.example.");
+    let zone_key = signer(&zone);
+    let foreign_key = signer(&foreign_zone);
+    let mut anchors = TrustAnchors::empty();
+    anchors.insert_with_name(
+        &zone_key.key().to_public_key().unwrap(),
+        LowerName::from(&zone),
+    );
+    anchors.insert_with_name(
+        &foreign_key.key().to_public_key().unwrap(),
+        LowerName::from(&foreign_zone),
+    );
+
+    let dnskeys = |key: &DnssecSigner| {
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_answers(sign(
+            vec![Record::from_rdata(
+                key.signer_name().clone(),
+                60,
+                RData::DNSSEC(DNSSECRData::DNSKEY(key.to_dnskey())),
+            )],
+            key,
+        ));
+        message
+    };
+
+    let mut denial = Message::response(0, OpCode::Query);
+    denial.metadata.response_code = ResponseCode::NXDomain;
+    denial.metadata.authentic_data = true;
+    denial.add_authorities(sign(
+        vec![Record::from_rdata(
+            zone.clone(),
+            60,
+            RData::SOA(SOA::new(
+                zone.prepend_label("ns").unwrap(),
+                zone.prepend_label("hostmaster").unwrap(),
+                1,
+                60,
+                60,
+                60,
+                60,
+            )),
+        )],
+        &zone_key,
+    ));
+    denial.add_authorities(sign(vec![proof], &foreign_key));
+
+    DnssecDnsHandle::with_trust_anchor(
+        Peer {
+            messages: Arc::new(HashMap::from([
+                ((zone, RecordType::DNSKEY), dnskeys(&zone_key)),
+                ((foreign_zone, RecordType::DNSKEY), dnskeys(&foreign_key)),
+                ((query.name().clone(), query.query_type()), denial),
+            ])),
+        },
+        Arc::new(anchors),
+    )
+}
 async fn denial(
     query: Query,
     rcode: ResponseCode,
     proofs: Vec<Record>,
 ) -> Result<DnsResponse, NetError> {
     configured(&query, rcode, proofs)
+        .lookup(query, DnsRequestOptions::default())
+        .first_answer()
+        .await
+}
+async fn denial_in_zone(
+    query: Query,
+    rcode: ResponseCode,
+    proofs: Vec<Record>,
+    zone: Name,
+) -> Result<DnsResponse, NetError> {
+    configured_with_soa_in_zone(&query, rcode, proofs, None, zone, true)
         .lookup(query, DnsRequestOptions::default())
         .first_answer()
         .await
@@ -297,6 +397,53 @@ async fn s05_validation_002_opt_out_changes_ad_without_inventing_a_bogus_verdict
         assert_eq!(reply.soa().unwrap().proof().is_secure(), !opt_out);
     }
 }
+
+#[tokio::test]
+async fn s05_validation_002_nsec3_name_error_requires_each_proof_role() {
+    let query = Query::query(name("a.c.x.w.example."), RecordType::A);
+    let complete = name_error(false);
+    assert!(
+        denial(query.clone(), ResponseCode::NXDomain, complete.clone())
+            .await
+            .unwrap()
+            .metadata
+            .authentic_data
+    );
+
+    for missing in 0..complete.len() {
+        let incomplete = complete
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != missing)
+            .map(|(_, record)| record.clone())
+            .collect();
+        assert!(
+            denial(query.clone(), ResponseCode::NXDomain, incomplete)
+                .await
+                .is_err(),
+            "NSEC3 name-error proof set missing role record {missing} must be rejected"
+        );
+    }
+}
+
+#[tokio::test]
+async fn s05_validation_002_published_nsec3_exact_nodata_is_secure() {
+    let reply = denial(
+        Query::query(name("ns1.example."), RecordType::MX),
+        ResponseCode::NoError,
+        vec![nsec3(
+            "ns1.example.",
+            "x.y.w.example.",
+            false,
+            &[RecordType::A],
+        )],
+    )
+    .await
+    .unwrap();
+    assert!(reply.metadata.authentic_data);
+    assert!(reply.soa().unwrap().proof().is_secure());
+}
+
 #[tokio::test]
 async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
     // Complete CE and next-closer roles are required even when an interval
@@ -371,6 +518,325 @@ async fn s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions
         );
     }
 }
+
+#[tokio::test]
+async fn s05_validation_002_exact_nsec_cannot_prove_nsec_or_rrsig_absence() {
+    // RFC 4035 §5.4 says a validated NSEC proves the existence of itself and
+    // its RRSIG independently of the corresponding type-bitmap bits.
+    for bitmap in [
+        vec![],
+        vec![RecordType::A],
+        vec![RecordType::NSEC],
+        vec![RecordType::RRSIG],
+        vec![RecordType::NSEC, RecordType::RRSIG],
+    ] {
+        for query_type in [RecordType::NSEC, RecordType::RRSIG] {
+            let proof = Record::from_rdata(
+                name("host.corpus.example."),
+                60,
+                RData::DNSSEC(DNSSECRData::NSEC(NSEC::new(
+                    name("next.corpus.example."),
+                    bitmap.iter().copied(),
+                ))),
+            );
+            let err = denial_in_zone(
+                Query::query(name("host.corpus.example."), query_type),
+                ResponseCode::NoError,
+                vec![proof],
+                name("corpus.example."),
+            )
+            .await
+            .unwrap_err();
+            assert!(
+                matches!(
+                    &err,
+                    NetError::Dns(DnsError::Nsec {
+                        proof: Proof::Bogus,
+                        ..
+                    })
+                ),
+                "an exact validated NSEC must classify {query_type} NODATA as bogus for bitmap {bitmap:?}, got {err:?}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn s05_validation_002_nsec_exact_owner_corpus_controls() {
+    let owner = "host.corpus.example.";
+    let next = "next.corpus.example.";
+
+    let missing = denial_in_zone(
+        Query::query(name(owner), RecordType::MX),
+        ResponseCode::NoError,
+        vec![nsec(owner, next, &[RecordType::A])],
+        name("corpus.example."),
+    )
+    .await
+    .unwrap();
+    assert!(missing.soa().unwrap().proof().is_secure());
+
+    for (query_type, bitmap, response_code) in [
+        (RecordType::A, vec![RecordType::A], ResponseCode::NoError),
+        (
+            RecordType::MX,
+            vec![RecordType::CNAME],
+            ResponseCode::NoError,
+        ),
+        (RecordType::MX, vec![RecordType::A], ResponseCode::NXDomain),
+    ] {
+        assert!(
+            denial_in_zone(
+                Query::query(name(owner), query_type),
+                response_code,
+                vec![nsec(owner, next, &bitmap)],
+                name("corpus.example."),
+            )
+            .await
+            .is_err(),
+            "NSEC exact-owner control must reject {query_type}, bitmap {bitmap:?}, {response_code}"
+        );
+    }
+
+    let mut foreign_class_query = Query::query(name(owner), RecordType::MX);
+    foreign_class_query.set_query_class(DNSClass::CH);
+    assert!(
+        denial_in_zone(
+            foreign_class_query,
+            ResponseCode::NoError,
+            vec![nsec(owner, next, &[RecordType::A])],
+            name("corpus.example."),
+        )
+        .await
+        .is_err(),
+        "an IN NSEC cannot prove NODATA for a CH query"
+    );
+}
+
+#[tokio::test]
+async fn s05_validation_002_nsec_name_error_corpus_controls() {
+    let corpus_zone = name("corpus.example.");
+    let absent = name("absent.corpus.example.");
+
+    let complete = denial_in_zone(
+        Query::query(absent.clone(), RecordType::A),
+        ResponseCode::NXDomain,
+        vec![
+            nsec("a.corpus.example.", "z.corpus.example.", &[RecordType::A]),
+            nsec(
+                "corpus.example.",
+                "a.corpus.example.",
+                &[RecordType::NS, RecordType::SOA],
+            ),
+        ],
+        corpus_zone.clone(),
+    )
+    .await
+    .unwrap();
+    assert!(complete.metadata.authentic_data);
+    assert_eq!(complete.metadata.response_code, ResponseCode::NXDomain);
+
+    let wildcard_only = nsec(
+        "corpus.example.",
+        "a.corpus.example.",
+        &[RecordType::NS, RecordType::SOA],
+    );
+    assert!(
+        denial_in_zone(
+            Query::query(name("absent.branch.corpus.example."), RecordType::A),
+            ResponseCode::NXDomain,
+            vec![wildcard_only],
+            corpus_zone.clone(),
+        )
+        .await
+        .is_err(),
+        "wildcard absence without query-name coverage is incomplete"
+    );
+
+    let query_only = nsec("a.corpus.example.", "z.corpus.example.", &[RecordType::A]);
+    assert!(
+        denial_in_zone(
+            Query::query(absent.clone(), RecordType::A),
+            ResponseCode::NXDomain,
+            vec![query_only],
+            corpus_zone.clone(),
+        )
+        .await
+        .is_err(),
+        "query-name coverage without wildcard absence is incomplete"
+    );
+
+    let deeper = denial_in_zone(
+        Query::query(name("absent.branch.corpus.example."), RecordType::A),
+        ResponseCode::NXDomain,
+        vec![
+            nsec(
+                "a.branch.corpus.example.",
+                "z.branch.corpus.example.",
+                &[RecordType::A],
+            ),
+            nsec(
+                "branch.corpus.example.",
+                "a.branch.corpus.example.",
+                &[RecordType::A],
+            ),
+        ],
+        corpus_zone.clone(),
+    )
+    .await
+    .unwrap();
+    assert!(deeper.metadata.authentic_data);
+
+    let wildcard_exists = denial_in_zone(
+        Query::query(absent.clone(), RecordType::A),
+        ResponseCode::NXDomain,
+        vec![
+            nsec("a.corpus.example.", "z.corpus.example.", &[RecordType::A]),
+            nsec("*.corpus.example.", "a.corpus.example.", &[RecordType::A]),
+        ],
+        corpus_zone.clone(),
+    )
+    .await;
+    assert!(
+        wildcard_exists.is_err(),
+        "NXDOMAIN cannot be authenticated when the applicable wildcard exists"
+    );
+
+    let one_record = denial_in_zone(
+        Query::query(absent, RecordType::A),
+        ResponseCode::NXDomain,
+        vec![nsec(
+            "corpus.example.",
+            "z.corpus.example.",
+            &[RecordType::NS, RecordType::SOA],
+        )],
+        corpus_zone,
+    )
+    .await
+    .unwrap();
+    assert!(one_record.metadata.authentic_data);
+}
+
+#[tokio::test]
+async fn s05_validation_002_nsec_ent_and_canonical_corpus_controls() {
+    let corpus_zone = name("corpus.example.");
+    let ent = name("ent.corpus.example.");
+    let ent_proof = nsec(
+        "a.corpus.example.",
+        "leaf.ent.corpus.example.",
+        &[RecordType::TXT],
+    );
+
+    let nodata = denial_in_zone(
+        Query::query(ent.clone(), RecordType::A),
+        ResponseCode::NoError,
+        vec![ent_proof.clone()],
+        corpus_zone.clone(),
+    )
+    .await
+    .unwrap();
+    assert!(nodata.metadata.authentic_data);
+    assert!(
+        denial_in_zone(
+            Query::query(ent.clone(), RecordType::A),
+            ResponseCode::NXDomain,
+            vec![ent_proof.clone()],
+            corpus_zone.clone(),
+        )
+        .await
+        .is_err(),
+        "a descendant NSEC successor proves the queried name exists as an empty non-terminal"
+    );
+
+    let ent_with_parent_wildcard = denial_in_zone(
+        Query::query(ent, RecordType::AAAA),
+        ResponseCode::NoError,
+        vec![
+            ent_proof,
+            nsec("*.corpus.example.", "a.corpus.example.", &[RecordType::A]),
+        ],
+        corpus_zone.clone(),
+    )
+    .await
+    .unwrap();
+    assert!(ent_with_parent_wildcard.metadata.authentic_data);
+
+    assert!(
+        denial_in_zone(
+            Query::query(name("z.corpus.example."), RecordType::A),
+            ResponseCode::NXDomain,
+            vec![nsec(
+                "a.corpus.example.",
+                "z.corpus.example.",
+                &[RecordType::TXT],
+            )],
+            corpus_zone.clone(),
+        )
+        .await
+        .is_err(),
+        "an NSEC successor endpoint is an existing name, not an interval member"
+    );
+
+    let wrapped = denial_in_zone(
+        Query::query(name("zz.corpus.example."), RecordType::A),
+        ResponseCode::NXDomain,
+        vec![
+            nsec("z.corpus.example.", "corpus.example.", &[RecordType::TXT]),
+            nsec(
+                "corpus.example.",
+                "a.corpus.example.",
+                &[RecordType::NS, RecordType::SOA],
+            ),
+        ],
+        corpus_zone.clone(),
+    )
+    .await
+    .unwrap();
+    assert!(wrapped.metadata.authentic_data);
+
+    let foreign_query = Query::query(name("absent.corpus.example."), RecordType::A);
+    let foreign_wrap = configured_with_foreign_nsec(
+        &foreign_query,
+        name("other.example."),
+        nsec("z.other.example.", "other.example.", &[RecordType::SOA]),
+    )
+    .lookup(foreign_query, DnsRequestOptions::default())
+    .first_answer()
+    .await;
+    assert!(
+        foreign_wrap.is_err(),
+        "an independently authenticated unrelated-zone wrap cannot prove corpus.example. nonexistence"
+    );
+
+    let parent_interval_query = Query::query(name("absent.corpus.example."), RecordType::A);
+    let parent_interval = configured_with_foreign_nsec(
+        &parent_interval_query,
+        name("example."),
+        nsec("a.example.", "z.example.", &[RecordType::A]),
+    )
+    .lookup(parent_interval_query, DnsRequestOptions::default())
+    .first_answer()
+    .await;
+    assert!(
+        parent_interval.is_err(),
+        "an authenticated parent-zone interval cannot replace the child-zone proof"
+    );
+
+    let one_owner_chain = denial_in_zone(
+        Query::query(name("absent.corpus.example."), RecordType::A),
+        ResponseCode::NXDomain,
+        vec![nsec(
+            "corpus.example.",
+            "corpus.example.",
+            &[RecordType::NS, RecordType::SOA],
+        )],
+        corpus_zone,
+    )
+    .await
+    .unwrap();
+    assert!(one_owner_chain.metadata.authentic_data);
+}
+
 #[tokio::test]
 async fn s05_validation_002_nsec3_interval_shape_is_checked_after_authentication() {
     for (owner, bytes) in [
