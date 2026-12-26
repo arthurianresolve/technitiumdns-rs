@@ -2494,6 +2494,20 @@ fn verify_nsec(
     let nsec1_yield =
         |proof: Proof, msg: &str| -> Proof { proof_log_yield(proof, query, "nsec1", msg) };
 
+    // A negative proof must come from the zone identified by the response
+    // SOA. A separately authenticated NSEC from a parent or sibling zone does
+    // not establish nonexistence in that zone's child.
+    let matching_zone_nsecs: Vec<_> = nsecs
+        .iter()
+        .copied()
+        .filter(|(owner, data)| {
+            soa_name.is_none_or(|soa| {
+                soa.zone_of(owner) && soa.zone_of(data.next_domain_name())
+            })
+        })
+        .collect();
+    let nsecs = matching_zone_nsecs.as_slice();
+
     if response_code != ResponseCode::NXDomain && response_code != ResponseCode::NoError {
         return nsec1_yield(Proof::Bogus, "unsupported response code");
     }
@@ -2519,6 +2533,16 @@ fn verify_nsec(
     // For a no data response with a directly matching NSEC record, we just need to verify the NSEC
     // type set does not contain the query type or CNAME.
     if let Some((_, nsec_data)) = nsecs.iter().find(|(name, _)| query.name() == *name) {
+        // RFC 4035 §5.4: a validated NSEC proves that both the NSEC RRset and its
+        // corresponding RRSIG RRset exist. Their type-bitmap bits must not be used
+        // to authenticate NODATA for either type.
+        if matches!(query.query_type(), RecordType::NSEC | RecordType::RRSIG) {
+            return nsec1_yield(
+                Proof::Bogus,
+                "an exact validated NSEC proves NSEC and RRSIG exist",
+            );
+        }
+
         let types = nsec_data.type_set();
         return if types.contains(query.query_type()) || types.contains(RecordType::CNAME) {
             nsec1_yield(Proof::Bogus, "direct match, record type should be present")

@@ -11,7 +11,9 @@ positive DS/DNSKEY cache or from existing negative-answer caching.
 The separate [independent audit](RFC8198-INDEPENDENT-AUDIT.md) is a static
 review of candidate `07365661`. The [implementation correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
 tracks the ordinary validation fixes and their candidate checks. The
-[97-case corpus](RFC8198-REVIEW-CORPUS.json) remains an unexecuted specification;
+[97-case corpus](RFC8198-REVIEW-CORPUS.json) is partially materialized: 40
+cases across nine families (53 unique signed fixture configurations) pass candidate tests; 57 cases remain
+unmaterialized or depend on the unimplemented proof-cache path;
 neither artifact records George's review decision or approves aggressive proof
 reuse.
 

@@ -1,30 +1,32 @@
 # RFC 8198 audit correction record
 
-This record follows the static review in [RFC8198-INDEPENDENT-AUDIT.md](RFC8198-INDEPENDENT-AUDIT.md), which examined candidate `07365661577c5bd84ca4efc12bad8fc5a346aaa8`. The production corrections were committed in `310343c8`; the checks below ran against candidate `c15174e8`, which adds the mixed-zone regression. It does not replace George Dietrichsbruckner's review, a pinned Technitium comparison or S05 acceptance.
+This record follows the static review in [RFC8198-INDEPENDENT-AUDIT.md](RFC8198-INDEPENDENT-AUDIT.md), which examined candidate `07365661577c5bd84ca4efc12bad8fc5a346aaa8`. The original corrections were committed in `310343c8`; current denial tests materialize cases in NSEC-EXACT, NSEC3-ROLES, NSEC-NAME, ENT, CANONICAL, DNAME, DS-CUT, NSEC3-OPTOUT and NSEC3-SHAPE. This record does not replace George Dietrichsbruckner's review, pinned-Technitium comparison or S05 acceptance.
 
-| Audit finding | Disposition | Remaining evidence |
+| Finding | Disposition | Remaining evidence |
 | --- | --- | --- |
-| F1: selected NSEC3 opt-out dependence was lost before the AD decision. | Ordinary validation now carries the selected next-closer opt-out dependency into the response conclusion. Dependent denial or wildcard-expanded data is marked insecure and AD is cleared; authenticated NSEC3 records and selected signatures remain secure. | Compare complete and incomplete opt-out responses against the pinned original. The 97-case corpus remains unexecuted. |
-| F2: a covering opt-out record could bypass the complete parent-side DS proof. | DS NODATA without an exact matching NSEC3 owner now requires a complete closest-encloser and opt-out next-closer proof. The direct covering-record shortcuts were removed. | Pinned-original complete/incomplete DS comparison and integrated signed authority replay. |
-| F3: a reused validation result could enlarge newly received DS or signature TTLs. | Corrected and published earlier in `6b4176ec`; the current signed regression checks fresh zero and shorter data/signature TTLs and monotonic proof age. | Pinned-original comparison and independent review remain open. |
-| F4: DNAME was treated as a parent-side delegation. | Delegation classification now requires NS without SOA. A separate descendant-denial predicate retains restrictions at DNAME owners and cuts. | Pinned-original exact-owner and descendant comparison. |
-| F5: scalar validation results cannot authorize aggressive proof reuse. | No reusable proof token or proof store was added. The internal NSEC3 conclusion only reports ordinary response validation and opt-out dependence. Aggressive synthesis remains disabled. | George's review must approve the proof ownership, identity, lifetime and role model before a checked admission token and synthesis implementation are designed and integrated. |
-| F6: NSEC3 endpoint shape and proof context checks were incomplete. | SHA-1 owner and successor digest shapes are checked, combined records must share one zone and parameter set, and the query must be within that zone. | Pinned malformed/mixed-zone comparison, the full reviewed corpus and integrated run. |
+| F1: selected NSEC3 opt-out dependence was lost before the AD decision. | Ordinary validation carries selected next-closer opt-out dependence into the response conclusion. Dependent denial and wildcard-expanded data are insecure and AD is clear; authenticated NSEC3 RRsets and selected signatures remain secure. | Compare complete and incomplete opt-out responses with the pinned original. |
+| F2: a covering opt-out record could bypass the complete parent-side DS proof. | DS NODATA without an exact matching NSEC3 owner requires a complete closest-encloser and opt-out next-closer proof. | Pinned-original complete/incomplete DS comparison and integrated signed-authority replay. |
+| F3: a reused validation result could enlarge newly received DS or signature TTLs. | Corrected and published earlier in `6b4176ec`; signed regressions check fresh zero and shorter data/signature TTLs and monotonic proof age. | Pinned-original comparison and independent review. |
+| F4: DNAME was treated as a parent-side delegation. | Delegation classification requires NS without SOA. A separate descendant-denial predicate retains restrictions at DNAME owners and cuts. | Pinned-original exact-owner and descendant comparison. |
+| F5: scalar validation results cannot authorize aggressive proof reuse. | No reusable proof token or proof store was added. Aggressive synthesis remains disabled. | George's review must approve proof ownership, identity, lifetime and role model before checked admission and synthesis are designed or integrated. |
+| F6: NSEC3 endpoint shape and proof context checks were incomplete. | SHA-1 owner and successor digest shapes are checked. Combined proof records must share one zone and parameter set, and the query must be within that zone. | Pinned malformed/mixed-zone comparison and integrated replay. |
+| F7: exact-owner NSEC proof could authenticate NODATA for NSEC or RRSIG when bitmap bits were clear. | Exact-owner validation rejects NSEC and RRSIG NODATA regardless of bitmap bits. Fifteen signed synthetic variants across all six NSEC-EXACT cases pass. The pre-fix regression authenticated the empty-bitmap NSEC case. | Pinned-original comparison and independent review. |
+| F8: an authenticated NSEC from a parent or sibling zone could satisfy a child-zone denial using the child's SOA. | NSEC candidates are limited to the response SOA zone, including both owner and next-domain names. The parent-zone interval regression failed before the correction and passes after it. | Pinned-original comparison and independent review. |
 
-The companion [review corpus](RFC8198-REVIEW-CORPUS.json) contains 97 unique standards-derived cases in 16 families, including seven RFC 5155 Appendix B controls. It is an unexecuted specification: candidate output did not determine its expectations, and no family is marked passed. The ordinary regression tests below cover a subset of its concerns and do not qualify aggressive synthesis.
+The [97-case corpus](RFC8198-REVIEW-CORPUS.json) spans 16 families, including seven RFC 5155 Appendix B controls. Forty case IDs across nine families are materialized and executed in 53 unique signed query/proof configurations; 57 remain symbolic or depend on the unimplemented proof-cache path. Expected results come from the case oracle and cited standards, not candidate output. No result qualifies aggressive synthesis.
 
 ## Candidate checks
 
-On Rust 1.99.1 with candidate `c15174e8`:
+On Rust 1.99.1, candidate source commit `bb03ab7b1bf3f94e780b5a3857d0a32a5565df0a`:
 
-- `cargo +1.99.1 test -p tdns-resolver --locked --features fixture-roots --test denial_review`: 11 passed.
-- `cargo +1.99.1 test -p tdns-resolver --locked --features fixture-roots --test validation_reuse -- --nocapture`: 8 passed.
-- `cargo +1.99.1 test --workspace --locked --jobs 2`: passed, including doc tests. The run used nonincremental, no-debuginfo build settings to fit the VM storage limit.
-- `cargo +1.99.1 fmt --all -- --check`: passed.
-- `cargo +1.99.1 clippy --workspace --all-targets --locked --jobs 2 -- -D warnings`: passed.
+- `CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_INCREMENTAL=false cargo test -p tdns-resolver --test denial_review --locked --jobs 1`: 17 passed, covering 53 unique signed fixture configurations across 40 materialized corpus cases.
+- The pre-fix `s05_validation_002_exact_nsec_cannot_prove_nsec_or_rrsig_absence` run failed on the empty-bitmap NSEC query, as expected.
+- `cargo test -p tdns-resolver --locked --jobs 1`: the full resolver package suite passed after F8, including 17 denial-review tests.
+- `cargo fmt --all -- --check` and corpus JSON parsing passed. The final resolver all-target Clippy retry did not complete: rebuilding `aws-lc-sys` ran out of space on the shared filesystem.
+- A one-job locked workspace test retry did not complete: linking the `hickory-proto` lib test exhausted the shared filesystem (47 MB remained) and `rust-lld` exited with a bus error. The full `tdns-resolver` package test suite passed separately.
 
-These are functional candidate checks. They do not compare the changed answers or peer work with Technitium, execute all corpus cases, establish MC/DC, or qualify current integrated runtime evidence. The denial regression is in [`denial_review.rs`](../../crates/tdns-resolver/tests/denial_review.rs); positive validation reuse remains covered separately by [`validation_reuse.rs`](../../crates/tdns-resolver/tests/validation_reuse.rs).
+Earlier workspace and all-target Clippy runs at candidate `c15174e8` are historical evidence and do not cover F7 or F8. Candidate tests are functional evidence only. Pinned-original response and peer-work comparisons, the remaining corpus cases, MC/DC and current integrated runtime evidence remain open. The ordinary denial tests are in [`denial_review.rs`](../../crates/tdns-resolver/tests/denial_review.rs); positive validation reuse is covered separately in [`validation_reuse.rs`](../../crates/tdns-resolver/tests/validation_reuse.rs).
 
 ## Review status
 
-The ordinary fixes are implemented and pending independent review. The four newly registered compatibility items cite explicit original-evidence gaps and remain pending. The 97-case corpus remains pending independent review and execution. No deviation is approved, no aggressive denial proof is reused, and S05-D remains open.
+Ordinary fixes are implemented and pending independent review. Six compatibility items cite explicit original-evidence gaps and remain pending. Forty corpus cases are materialized and executed; 57 cases remain unmaterialized, and independent corpus review remains pending. No deviation is approved, no aggressive denial proof is reused, and S05-D remains open.

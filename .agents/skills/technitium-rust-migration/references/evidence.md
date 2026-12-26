@@ -6,6 +6,25 @@
 - **Candidate-only change.** Use the frozen reviewed baseline and rerun the affected cases and slice suite. Keep expected data outside the candidate's write path. Record candidate commit, dirty state, toolchain, lockfile digest, target, features and input digests.
 - **Initial capture or changed baseline.** Use the pinned C# source in a separate development environment. When an upstream, fixture, setup or comparator changes, compare old and new reference runs on common inputs before Rust replay. Version replacements, explain retired cases and reopen affected conclusions. Never regenerate expected values from candidate output.
 
+## Plan the verification work
+
+Trace changed code, features and fixtures to the affected assertions, build parents, capture scripts and checks in `tools/reference/verify_evidence.py`. Check the slice's shared requirements as well as each adjudication row. An em dash can leave shared qualifications open. Group cases that can reuse an identical build, topology and observer. Keep the required independent executions and per-case verdicts.
+
+When the main verifier stops early, use the individual checkers to identify other affected evidence before a costly rerun. Distinguish an intentional rejection of stale inputs from a product failure. Rebuild changed parents before dependent captures, run the focused checks, then repeat the applicable integrated verifier. Preserve the failing run and its first mismatch. A replacement digest needs a fresh measurement or a documented requalification showing that the relevant inputs and observations still match.
+
+## Execute a corpus
+
+1. Reconcile the requested IDs with the specification. Identify symbolic inputs, missing peer responses, unsupported scenarios and expected results that still need an independent oracle.
+2. Materialise the fixtures, initial state and clock or seed. Freeze the expected values independently of Rust output. Validate fixture semantics and mutation controls before attributing a discrepancy to the product.
+3. Run the intended candidate entry point and the applicable reference or standards oracle. Account for each ID and required assertion, including missing, duplicate, skipped and failed cases. Report how many cases were specified, runnable, executed, verified and reviewed. Keep an unexecuted specification visible as planned work.
+4. For an implementation or verification request, close feasible gaps and state what blocks the rest. Follow the [review and acceptance checks](qualification.md#review-and-acceptance) for any decision that requires independent review.
+
+## Isolate capture builds
+
+Before a large run, check space on the build and capture filesystems, concurrent work and the required network or process isolation. Size parallelism to available resources. Preserve other sessions' build directories and raw captures.
+
+For paired stock and observer runs, use the project's qualified build recipe where applicable (`tools/reference/native_stock_build.py`). Isolate target directories or use the recipe's clean rebuild of project packages. Before running trials, verify source and feature identities, actual compilation and executable digests. Reject a substituted or identical observer binary when distinct builds are required. Check that the ordinary daemon emits no private observer markers and compare its client results with the observed build.
+
 ## Review freshness and decisions
 
 - Validate an archived report against its recorded source, build, fixtures, observer and comparison rules. Preserve the report and its original scope. For a claim about the current candidate, compare those inputs with the current source, build and test setup, including vendored runtime code when it affects the case. Identify the changed input, the assertions it affects and the replay required. A newer branch tip alone does not prove that the tested runtime changed.
@@ -54,6 +73,4 @@ Only claim checks actually run. Record unavailable tools, missing dependencies a
 
 ## Decision coverage
 
-Read `Technitium-Rust-Decision-Coverage.md` and the matching rows of `Technitium-Rust-Decision-Scope.tsv`. The target is 100% MC/DC for critical project-owned condition occurrences in each declared release configuration. Inventory actual compiled decisions, including repeated operands and shared helpers. Distinguish evaluated true, evaluated false, skipped and missing observations.
-
-Credit a pair only for two distinct passing cases tied to actual evaluations of the same compiled decision. The target condition and outcome both change. Under the primary rule hold other inputs fixed. For a skipped operand require independent evidence that its value is pure, fixed and unchanged. Otherwise leave the obligation open. Retain unsupported and infeasible cases with their rationale. Keep masking evidence separate. A truth table or matching HTTP responses confer no measured coverage. Evaluate `rust-MCDC` independently and keep it optional.
+Use the [structural coverage procedure](qualification.md#structural-coverage) for critical Rust decisions and release-build reconciliation.

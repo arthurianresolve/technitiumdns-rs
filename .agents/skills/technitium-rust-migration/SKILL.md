@@ -16,10 +16,16 @@ description: >-
 |---|---|
 | Status, evaluation, explanation or review | Read existing evidence. Report the answer or findings with file locations, impact and missing proof. For external recommendations, use the [comparison checks](references/slice-checks.md#comparative-reviews). Leave files unchanged unless edits are requested. |
 | Refine a plan or design tests | For a proposal, describe the changes without editing. When asked to edit, update affected gates, questions and decision areas together. Check links and IDs. Keep proposed tests distinct from executions. |
-| Implement or resume | Check prerequisites, choose the smallest unverified behaviour in scope, reproduce it, implement the change and run the relevant checks. Preserve unrelated work. |
+| Implement or resume | Check prerequisites and reproduce the next unverified behaviour. Implement and verify each increment against the requested scope. Preserve unrelated work. |
 | Verify or diagnose | Reproduce the first discrepancy with a focused case. Distinguish product, fixture, observer and environment failures before proposing a correction. |
 
-Follow explicit scope. A question about design alone does not authorise a build, deployment or toolchain change. Use [slice checks](references/slice-checks.md) for the selected behaviour and the [evidence procedures](references/evidence.md) for evidence review, capture or replay.
+Follow explicit scope. A question about design alone does not authorise a build, deployment or toolchain change. Use [slice checks](references/slice-checks.md) for the selected behaviour, [evidence procedures](references/evidence.md) for capture and replay, and [qualification checks](references/qualification.md) for coverage, performance or acceptance.
+
+### Complete or resume a multi-slice request
+
+Recover the requested recommendations and their priorities from the conversation and the [slice ledgers](references/slice-checks.md#first-checks-and-follow-through). Map each to its case IDs, existing implementation, missing regression or comparison and completion criterion. Plan shared captures before making changes.
+
+Track each item through implementation, verification and any required review. At a handoff, record the tested revision, evidence links, failed or interrupted runs and the next outstanding check in the existing ledger or task summary. On resume, recheck changed inputs and continue through all feasible items. Report progress against the full request, including blocked items and the exact decision or observation still needed.
 
 ## Locate the correct plan
 
@@ -40,11 +46,13 @@ Use Python 3 and the directory containing **this loaded SKILL.md** for `SKILL_DI
 
 ```sh
 python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT"
-python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" Q031
-python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --ref "$PLAN_SHA" S02-TTL-003
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --ref "$PLAN_SHA" S05-ECS-001
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --open-questions
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --ref "$PLAN_SHA" --reopened-slices "$BASE_SHA"
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --pending-deviations
 ```
 
-Choose one command. With no selector, inspect the first unaccepted slice. Supply a slice, question or registered case to narrow the output. Use `--ref` only for an available Git revision. The helper reads two files and prints a digest, exit criteria and question links. Check specialist inventories for cases outside the register. If the table format changes, inspect the original documents directly. A successful lookup earns no acceptance or coverage credit.
+With no selector, inspect the first unaccepted slice. A case lists all owning questions. Use a single question or slice for a narrower view. The default source is the working tree. Supply `--ref` to read a local Git revision. The reopened view compares the selected plan with a named earlier revision. Pending deviations are a search of review text. Check the original records and specialist inventories before drawing conclusions about acceptance or coverage.
 
 ## Keep the Rust implementation independent
 
