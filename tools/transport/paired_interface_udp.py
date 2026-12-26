@@ -103,6 +103,8 @@ def phase(actor, family, clients, outer, output, binary, dotnet):
             time.sleep(.02)
         report = dict(family=family, daemon=identity(daemon.pid), executable=digest(f'/proc/{daemon.pid}/exe'))
         if actor == 'rust':
+            report['counter_schema_version'] = 1
+            report['counter_event_keys'] = sorted(links.EVENTS)
             report['initial'] = links.snapshot(daemon)
         report['turns'] = [exchange(clients, upstream, family, turn) for turn in (0, 1)]
         if actor == 'reference':
@@ -138,10 +140,24 @@ def namespace(actor, output, outer, binary, dotnet):
             stack.callback(links.stop, process)
             clients.append(process)
         peers = links.configure(clients)
+        capture_inputs = {
+            'harnesses_sha256': {
+                'paired_interface_udp.py': links.digest(SELF),
+                'multi_interface_udp.py': links.digest(links.SELF),
+            },
+            'reference_probe': None,
+        }
+        if actor == 'reference':
+            capture_inputs['reference_probe'] = {
+                'assembly_sha256': links.digest(binary),
+                'dotnet_host_sha256': links.digest(dotnet),
+                'source_sha256': links.digest(ROOT/'tools/reference/WildcardUdp/Program.cs'),
+                'project_sha256': links.digest(ROOT/'tools/reference/WildcardUdp/WildcardUdp.csproj'),
+            }
         report = dict(actor=actor, server=identity(), clients=peers,
                       interfaces=[socket.if_nametoindex(f's03s{i}') for i in range(2)],
                       ephemeral=list(map(int, Path('/proc/sys/net/ipv4/ip_local_port_range').read_text().split())),
-                      phases=[])
+                      capture_inputs=capture_inputs, phases=[])
         for family in (4, 6):
             report['phases'].append(phase(actor, family, clients, outer, output, binary, dotnet))
             (output/'raw.json').write_text(json.dumps(report, indent=2)+'\n')

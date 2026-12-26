@@ -1,0 +1,2018 @@
+{
+  "candidate": {
+    "binary_sha256": "d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5",
+    "build": {
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "command": "cargo +1.99.1 build --locked --offline --bin tdnsd",
+      "environment": {
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_PROFILE_DEV_DEBUG": "0"
+      },
+      "features": [
+        "default"
+      ],
+      "lockfile_sha256": "91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a",
+      "profile": "dev; unoptimized; debug information disabled",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "commit": "b044931fd6912fa75f27f77ed92fe4e980f9dc65"
+  },
+  "capture_provenance": {
+    "harnesses_sha256": {
+      "multi_interface_udp.py": "064e85fa8369b0d6a096f278d82a3555db262d19c2e2753dca99358bfe05da9e",
+      "paired_interface_udp.py": "908b76008a31ba57a01c2abe75b254ed2fec57ad42a34fa646e79feaf77cbe56"
+    },
+    "reference_probe": {
+      "assembly_sha256": "bb151b85cdfea803b95a64960d74b37a3c5b41027bca0846e20d1ebd90ed9f98",
+      "dotnet_host_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+      "project_sha256": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "source_sha256": "3443541495e6caa6b58e536df2cd109f4fd7bf6ab7be35458284d339344eff50"
+    }
+  },
+  "case": "S03-UDP-DEST-002",
+  "dns_wire_pairs": [
+    {
+      "family": 4,
+      "link": 0,
+      "repetition": "a",
+      "turn": 0,
+      "wire_sha256": "482a5a27340b87254d62dc312bbcbb63a039df04fc059543a018af3d6e2e01fa"
+    },
+    {
+      "family": 4,
+      "link": 1,
+      "repetition": "a",
+      "turn": 0,
+      "wire_sha256": "67c29d04c444fab4b0a4bc02f9ee45af97ccec6391de51b66af29a3e03e8cb57"
+    },
+    {
+      "family": 4,
+      "link": 0,
+      "repetition": "a",
+      "turn": 1,
+      "wire_sha256": "ffed03702174ebf753f7f44d3d08adb185eb324f31249ce7431becfe926e4d59"
+    },
+    {
+      "family": 4,
+      "link": 1,
+      "repetition": "a",
+      "turn": 1,
+      "wire_sha256": "cf2f5ed6cbe130cdbf55fe31d162d46dc96d5afe8944aef8cebb53c1045457a5"
+    },
+    {
+      "family": 6,
+      "link": 0,
+      "repetition": "a",
+      "turn": 0,
+      "wire_sha256": "bba415e0a35f46737632b8b965dc7b1ce49d75dcc7a70f6ef5296a603348de9b"
+    },
+    {
+      "family": 6,
+      "link": 1,
+      "repetition": "a",
+      "turn": 0,
+      "wire_sha256": "8cba93c4d4af4d315be073c27a6438076a707db191049364fee1943e0aced6b3"
+    },
+    {
+      "family": 6,
+      "link": 0,
+      "repetition": "a",
+      "turn": 1,
+      "wire_sha256": "e9ba99c6e14eed3440fcdde2954fd38e85a2f2707e9930912db63b6d51953db1"
+    },
+    {
+      "family": 6,
+      "link": 1,
+      "repetition": "a",
+      "turn": 1,
+      "wire_sha256": "19aadf64e52c315240e833ed73a6addac6c127ad1b214b227f81508c017f6bb3"
+    },
+    {
+      "family": 4,
+      "link": 0,
+      "repetition": "b",
+      "turn": 0,
+      "wire_sha256": "482a5a27340b87254d62dc312bbcbb63a039df04fc059543a018af3d6e2e01fa"
+    },
+    {
+      "family": 4,
+      "link": 1,
+      "repetition": "b",
+      "turn": 0,
+      "wire_sha256": "67c29d04c444fab4b0a4bc02f9ee45af97ccec6391de51b66af29a3e03e8cb57"
+    },
+    {
+      "family": 4,
+      "link": 0,
+      "repetition": "b",
+      "turn": 1,
+      "wire_sha256": "ffed03702174ebf753f7f44d3d08adb185eb324f31249ce7431becfe926e4d59"
+    },
+    {
+      "family": 4,
+      "link": 1,
+      "repetition": "b",
+      "turn": 1,
+      "wire_sha256": "cf2f5ed6cbe130cdbf55fe31d162d46dc96d5afe8944aef8cebb53c1045457a5"
+    },
+    {
+      "family": 6,
+      "link": 0,
+      "repetition": "b",
+      "turn": 0,
+      "wire_sha256": "bba415e0a35f46737632b8b965dc7b1ce49d75dcc7a70f6ef5296a603348de9b"
+    },
+    {
+      "family": 6,
+      "link": 1,
+      "repetition": "b",
+      "turn": 0,
+      "wire_sha256": "8cba93c4d4af4d315be073c27a6438076a707db191049364fee1943e0aced6b3"
+    },
+    {
+      "family": 6,
+      "link": 0,
+      "repetition": "b",
+      "turn": 1,
+      "wire_sha256": "e9ba99c6e14eed3440fcdde2954fd38e85a2f2707e9930912db63b6d51953db1"
+    },
+    {
+      "family": 6,
+      "link": 1,
+      "repetition": "b",
+      "turn": 1,
+      "wire_sha256": "19aadf64e52c315240e833ed73a6addac6c127ad1b214b227f81508c017f6bb3"
+    }
+  ],
+  "question": "Q045",
+  "raw_artifacts": "retained outside Git; each local raw.json is bound by the SHA-256 below",
+  "reference": {
+    "assemblies": {
+      "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+      "TechnitiumLibrary": "940f5c5273c6a9ef69a4bb6c08ddd741e5679a2353a655f76acd1850b2e38bc1",
+      "TechnitiumLibrary.ByteTree": "7c73213b425773fb47f141ba99d1e2943ad36b195708090ea52d1f2cdc7da1a8",
+      "TechnitiumLibrary.IO": "4d2e35729078cdd0640bf166e4a24b1164f1fa035863576ab2cee411524803c1",
+      "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+      "TechnitiumLibrary.Security.OTP": "c94cfeb484c88d6481a74cd132a0f090d401049594fc0ba0973755afddbd8e7e"
+    },
+    "dotnet_host_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+    "library_commit": {
+      "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+      "tree": "6a8a612d77cba2dc5230f01f054525b0b7269c8b"
+    },
+    "probe_assembly_sha256": "bb151b85cdfea803b95a64960d74b37a3c5b41027bca0846e20d1ebd90ed9f98",
+    "runtime": "10.0.16",
+    "s00_manifest_sha256": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "server_commit": {
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "tree": "d79e3a8ea5e5f3a8d5956876e1cd45c6c4ce92bc"
+    }
+  },
+  "reply_observations": [
+    {
+      "actor": "reference",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 400,
+      "link": 0,
+      "query_sha256": "58e3e556bd756bfefd92f76915d421df6e61a758eb37fecf524144858e51f252",
+      "repetition": "a",
+      "reply_sha256": "482a5a27340b87254d62dc312bbcbb63a039df04fc059543a018af3d6e2e01fa",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 401,
+      "link": 1,
+      "query_sha256": "e1957bdecb760db109dfe75aff2e98b4ee909d50de26b07389a993f8bce0d0c2",
+      "repetition": "a",
+      "reply_sha256": "67c29d04c444fab4b0a4bc02f9ee45af97ccec6391de51b66af29a3e03e8cb57",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 410,
+      "link": 0,
+      "query_sha256": "5b1349cd8be86c7379b9ec932832ce2df6766b7ba4d3477885fe017a760b9d01",
+      "repetition": "a",
+      "reply_sha256": "ffed03702174ebf753f7f44d3d08adb185eb324f31249ce7431becfe926e4d59",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 411,
+      "link": 1,
+      "query_sha256": "9d449f1892dbebe704f853d8a083edb29d01b5f3a348d9a3d955247f11f7442e",
+      "repetition": "a",
+      "reply_sha256": "cf2f5ed6cbe130cdbf55fe31d162d46dc96d5afe8944aef8cebb53c1045457a5",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 600,
+      "link": 0,
+      "query_sha256": "5544f019014eee0f0dd34a78b0841b87e534f5547cbbd37478cd8a4daf244a0a",
+      "repetition": "a",
+      "reply_sha256": "bba415e0a35f46737632b8b965dc7b1ce49d75dcc7a70f6ef5296a603348de9b",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 53975,
+        "scope_id": 2
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 601,
+      "link": 1,
+      "query_sha256": "0966ef3e00715d3c88006c8d5eb8ae0d59c1168c2cb49e3d790bd9faa33b3524",
+      "repetition": "a",
+      "reply_sha256": "8cba93c4d4af4d315be073c27a6438076a707db191049364fee1943e0aced6b3",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 60512,
+        "scope_id": 4
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 610,
+      "link": 0,
+      "query_sha256": "113ec93cec2448d414b85979cce39f8b45705ab6fd9d0270ea6cdd83eaadefca",
+      "repetition": "a",
+      "reply_sha256": "e9ba99c6e14eed3440fcdde2954fd38e85a2f2707e9930912db63b6d51953db1",
+      "source": {
+        "address": "fe80::e005:ffff:fe47:1073",
+        "flowinfo": 0,
+        "port": 43131,
+        "scope_id": 2
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 611,
+      "link": 1,
+      "query_sha256": "8eff5816f253655d05b89c6a0412948bda2eb74fe05a3cb27f489b35fc90cf64",
+      "repetition": "a",
+      "reply_sha256": "19aadf64e52c315240e833ed73a6addac6c127ad1b214b227f81508c017f6bb3",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 38561,
+        "scope_id": 4
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 400,
+      "link": 0,
+      "query_sha256": "58e3e556bd756bfefd92f76915d421df6e61a758eb37fecf524144858e51f252",
+      "repetition": "b",
+      "reply_sha256": "482a5a27340b87254d62dc312bbcbb63a039df04fc059543a018af3d6e2e01fa",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 401,
+      "link": 1,
+      "query_sha256": "e1957bdecb760db109dfe75aff2e98b4ee909d50de26b07389a993f8bce0d0c2",
+      "repetition": "b",
+      "reply_sha256": "67c29d04c444fab4b0a4bc02f9ee45af97ccec6391de51b66af29a3e03e8cb57",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 410,
+      "link": 0,
+      "query_sha256": "5b1349cd8be86c7379b9ec932832ce2df6766b7ba4d3477885fe017a760b9d01",
+      "repetition": "b",
+      "reply_sha256": "ffed03702174ebf753f7f44d3d08adb185eb324f31249ce7431becfe926e4d59",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 411,
+      "link": 1,
+      "query_sha256": "9d449f1892dbebe704f853d8a083edb29d01b5f3a348d9a3d955247f11f7442e",
+      "repetition": "b",
+      "reply_sha256": "cf2f5ed6cbe130cdbf55fe31d162d46dc96d5afe8944aef8cebb53c1045457a5",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 600,
+      "link": 0,
+      "query_sha256": "5544f019014eee0f0dd34a78b0841b87e534f5547cbbd37478cd8a4daf244a0a",
+      "repetition": "b",
+      "reply_sha256": "bba415e0a35f46737632b8b965dc7b1ce49d75dcc7a70f6ef5296a603348de9b",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 47434,
+        "scope_id": 2
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 601,
+      "link": 1,
+      "query_sha256": "0966ef3e00715d3c88006c8d5eb8ae0d59c1168c2cb49e3d790bd9faa33b3524",
+      "repetition": "b",
+      "reply_sha256": "8cba93c4d4af4d315be073c27a6438076a707db191049364fee1943e0aced6b3",
+      "source": {
+        "address": "fe80::d831:a1ff:fe30:32e",
+        "flowinfo": 0,
+        "port": 54320,
+        "scope_id": 4
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 610,
+      "link": 0,
+      "query_sha256": "113ec93cec2448d414b85979cce39f8b45705ab6fd9d0270ea6cdd83eaadefca",
+      "repetition": "b",
+      "reply_sha256": "e9ba99c6e14eed3440fcdde2954fd38e85a2f2707e9930912db63b6d51953db1",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 46202,
+        "scope_id": 2
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "reference",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 611,
+      "link": 1,
+      "query_sha256": "8eff5816f253655d05b89c6a0412948bda2eb74fe05a3cb27f489b35fc90cf64",
+      "repetition": "b",
+      "reply_sha256": "19aadf64e52c315240e833ed73a6addac6c127ad1b214b227f81508c017f6bb3",
+      "source": {
+        "address": "fe80::d831:a1ff:fe30:32e",
+        "flowinfo": 0,
+        "port": 49290,
+        "scope_id": 4
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 1,
+        "opt_udp_payload": 1232
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 400,
+      "link": 0,
+      "query_sha256": "58e3e556bd756bfefd92f76915d421df6e61a758eb37fecf524144858e51f252",
+      "repetition": "a",
+      "reply_sha256": "482a5a27340b87254d62dc312bbcbb63a039df04fc059543a018af3d6e2e01fa",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 401,
+      "link": 1,
+      "query_sha256": "e1957bdecb760db109dfe75aff2e98b4ee909d50de26b07389a993f8bce0d0c2",
+      "repetition": "a",
+      "reply_sha256": "67c29d04c444fab4b0a4bc02f9ee45af97ccec6391de51b66af29a3e03e8cb57",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 410,
+      "link": 0,
+      "query_sha256": "5b1349cd8be86c7379b9ec932832ce2df6766b7ba4d3477885fe017a760b9d01",
+      "repetition": "a",
+      "reply_sha256": "ffed03702174ebf753f7f44d3d08adb185eb324f31249ce7431becfe926e4d59",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 411,
+      "link": 1,
+      "query_sha256": "9d449f1892dbebe704f853d8a083edb29d01b5f3a348d9a3d955247f11f7442e",
+      "repetition": "a",
+      "reply_sha256": "cf2f5ed6cbe130cdbf55fe31d162d46dc96d5afe8944aef8cebb53c1045457a5",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 600,
+      "link": 0,
+      "query_sha256": "5544f019014eee0f0dd34a78b0841b87e534f5547cbbd37478cd8a4daf244a0a",
+      "repetition": "a",
+      "reply_sha256": "bba415e0a35f46737632b8b965dc7b1ce49d75dcc7a70f6ef5296a603348de9b",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 2
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 601,
+      "link": 1,
+      "query_sha256": "0966ef3e00715d3c88006c8d5eb8ae0d59c1168c2cb49e3d790bd9faa33b3524",
+      "repetition": "a",
+      "reply_sha256": "8cba93c4d4af4d315be073c27a6438076a707db191049364fee1943e0aced6b3",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 4
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 610,
+      "link": 0,
+      "query_sha256": "113ec93cec2448d414b85979cce39f8b45705ab6fd9d0270ea6cdd83eaadefca",
+      "repetition": "a",
+      "reply_sha256": "e9ba99c6e14eed3440fcdde2954fd38e85a2f2707e9930912db63b6d51953db1",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 2
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 611,
+      "link": 1,
+      "query_sha256": "8eff5816f253655d05b89c6a0412948bda2eb74fe05a3cb27f489b35fc90cf64",
+      "repetition": "a",
+      "reply_sha256": "19aadf64e52c315240e833ed73a6addac6c127ad1b214b227f81508c017f6bb3",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 4
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 400,
+      "link": 0,
+      "query_sha256": "58e3e556bd756bfefd92f76915d421df6e61a758eb37fecf524144858e51f252",
+      "repetition": "b",
+      "reply_sha256": "482a5a27340b87254d62dc312bbcbb63a039df04fc059543a018af3d6e2e01fa",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 401,
+      "link": 1,
+      "query_sha256": "e1957bdecb760db109dfe75aff2e98b4ee909d50de26b07389a993f8bce0d0c2",
+      "repetition": "b",
+      "reply_sha256": "67c29d04c444fab4b0a4bc02f9ee45af97ccec6391de51b66af29a3e03e8cb57",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "192.0.2.1",
+        54053
+      ],
+      "family": 4,
+      "id": 410,
+      "link": 0,
+      "query_sha256": "5b1349cd8be86c7379b9ec932832ce2df6766b7ba4d3477885fe017a760b9d01",
+      "repetition": "b",
+      "reply_sha256": "ffed03702174ebf753f7f44d3d08adb185eb324f31249ce7431becfe926e4d59",
+      "source": {
+        "address": "192.0.2.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "198.51.100.1",
+        54053
+      ],
+      "family": 4,
+      "id": 411,
+      "link": 1,
+      "query_sha256": "9d449f1892dbebe704f853d8a083edb29d01b5f3a348d9a3d955247f11f7442e",
+      "repetition": "b",
+      "reply_sha256": "cf2f5ed6cbe130cdbf55fe31d162d46dc96d5afe8944aef8cebb53c1045457a5",
+      "source": {
+        "address": "198.51.100.1",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 0
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 600,
+      "link": 0,
+      "query_sha256": "5544f019014eee0f0dd34a78b0841b87e534f5547cbbd37478cd8a4daf244a0a",
+      "repetition": "b",
+      "reply_sha256": "bba415e0a35f46737632b8b965dc7b1ce49d75dcc7a70f6ef5296a603348de9b",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 2
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 601,
+      "link": 1,
+      "query_sha256": "0966ef3e00715d3c88006c8d5eb8ae0d59c1168c2cb49e3d790bd9faa33b3524",
+      "repetition": "b",
+      "reply_sha256": "8cba93c4d4af4d315be073c27a6438076a707db191049364fee1943e0aced6b3",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 4
+      },
+      "turn": 0,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        2
+      ],
+      "family": 6,
+      "id": 610,
+      "link": 0,
+      "query_sha256": "113ec93cec2448d414b85979cce39f8b45705ab6fd9d0270ea6cdd83eaadefca",
+      "repetition": "b",
+      "reply_sha256": "e9ba99c6e14eed3440fcdde2954fd38e85a2f2707e9930912db63b6d51953db1",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 2
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    },
+    {
+      "actor": "rust",
+      "destination": [
+        "fe80::53",
+        54053,
+        0,
+        4
+      ],
+      "family": 6,
+      "id": 611,
+      "link": 1,
+      "query_sha256": "8eff5816f253655d05b89c6a0412948bda2eb74fe05a3cb27f489b35fc90cf64",
+      "repetition": "b",
+      "reply_sha256": "19aadf64e52c315240e833ed73a6addac6c127ad1b214b227f81508c017f6bb3",
+      "source": {
+        "address": "fe80::53",
+        "flowinfo": 0,
+        "port": 54053,
+        "scope_id": 4
+      },
+      "turn": 1,
+      "upstream": {
+        "additional_records": 0,
+        "opt_udp_payload": null
+      }
+    }
+  ],
+  "runs": [
+    {
+      "actor": "reference",
+      "clients": [
+        {
+          "interface_index": 2,
+          "namespace": "net:[4026532695]",
+          "pid": 2684473,
+          "start_ticks": 97418822
+        },
+        {
+          "interface_index": 4,
+          "namespace": "net:[4026532785]",
+          "pid": 2684474,
+          "start_ticks": 97418822
+        }
+      ],
+      "ephemeral_port_range": [
+        32768,
+        60999
+      ],
+      "interfaces": [
+        3,
+        5
+      ],
+      "name": "reference-a",
+      "phases": [
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "192.0.2.1",
+                54053
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "198.51.100.1",
+                54053
+              ]
+            }
+          ],
+          "failed_udp_binds": [],
+          "family": 4,
+          "reference_context_count": 4,
+          "reference_destination_counts": [
+            {
+              "count": 2,
+              "ip": "192.0.2.1",
+              "port": 54053
+            },
+            {
+              "count": 2,
+              "ip": "198.51.100.1",
+              "port": 54053
+            }
+          ],
+          "reply_count": 4,
+          "rust_final_counters": null,
+          "rust_initial_counters": null,
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                2
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                4
+              ]
+            }
+          ],
+          "failed_udp_binds": [
+            "[fe80::53]:54053",
+            "[fe80::53]:54053",
+            "[fe80::53]:54053",
+            "[fe80::53]:54053"
+          ],
+          "family": 6,
+          "reference_context_count": 4,
+          "reference_destination_counts": [
+            {
+              "count": 4,
+              "ip": "fe80::53",
+              "port": 54053
+            }
+          ],
+          "reply_count": 4,
+          "rust_final_counters": null,
+          "rust_initial_counters": null,
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "server",
+          "namespace": "net:[4026532641]",
+          "pid": 2684470,
+          "start_ticks": 97418818
+        },
+        {
+          "interface_index": 2,
+          "name": "client-0",
+          "namespace": "net:[4026532695]",
+          "pid": 2684473,
+          "start_ticks": 97418822
+        },
+        {
+          "interface_index": 4,
+          "name": "client-1",
+          "namespace": "net:[4026532785]",
+          "pid": 2684474,
+          "start_ticks": 97418822
+        },
+        {
+          "name": "daemon-v4",
+          "namespace": "net:[4026532641]",
+          "pid": 2684498,
+          "start_ticks": 97418838
+        },
+        {
+          "name": "daemon-v6",
+          "namespace": "net:[4026532641]",
+          "pid": 2684545,
+          "start_ticks": 97418917
+        }
+      ],
+      "raw_sha256": "eb5da16dccd3a80342c66e273610b454ca385280d2627feca84f5e2e179138c7",
+      "repetition": "a",
+      "server": {
+        "namespace": "net:[4026532641]",
+        "pid": 2684470,
+        "start_ticks": 97418818
+      }
+    },
+    {
+      "actor": "reference",
+      "clients": [
+        {
+          "interface_index": 2,
+          "namespace": "net:[4026532695]",
+          "pid": 2684815,
+          "start_ticks": 97420361
+        },
+        {
+          "interface_index": 4,
+          "namespace": "net:[4026532802]",
+          "pid": 2684816,
+          "start_ticks": 97420362
+        }
+      ],
+      "ephemeral_port_range": [
+        32768,
+        60999
+      ],
+      "interfaces": [
+        3,
+        5
+      ],
+      "name": "reference-b",
+      "phases": [
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "192.0.2.1",
+                54053
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "198.51.100.1",
+                54053
+              ]
+            }
+          ],
+          "failed_udp_binds": [],
+          "family": 4,
+          "reference_context_count": 4,
+          "reference_destination_counts": [
+            {
+              "count": 2,
+              "ip": "192.0.2.1",
+              "port": 54053
+            },
+            {
+              "count": 2,
+              "ip": "198.51.100.1",
+              "port": 54053
+            }
+          ],
+          "reply_count": 4,
+          "rust_final_counters": null,
+          "rust_initial_counters": null,
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                2
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                4
+              ]
+            }
+          ],
+          "failed_udp_binds": [
+            "[fe80::53]:54053",
+            "[fe80::53]:54053",
+            "[fe80::53]:54053",
+            "[fe80::53]:54053"
+          ],
+          "family": 6,
+          "reference_context_count": 4,
+          "reference_destination_counts": [
+            {
+              "count": 4,
+              "ip": "fe80::53",
+              "port": 54053
+            }
+          ],
+          "reply_count": 4,
+          "rust_final_counters": null,
+          "rust_initial_counters": null,
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "server",
+          "namespace": "net:[4026532641]",
+          "pid": 2684811,
+          "start_ticks": 97420358
+        },
+        {
+          "interface_index": 2,
+          "name": "client-0",
+          "namespace": "net:[4026532695]",
+          "pid": 2684815,
+          "start_ticks": 97420361
+        },
+        {
+          "interface_index": 4,
+          "name": "client-1",
+          "namespace": "net:[4026532802]",
+          "pid": 2684816,
+          "start_ticks": 97420362
+        },
+        {
+          "name": "daemon-v4",
+          "namespace": "net:[4026532641]",
+          "pid": 2684889,
+          "start_ticks": 97420377
+        },
+        {
+          "name": "daemon-v6",
+          "namespace": "net:[4026532641]",
+          "pid": 2684942,
+          "start_ticks": 97420470
+        }
+      ],
+      "raw_sha256": "4319dc5027be69c526f75129d125ac9eb35e6b42ec7c9640ae217c61182c0391",
+      "repetition": "b",
+      "server": {
+        "namespace": "net:[4026532641]",
+        "pid": 2684811,
+        "start_ticks": 97420358
+      }
+    },
+    {
+      "actor": "rust",
+      "clients": [
+        {
+          "interface_index": 2,
+          "namespace": "net:[4026532695]",
+          "pid": 2703087,
+          "start_ticks": 97498334
+        },
+        {
+          "interface_index": 4,
+          "namespace": "net:[4026532785]",
+          "pid": 2703088,
+          "start_ticks": 97498334
+        }
+      ],
+      "ephemeral_port_range": [
+        32768,
+        60999
+      ],
+      "interfaces": [
+        3,
+        5
+      ],
+      "name": "rust-a",
+      "phases": [
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "192.0.2.1",
+                54053
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "198.51.100.1",
+                54053
+              ]
+            }
+          ],
+          "failed_udp_binds": [],
+          "family": 4,
+          "reference_context_count": null,
+          "reference_destination_counts": null,
+          "reply_count": 4,
+          "rust_counter_event_keys": [
+            "accept_backoff",
+            "cancelled",
+            "connection_accepted",
+            "dispatched",
+            "frame_timeout",
+            "global_limit",
+            "handshake_failure",
+            "http_rejected",
+            "invalid_reply",
+            "malformed",
+            "malformed_dns",
+            "no_reply",
+            "peer_limit",
+            "proxy_rejected",
+            "receive_failure",
+            "received",
+            "replied",
+            "request_timeout",
+            "send_failure",
+            "source_selection_failure",
+            "stream_limit",
+            "task_failure",
+            "upstream_connect_failure",
+            "upstream_source_failure",
+            "upstream_timeout",
+            "write_timeout"
+          ],
+          "rust_counter_schema_version": 1,
+          "rust_final_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 4,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 4,
+            "replied": 4,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "rust_initial_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 0,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 0,
+            "replied": 0,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                2
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                4
+              ]
+            }
+          ],
+          "failed_udp_binds": [],
+          "family": 6,
+          "reference_context_count": null,
+          "reference_destination_counts": null,
+          "reply_count": 4,
+          "rust_counter_event_keys": [
+            "accept_backoff",
+            "cancelled",
+            "connection_accepted",
+            "dispatched",
+            "frame_timeout",
+            "global_limit",
+            "handshake_failure",
+            "http_rejected",
+            "invalid_reply",
+            "malformed",
+            "malformed_dns",
+            "no_reply",
+            "peer_limit",
+            "proxy_rejected",
+            "receive_failure",
+            "received",
+            "replied",
+            "request_timeout",
+            "send_failure",
+            "source_selection_failure",
+            "stream_limit",
+            "task_failure",
+            "upstream_connect_failure",
+            "upstream_source_failure",
+            "upstream_timeout",
+            "write_timeout"
+          ],
+          "rust_counter_schema_version": 1,
+          "rust_final_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 4,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 4,
+            "replied": 4,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "rust_initial_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 0,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 0,
+            "replied": 0,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "server",
+          "namespace": "net:[4026532641]",
+          "pid": 2703084,
+          "start_ticks": 97498327
+        },
+        {
+          "interface_index": 2,
+          "name": "client-0",
+          "namespace": "net:[4026532695]",
+          "pid": 2703087,
+          "start_ticks": 97498334
+        },
+        {
+          "interface_index": 4,
+          "name": "client-1",
+          "namespace": "net:[4026532785]",
+          "pid": 2703088,
+          "start_ticks": 97498334
+        },
+        {
+          "name": "daemon-v4",
+          "namespace": "net:[4026532641]",
+          "pid": 2703112,
+          "start_ticks": 97498351
+        },
+        {
+          "name": "daemon-v6",
+          "namespace": "net:[4026532641]",
+          "pid": 2703113,
+          "start_ticks": 97498408
+        }
+      ],
+      "raw_sha256": "894f48deb329cc3f030f3592c2babdedd7c93daf290e7b45ddb4ceddda3bda6f",
+      "repetition": "a",
+      "server": {
+        "namespace": "net:[4026532641]",
+        "pid": 2703084,
+        "start_ticks": 97498327
+      }
+    },
+    {
+      "actor": "rust",
+      "clients": [
+        {
+          "interface_index": 2,
+          "namespace": "net:[4026532695]",
+          "pid": 2703243,
+          "start_ticks": 97499461
+        },
+        {
+          "interface_index": 4,
+          "namespace": "net:[4026532772]",
+          "pid": 2703244,
+          "start_ticks": 97499462
+        }
+      ],
+      "ephemeral_port_range": [
+        32768,
+        60999
+      ],
+      "interfaces": [
+        3,
+        5
+      ],
+      "name": "rust-b",
+      "phases": [
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "192.0.2.1",
+                54053
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "198.51.100.1",
+                54053
+              ]
+            }
+          ],
+          "failed_udp_binds": [],
+          "family": 4,
+          "reference_context_count": null,
+          "reference_destination_counts": null,
+          "reply_count": 4,
+          "rust_counter_event_keys": [
+            "accept_backoff",
+            "cancelled",
+            "connection_accepted",
+            "dispatched",
+            "frame_timeout",
+            "global_limit",
+            "handshake_failure",
+            "http_rejected",
+            "invalid_reply",
+            "malformed",
+            "malformed_dns",
+            "no_reply",
+            "peer_limit",
+            "proxy_rejected",
+            "receive_failure",
+            "received",
+            "replied",
+            "request_timeout",
+            "send_failure",
+            "source_selection_failure",
+            "stream_limit",
+            "task_failure",
+            "upstream_connect_failure",
+            "upstream_source_failure",
+            "upstream_timeout",
+            "write_timeout"
+          ],
+          "rust_counter_schema_version": 1,
+          "rust_final_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 4,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 4,
+            "replied": 4,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "rust_initial_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 0,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 0,
+            "replied": 0,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "completion_orders": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "daemon_executable_sha256": "d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5",
+          "destination_request_counts": [
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                2
+              ]
+            },
+            {
+              "count": 2,
+              "destination": [
+                "fe80::53",
+                54053,
+                0,
+                4
+              ]
+            }
+          ],
+          "failed_udp_binds": [],
+          "family": 6,
+          "reference_context_count": null,
+          "reference_destination_counts": null,
+          "reply_count": 4,
+          "rust_counter_event_keys": [
+            "accept_backoff",
+            "cancelled",
+            "connection_accepted",
+            "dispatched",
+            "frame_timeout",
+            "global_limit",
+            "handshake_failure",
+            "http_rejected",
+            "invalid_reply",
+            "malformed",
+            "malformed_dns",
+            "no_reply",
+            "peer_limit",
+            "proxy_rejected",
+            "receive_failure",
+            "received",
+            "replied",
+            "request_timeout",
+            "send_failure",
+            "source_selection_failure",
+            "stream_limit",
+            "task_failure",
+            "upstream_connect_failure",
+            "upstream_source_failure",
+            "upstream_timeout",
+            "write_timeout"
+          ],
+          "rust_counter_schema_version": 1,
+          "rust_final_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 4,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 4,
+            "replied": 4,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "rust_initial_counters": {
+            "accept_backoff": 0,
+            "cancelled": 0,
+            "connection_accepted": 0,
+            "dispatched": 0,
+            "frame_timeout": 0,
+            "global_limit": 0,
+            "handshake_failure": 0,
+            "http_rejected": 0,
+            "invalid_reply": 0,
+            "malformed": 0,
+            "malformed_dns": 0,
+            "no_reply": 0,
+            "peer_limit": 0,
+            "proxy_rejected": 0,
+            "receive_failure": 0,
+            "received": 0,
+            "replied": 0,
+            "request_timeout": 0,
+            "send_failure": 0,
+            "source_selection_failure": 0,
+            "stream_limit": 0,
+            "task_failure": 0,
+            "upstream_connect_failure": 0,
+            "upstream_source_failure": 0,
+            "upstream_timeout": 0,
+            "write_timeout": 0
+          },
+          "shutdown_exit": 0,
+          "udp_tcp_rebound": true,
+          "upstream_edns_additionals": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "server",
+          "namespace": "net:[4026532641]",
+          "pid": 2703240,
+          "start_ticks": 97499458
+        },
+        {
+          "interface_index": 2,
+          "name": "client-0",
+          "namespace": "net:[4026532695]",
+          "pid": 2703243,
+          "start_ticks": 97499461
+        },
+        {
+          "interface_index": 4,
+          "name": "client-1",
+          "namespace": "net:[4026532772]",
+          "pid": 2703244,
+          "start_ticks": 97499462
+        },
+        {
+          "name": "daemon-v4",
+          "namespace": "net:[4026532641]",
+          "pid": 2703268,
+          "start_ticks": 97499477
+        },
+        {
+          "name": "daemon-v6",
+          "namespace": "net:[4026532641]",
+          "pid": 2703269,
+          "start_ticks": 97499528
+        }
+      ],
+      "raw_sha256": "15dc8283667aabd0a8d5751468a1176d764de5fb5be41b083a076f36a626e76b",
+      "repetition": "b",
+      "server": {
+        "namespace": "net:[4026532641]",
+        "pid": 2703240,
+        "start_ticks": 97499458
+      }
+    }
+  ],
+  "status": "evidence captured; independent review and acceptance remain open",
+  "summary": {
+    "capture_repetitions_per_actor": 2,
+    "client_replies": 32,
+    "dns_wire_equal_pairs": 16,
+    "forwarded_client_questions_matched": 32,
+    "interface_topology": "two IPv4 /24 links; identical fe80::53/64 addresses on separate IPv6 links",
+    "isolated_clients_per_capture": 2,
+    "reference_ipv4_exact_sources": 8,
+    "reference_ipv6_alternate_link_local_source_address": 3,
+    "reference_ipv6_ephemeral_source_ports": 8,
+    "reference_ipv6_exact_sources": 0,
+    "reference_ipv6_source_address_fe80_53": 5,
+    "reference_ipv6_udp_bind_failures": 8,
+    "reference_upstream_opt_payload_size": 1232,
+    "rust_counter_phases": 4,
+    "rust_exact_sources": 16,
+    "rust_scoped_ipv6_exact_sources": 8,
+    "rust_upstream_opt_present": false,
+    "shutdown_and_rebind_phases": 8,
+    "wire_comparison_scope": "client-facing DNS response bytes; upstream requests differ because the pinned server adds an EDNS OPT record"
+  }
+}

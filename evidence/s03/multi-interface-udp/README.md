@@ -15,32 +15,64 @@ Each running daemon's executable was hashed through `/proc/PID/exe`.
 
 ## Pinned-original comparison
 
-The [paired Q045 report](paired-interface-report.json) adds two captures of
-the pinned C# server and two of the Rust daemon on this same two-interface
-topology. It verifies all 32 client replies against independently constructed
-DNS bytes and compares the 16 reference/Rust response pairs. All pairs match.
-The C# original preserved all eight IPv4 reply endpoints. On IPv6, all eight
-replies used an ephemeral source port: seven came from `fe80::53`, and one
-came from `fe80::f830:f1ff:fe7e:500d`. All eight retained the receiving
-interface scope. Each original IPv6 phase logged four failures binding the
-unscoped `[fe80::53]:54053` socket. Its controller recorded separate IPv4
-destination counts and one combined IPv6 destination count of four. Rust
-preserved all 16 source endpoints, including all eight scoped IPv6 replies;
-its counters ended at four receives, dispatches and replies per phase, with
-all other UDP counters zero. Every process shut down and released both UDP and
-TCP rebinding.
+The [Q045 review handoff](../Q045-REVIEW-HANDOFF.md) links both case IDs to
+the proposed deviation, source-pinned reports, raw replay locations and
+independent review conditions.
+
+The [historical paired Q045 report](paired-interface-report.json) records two
+captures of the pinned C# server and two of the Rust daemon at candidate
+`4d2ce223`. The [current-source Q045 report](paired-interface-report-current.json)
+repeats the schedule at `b044931fd6912fa75f27f77ed92fe4e980f9dc65`. Both
+reports verify 32 client replies against independently constructed DNS bytes
+and compare all 16 reference/Rust response pairs. Every pair matched.
+
+The current candidate was built with `cargo +1.99.1 build --locked --offline
+--bin tdnsd`, default features, `CARGO_INCREMENTAL=0` and
+`CARGO_PROFILE_DEV_DEBUG=0`. It used Rust `1.99.1` for
+`x86_64-unknown-linux-gnu`, lockfile SHA-256
+`91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a`, and
+binary SHA-256
+`d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5`.
+
+Across both cohorts, C# preserved all eight IPv4 reply endpoints per cohort.
+All eight IPv6 replies per cohort used ephemeral source ports and retained the
+receiving interface scope. Four unscoped `[fe80::53]:54053` bind failures were
+logged in each original IPv6 phase. The historical cohort used `fe80::53` for
+seven replies and `fe80::f830:f1ff:fe7e:500d` once. The current cohort used
+`fe80::53` for five replies and other link-local addresses for three. This
+run-to-run source variation is recorded row by row; its cause is unknown. The
+C# controller reported two distinct IPv4 destination rows and one **unscoped**
+IPv6 row with count four per phase. It did not report separate IPv6 counts by
+interface.
+
+Rust preserved all 16 source endpoints per cohort, including all eight scoped
+IPv6 replies. Each paired Rust phase ended with four `received`, `dispatched`
+and `replied` events and zero for the other 23 version-1 UDP event keys. These
+are process-wide transport counters, not destination-keyed counts. Direct
+destination-keyed Rust counts remain supported by the separate
+`S03-UDP-DEST-001` ingress probe. The opposite-group listener policy in this
+paired schedule checks policy isolation through the required forwarded work;
+explicit positive TXT listener-group controls remain in the
+[Rust-only client-admission requalification](report-after-client-admission.json).
+Every process shut down and released both UDP and TCP rebinding.
 
 The C# forwarder adds an EDNS OPT record advertising a 1232-byte UDP payload
 to upstream requests; Rust forwards without that addition. DNS byte parity in
-this comparison therefore covers client-facing responses. The observed
-alternate C# source address is retained as a result. Its cause is not
-established. Raw observations remain local under
-`/dev/shm/s03-refresh-4ca5ab89.qurqcQ/q045`; the submitted report stores their
-SHA-256 digests and normalized observations, not the raw files. The offline
-checker validates the report and, when given `--raw-dir`, independently
-revalidates each local capture against it, including timestamped C# bind-failure
-logs for both address families. Q045 independent review and S03 acceptance
-remain open.
+this comparison therefore covers client-facing responses. Each checked-in
+report is pinned by its exact SHA-256 in the offline verifier (historical:
+`dc1918dc30ca1360a89e17e15e7792f6d509f9d82ebd849f7f51c9894e8ffdc8`; current:
+`4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139`). Current
+captures also bind both harnesses, the C# source and project, probe assembly, .NET host,
+Rust executable, and complete versioned UDP counter event set. Raw captures
+and C# logs are retained outside Git in this checkout under
+`.reference/q045-evidence/4ca5ab89-historical/` and
+`.reference/q045-evidence/current-b044931f-paired/`; each directory has an
+`archive-manifest.json` with file hashes. The historical manifest SHA-256 is
+`231b54928c7273a32d01f3afdeb088f3cd2df120be4c03edf5abc2b3c4df76e0`, and the
+current manifest SHA-256 is
+`b0cbd624aeedafc0d3eebbee91d7ef942a8411cd4df02401e959c050dc0ee566`. Supply
+the corresponding directory to `--raw-dir` to replay the raw-to-report
+reconciliation. Q045 independent review and S03 acceptance remain open.
 
 ## Requalification after encrypted pool lifecycle changes
 
@@ -56,12 +88,11 @@ executables observed through `/proc/PID/exe`. Raw captures remain in
 
 All sixteen prescribed replies passed again across four fresh daemons. Both
 completion orders and interface identities passed, exact UDP counter deltas
-matched, cleanup passed and all seven controls were rejected. Ten verifier unit
-tests now exercise both submitted records, including substituted binaries,
-repeated processes, false approval and invalid packet data. The main verifier
-checks both pinned records, then rejects the stale S05 waiter retry runtime
-snapshot. This refresh grants functional credit for this schedule only. Q045
-independent review, current critical mappings and measured coverage remain open.
+matched, cleanup passed and all seven controls were rejected. The paired Q045
+verifier has 15 mutation and identity tests across its historical and current
+reports. The main evidence verifier checks both pinned reports. This refresh
+grants functional credit for this schedule only. Q045 independent review,
+current critical mappings and measured coverage remain open.
 
 ## Observed result
 
@@ -104,6 +135,12 @@ python3 -B tools/transport/multi_interface_udp.py verify \
   evidence/s03/multi-interface-udp/report.json
 python3 -B -m unittest discover -s tools/reference -p test_multi_interface_udp.py
 python3 -B tools/transport/check_paired_interface_udp.py
+python3 -B tools/transport/check_paired_interface_udp.py \
+  --report evidence/s03/multi-interface-udp/paired-interface-report.json \
+  --raw-dir .reference/q045-evidence/4ca5ab89-historical
+python3 -B tools/transport/check_paired_interface_udp.py \
+  --report evidence/s03/multi-interface-udp/paired-interface-report-current.json \
+  --raw-dir .reference/q045-evidence/current-b044931f-paired
 python3 -B -m unittest discover -s tools/transport -p 'test_paired_interface_udp.py'
 ```
 
@@ -133,8 +170,10 @@ Q045 and deviation `S03-UDP-LINK-LOCAL` remain pending. A reviewer still needs t
 assess the original link-local source difference, these topology and observer
 contracts, and current release/source mapping. This campaign supplies functional
 candidate evidence, without MC/DC pairs, exclusions or a coverage percentage.
-The paired report records the pinned C# observation and endpoint variation;
-independent review and structural coverage work remain outstanding.
+The [historical report](paired-interface-report.json) and
+[current-source report](paired-interface-report-current.json) record the
+pinned C# observations, including the run-to-run endpoint variation.
+Independent review and structural coverage work remain outstanding.
 
 ## Current client-admission runtime refresh
 
