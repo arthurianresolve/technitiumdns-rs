@@ -64,7 +64,7 @@ def condition_location(text, marker, statement, condition):
     return line + 1, lines[line].index(condition) + 1
 
 
-def sites():
+def source_sites():
     return [(site, source, *condition_location(source.read_text(), marker, statement, condition),
              marker, cases) for site, source, marker, statement, condition, cases in SELECTORS]
 
@@ -220,7 +220,7 @@ def replay(out):
             raise ValueError(f'{case}: coverage export changed')
         report = json.loads(coverage)
         sites = {site: branch(report, source, line, col, marker)
-                 for site, source, line, col, marker, cases in sites() if case in cases}
+                 for site, source, line, col, marker, cases in source_sites() if case in cases}
         if sites != row['sites']:
             raise ValueError(f'{case}: compiled mapping changed')
         if case.startswith('S03-TLS'):
@@ -237,7 +237,7 @@ def replay(out):
             raise ValueError(f'{case}: TCP application observation changed')
         restored.append(row)
     pairs = [pair(*[row for row in restored if row['case'] in cases], site)
-             for site, _, _, _, _, cases in sites()]
+             for site, _, _, _, _, cases in source_sites()]
     if pairs != original['pairs'] or len(restored) != len(CASES):
         raise ValueError('reconstructed pairs differ')
     print(json.dumps({'replay': str(clean), 'pairs': [row['id'] for row in pairs]}, indent=2))
@@ -256,7 +256,7 @@ def main():
     print(f'S03 release-profile case directory {out}', flush=True)
     commit = run('git', 'rev-parse', 'HEAD').strip()
     snapshot = capture_runtime_source(ROOT, commit)
-    locations = sites()
+    locations = source_sites()
     sources = (RUST, PEER, EGRESS, CRYPTO, ROOT / 'Cargo.lock', Path(__file__))
     before = {str(path.relative_to(ROOT)): sha(path) for path in sources}
     harness = out / 'harness'

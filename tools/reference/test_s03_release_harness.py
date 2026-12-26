@@ -34,7 +34,7 @@ class ReleaseHarnessSourceTests(unittest.TestCase):
                 collector.condition_location(source, 'selected', 'if allowed {', 'allowed')
 
     def test_actual_selectors_resolve_each_expected_function(self):
-        sites = collector.sites()
+        sites = collector.source_sites()
         self.assertEqual(len(sites), 4)
         self.assertEqual(len({site[0] for site in sites}), 4)
         for (_, path, line, column, marker, _), selector in zip(sites, collector.SELECTORS, strict=True):
