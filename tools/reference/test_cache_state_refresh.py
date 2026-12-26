@@ -18,6 +18,14 @@ class CacheStateRefreshTests(unittest.TestCase):
     def test_current_report_and_group_qualify_the_complete_matrix(self):
         self.assertEqual(gate.verify(), 13)
 
+    def test_collection_rejects_moved_producer_before_launching_workers(self):
+        with patch.object(gate.case, 'checked_build', return_value=self.report['build']), \
+                patch.object(gate.case.previous, 'git', return_value='0' * 40), \
+                patch.object(gate.case, 'collect_profiles') as launch:
+            with self.assertRaisesRegex(ValueError, 'producer moved'):
+                gate.case.collect(gate.FOLDER, 1)
+            launch.assert_not_called()
+
     def test_metadata_mutations_reach_their_declared_guards(self):
         changes = [
             (('schema',), True, 'schema or scope'),

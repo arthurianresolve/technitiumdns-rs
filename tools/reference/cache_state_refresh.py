@@ -163,6 +163,10 @@ def worker(work, suite, role, repeat):
 
 def collect(work, workers):
     build = checked_build(work)
+    # Each child records its checkout's HEAD. Fail before starting a partial
+    # matrix if the build was prepared at another revision.
+    require(previous.git('rev-parse', 'HEAD') == build['producer_commit'],
+            'cache refresh producer moved since preparation')
     require(not (work / 'collection.json').exists(), 'do not overwrite cache refresh collection')
     def run(profile):
         suite, role, repeat = profile; log = work / f'{suite}-{role}-{repeat}.log'
@@ -261,7 +265,9 @@ if __name__ == '__main__':
     mode.add_argument('--prepare', type=Path); mode.add_argument('--collect', type=Path)
     mode.add_argument('--worker', nargs=4); mode.add_argument('--build-report', type=Path)
     parser.add_argument('--stock', type=Path); parser.add_argument('--target', type=Path)
-    parser.add_argument('--workers', type=int, default=2); parser.add_argument('--output', type=Path)
+    parser.add_argument('--workers', type=int, default=1,
+                        help='parallel trials (default 1 to isolate short stale-response deadlines)')
+    parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.worker: worker(Path(args.worker[0]), *args.worker[1:])
     elif args.prepare:

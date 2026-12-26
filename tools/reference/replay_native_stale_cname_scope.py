@@ -479,8 +479,9 @@ def main():
     phase = os.environ.get('TDNS_STALE_CNAME_PHASE', 'pre_fix')
     require(phase in ('pre_fix', 'post_fix'), 'native stale CNAME scope capture phase changed')
     spec, reference = fixture()
-    folder = Path(tempfile.mkdtemp(prefix='run.',
-                                   dir=ROOT / '.reference/native-stale-cname-scope-runs'))
+    run_root = ROOT / '.reference/native-stale-cname-scope-runs'
+    run_root.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix='run.', dir=run_root))
     try:
         result, process_id = capture(folder, args.binary, spec)
         commit, hashes = sources()
