@@ -136,6 +136,14 @@ impl Authority {
             Ok(reply) => reply.into_message(),
             Err(err) => translate(key, err, None, self.provider.request_signatures)?,
         };
+        let opt_out_conclusion = !msg.metadata.authentic_data
+            && msg.authorities.iter().any(|rr| {
+                rr.proof == Proof::Secure && matches!(&rr.data,
+                    hickory_resolver::proto::rr::RData::DNSSEC(hickory_resolver::proto::dnssec::rdata::DNSSECRData::NSEC3(proof)) if proof.opt_out())
+            })
+            && msg.answers.iter().chain(&msg.authorities).any(|rr| {
+                rr.record_type() != RecordType::RRSIG && rr.proof == Proof::Insecure
+            });
         // Positive answers have no use for a fresh delegation or additional data.
         if !msg.answers.is_empty() {
             msg.authorities.clear();
@@ -144,8 +152,8 @@ impl Authority {
             if msg.answers.is_empty() && msg.authorities.is_empty() {
                 return Err(Failure::Bogus);
             }
-            keep_verified(&mut msg.answers)?;
-            keep_verified(&mut msg.authorities)?;
+            keep_verified_conclusion(&mut msg.answers, opt_out_conclusion)?;
+            keep_verified_conclusion(&mut msg.authorities, opt_out_conclusion)?;
         }
         Ok(msg)
     }
@@ -153,7 +161,15 @@ impl Authority {
 
 // Hickory marks the signature it used to authenticate an RRset. During a
 // rollover the other signatures on that RRset can remain unverified.
+#[cfg(test)]
 fn keep_verified(records: &mut Vec<Record>) -> Result<(), Failure> {
+    keep_verified_conclusion(records, false)
+}
+
+fn keep_verified_conclusion(
+    records: &mut Vec<Record>,
+    opt_out_conclusion: bool,
+) -> Result<(), Failure> {
     if records.iter().all(|rr| rr.proof == Proof::Secure) {
         return Ok(());
     }
@@ -168,12 +184,24 @@ fn keep_verified(records: &mut Vec<Record>) -> Result<(), Failure> {
         .filter_map(|rr| Some((&rr.name, rr.dns_class, rrset(rr)?)))
         .collect();
     for rr in records.iter().filter(|rr| rr.proof != Proof::Secure) {
+        if opt_out_conclusion
+            && rr.proof == Proof::Insecure
+            && rr.record_type() != RecordType::RRSIG
+            && proven.contains(&(&rr.name, rr.dns_class, rr.record_type()))
+        {
+            continue;
+        }
         let covered = rrset(rr).ok_or(Failure::Bogus)?;
         if !proven.contains(&(&rr.name, rr.dns_class, covered)) {
             return Err(Failure::Bogus);
         }
     }
-    records.retain(|rr| rr.proof == Proof::Secure);
+    records.retain(|rr| {
+        rr.proof == Proof::Secure
+            || opt_out_conclusion
+                && rr.proof == Proof::Insecure
+                && rr.record_type() != RecordType::RRSIG
+    });
     Ok(())
 }
 

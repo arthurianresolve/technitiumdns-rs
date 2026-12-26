@@ -54,7 +54,7 @@ mod error;
 pub use error::{ProofError, ProofErrorKind};
 
 mod nsec3;
-use nsec3::{verify_nsec3, verify_nsec3_insecure_delegation};
+use nsec3::{verify_nsec3_conclusion, verify_nsec3_insecure_delegation};
 
 #[cfg(all(test, feature = "tokio"))]
 mod handle_tests;
@@ -440,16 +440,15 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         } else {
             &message.answers
         };
+        let mut opt_out_dependency = false;
         let nsec_proof = match (!nsec3s.is_empty(), !nsecs.is_empty(), must_validate_nsec) {
-            (true, false, _) => verify_nsec3(
-                denial_query,
-                find_soa_name(&message),
-                message.response_code,
-                denial_answers,
-                &nsec3s,
-                self.nsec3_soft_iteration_limit,
-                self.nsec3_hard_iteration_limit,
-            ),
+            (true, false, _) => {
+                let conclusion = verify_nsec3_conclusion(denial_query, find_soa_name(&message),
+                    message.response_code, denial_answers, &nsec3s,
+                    self.nsec3_soft_iteration_limit, self.nsec3_hard_iteration_limit);
+                opt_out_dependency = conclusion.opt_out_dependency;
+                conclusion.proof
+            },
             (false, true, _) => verify_nsec(
                 denial_query,
                 find_soa_name(&message),
@@ -518,6 +517,23 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             }));
         }
 
+        if opt_out_dependency {
+            // RFC 5155 9.2: an authenticated interval with an opt-out next
+            // closer does not authenticate the expanded/negative conclusion.
+            // Keep the NSEC3 RRsets Secure for delegation classification.
+            message.metadata.authentic_data = false;
+            for record in &mut message.answers {
+                if record.record_type() != RecordType::RRSIG && record.proof == Proof::Secure {
+                    record.proof = Proof::Insecure;
+                }
+            }
+            for record in &mut message.authorities {
+                let conclusion_record = record.record_type() == RecordType::SOA;
+                if conclusion_record && record.proof == Proof::Secure {
+                    record.proof = Proof::Insecure;
+                }
+            }
+        }
         Ok(message)
     }
 
@@ -2734,7 +2750,7 @@ fn find_nsec_covering_record<'a>(
     nsecs.iter().copied().find(|(nsec_name, nsec_data)| {
         // RFC 6840 §4.1: a parent-side NSEC at the cut MUST NOT be used to
         // assume nonexistence of any name below the cut.
-        if nsec_data.is_ancestor_delegation() && nsec_name.zone_of(test_name) {
+        if nsec_data.blocks_descendant_denial() && nsec_name.zone_of(test_name) {
             return false;
         }
 
