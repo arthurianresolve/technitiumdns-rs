@@ -25,16 +25,16 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-At `8e023d1f`, `python3 -B tools/reference/evidence_freshness.py --committed-only` flagged **16 of 17 registered campaigns** for requalification. The [registry check](../tools/reference/evidence_freshness.py) compares inputs. Run each checker separately to establish whether its retained observations apply to the candidate.
+The [input registry](../evidence/campaign-inputs.json) uses `30517c65` for the fifteen campaigns requalified together after the ECS fix. This identifies the checked runtime and verification tools. Each artifact retains its actual capture commit. The two standalone harnesses keep their own producer baselines. All 17 input sets matched when checked with `python3 -B tools/reference/evidence_freshness.py --require-unchanged`.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
-| Nine resolver and authority campaigns and one integrated forwarder | [Resolver comparisons](../evidence/s05/RESOLVER-REPLAY-4fc0c7d8.md), [forwarder at `8c282fed`](../evidence/s05/integrated-forwarder-8c282fed/README.md) and [separate captures at `f698fba4` and `a3b4dec1`](../evidence/material-improvements/README.md#combined-candidate-at-f698fba4) | Rebuild stock and observer roles, check producer identities and repeat the [integration schedules](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff). |
-| Five transport checks | [Inventory, mapping and three profile groups](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-d08ea0f9) | Capture the inventory and profiles together. Reconcile compiled occurrences before reviewing pairs. |
-| Egress and TLS harness | [Eight profiles at `8f28c25d`](../evidence/s03/release-harness-8f28c25d/README.md) | Repeat both builds and raw profile reconstruction after the [resource reporting changes](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d). |
-| UDP receive harness | [Twelve profiles at `1e53ee8f`](../evidence/s03/receive-harness-1e53ee8f/README.md) | Both builds and raw audits passed. Independently review the two candidate pairs. |
+| Nine resolver and authority campaigns and one integrated forwarder | [Companion replays](../evidence/s05/RESOLVER-REPLAY-74d2b654.md) and [integrated forwarding](../evidence/s05/integrated-forwarder-06127c1f/README.md) | Review the recorded differences and repeat affected schedules after runtime changes. |
+| Five transport checks | [Inventory, mapping and three profile groups](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-06127c1f) | Review eleven proposed pairs, duplicate counter blocks and unmeasured functions. |
+| Egress and TLS harness | [Eight profiles at `06127c1f`](../evidence/s03/release-harness-06127c1f/README.md) | Independently review four candidate pairs. |
+| UDP receive harness | [Twelve profiles at `1e53ee8f`](../evidence/s03/receive-harness-1e53ee8f/README.md) | Independently review the receive and truncation pairs. |
 
-The [full verifier](../tools/reference/verify_evidence.py) checked both Q045 reports and stopped at the integrated forwarder. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from these 17 campaigns.
+The registry detects changed paths. The [full verifier](../tools/reference/verify_evidence.py) checks recorded observations and source identities. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately.
 
 ## Authority views
 

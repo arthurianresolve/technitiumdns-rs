@@ -109,7 +109,7 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
-**27 December 2026.** At `0828406b` the [freshness check](../tools/decision-coverage/dnscrypt.py) rejected both the protocol and administration input digests. The [release capture and clean replay at `712e9def`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-712e9def) reproduced both profiles for that build. Refresh both release profiles and run an independent `--release --check` replay against the new inputs. The mismatch leaves current qualification open. It provides no evidence of a protocol regression.
+**27 December 2026.** The [release capture and clean replay at `30517c65`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-30517c65) reproduced both profiles after the [freshness check](../tools/decision-coverage/dnscrypt.py) rejected the earlier inputs. All 75 site maps and both event digests matched the [previous replay](../evidence/dnscrypt/REVIEW.md#decision-replay-at-712e9def). Both input checks now pass. Independent decision review remains open.
 
 The [release capture at `056dcffc`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-056dcffc) and its independent replay reproduced both sections for that build. They superseded the [older record](https://github.com/arthurianresolve/technitiumdns-rs/blob/0486d568/evidence/dnscrypt/decisions.json), which failed both input checks at `9e7819a3` after the lockfile change. The [161 DNSCrypt-enabled daemon tests](../evidence/s03/VALIDATION-2026-12-24.md) retain their separate functional scope.
 

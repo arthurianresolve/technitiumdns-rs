@@ -298,3 +298,21 @@ controls and Rust supplement formatting checks passed. The paired-sample
 check revalidated historical measurements. No new performance or MC/DC
 credit follows. The submitted SHA-256 is
 `732f653b2ad9a3c5b4f72996116f876cc5c6ebe285d9c850696655fbfa669506`.
+
+### Decision replay at `30517c65`
+
+The [previous record](https://github.com/arthurianresolve/technitiumdns-rs/blob/30517c65/evidence/dnscrypt/decisions.json)
+failed both input checks after the runtime changed. A locked offline
+Rust 1.99.1 release build captured both sections again on Linux x86_64.
+A second invocation with a fresh target directory reproduced both sections
+using the [same commands](#decision-replay-at-056dcffc). Source freshness,
+boundary controls and replay of the historical paired samples passed.
+
+The 57 protocol and 18 administration site maps, event digests, rules,
+compiler and profiles matched the previous record. Only the input,
+workspace and two executable digests changed in each section. The
+[published report](decisions.json) preserves the previous key order and
+matches the parsed capture. Its SHA-256 is
+`055a89fb28f95ab1a08971f5d2ba1b4c878290eeb1f99e31afdb839cb4edc04d`.
+Independent review remains open. This replay adds no performance or
+accepted MC/DC credit.

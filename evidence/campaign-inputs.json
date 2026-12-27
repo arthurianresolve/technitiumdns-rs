@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -30,7 +30,7 @@
         "S05-STALE-001",
         "S05-POS-EDE-ADMISSION"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -52,7 +52,7 @@
         "S06-LOCAL-001",
         "S06-LOCAL-002"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -74,7 +74,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -95,7 +95,7 @@
       "cases": [
         "S05-FORWARD-001"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -117,7 +117,7 @@
         "S05-FORWARD-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -171,7 +171,7 @@
       "cases": [
         "S03-CURRENT-REFRESH-001"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -191,7 +191,7 @@
       "cases": [
         "S03-MAPPING-DISPOSITION-001"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -211,7 +211,7 @@
       "cases": [
         "S03-CLIENT-FAIRNESS-001"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -231,7 +231,7 @@
       "cases": [
         "S03-LISTENER-SOCKET-001"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -251,7 +251,7 @@
       "cases": [
         "S03-HTTP-PHYSICAL-001"
       ],
-      "baseline": "f698fba4f9861448f667e99bb8feef4778ee8cf6",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -272,7 +272,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -324,7 +324,7 @@
         "S05-VIEW-001",
         "S05-VIEW-002"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -366,7 +366,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",
@@ -409,7 +409,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "a3b4dec1cb840c0284d5b2ce908d84677c5fe8f2",
+      "baseline": "30517c656d4c404771c4e4aef965730d8b7c7fe0",
       "inputs": [
         "crates",
         "vendor",

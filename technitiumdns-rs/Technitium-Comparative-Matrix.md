@@ -8,7 +8,7 @@ A green badge names the winner for one task and configuration. A documented feat
 
 [Xray-core](Technitium-Rust-Source-Audit.md#xray-core-source-supplement--23-december-2026) informed opt-in DoQ reuse and automatic cache reclamation. See [OxiDNS](#oxidns-supplement) for UDP reply sources and forwarding rules, and [EtchDNS](#etchdns-forwarding-comparison) for cache eviction, retries and shared lookups.
 
-**Verification.** The [offline verifier](../tools/reference/verify_evidence.py) passed both [Q045 comparisons](../evidence/s03/Q045-REVIEW-HANDOFF.md), then stopped at the integrated forwarder because its runtime inputs changed. [16 of 17 registered campaigns](Technitium-Material-Improvements.md#campaign-freshness) and [both DNSCrypt profiles](Technitium-Rust-DNSCrypt.md#local-branch-integration) need new captures. S01 and S03–S06 remain open.
+**Verification.** The [17 registered campaigns](Technitium-Material-Improvements.md#campaign-freshness) passed their source checks on the corrected ECS runtime. The [Q045 comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) and [S05 decisions](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) still require independent review. S01 and S03–S06 remain open.
 
 The [`909a835d` resource report](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d) separates configured limits, current ownership and unavailable samples. [Q046](Technitium-Material-Improvements.md#resource-reports) covers native and explicit-peer queues, charged caches, client admission and managed upstream connections. No matched original-server telemetry is available.
 

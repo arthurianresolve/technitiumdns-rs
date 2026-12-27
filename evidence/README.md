@@ -6,6 +6,22 @@ A report describes the source, inputs, build and schedule it names. Some
 archived filenames contain `current`. Use the source checks below to determine
 which reports still apply to the checked-out runtime.
 
+## Requalification after the ECS fix
+
+All [17 registered campaigns](../technitiumdns-rs/Technitium-Material-Improvements.md#campaign-freshness)
+passed their individual checks. The registry tracks the fifteen shared
+campaigns from `30517c65` and the two standalone harnesses from their
+respective builds. Each capture retains its producer identity.
+[Additional S05 replays](s05/RUNTIME-REPLAY-06127C1F.md) cover stale
+referrals, ECS, iterative negative responses and DNSSEC peers. The
+[adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md) remains open.
+
+Both [DNSCrypt release profiles](dnscrypt/REVIEW.md#decision-replay-at-30517c65)
+passed clean replay and source checks. The [full verifier](../tools/reference/verify_evidence.py)
+then reached the older [default-feature cache schedules](s05/cache-state/)
+and rejected their runtime source. The 17 registered checks cover only
+part of the integrated evidence.
+
 ## Source checks at `3500eb13`
 
 The [input report](../tools/reference/evidence_freshness.py) flagged 15 of

@@ -260,7 +260,7 @@ The [admission replay](../evidence/s05/admission-cache-5d958d51/report.json) cov
 
 **Q027 stale referral.** The [recovery replay](../evidence/s05/resolver-stale-referral-recovery-1296462.json) repeated both deadline orders with the default native reply TTL. The original cached empty NOERROR. Rust retained stale A until replacement. Other routes, configured TTLs and independent review remain open.
 
-**Remaining integration work.** Exercise shared work, cancellation, publication, cache charging and retirement with [resource reporting](Technitium-Material-Improvements.md#resource-reports) disabled and enabled. Repeat Q048 and Q049 with live authority before S05/S06 review. Both [DNSCrypt profiles](Technitium-Rust-DNSCrypt.md#local-branch-integration) require separate qualification.
+**Remaining integration work.** Exercise shared work, cancellation, publication, cache charging and retirement with [resource reporting](Technitium-Material-Improvements.md#resource-reports) disabled and enabled. Repeat Q048 and Q049 with live authority before S05/S06 review. Both [DNSCrypt profiles](Technitium-Rust-DNSCrypt.md#local-branch-integration) passed their separate release replays at `30517c65`. Independent decision review remains open.
 
 **Optional resolver controls.** [Authenticated validation reuse](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md#implemented-s05-b-reuse) and [adaptive forwarding](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md#implemented-s05-c-forwarding-controls) are opt-in. Repeat the signed, ECS and forwarding comparisons with each option off and on. Check the [received TTL correction](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md#audit-correction-received-validation-lifetimes) at `6b4176ec` with zero and shorter data and signature lifetimes.
 

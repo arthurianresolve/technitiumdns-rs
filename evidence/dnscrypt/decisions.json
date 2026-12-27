@@ -2,9 +2,9 @@
   "admin": {
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
     "events": "1ee303c3196c42fdc885594592f2e8d502ddc247c3dac037c65e44704ba0acb1",
-    "executable": "8e5c149303370ef68c108a74fefb841b3e1e67332e0d8d439326631fc9574704",
-    "inputs": "1569eb57f66e9e4eefff6f6079241ba8abe4161547a028ad275b2718be39e809",
-    "plain_executable": "8def946dcf2d318a4dabdf9ac942f2db7c3b2f2ee73e591ba8fce61927a06fe4",
+    "executable": "fe7c25771182ecd0ecbac60c4dbbada73fd0ab06007624cb106d122647bfd443",
+    "inputs": "4e2293dc734ef008859069764b1be61be685d735f41b45d64f15f385c4241511",
+    "plain_executable": "c6b88f6a2ed625e118b1ce18d242514d3eb9189b47efcb8436ccc62e3eab632b",
     "profile": "release",
     "rule": "DC-TRACE-2",
     "sites": {
@@ -315,14 +315,14 @@
         "symbol": "respond"
       }
     },
-    "workspace": "dc4c61adfecb449b3d9edec79e088b8d80d683d9776d3c3a488c5de8a6a4d88d"
+    "workspace": "6fe354443e5efdd72d2088995333bea3ea27ba13ccf6f7a419bb4a3fb2370a65"
   },
   "protocol": {
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
     "events": "2ec848f9d2f9a28eb5c1b35850c378814827c0085323b8ef42ee62b8190754f7",
-    "executable": "381396663393245eccec819b53b8b9bf3396fcf01c1aae6fd4b406234aae58ec",
-    "inputs": "47c630c7d59be01b5d3139c106338d5b0ac8d83a0a71abe507b9d3753107e563",
-    "plain_executable": "0b392c74694337f7bf43658346623da5206ee29ff028fb601e41d15cfae5363d",
+    "executable": "5db84ea6a6934fb76800c09c17224e65ae1b03082f25182ac0a82d87b9bd723d",
+    "inputs": "f888144fc682ed036d7b67e91e1ec9268db4fd215cb41d8cef25b42248c7a31e",
+    "plain_executable": "00819fe32411f844a7a1c7a3edc9dfcc18144989e3adf16f426b68d90c730d29",
     "profile": "release",
     "rule": "DC-TRACE-2",
     "sites": {
@@ -1291,6 +1291,6 @@
         "symbol": "receive_at"
       }
     },
-    "workspace": "dc4c61adfecb449b3d9edec79e088b8d80d683d9776d3c3a488c5de8a6a4d88d"
+    "workspace": "6fe354443e5efdd72d2088995333bea3ea27ba13ccf6f7a419bb4a3fb2370a65"
   }
 }
