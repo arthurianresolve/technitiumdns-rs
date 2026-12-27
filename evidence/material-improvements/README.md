@@ -237,8 +237,8 @@ are rejected, and the complete-runtime/source guards pass. Both builds record
 the same current `egress.rs` digest `07136d5d…`; their binaries, certificates
 and profiles are independent. The focused release-harness suite passes ten
 tests. This closes the current qualification for this isolated S03 harness
-only. Other runtime campaigns, including the receive harness, remain stale and
-the full evidence verifier still rejects the older integrated-forwarder
+only. Other runtime campaigns, including integrated forwarding, remain stale
+and the full evidence verifier still rejects the older integrated-forwarder
 receipt. No accepted MC/DC pair, complete denominator or independent review is
 claimed. See [the current harness record](../s03/release-harness-8f28c25d/README.md).
 
@@ -297,6 +297,18 @@ and historical S03 checker corrections. Those incoming changes alter no Rust
 runtime inputs. Their immutable reports retain their recorded scope. The main
 verifier explicitly requires current egress/TLS and UDP-receive harness
 qualification before proceeding to historical S03 summaries. The freshness
-report still marks all seventeen registered campaigns for requalification on
-this material runtime. None of the preceding receipts or functional test
-passes supplies current-source replay, independent review or slice acceptance.
+The release and receive harnesses are now current-source qualified and their
+campaign baselines use the exact captured runtime. The other fifteen registered
+campaigns still require requalification. None of the preceding receipts or
+functional test passes supplies independent review or slice acceptance.
+
+## Current UDP receive and truncation harness
+
+Two independent optimized builds replay the frozen wildcard, concrete and
+oversized-packet cases against runtime `18046747`. Twelve isolated executions
+have distinct processes and profiles; both compiled pairs reconstruct and all
+seven negative controls reject. The current receive qualification passes its
+raw audit and source guard. It grants no daemon release or accepted MC/DC
+credit. The other runtime campaigns remain unqualified, and the full evidence
+verifier still first rejects the integrated-forwarder runtime receipt. See
+[the current receive record](../s03/receive-harness-18046747/README.md).

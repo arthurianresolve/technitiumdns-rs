@@ -14,8 +14,8 @@ from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_udp_destination_single.py'
-FOLDER = ROOT / 'evidence/s03/receive-harness-fe9b24ed'
-GROUP_SHA = 'dc287a42dbe5f5a1cfca33c413942865799aa16bb565b55421eae9247a05c2ba'
+FOLDER = ROOT / 'evidence/s03/receive-harness-18046747'
+GROUP_SHA = 'd26fc0cabe1bb339923860bdab08fd8b8e0587d26cc3ac6366b5730fb6a8f835'
 
 
 def collector():

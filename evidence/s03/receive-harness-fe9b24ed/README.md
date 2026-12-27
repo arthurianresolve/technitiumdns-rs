@@ -1,4 +1,4 @@
-# Current UDP receive and truncation harness
+# Historical UDP receive and truncation harness
 
 At producer `fe9b24ed`, two freshly compiled optimized nightly harnesses
 repeat wildcard, concrete and oversized-packet cases twice each. All twelve
@@ -31,6 +31,9 @@ lookup. Two preliminary collections then exposed Cargo reusing an existing
 binary; they are excluded from the fresh-build claim. Their logs and partial
 artifacts remain outside Git. The corrected collector produced the reports
 above without changing case expectations or production behavior.
+
+This group remains bound to its recorded runtime. Current-source qualification
+is in [receive-harness-18046747](../receive-harness-18046747/README.md).
 
 The combined receive, archived-follow-up, checker, fixture and freshness suite
 passes 53 tests. Its archived fixture now checks out only the pinned source

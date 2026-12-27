@@ -534,7 +534,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "e2918637e166b2d09ecabe0d165063ec36a4c424",
+      "baseline": "8f28c25dfca1db50a6b184d3b93ab53a10f18acb",
       "inputs": [
         "crates",
         "vendor",
@@ -543,8 +543,9 @@
         "rust-toolchain.toml",
         ".cargo",
         "tools/reference/runtime_source.py",
-        "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage/s03_release_cases.py",
+        "tools/decision-coverage/s03_release_cases.rs",
+        "tools/decision-coverage/s03_tls12_peer.py"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -556,7 +557,7 @@
         "S03-UDP-DEST-RECEIVE-CONCRETE",
         "S03-UDP-DEST-RECEIVE-TRUNCATED"
       ],
-      "baseline": "fe9b24ed8790cce42edceab3d6483f7b0f719a90",
+      "baseline": "180467474af2d177b220b04471d573257b679f3e",
       "inputs": [
         "crates",
         "vendor",
@@ -565,8 +566,8 @@
         "rust-toolchain.toml",
         ".cargo",
         "tools/reference/runtime_source.py",
-        "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage/s03_udp_destination_single.py",
+        "tools/decision-coverage/s03_udp_destination_single.rs"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     }
