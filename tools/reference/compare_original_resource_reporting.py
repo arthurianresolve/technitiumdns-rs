@@ -92,7 +92,7 @@ def validate(records: list[dict]) -> dict:
                 row.get("flight_key_after_first_disconnect") != 1 or \
                 row.get("flight_key_after_all_disconnects") != 1 or \
                 row.get("flight_key_after_peer_release") != 0 or \
-                not isinstance(row.get("warm_cache_reply"), str):
+                not isinstance(row.get("surviving_udp_reply"), str):
             fail(f"{name} shared work did not survive both caller disconnects and settle after peer release")
     if native.get("peer_queries", 0) < 1:
         fail("native iterative peer did not observe a query")

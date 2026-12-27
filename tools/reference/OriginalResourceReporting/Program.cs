@@ -173,7 +173,7 @@ Write(new
     flight_key_after_all_disconnects = nativeResult.FlightsAfterAllDisconnects,
     flight_key_after_peer_release = nativeResult.FlightsAfterRelease,
     peer_queries = nativeResult.PeerQueries,
-    warm_cache_reply = nativeResult.WarmCacheReply,
+    surviving_udp_reply = nativeResult.SurvivingUdpReply,
     cache_records_after_reply = nativeServer.CacheZoneManager.TotalEntries
 });
 Write(nativeResult.AfterFirstDisconnectSnapshot);
@@ -198,7 +198,7 @@ Write(new
     flight_key_after_peer_release = tlsResult.FlightsAfterRelease,
     peer_queries = tlsPeer.AcceptedQueries,
     tls_accepts = tlsPeer.AcceptedConnections,
-    warm_cache_reply = tlsResult.WarmCacheReply
+    surviving_udp_reply = tlsResult.SurvivingUdpReply
 });
 Write(tlsResult.AfterFirstDisconnectSnapshot);
 Write(tlsResult.HeldSnapshot);
@@ -348,15 +348,16 @@ static async Task<ScenarioResult> RunNativeScenarioAsync(DnsServer server, UdpCl
     var heldAfterCancel = Snapshot("native", "held_after_caller_disconnect", server);
     if (FlightCount(server) != 1 || QueueOccupancy(server) != 0)
         throw new InvalidDataException("Native held work did not remain owned after all callers disconnected");
+    using var survivor = NewUdpClient(listen);
+    ushort survivorId = checked((ushort)(firstId + 2));
+    await survivor.SendAsync(Wire(Query(survivorId, name, udpLimit)), token);
+    await Task.Delay(joinObservationMs, token);
     var response = Answer(upstream, answer, udpLimit);
     await peer.SendAsync(Wire(response), request.RemoteEndPoint, token);
-    await WaitUntilAsync(() => FlightCount(server) == 0, token);
-    using var warm = NewUdpClient(listen);
-    ushort warmId = checked((ushort)(firstId + 2));
-    await warm.SendAsync(Wire(Query(warmId, name, udpLimit)), token);
-    var reply = await warm.ReceiveAsync(token);
+    var reply = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
     DnsDatagram parsed = ReadPacket(reply.Buffer);
-    ValidateReply(parsed, warmId, name);
+    ValidateReply(parsed, survivorId, name);
+    await WaitUntilAsync(() => FlightCount(server) == 0, token);
     await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
         .WaitAsync(TimeSpan.FromSeconds(5), token);
     long clientQueryCountDelta = server.StatsManager.TotalQueries - queriesBefore;
@@ -420,13 +421,14 @@ static async Task<ScenarioResult> RunTlsScenarioAsync(DnsServer server, TlsPeer 
     var heldAfterCancel = Snapshot("explicit_dot", "held_after_caller_disconnect", server);
     if (FlightCount(server) != 1 || TlsPoolSnapshot().transactions != 1)
         throw new InvalidDataException("Explicit DoT work did not remain owned after all callers disconnected");
+    using var survivor = NewUdpClient(listener);
+    ushort survivorId = checked((ushort)(firstId + 2));
+    await survivor.SendAsync(Wire(Query(survivorId, name, udpLimit)), token);
+    await Task.Delay(joinObservationMs, token);
     await peer.SendAnswerAsync(request, Answer(request.Query, answer, udpLimit), token);
+    var reply = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+    ValidateReply(ReadPacket(reply.Buffer), survivorId, name);
     await WaitUntilAsync(() => FlightCount(server) == 0 && TlsPoolSnapshot().transactions == 0, token);
-    using var warm = NewUdpClient(listener);
-    ushort warmId = checked((ushort)(firstId + 2));
-    await warm.SendAsync(Wire(Query(warmId, name, udpLimit)), token);
-    var reply = await warm.ReceiveAsync(token);
-    ValidateReply(ReadPacket(reply.Buffer), warmId, name);
     await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
         .WaitAsync(TimeSpan.FromSeconds(5), token);
     long clientQueryCountDelta = server.StatsManager.TotalQueries - queriesBefore;
@@ -818,7 +820,7 @@ record ScenarioResult(bool CallersDisconnected, int FlightsAfterFirstDisconnect,
     int FlightsAfterAllDisconnects, int FlightsAfterRelease, int PeerQueries,
     int EstablishedCallersWhileHeld, int EstablishedCallersAfterFirstDisconnect,
     int EstablishedCallersAfterAllDisconnects, long ClientQueryCountDelta,
-    string WarmCacheReply, object AfterFirstDisconnectSnapshot, object HeldSnapshot);
+    string SurvivingUdpReply, object AfterFirstDisconnectSnapshot, object HeldSnapshot);
 
 sealed class TlsPeer(TcpListener listener, X509Certificate2 certificate, CancellationToken token)
 {
