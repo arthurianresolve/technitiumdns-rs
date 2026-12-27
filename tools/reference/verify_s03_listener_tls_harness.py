@@ -1,0 +1,213 @@
+"""Verify current-source listener TLS harness observations and build separation."""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from compare_policy_lists import require
+from runtime_qualification import qualify_runtime_source
+
+ROOT = Path(__file__).resolve().parents[2]
+COLLECTOR = 'tools/decision-coverage/s03_listener_tls_current.py'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-06127c1'
+GROUP_SHA = None
+CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
+PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
+         'rejected TLSv1.2', 'rejected malformed client',
+         'timed out waiting for TLS handshake')
+SELECTORS = ('S03-TLS-LISTENER.quic.C1', 'S03-TLS-LISTENER.policy.C2')
+HANDSHAKE_SELECTORS = ('S03-EARLY.handshake-deadline.C1', 'S03-EARLY.handshake-result.C1')
+
+
+def collector():
+    spec = importlib.util.spec_from_file_location('current_listener_tls_collector', ROOT / COLLECTOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def digest(value):
+    return type(value) is str and re.fullmatch('[a-f0-9]{64}', value) is not None
+
+
+def blob(commit, path):
+    return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
+
+
+def validate(report):
+    tool = collector()
+    require(report['schema'] == 'technitiumdns-rs.s03-listener-tls-current.v1'
+            and report['profile'] == 'nightly optimized release harness'
+            and report['daemon_release_credit'] is False
+            and report['accepted_pair_credit'] == 0
+            and report['review_status'] == 'pending independent review',
+            'current listener TLS report schema or scope differs')
+    commit = report['runtime_commit']
+    require(type(commit) is str and re.fullmatch('[a-f0-9]{40}', commit) is not None,
+            'current listener TLS runtime revision is invalid')
+    qualify_runtime_source(report['runtime_source'], ROOT, commit)
+    require(report['crate_tree'] == report['runtime_source']['objects']['crates'],
+            'current listener TLS crate tree differs')
+    selected_paths = {str(tool.SOURCE.relative_to(ROOT)), str(tool.RUST.relative_to(ROOT)),
+                      str(Path(COLLECTOR)),
+                      'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'}
+    require(set(report['inputs_sha256']) == selected_paths,
+            'current listener TLS input inventory differs')
+    for path, expected in report['inputs_sha256'].items():
+        require(hashlib.sha256(blob(commit, path)).hexdigest() == expected
+                and hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected,
+                f'current listener TLS committed input differs: {path}')
+    require(report['source_sha256'] == report['inputs_sha256'][str(tool.SOURCE.relative_to(ROOT))]
+            and report['harness_sha256'] == report['inputs_sha256'][str(tool.RUST.relative_to(ROOT))]
+            and report['collector_sha256'] == hashlib.sha256((ROOT / COLLECTOR).read_bytes()).hexdigest(),
+            'current listener TLS source or collector digest differs')
+    selected = tool.condition_sites(tool.SOURCE.read_text())
+    handshake_line = tool.handshake_start(tool.SOURCE.read_text())
+    require(report['condition_sites'] == selected and report['handshake_start_line'] == handshake_line,
+            'current listener TLS source coordinates differ')
+    require(report['handshake_mapping_status'] in (
+        'mapped', 'no branch record in LLVM condition export; coverage open'),
+        'current listener handshake mapping disposition differs')
+    build = report['build']
+    require(type(build['compiler']) is list and build['compiler']
+            and 'nightly' in build['compiler'][0]
+            and 'host: x86_64-unknown-linux-gnu' in build['compiler']
+            and build['flags'] == tool.FLAGS and build['profile'] == 'release'
+            and build['target'] == 'x86_64-unknown-linux-gnu'
+            and build['fresh_harness'] is True
+            and build['cargo_args'][-1] == '--message-format=json'
+            and all(digest(build[key]) for key in ('binary_sha256', 'build_log_sha256',
+                                                   'lock_sha256', 'manifest_sha256',
+                                                   'certificate_sha256')),
+            'current listener TLS build identity differs')
+    rows_by_repetition = report['repetitions']
+    require(len(rows_by_repetition) == 2, 'current listener TLS repetition is missing')
+    profiles = set()
+    expected_counts = {
+        'quic': [(0, 1), (1, 0), (0, 1), (0, 1), (0, 1)],
+        'policy': [(0, 1), (0, 0), (1, 0), (0, 1), (0, 1)],
+    }
+    for rows in rows_by_repetition:
+        require([row['case'] for row in rows] == [f'S03-LISTENER-TLS-{case.upper()}' for case in CASES],
+                'current listener TLS case schedule differs')
+        for index, row in enumerate(rows):
+            require(row['application'] == 'pass' and row['peer_verdict'] == PEERS[index]
+                    and row['binary_sha256'] == build['binary_sha256']
+                    and digest(row['profile_sha256']) and row['profile_sha256'] not in profiles
+                    and digest(row['export_sha256']) and digest(row['stdout_sha256'])
+                    and hashlib.sha256(row['stdout'].encode()).hexdigest() == row['stdout_sha256'],
+                    'current listener TLS application or artifact identity differs')
+            profiles.add(row['profile_sha256'])
+            require(set(row['sites']) == set(expected_counts),
+                    'current listener TLS condition set differs')
+            for name, site in row['sites'].items():
+                location = selected[name]
+                require(site['line'] == location['line'] and site['column'] == location['column']
+                        and 'server_config' in site['compiled_occurrence']
+                        and site['function_count'] == 1
+                        and (site['true_count'], site['false_count']) == expected_counts[name][index],
+                        'current listener TLS condition outcome differs')
+            branches = row['handshake_branches']
+            require(type(branches) is list and len(branches) == 2,
+                    'current listener handshake conditions are not both mapped')
+            for branch in branches:
+                require(handshake_line <= branch['line'] <= handshake_line + 12
+                        and all(type(branch[key]) is int and branch[key] >= 0
+                                for key in ('function_count', 'true_count', 'false_count'))
+                        and 'serve_dot_with_admission' in branch['compiled_occurrence'],
+                        'current listener handshake branch mapping differs')
+    require(len(profiles) == 10
+            and [row['handshake_branches'] for row in rows_by_repetition[0]]
+            == [row['handshake_branches'] for row in rows_by_repetition[1]]
+            and report['handshake_mapping_status'] == 'mapped',
+            'current listener TLS repeat or profile identity differs')
+    expected_handshake = {
+        'dot-default': ((1, 0), (1, 0)),
+        'doq-default': ((0, 0), (0, 0)),
+        'dot-required': ((1, 0), (0, 1)),
+        'dot-bad-client': ((1, 0), (0, 1)),
+        'dot-timeout': ((0, 1), (0, 0)),
+    }
+    branch_sites = [(row['line'], row['column'])
+                    for row in rows_by_repetition[0][0]['handshake_branches']]
+    require(len(set(branch_sites)) == 2, 'current handshake conditions do not have distinct sites')
+    for rows in rows_by_repetition:
+        for case, row in zip(CASES, rows, strict=True):
+            branches = row['handshake_branches']
+            expected_calls = 0 if case == 'doq-default' else 1
+            require([(branch['line'], branch['column']) for branch in branches] == branch_sites
+                    and [(branch['true_count'], branch['false_count']) for branch in branches]
+                    == list(expected_handshake[case]),
+                    'current handshake path does not isolate timeout and TLS completion')
+            require([branch['function_count'] for branch in branches]
+                    == [expected_calls, expected_calls]
+                    and [branch['compiled_occurrence'] for branch in branches]
+                    == [rows_by_repetition[0][0]['handshake_branches'][0]['compiled_occurrence'],
+                        rows_by_repetition[0][0]['handshake_branches'][1]['compiled_occurrence']],
+                    'current handshake source occurrence differs across cases')
+    require(report['pairs'] == [
+        dict(site=SELECTORS[0], cases=[rows_by_repetition[0][0]['case'], rows_by_repetition[0][1]['case']]),
+        dict(site=SELECTORS[1], cases=[rows_by_repetition[0][0]['case'], rows_by_repetition[0][2]['case']]),
+        dict(site=HANDSHAKE_SELECTORS[0], cases=[rows_by_repetition[0][0]['case'],
+                                                 rows_by_repetition[0][4]['case']]),
+        dict(site=HANDSHAKE_SELECTORS[1], cases=[rows_by_repetition[0][0]['case'],
+                                                 rows_by_repetition[0][3]['case']]),
+    ], 'current listener TLS candidate pair inventory differs')
+    return 2
+
+
+def validate_repetition(reports):
+    require(len(reports) == 2, 'current listener TLS independent build is missing')
+    for report in reports:
+        validate(report)
+    first, second = reports
+    profiles = {row['profile_sha256'] for report in reports for rows in report['repetitions'] for row in rows}
+    require(first['runtime_source'] == second['runtime_source']
+            and first['runtime_commit'] == second['runtime_commit']
+            and first['inputs_sha256'] == second['inputs_sha256']
+            and first['condition_sites'] == second['condition_sites']
+            and first['build']['binary_sha256'] != second['build']['binary_sha256']
+            and first['build']['certificate_sha256'] != second['build']['certificate_sha256']
+            and len(profiles) == 20
+            and [[[(branch['line'], branch['column'], branch['function_count'],
+                    branch['true_count'], branch['false_count'])
+                   for branch in row['handshake_branches']] for row in rows]
+                 for rows in first['repetitions']]
+            == [[[(branch['line'], branch['column'], branch['function_count'],
+                   branch['true_count'], branch['false_count'])
+                  for branch in row['handshake_branches']] for row in rows]
+                for rows in second['repetitions']],
+            'current listener TLS builds or profiles were reused')
+    return dict(candidate_pairs=4, physical_executions=20,
+                handshake_remapping='mapped to two source conditions; independent review pending',
+                accepted_pairs=0)
+
+
+def verify():
+    require(GROUP_SHA is not None, 'current listener TLS capture is not pinned')
+    from reviewed_evidence import verify_group
+    paths = [FOLDER / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, paths, GROUP_SHA, 'current listener TLS harness')
+    return validate_repetition([json.loads(path.read_bytes()) for path in paths])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--audit', type=Path, nargs=2, metavar=('RUN_A', 'RUN_B'))
+    args = parser.parse_args()
+    if args.audit:
+        reports = [json.loads((path / 'observations.json').read_bytes()) for path in args.audit]
+        print(validate_repetition(reports))
+        tool = collector()
+        for path in args.audit:
+            tool.replay(path.resolve())
+    else:
+        print(verify())
+
+
+if __name__ == '__main__':
+    main()
