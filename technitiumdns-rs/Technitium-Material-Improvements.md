@@ -6,7 +6,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 | Slice | Recommendation | Implementation in this increment | Remaining work |
 |---|---|---|---|
-| S00 | Identify campaigns affected by input changes | The [freshness report](../tools/reference/evidence_freshness.py) checks 18 registered campaigns for changes to committed and local inputs, missing paths and ignored Cargo configuration. | [Requalify affected captures](#campaign-freshness). Add historical and target-host performance campaigns and record build-environment identities. |
+| S00 | Identify campaigns affected by input changes | The [freshness report](../tools/reference/evidence_freshness.py) checks 23 registered campaigns for changes to committed and local inputs, missing paths and ignored Cargo configuration. | [Requalify affected captures](#campaign-freshness). Add historical and target-host performance campaigns and record build-environment identities. |
 | S01 | Consolidate resource budgets and shutdown reconciliation | [Version 4 reports](#resource-reports) sample native and explicit-peer work, cache charges, client admission, managed upstream ownership, native cache expiry reclamations and FIFO evictions, and omitted response diagnostics. | The pinned-original and Rust candidate Q046 captures now have an 11-field mapping and both lifecycle schedules. Complete independent review and S01 acceptance. Candidate-only ownership checks are recorded in the [Q046 follow-up](../evidence/material-improvements/q046-ownership-follow-up.md). Default Hickory pooling, unbudgeted sockets and future application tasks remain unmeasured. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
 | S03 | Close current-source DoT handshake replay mapping | The [current listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolates deadline expiry and handshake success as separate source conditions across five cases, two builds and twenty replayed profiles. | All four candidate pairs remain pending independent review; this harness carries no daemon release credit and does not close Q037 or the S03 denominator. |
@@ -26,6 +26,8 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
+The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression and fresh cold/warm daemon controls. The final workspace has 1,134 passing tests and 16 explicit ignores; build and strict all-target Clippy pass. The broader S05 audit remains at 2 of 42 passing, with 40 needing requalification. Further DNAME variants, original comparison, independent review and acceptance remain open.
+
 The Q046 ownership merge (`c9143453`) and resource API Rustdoc changed the full
 crate tree. Current-runtime qualification is open; earlier report identities
 remain intact. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md)
@@ -38,10 +40,10 @@ See the [runtime qualification summary](../evidence/README.md#current-runtime-qu
 |---|---|---|
 | Integrated forwarding and nine companion campaigns | [Forwarding replay](../evidence/s05/integrated-forwarder-a7330b6f/README.md) and [companion replays](../evidence/s05/RESOLVER-REPLAY-1024c3eb.md) | Review the 32 signature differences per signed run and upstream DO differences. |
 | Five S03 transport checks | [Inventory, mapping and 58 profiles](../evidence/s03/current-refresh-a7330b6f/README.md) | Review eleven proposed pairs, duplicate physical blocks, skipped evaluations and counterless functions. |
-| Three current transport harnesses | [40 profiles at `a7330b6f`](../evidence/s03/receive-harness-a7330b6f/README.md) | Independently review all ten candidate pairs. |
-| S04 feed observations outside the registry | [18 profiles](../evidence/s04/feed-status/README.md) | Review four proposed pairs. |
+| Three transport harnesses | [40 profiles at `a7330b6f`](../evidence/s03/receive-harness-a7330b6f/README.md) | Independently review all ten candidate pairs. |
+| S04 policy and feed observations | [Scoped reconciliation](../evidence/s04/policy-68dc24e0/README.md) | Requalify the registered policy/feed check after the runtime change and review the proposed pairs. |
 
-The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration), [ECS route matrix](../evidence/s05/ECS-ROUTE-REPLAY-A7330B6F.md), [denial corpus](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) and [VM108 pressure trial](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) sit outside the campaign registry.
+The separately registered S05 followup check includes the [denial corpus](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation), ECS schedules and [VM108 pressure trial](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration), with individual source guards. The [DNSCrypt profile replay](Technitium-Rust-DNSCrypt.md#local-branch-integration) retains its separate checks. The [latest registered audit](../evidence/material-improvements/campaign-verification-dname-6f3bb89a.json) has one campaign passing and 22 requiring requalification; it grants no review or acceptance credit.
 
 ## Authority views
 

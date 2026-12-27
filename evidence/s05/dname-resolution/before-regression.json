@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "case": "S05-VALIDATION-002/R8198-DNAME/descendant-redirection",
+  "source_commit": "165b5f261853f1490e87c48e2f4df0ac9e390037",
+  "source_state": "exact committed baseline plus the separately identified untracked regression overlay",
+  "overlay_path": "crates/tdns-resolver/tests/dname_resolution.rs",
+  "overlay_sha256": "3b34c01826906dcd9e97313cdc9cb91362e072bffd60e4302fc08d452c9daaae",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "command": [
+    "cargo",
+    "+1.99.1",
+    "test",
+    "--locked",
+    "--offline",
+    "-p",
+    "tdns-resolver",
+    "--test",
+    "dname_resolution"
+  ],
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_BUILD_JOBS": "4"
+  },
+  "binary_sha256": "edeb4ea8cf67972243ac879a99a1140ea6036c2febd99713ff784121b1726570",
+  "log_sha256": "41280ee8b38dedb1a6b2a11a2e2f259f207d55e16d1322083068573b93a7bcc7",
+  "result": {
+    "exit_code": 101,
+    "passed": 3,
+    "failed": 3,
+    "ignored": 0
+  },
+  "first_mismatch": {
+    "expected_cname_proof": "Secure",
+    "observed_cname_proof": "Bogus",
+    "dname_proof": "Secure",
+    "terminal_proof": "Secure"
+  },
+  "failures": [
+    "s05_validation_002_signed_dname_authenticates_the_derived_unsigned_cname",
+    "s05_validation_002_dname_alias_proof_preserves_zero_ttl_and_record_order_independence",
+    "s05_validation_002_mixed_case_dname_target_uses_canonical_signature_data"
+  ]
+}

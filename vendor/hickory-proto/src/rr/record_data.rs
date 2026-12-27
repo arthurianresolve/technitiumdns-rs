@@ -24,8 +24,8 @@ use crate::{
     error::ProtoResult,
     rr::{
         rdata::{
-            A, AAAA, ANAME, CAA, CERT, CNAME, CSYNC, HINFO, HTTPS, MX, NAPTR, NS, NULL, OPENPGPKEY,
-            OPT, PTR, SMIMEA, SOA, SRV, SSHFP, SVCB, TLSA, TSIG, TXT,
+            A, AAAA, ANAME, CAA, CERT, CNAME, CSYNC, DNAME, HINFO, HTTPS, MX, NAPTR, NS, NULL,
+            OPENPGPKEY, OPT, PTR, SMIMEA, SOA, SRV, SSHFP, SVCB, TLSA, TSIG, TXT,
         },
         record_type::RecordType,
         Name, RecordData, RecordDataDecodable,
@@ -190,6 +190,10 @@ pub enum RData {
     /// the description of name server logic in [RFC-1034] for details.
     /// ```
     CNAME(CNAME),
+
+    /// RFC 6672 subtree redirection. The target name is never compressed on the
+    /// wire and is lowercased when constructing DNSSEC canonical RDATA.
+    DNAME(DNAME),
 
     /// ```text
     /// 2.1.  The CSYNC Resource Record Format
@@ -856,6 +860,7 @@ impl RData {
             Self::CAA(..) => RecordType::CAA,
             Self::CERT(..) => RecordType::CERT,
             Self::CNAME(..) => RecordType::CNAME,
+            Self::DNAME(..) => RecordType::DNAME,
             Self::CSYNC(..) => RecordType::CSYNC,
             Self::HINFO(..) => RecordType::HINFO,
             Self::HTTPS(..) => RecordType::HTTPS,
@@ -926,6 +931,10 @@ impl RData {
             RecordType::CNAME => {
                 trace!("reading CNAME");
                 CNAME::read(decoder).map(Self::CNAME)
+            }
+            RecordType::DNAME => {
+                trace!("reading DNAME");
+                DNAME::read(decoder).map(Self::DNAME)
             }
             RecordType::CSYNC => {
                 trace!("reading CSYNC");
@@ -1068,7 +1077,7 @@ impl RData {
             RecordType::CERT => Self::CERT(CERT::from_tokens(tokens)?),
             RecordType::CNAME => Self::CNAME(CNAME(Name::from_tokens(tokens, origin)?)),
             RecordType::CSYNC => Self::CSYNC(CSYNC::from_tokens(tokens)?),
-            RecordType::DNAME => return Err(ParseError::UnsupportedRecordType(record_type)),
+            RecordType::DNAME => Self::DNAME(DNAME(Name::from_tokens(tokens, origin)?)),
             RecordType::HINFO => Self::HINFO(HINFO::from_tokens(tokens)?),
             RecordType::HTTPS => Self::HTTPS(HTTPS(SVCB::from_tokens(tokens)?)),
             RecordType::IXFR => return Err(ParseError::from("parsing IXFR doesn't make sense")),
@@ -1206,6 +1215,7 @@ impl BinEncodable for RData {
             Self::CAA(caa) => caa.emit(encoder),
             Self::CERT(cert) => cert.emit(encoder),
             Self::CNAME(cname) => cname.emit(encoder),
+            Self::DNAME(dname) => dname.emit(encoder),
             Self::NS(ns) => ns.emit(encoder),
             Self::PTR(ptr) => ptr.emit(encoder),
             Self::CSYNC(csync) => csync.emit(encoder),
@@ -1265,6 +1275,7 @@ impl fmt::Display for RData {
             Self::CERT(cert) => w(f, cert),
             // to_lowercase for rfc4034 and rfc6840
             Self::CNAME(cname) => w(f, cname),
+            Self::DNAME(dname) => w(f, dname),
             Self::NS(ns) => w(f, ns),
             Self::PTR(ptr) => w(f, ptr),
             Self::CSYNC(csync) => w(f, csync),
@@ -1555,6 +1566,7 @@ mod tests {
             RData::CAA(..) => RecordType::CAA,
             RData::CERT(..) => RecordType::CERT,
             RData::CNAME(..) => RecordType::CNAME,
+            RData::DNAME(..) => RecordType::DNAME,
             RData::CSYNC(..) => RecordType::CSYNC,
             RData::HINFO(..) => RecordType::HINFO,
             RData::HTTPS(..) => RecordType::HTTPS,

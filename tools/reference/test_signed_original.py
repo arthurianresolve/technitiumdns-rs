@@ -7,12 +7,13 @@ from denial_replay import pinned
 import verify_integrated_bounds as integrated
 import verify_signed_original as original
 import verify_signed_shapes as shapes
+import verify_signed_stale_ttl as stale
 
 
 class SignedComparisonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.reports = {m: pinned(m.REPORT, m.REPORT_SHA) for m in (integrated, original, shapes)}
+        cls.reports = {m: pinned(m.REPORT, m.REPORT_SHA) for m in (integrated, original, shapes, stale)}
 
     def reject(self, module, index, change, error):
         report = self.reports[module]
@@ -23,9 +24,17 @@ class SignedComparisonTests(unittest.TestCase):
             module.validate(dict(report, rows=rows), require_current=False)
 
     def test_complete_replays(self):
-        for module, replies in ((integrated, 192), (original, 626), (shapes, 64)):
+        for module, replies in ((integrated, 192), (original, 626), (shapes, 64), (stale, 160)):
             with self.subTest(module=module.__name__):
                 self.assertEqual(module.validate(self.reports[module], require_current=False)['replies'], replies)
+
+    def test_a_later_valid_build_cannot_replace_the_recorded_capture_image(self):
+        later = pinned(original.ROOT / 'evidence/s05/denial-corpus-68dc24e0/build.json',
+                       '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a')
+        for module in (integrated, shapes, stale):
+            report = dict(self.reports[module], build=later)
+            with self.subTest(module=module.__name__), self.assertRaisesRegex(ValueError, 'build differs'):
+                module.validate(report, require_current=False)
 
     def test_dispatch_refusal_is_distinct_from_authenticated_nodata(self):
         self.reject(original, 4, lambda r: r['replies'][2].update(flags=0x81a0), 'flags')

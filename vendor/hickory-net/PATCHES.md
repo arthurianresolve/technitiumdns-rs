@@ -91,3 +91,17 @@ cache minimum cannot extend that bound. Skip zero-lifetime signed verdicts
 and recheck the selected signature's wall-clock window on cache hits.
 The [signed reuse tests](../../crates/tdns-resolver/tests/validation_reuse.rs)
 vary both initial and later TTLs and count parent lookups.
+
+## S05-DNAME-REDIRECTION
+
+The ordinary answer validator authenticates an unsigned synthesized CNAME only
+after verifying its response-local DNAME, checking the exact descendant suffix
+substitution and requiring a unique alias and DNAME target. Explicitly signed
+CNAMEs keep ordinary signature verification. Derived TTLs are bounded by the
+received alias and validated DNAME lifetimes. DNAME records in authorities or
+additionals cannot authorize an answer alias. The source-order-independent
+deferral avoids querying DS/NS for an alias whose proof comes from the DNAME.
+
+Case: `S05-VALIDATION-002/R8198-DNAME/descendant-redirection`. Regressions are in
+`crates/tdns-resolver/tests/dname_resolution.rs`. This correction does not enable
+aggressive synthesis or supply independent review or measured decision coverage.

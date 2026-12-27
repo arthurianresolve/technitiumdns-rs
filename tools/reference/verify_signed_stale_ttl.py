@@ -6,7 +6,7 @@ import subprocess
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX
-from denial_corpus_cases import BUILD_SHA, FOLDER, ROOT, sha
+from denial_corpus_cases import ROOT, sha
 from denial_replay import pinned
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
@@ -19,6 +19,8 @@ from verify_validation_lifetimes import CHAIN, check_pair
 CAPTURE = '6a37b0a1f1ffc9d9e7800cddd7861a1a27e90375'
 REPORT = ROOT / 'evidence/s05/stale-ttl-d465cf5e/signed.json.gz'
 REPORT_SHA = '98c8f6ea9155c1e8a938988037ea39071f2df12d5f8e98e9f334c4cfa016b4fb'
+BUILD = ROOT / 'evidence/s05/denial-corpus-8564f04e/build.json'
+BUILD_SHA = 'fb1dab0615287e0b9a940d5e22037c8e4d0ca1526a815c5935f04ee9028bcc18'
 
 
 def check_fixture(row, profile):
@@ -127,7 +129,7 @@ def check_trial(row, profile, index):
 def validate(record, *, require_current=True):
     require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'signed stale capture differs')
-    build = pinned(FOLDER / 'build.json', BUILD_SHA)
+    build = pinned(BUILD, BUILD_SHA)
     require(same_record(record['build'], build), 'signed stale build differs')
     qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
     validate_build(build, require_current=require_current)

@@ -6,7 +6,7 @@ import subprocess
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, QUESTION
-from denial_corpus_cases import BUILD_SHA, FOLDER, ROOT, sha
+from denial_corpus_cases import ROOT, sha
 from denial_replay import pinned
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
@@ -21,6 +21,8 @@ CAPTURE = '437e8df99d3b43ddc0a85d3203d5294d8094e7d4'
 REPORT = ROOT / 'evidence/s05/signed-original-90402015/shapes.json.gz'
 REPORT_SHA = "e4cc846f0f39dea9ec3544b3361ecf450fc366c4d6ff6bd0adda333d5b3171a0"
 SOURCE = 'tools/reference/capture_signed_shapes.py'
+BUILD = ROOT / 'evidence/s05/denial-corpus-8564f04e/build.json'
+BUILD_SHA = 'fb1dab0615287e0b9a940d5e22037c8e4d0ca1526a815c5935f04ee9028bcc18'
 
 
 def check_fixture(row, kind):
@@ -88,7 +90,7 @@ def validate(record, *, require_current=True):
     require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1')
             and record['driver_sha256'] == DRIVER_SHA, 'shape collector differs')
-    build = pinned(FOLDER / 'build.json', BUILD_SHA)
+    build = pinned(BUILD, BUILD_SHA)
     require(same_record(record['build'], build), 'shape daemon build differs')
     qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
     validate_build(build, require_current=require_current)
