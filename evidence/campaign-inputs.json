@@ -640,6 +640,58 @@
         "tools/decision-coverage/s03_listener_tls_current.py"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
+    },
+    {
+      "id": "authority-handoff",
+      "slice": "S06",
+      "cases": [
+        "S01-RESOURCE-001",
+        "S05-ADMISSION-001",
+        "S05-ADMISSION-002",
+        "S05-STALE-002",
+        "S06-LOCAL-001",
+        "S06-LOCAL-002",
+        "S06-PUBLISH-001",
+        "S06-PUBLISH-002"
+      ],
+      "baseline": "b2982391ad575c0d5902d7a0a20ba6f35fc15c64",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference",
+        "tools/decision-coverage",
+        "evidence/s06/authority-handoff/report.json.gz",
+        "evidence/s05/resolver-stale-referral-inputs.json",
+        "evidence/s05/resolver-stale-referral-reference.json"
+      ],
+      "checker": "tools/reference/verify_authority_handoff.py"
+    },
+    {
+      "id": "denial-handoff",
+      "slice": "S05",
+      "cases": [
+        "S05-VALIDATION-002"
+      ],
+      "baseline": "b2982391ad575c0d5902d7a0a20ba6f35fc15c64",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference",
+        "tools/decision-coverage",
+        "evidence/s05/denial-handoff/report.json.gz",
+        "evidence/s05/RFC8198-REVIEW-CORPUS.json"
+      ],
+      "checker": "tools/reference/verify_denial_handoff.py"
     }
   ]
 }
