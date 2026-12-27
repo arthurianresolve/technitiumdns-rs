@@ -14,8 +14,8 @@ from runtime_source import objects
 
 
 REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
-REPORT_SHA = '33c45d979d50bb6a8cb3b734bc12bbbb1ae3b6b742e44e63d6ad05424059cf6d'
-CAPTURE = 'e36353e1c9f300a4dd250f4f13b44201e7571fed'
+REPORT_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
+CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
 PHASES = {
     'child-apex-no-ds': ('cold', 'repeat'),
     'mixed-parent-child': ('cold', 'repeat'),

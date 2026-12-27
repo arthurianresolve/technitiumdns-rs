@@ -11,8 +11,8 @@ from runtime_source import objects
 
 
 REPORT = ROOT / 'evidence/s06/authority-handoff/report.json.gz'
-REPORT_SHA = 'cacdf2971a7368e6a89cff0a2d2ec4b74e6c69e353fae901af2156b0393748b2'
-CAPTURE = 'c6e0574f2beb7b3585e6dac37178bf4deaeeb381'
+REPORT_SHA = '503266afef6b2e1edb188b17891232519aa35db68c4c2b891ed22840bc357c49'
+CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')

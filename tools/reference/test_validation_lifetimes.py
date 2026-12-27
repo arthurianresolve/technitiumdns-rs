@@ -5,14 +5,29 @@ import gzip
 import json
 import unittest
 
-from validation_lifetime_cases import REPORT
-from verify_validation_lifetimes import validate, verify
+from validation_lifetime_cases import BEFORE, REPORT
+from verify_validation_lifetimes import validate, validate_before_rebuild, verify
 
 
 class ValidationLifetimeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.report = json.loads(gzip.decompress(REPORT.read_bytes()))
+
+    def test_rebuilt_before_image_requires_the_frozen_source_and_compile_profile(self):
+        build = json.loads(BEFORE.read_bytes())
+        validate_before_rebuild(build)
+        for mutate in (
+                lambda b: b['runtime_source']['objects'].update(crates='0' * 40),
+                lambda b: b.update(features=[]),
+                lambda b: b['cargo_args'].remove('--offline'),
+                lambda b: b['environment'].update(CARGO_PROFILE_DEV_DEBUG='1'),
+                lambda b: b['project_artifacts'][0].update(fresh=True)):
+            with self.subTest(mutation=mutate):
+                changed = copy.deepcopy(build)
+                mutate(changed)
+                with self.assertRaises(ValueError):
+                    validate_before_rebuild(changed)
 
     def test_paired_results(self):
         expected = dict(processes=104, replies=392, peers=dict(before=446, after=448), anchors=52)

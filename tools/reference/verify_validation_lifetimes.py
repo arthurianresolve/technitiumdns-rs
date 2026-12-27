@@ -3,18 +3,20 @@
 import json
 
 from compare_policy_lists import require
-from denial_replay import PREVIOUS, check_capture, pinned
+from denial_replay import ARCHIVED_CAPTURES, PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import PLAN, PLAN_SHA, sha
 from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
-                                       INPUTS, REPORT, question, schedule)
+                                       INPUTS, REPORT, REFERENCE_BEFORE, question, schedule)
 from verify_denial_corpus import digest, request_digest
 from verify_zero_coexistence import validate_build
 
 
 ARCHIVE_SHA = '6d118d403b9108e14d7b1783955c6401c451176bc82e9323a051c0286fb1ce56'
-REPORT_SHA = '71378c949916072e2a119102759356a4ecb1279f686e8bb6cb78fdf9ac2fe997'
-BEFORE_SHA = '5cf3885e2b9538e2848f320e1c8a86071f0f5ede7171039178937e6a6de5c523'
+REPORT_SHA = '3df5ec970140748845597cf03908461d17e2be9362f06182a1638573b90cf147'
+REFERENCE_BEFORE_SHA = '5cf3885e2b9538e2848f320e1c8a86071f0f5ede7171039178937e6a6de5c523'
+BEFORE_SHA = 'cb2acd195090c3285b80439673612f47feee8dff4b31d90bea5f2adaa7f9d9b6'
+CAPTURE = 'aaa6cdc3c66dbbe1ce011c0be2989c7ab3713140'
 PARENT = 'example.'
 CHAIN = [(APEX, 'DNSKEY'), (APEX, 'DS'), (PARENT, 'DNSKEY'), (PARENT, 'DS'), ('.', 'DNSKEY')]
 # These are build-specific resource observations. Semantic TTL limits are
@@ -148,9 +150,27 @@ def check_run(row, profile, run, checks):
     return work
 
 
+
+def validate_before_rebuild(build):
+    """Require the independently rebuilt baseline's exact old source and setup."""
+    from native_stock_build import validate as validate_stock
+    original = pinned(REFERENCE_BEFORE, REFERENCE_BEFORE_SHA)
+    validate_stock(build, require_current=False)
+    fields = ('source_commit', 'runtime_source', 'rustc', 'cargo', 'features',
+              'profile', 'cargo_lock_sha256')
+    require(all(same_record(build[field], original[field]) for field in fields) and
+            [arg for arg in build['cargo_args'] if arg != '--message-format=json'] == original['cargo_args'] and
+            build['environment']['CARGO_PROFILE_DEV_DEBUG'] == original['environment']['CARGO_PROFILE_DEV_DEBUG'],
+            'before-fix rebuild source, compiler or feature profile differs')
+
+
 def validate(record, *, require_current=True):
-    build = check_capture(record, INPUTS, require_current)
-    previous = pinned(BEFORE, BEFORE_SHA)
+    build = check_capture(record, INPUTS, require_current, producer=CAPTURE)
+    historical = record['source_commit'] in ARCHIVED_CAPTURES
+    previous = (pinned(REFERENCE_BEFORE, REFERENCE_BEFORE_SHA) if historical
+                else pinned(BEFORE, BEFORE_SHA))
+    if not historical:
+        validate_before_rebuild(previous)
     require(record['family'] == FAMILY and sha(PLAN.read_bytes()) == PLAN_SHA and
             record['binaries'] == dict(before=previous['binary_sha256'],
                                        after=build['binary_sha256']), 'lifetime source or case differs')
@@ -181,6 +201,8 @@ def validate(record, *, require_current=True):
 
 def verify(*, require_current=True):
     pinned(PREVIOUS / 'lifetimes.json.gz', ARCHIVE_SHA)
+    validate(pinned(REFERENCE_BEFORE.parent.with_name('denial-corpus-8564f04e') / 'lifetimes.json.gz',
+                    '71378c949916072e2a119102759356a4ecb1279f686e8bb6cb78fdf9ac2fe997'), require_current=False)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
