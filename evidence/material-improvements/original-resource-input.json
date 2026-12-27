@@ -6,6 +6,7 @@
   "tls_peer": "192.0.2.14:8855",
   "tls_host": "resolver.resource.fixture",
   "native_name": "native.resource.fixture.example.com",
+  "native_deadline_name": "deadline.resource.fixture.example.com",
   "tls_name": "held.resource.fixture.example.com",
   "answer": "192.0.2.46",
   "udp_limit": 1232,
@@ -13,6 +14,7 @@
   "max_concurrent_resolutions_per_core": 1,
   "cache_maximum_entries": 32,
   "client_timeout_ms": 10000,
+  "resolver_deadline_ms": 1200,
   "forwarder_timeout_ms": 6000,
   "join_observation_ms": 100,
   "cancel_observation_ms": 1750

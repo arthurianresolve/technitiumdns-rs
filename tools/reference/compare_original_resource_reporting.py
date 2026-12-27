@@ -103,6 +103,20 @@ def validate(records: list[dict]) -> dict:
     if explicit.get("peer_queries") != 1 or explicit.get("extra_peer_queries_after_release") != 0:
         fail("explicit DoT lifecycle did not retain its single peer exchange")
 
+    deadline = one(records, "deadline_lifecycle", server="native")
+    if deadline.get("client_timeout_ms") != 1200 or \
+            deadline.get("tcp_timeout_response_rcode") != 2 or \
+            deadline.get("tcp_timeout_ede_codes") != [0] or \
+            deadline.get("client_request_messages_sent") != 3 or \
+            deadline.get("client_query_count_delta") != 3 or \
+            deadline.get("resolver_flights_while_survivor_waited") != 1 or \
+            deadline.get("resolver_flights_after_rejoin") != 1 or \
+            deadline.get("flight_key_after_peer_release") != 0 or \
+            deadline.get("peer_queries") != 1 or \
+            deadline.get("extra_peer_queries_after_release") != 0 or \
+            deadline.get("survivor_replies") != 1 or deadline.get("rejoin_replies") != 1:
+        fail("native resolver-deadline/rejoin schedule did not preserve one shared peer exchange and both UDP replies")
+
     reused = one(records, "tls_reuse")
     if reused.get("reuse_verified") is not True or reused.get("accepted_connections") != 1 or \
             reused.get("accepted_queries") != 2:
@@ -121,6 +135,9 @@ def validate(records: list[dict]) -> dict:
         ("native", "held_after_first_caller_disconnect"),
         ("native", "held_after_caller_disconnect"),
         ("native", "after_peer_release"),
+        ("native", "deadline_survivor_waiting"),
+        ("native", "deadline_after_rejoin"),
+        ("native", "after_deadline_release"),
         ("native", "after_shutdown"),
         ("explicit_dot", "idle_before_connection"),
         ("explicit_dot", "held_after_first_caller_disconnect"),
@@ -162,6 +179,13 @@ def validate(records: list[dict]) -> dict:
     if native_first_disconnect["resolver_pool"]["sampled_flight_keys"] != 1 or \
             native_first_disconnect["resolver_pool"]["sampled_queue_occupancy"] != 0:
         fail("native shared work did not remain owned after the first caller disconnected")
+    for phase in ("deadline_survivor_waiting", "deadline_after_rejoin"):
+        sample = observed[("native", phase)]
+        if sample["resolver_pool"]["sampled_flight_keys"] != 1 or \
+                sample["resolver_pool"]["sampled_queue_occupancy"] != 0:
+            fail(f"native resolver-deadline lifecycle lost its one held flight in {phase}")
+    if observed[("native", "after_deadline_release")]["resolver_pool"]["sampled_flight_keys"] != 0:
+        fail("native resolver-deadline lifecycle did not release its flight")
     native_held = observed[("native", "held_after_caller_disconnect")]
     if native_held["resolver_pool"]["sampled_flight_keys"] != 1 or \
             native_held["resolver_pool"]["sampled_queue_occupancy"] != 0:
@@ -200,7 +224,8 @@ def validate(records: list[dict]) -> dict:
             fail(f"shutdown queue did not drain in {key}")
 
     return {"metadata": metadata, "pressure": pressure, "native": native,
-            "explicit_dot": explicit, "reuse": reused, "retirement": retirement,
+            "explicit_dot": explicit, "deadline": deadline,
+            "reuse": reused, "retirement": retirement,
             "samples": observed}
 
 
@@ -217,6 +242,11 @@ def exercise_controls(records: list[dict]) -> list[str]:
                      item.get("server") == "native")
     lifecycle["flight_key_after_first_disconnect"] = 0
     controls.append(("shared work ended after first caller", lost_join))
+
+    lost_rejoin = copy.deepcopy(records)
+    deadline = next(item for item in lost_rejoin if item.get("record") == "deadline_lifecycle")
+    deadline["rejoin_replies"] = 0
+    controls.append(("deadline rejoin lost survivor response", lost_rejoin))
 
     missing_retry = copy.deepcopy(records)
     lifecycle = next(item for item in missing_retry if item.get("record") == "lifecycle" and
@@ -266,6 +296,7 @@ def deterministic_projection(report: dict) -> dict:
         "pressure": report["pressure"],
         "native": report["native"],
         "explicit_dot": report["explicit_dot"],
+        "deadline": report["deadline"],
         "reuse": report["reuse"],
         "retirement": report["retirement"],
         "samples": samples_projection,
