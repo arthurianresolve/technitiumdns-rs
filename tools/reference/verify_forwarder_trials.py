@@ -23,11 +23,13 @@ PRE_TTL_FOLDER = S05 / 'integrated-forwarder-608c18b5'
 PRE_EXPIRY_FOLDER = S05 / 'integrated-forwarder-d91aae8d'
 PRE_Q046_FOLDER = S05 / 'integrated-forwarder-a7330b6f'
 PRE_Q046_SHA = '2784af008328a7b51ce4bf124bccc44e983ed2f5d843edd87d47fac644b0feed'
-FOLDER = S05 / 'integrated-forwarder-68dc24e0'
+PRE_SIEVE_FOLDER = S05 / 'integrated-forwarder-68dc24e0'
+PRE_SIEVE_SHA = '583cd2ddc241f60d25f11b40b8ce8d103e90eb55fe39234b1f9fc18b91fd4da5'
+FOLDER = S05 / 'integrated-forwarder-7d5d2f89'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
-INTEGRATED_SHA = '583cd2ddc241f60d25f11b40b8ce8d103e90eb55fe39234b1f9fc18b91fd4da5'
+INTEGRATED_SHA = 'cd7b713b9e459f093e70f9a2c84f89cef7c1709d5b4356c012ee84f48edcf484'
 PRE_EXPIRY_SHA = '5e49893bfec9cc19d31fd4f3fd312c210dc3d0dd6b51e22742502b434416e34f'
 PRE_TTL_SHA = '5048d05bac49adfd58ff5defd792eed75293fe9017de23c403acb6a0b18506b4'
 STALE_FIX_SHA = 'cc6dc2daaf95e5b95d46bfd50daaeb49c72a305dbe20f1467d852b0a35b51d3b'
@@ -87,6 +89,7 @@ def validate_build(build, previous):
         require(sha256(blob).hexdigest() == digest == sha256((ROOT / path).read_bytes()).hexdigest(),
                 f'forwarder trial input changed: {path}')
     for role, profile, features in [('stock', 'release', []), ('signed', 'dev', ['tdns-resolver/fixture-roots']),
+                                    ('matrix_observer_build', 'dev', ['tdns-resolver/fixture-roots']),
                                     ('observer', 'dev', []), ('peer', 'dev', ['validation'])]:
         item = build[role]
         require(item['profile'] == profile and item['features'] == features and
@@ -107,8 +110,11 @@ def validate_build(build, previous):
     require(same_record(build['peer']['project_artifacts'], peer_artifacts),
             'forwarder peer project rebuild differs')
     require(build['signed']['binary_sha256'] == build['matrix']['stock']
+            and build['matrix_observer_build']['binary_sha256'] == build['matrix']['observer']
             and len({build[k]['binary_sha256'] for k in ('stock', 'signed', 'observer', 'peer')} |
                     {build['matrix']['observer']}) == 5, 'forwarder role separation differs')
+    require(build['signed']['pool_sha256'] == sha256((ROOT / 'crates/tdns-resolver/src/pool.rs').read_bytes()).hexdigest(),
+            'signed stock pool source differs')
     tests = build['forwarding_tests']
     baseline_tests = json.loads((BASELINE_FOLDER / 'build.json').read_bytes())['forwarding_tests']['passed']
     compiled = tests['compiled']
@@ -127,7 +133,8 @@ def verify():
     for folder, digest in ((BASELINE_FOLDER, BASELINE_SHA), (PREVIOUS_FOLDER, PREVIOUS_SHA),
                            (REFRESHED_FOLDER, REFRESHED_SHA), (DENIAL_FOLDER, DENIAL_SHA),
                            (STALE_FIX_FOLDER, STALE_FIX_SHA), (PRE_TTL_FOLDER, PRE_TTL_SHA),
-                           (PRE_EXPIRY_FOLDER, PRE_EXPIRY_SHA), (PRE_Q046_FOLDER, PRE_Q046_SHA)):
+                           (PRE_EXPIRY_FOLDER, PRE_EXPIRY_SHA), (PRE_Q046_FOLDER, PRE_Q046_SHA),
+                           (PRE_SIEVE_FOLDER, PRE_SIEVE_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):

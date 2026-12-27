@@ -28,7 +28,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression and fresh cold/warm daemon controls. The final workspace has 1,134 passing tests and 16 explicit ignores; build and strict all-target Clippy pass. The broader S05 audit remains at 2 of 42 passing, with 40 needing requalification. Further DNAME variants, original comparison, independent review and acceptance remain open.
 
-Q046 now includes a [fresh paired replay](../evidence/material-improvements/q046-ownership-follow-up.md) at `c4cf0fc2` after the DNAME and TTL changes. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) preserves earlier campaign identities and excluded VM108 attempts. Broader runtime qualification remains open.
+Q046 now includes a [fresh paired replay](../evidence/material-improvements/q046-ownership-follow-up.md) at `7d5d2f89` after the DNAME, TTL and SIEVE changes. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) preserves earlier campaign identities and excluded VM108 attempts. Broader runtime qualification remains open.
 
 See the [runtime qualification summary](../evidence/README.md#current-runtime-qualification) for the verified revision, campaign totals and integrated result. The [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks earlier failures, remaining comparisons and independent decisions.
 
@@ -113,11 +113,11 @@ The [implementation evidence](../evidence/material-improvements/README.md) recor
 
 On the earlier candidate, the locked Rust 1.99.1 workspace build and default workspace test suite passed. Workspace all-target Clippy passed with `-D warnings`; optional DNSCrypt Clippy, workspace DNSCrypt-filtered tests, `tdns-dnscrypt` tests (11 passed), feature build, daemon admin check and Node admin tests passed. Clippy and DNSCrypt runs used debug symbols and incremental compilation disabled to fit available build filesystems. Q046 counter integration and EDE order/boundary regressions passed. The [current Q046 replay](../evidence/material-improvements/q046-ownership-follow-up.md#reproduction) rejected 14 original and 25 candidate controls.
 
-At `c4cf0fc2`, the integrated verifier stops at the forwarding report's runtime-source check. The freshness check flags all 23 registered campaigns for requalification. The Q046 pair has its own source-bound evidence. Exact pinned-server EDE boundary and completion-order cases remain unrun. The older record covers only large-diagnostic overflow.
+At `7d5d2f89`, [integrated forwarding](../evidence/s05/integrated-forwarder-7d5d2f89/README.md) passes. The next failing check is the stale S03 source inventory. The Q046 pair has its own source-bound evidence. Exact pinned-server EDE boundary and completion-order cases remain unrun. The older record covers only large-diagnostic overflow.
 
 ## Exhaustive comparative-matrix recommendation ledger
 
-The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carry stable `MI-001` through `MI-072` identifiers. The matrix remains the source for each existing implementation, comparison evidence and exact next check; this ledger records owning cases and disposition so an implemented observation is not mistaken for completed acceptance.
+The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carry stable `MI-001` through `MI-072` identifiers. The ledger also tracks Q046 under `MI-073`. The matrix remains the source for each existing implementation, comparison evidence and exact next check; this ledger records owning cases and disposition so an implemented observation is not mistaken for completed acceptance.
 
 | ID | Owning case IDs | Matrix task | Disposition |
 |---|---|---|---|
@@ -150,7 +150,7 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 | `MI-027` | `S05-STALE-001`, `S05-NEG-ADMISSION` | Admit a negative answer only with a covering SOA | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-028` | `S05-ECS-001` | Scale ECS lookup as scope counts grow | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-029` | `S05-CACHE-MAINTENANCE-001`, `S05-NATIVE-EXPIRED-EVICTION` | Keep a live answer within a two-entry cache limit | Partial: native expiry-reclamation and FIFO-eviction counters are implemented, with assertions inside and outside the 16-entry scan window. Scoped cleanup and stale behavior are covered by existing cases; publication-cost and memory checks plus independent review remain open. |
-| `MI-030` | `S05-CACHE-ADMISSION-001` | Keep hot answers cached during one-off query bursts | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-030` | `S05-CACHE-ADMISSION-001` | Keep hot answers cached during one-off query bursts | [Eight release pairs](../evidence/s05/integrated-forwarder-7d5d2f89/README.md) retained the 736 versus zero result. The library comparison covered four cache sizes. Representative contention and independent review remain open. |
 | `MI-031` | `S05-STALE-REPLY-TTL` | Set client-facing stale TTL independently of refresh timing | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-032` | `S05-STALE-001`, `S05-STALE-002` | Preserve signature validity while serving stale data | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-033` | `S05-STALE-002` | Keep an eligible stale answer through an incomplete refresh | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
@@ -189,7 +189,7 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 | `MI-066` | `Q045`, `S03-UDP-LINK-LOCAL` | Reply from the queried link-local IPv6 endpoint | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
 | `MI-067` | `S05-MULTI-CAP` | Select a forwarding rule from a large group | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-068` | `S15-IO-001` | Verify timed warm-cache reads | Deferred to S15: implementation and acceptance remain behind the current S05/S06 review gate. |
-| `MI-069` | `S05-CACHE-ADMISSION-001` | Bound the cost of giving hot entries a second chance | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-069` | `S05-CACHE-ADMISSION-001` | Bound the cost of giving hot entries a second chance | [Bounded SIEVE](../evidence/s05/sieve-pressure-7d5d2f89/README.md) passed the local paired p99 criterion and byte-pressure tests. Review the changed victim order and qualify concurrent latency. FIFO remains the default. |
 | `MI-070` | `S05-FAILURE-001`, `S05-FORWARD-002` | Retry a peer that failed a question | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-071` | `S05-SHARING-001` | Share mixed-case unsigned A questions | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-072` | `S03-DOH-001`, `S03-DOH-NO-STORE`, `S03-DOH-002` | Prevent cross-view reuse of DoH replies | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |

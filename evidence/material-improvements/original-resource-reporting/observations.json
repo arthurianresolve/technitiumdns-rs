@@ -2,10 +2,10 @@
   "schema": "q046-original-observations-v2",
   "case_id": "S01-RESOURCE-001",
   "capture_sha256": {
-    "a": "ba7da47f2f5930298c2a644e429ae0a1511dd3951cbab517119f107d567851cd",
-    "b": "7a6e785bb8a59d370f78d12b9b97452eb0edcc2b9e68b586368c54c3661b11fc"
+    "a": "0b90aa1a308e117c10dcb9833f80de8ff0f3061bfe9d531ce6d567726a4cf830",
+    "b": "e2cf7d36e31daf74073996fd345cccd1c76b4ce121294eaf08ecd09d81d9bb61"
   },
-  "source_commit": "c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0",
+  "source_commit": "7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06",
   "source_digests": {
     "dns_server": "9c16176002f17d88a255180d2668169411dc39e7",
     "technitium_library": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
@@ -30,112 +30,112 @@
   },
   "observed_process_sample_deltas": {
     "explicit_dot/after_rejoin": {
-      "rss_delta_bytes": 835584,
+      "rss_delta_bytes": 311296,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_shutdown": {
-      "rss_delta_bytes": 720896,
+      "rss_delta_bytes": 348160,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_tls_retirement": {
-      "rss_delta_bytes": 753664,
+      "rss_delta_bytes": 278528,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/expired_idle_before_maintenance": {
-      "rss_delta_bytes": 4198400,
+      "rss_delta_bytes": 274432,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_caller_disconnect": {
-      "rss_delta_bytes": 40960,
+      "rss_delta_bytes": 290816,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 16384,
+      "rss_delta_bytes": 286720,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_reply": {
-      "rss_delta_bytes": 823296,
+      "rss_delta_bytes": 196608,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_sampling_and_reuse": {
-      "rss_delta_bytes": 876544,
+      "rss_delta_bytes": 225280,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_before_connection": {
-      "rss_delta_bytes": 53248,
+      "rss_delta_bytes": 188416,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/two_callers": {
-      "rss_delta_bytes": 40960,
+      "rss_delta_bytes": 286720,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/after_peer_release": {
-      "rss_delta_bytes": 139264,
+      "rss_delta_bytes": 180224,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/after_rejoin": {
-      "rss_delta_bytes": 147456,
+      "rss_delta_bytes": 188416,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/after_shutdown": {
-      "rss_delta_bytes": 741376,
+      "rss_delta_bytes": 348160,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/held_after_caller_disconnect": {
-      "rss_delta_bytes": 159744,
+      "rss_delta_bytes": 172032,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 159744,
+      "rss_delta_bytes": 200704,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/idle_before_connection": {
-      "rss_delta_bytes": 53248,
+      "rss_delta_bytes": 188416,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_udp/two_callers": {
-      "rss_delta_bytes": 147456,
+      "rss_delta_bytes": 204800,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_deadline_release": {
-      "rss_delta_bytes": 118784,
+      "rss_delta_bytes": 184320,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_peer_release": {
-      "rss_delta_bytes": 32768,
+      "rss_delta_bytes": 221184,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_rejoin": {
-      "rss_delta_bytes": 12288,
+      "rss_delta_bytes": 196608,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_shutdown": {
-      "rss_delta_bytes": 737280,
+      "rss_delta_bytes": 344064,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/deadline_after_rejoin": {
-      "rss_delta_bytes": 167936,
+      "rss_delta_bytes": 172032,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
@@ -145,27 +145,27 @@
       "socket_descriptor_delta": 0
     },
     "native/held_after_caller_disconnect": {
-      "rss_delta_bytes": 16384,
+      "rss_delta_bytes": 139264,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 20480,
+      "rss_delta_bytes": 98304,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/idle": {
-      "rss_delta_bytes": 24576,
+      "rss_delta_bytes": 241664,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/idle_after_queue_drain": {
-      "rss_delta_bytes": 28672,
+      "rss_delta_bytes": 188416,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/two_callers": {
-      "rss_delta_bytes": 45056,
+      "rss_delta_bytes": 143360,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     }
@@ -386,7 +386,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T22:50:22.5584156+00:00",
+          "sample_utc": "2026-12-27T23:15:01.598791+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -450,7 +450,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96485376,
+            "rss_bytes": 96370688,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -468,7 +468,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T22:50:23.6662687+00:00",
+          "sample_utc": "2026-12-27T23:15:02.6793187+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -532,7 +532,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102264832,
+            "rss_bytes": 102232064,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -550,7 +550,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_tls_retirement",
-          "sample_utc": "2026-12-27T22:50:23.6362315+00:00",
+          "sample_utc": "2026-12-27T23:15:02.6611268+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -596,7 +596,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -614,7 +614,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 100683776,
+            "rss_bytes": 100663296,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -632,7 +632,7 @@
         {
           "server": "explicit_dot",
           "phase": "expired_idle_before_maintenance",
-          "sample_utc": "2026-12-27T22:50:23.6115924+00:00",
+          "sample_utc": "2026-12-27T23:15:02.6386611+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -678,7 +678,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -696,7 +696,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 100581376,
+            "rss_bytes": 100548608,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -714,7 +714,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:22.4440537+00:00",
+          "sample_utc": "2026-12-27T23:15:01.4829629+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -778,7 +778,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 95465472,
+            "rss_bytes": 95023104,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -796,7 +796,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:20.6795941+00:00",
+          "sample_utc": "2026-12-27T23:14:59.7246968+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -860,7 +860,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 94363648,
+            "rss_bytes": 93982720,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -878,7 +878,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_reply",
-          "sample_utc": "2026-12-27T22:50:23.0680668+00:00",
+          "sample_utc": "2026-12-27T23:15:02.1089203+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -942,7 +942,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96673792,
+            "rss_bytes": 96755712,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -960,7 +960,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_sampling_and_reuse",
-          "sample_utc": "2026-12-27T22:50:23.5947454+00:00",
+          "sample_utc": "2026-12-27T23:15:02.6278887+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1006,7 +1006,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -1024,7 +1024,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 97112064,
+            "rss_bytes": 97124352,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1042,1483 +1042,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T22:50:12.6347927+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": false,
-            "qpm_sample_entries": null,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 77045760,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 122,
-            "socket_file_descriptors": 10,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_dot",
-          "phase": "two_callers",
-          "sample_utc": "2026-12-27T22:50:20.565422+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 1,
-            "tls_busy_entries": 1,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 1,
-            "tls_transactions": 1,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 94146560,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 130,
-            "socket_file_descriptors": 16,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T22:50:18.0134161+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 1,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 1,
-            "total_recursive": 1,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 1
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 89694208,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 123,
-            "socket_file_descriptors": 11,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T22:50:17.5061335+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 89538560,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 124,
-            "socket_file_descriptors": 12,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T22:50:23.6612965+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 1,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 2,
-            "total_recursive": 1,
-            "total_cached": 1,
-            "total_dropped": 0,
-            "unique_clients": 1
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 102264832,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 132,
-            "socket_file_descriptors": 6,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:17.3987324+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 89321472,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 123,
-            "socket_file_descriptors": 11,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:15.6388015+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 89174016,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 125,
-            "socket_file_descriptors": 13,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T22:50:12.6317248+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": false,
-            "qpm_sample_entries": null,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 76922880,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 122,
-            "socket_file_descriptors": 10,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "explicit_udp",
-          "phase": "two_callers",
-          "sample_utc": "2026-12-27T22:50:15.5311321+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 88989696,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 127,
-            "socket_file_descriptors": 15,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "after_deadline_release",
-          "sample_utc": "2026-12-27T22:50:20.3537346+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 3,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 4,
-            "total_recursive": 4,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 2
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 90927104,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 122,
-            "socket_file_descriptors": 10,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T22:50:15.4145319+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 2,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 1,
-            "total_recursive": 1,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 1
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 88694784,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 123,
-            "socket_file_descriptors": 11,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T22:50:14.8868725+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 1,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 88158208,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 124,
-            "socket_file_descriptors": 12,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T22:50:23.6555765+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 3,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 4,
-            "total_recursive": 4,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 2
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 3,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 102195200,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 132,
-            "socket_file_descriptors": 6,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "deadline_after_rejoin",
-          "sample_utc": "2026-12-27T22:50:19.8428175+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 2,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 2,
-            "total_recursive": 2,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 2
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 90554368,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 127,
-            "socket_file_descriptors": 15,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "deadline_survivor_waiting",
-          "sample_utc": "2026-12-27T22:50:19.7389472+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 2,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 2,
-            "total_recursive": 2,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 2
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 90406912,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 127,
-            "socket_file_descriptors": 15,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:14.7749614+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 1,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 87916544,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 123,
-            "socket_file_descriptors": 11,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:13.0141756+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 1,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 1,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": false,
-            "qpm_sample_entries": null,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 87678976,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 125,
-            "socket_file_descriptors": 13,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "idle",
-          "sample_utc": "2026-12-27T22:50:12.5925709+00:00",
-          "resolver_pool": {
-            "configured_workers": 1,
-            "configured_queue_allowance": 50,
-            "sampled_queue_occupancy": 0,
-            "sampled_flight_keys": 0,
-            "worker_acquisition_waiters": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
-            },
-            "flight_limit": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original resolver flight dictionary has no separate configured ceiling."
-            }
-          },
-          "cache": {
-            "configured_maximum_entries": 32,
-            "sampled_total_records": 0,
-            "byte_charges": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
-            },
-            "failure_entries": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The public cache totals do not separate failure-cache entries."
-            },
-            "expiry_records": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "The pinned server does not expose a count of expiry index records."
-            }
-          },
-          "stats": {
-            "total_queries": 0,
-            "total_recursive": 0,
-            "total_cached": 0,
-            "total_dropped": 0,
-            "unique_clients": 0
-          },
-          "client_admission": {
-            "mechanism": "query-per-minute subnet limiting",
-            "qpm_sample_present": false,
-            "qpm_sample_entries": null,
-            "request_slots": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
-            }
-          },
-          "encrypted_connections": {
-            "tls_pool_entries": 0,
-            "tls_busy_entries": 0,
-            "tls_idle_entries": 0,
-            "tls_connected_entries": 0,
-            "tls_transactions": 0,
-            "https_pool_entries": 0,
-            "quic_pool_entries": 0,
-            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
-          },
-          "process": {
-            "rss_bytes": 75739136,
-            "rss_budget_bytes": {
-              "value": null,
-              "state": "unconfigured",
-              "reason": "The original process has no configured RSS hard budget."
-            },
-            "open_file_descriptors": 122,
-            "socket_file_descriptors": 10,
-            "upstream_socket_ownership": {
-              "value": null,
-              "state": "unavailable",
-              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
-            }
-          }
-        },
-        {
-          "server": "native",
-          "phase": "idle_after_queue_drain",
-          "sample_utc": "2026-12-27T22:50:12.6284675+00:00",
+          "sample_utc": "2026-12-27T23:14:51.7472035+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2598,9 +1122,1239 @@
           }
         },
         {
-          "server": "native",
+          "server": "explicit_dot",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T22:50:12.9035722+00:00",
+          "sample_utc": "2026-12-27T23:14:59.6126016+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 1,
+            "tls_busy_entries": 1,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 1,
+            "tls_transactions": 1,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 93769728,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 130,
+            "socket_file_descriptors": 16,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "after_peer_release",
+          "sample_utc": "2026-12-27T23:14:57.0782307+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 1,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 1,
+            "total_recursive": 1,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 1
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 89468928,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 123,
+            "socket_file_descriptors": 11,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "after_rejoin",
+          "sample_utc": "2026-12-27T23:14:56.5702028+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 89317376,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 124,
+            "socket_file_descriptors": 12,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "after_shutdown",
+          "sample_utc": "2026-12-27T23:15:02.6761545+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 1,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_recursive": 1,
+            "total_cached": 1,
+            "total_dropped": 0,
+            "unique_clients": 1
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 2,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 102232064,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 132,
+            "socket_file_descriptors": 6,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "held_after_caller_disconnect",
+          "sample_utc": "2026-12-27T23:14:56.4624856+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 89116672,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 123,
+            "socket_file_descriptors": 11,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "held_after_first_caller_disconnect",
+          "sample_utc": "2026-12-27T23:14:54.7071832+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 88940544,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 125,
+            "socket_file_descriptors": 13,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "idle_before_connection",
+          "sample_utc": "2026-12-27T23:14:51.7445425+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": false,
+            "qpm_sample_entries": null,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 76656640,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 122,
+            "socket_file_descriptors": 10,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "explicit_udp",
+          "phase": "two_callers",
+          "sample_utc": "2026-12-27T23:14:54.5998101+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 88743936,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 127,
+            "socket_file_descriptors": 15,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "after_deadline_release",
+          "sample_utc": "2026-12-27T23:14:59.4257571+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 3,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 4,
+            "total_recursive": 4,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 2
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 90607616,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 122,
+            "socket_file_descriptors": 10,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "after_peer_release",
+          "sample_utc": "2026-12-27T23:14:54.4834971+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 2,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 1,
+            "total_recursive": 1,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 1
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 88391680,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 123,
+            "socket_file_descriptors": 11,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "after_rejoin",
+          "sample_utc": "2026-12-27T23:14:53.9590732+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 1,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 87896064,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 124,
+            "socket_file_descriptors": 12,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "after_shutdown",
+          "sample_utc": "2026-12-27T23:15:02.6725676+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 3,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 4,
+            "total_recursive": 4,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 2
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 3,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 102166528,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 132,
+            "socket_file_descriptors": 6,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "deadline_after_rejoin",
+          "sample_utc": "2026-12-27T23:14:58.91384+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 2,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_recursive": 2,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 2
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 90312704,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 127,
+            "socket_file_descriptors": 15,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "deadline_survivor_waiting",
+          "sample_utc": "2026-12-27T23:14:58.8078405+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 2,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 2,
+            "total_recursive": 2,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 2
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 90169344,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 127,
+            "socket_file_descriptors": 15,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "held_after_caller_disconnect",
+          "sample_utc": "2026-12-27T23:14:53.848237+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 1,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": true,
+            "qpm_sample_entries": 0,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 87658496,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 123,
+            "socket_file_descriptors": 11,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "held_after_first_caller_disconnect",
+          "sample_utc": "2026-12-27T23:14:52.0914368+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2664,7 +2418,253 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87392256,
+            "rss_bytes": 87441408,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 125,
+            "socket_file_descriptors": 13,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "idle",
+          "sample_utc": "2026-12-27T23:14:51.7056441+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": false,
+            "qpm_sample_entries": null,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 75411456,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 122,
+            "socket_file_descriptors": 10,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "idle_after_queue_drain",
+          "sample_utc": "2026-12-27T23:14:51.7415952+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 0,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 0,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": false,
+            "qpm_sample_entries": null,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 76521472,
+            "rss_budget_bytes": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original process has no configured RSS hard budget."
+            },
+            "open_file_descriptors": 122,
+            "socket_file_descriptors": 10,
+            "upstream_socket_ownership": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Process socket descriptors include listeners and clients; upstream ownership is not exposed as a total."
+            }
+          }
+        },
+        {
+          "server": "native",
+          "phase": "two_callers",
+          "sample_utc": "2026-12-27T23:14:51.9833308+00:00",
+          "resolver_pool": {
+            "configured_workers": 1,
+            "configured_queue_allowance": 50,
+            "sampled_queue_occupancy": 0,
+            "sampled_flight_keys": 1,
+            "worker_acquisition_waiters": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
+            },
+            "flight_limit": {
+              "value": null,
+              "state": "unconfigured",
+              "reason": "The original resolver flight dictionary has no separate configured ceiling."
+            }
+          },
+          "cache": {
+            "configured_maximum_entries": 32,
+            "sampled_total_records": 1,
+            "byte_charges": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned cache reports record totals and an entry maximum, not charged bytes."
+            },
+            "failure_entries": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The public cache totals do not separate failure-cache entries."
+            },
+            "expiry_records": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "The pinned server does not expose a count of expiry index records."
+            }
+          },
+          "stats": {
+            "total_queries": 0,
+            "total_recursive": 0,
+            "total_cached": 0,
+            "total_dropped": 0,
+            "unique_clients": 0
+          },
+          "client_admission": {
+            "mechanism": "query-per-minute subnet limiting",
+            "qpm_sample_present": false,
+            "qpm_sample_entries": null,
+            "request_slots": {
+              "value": null,
+              "state": "unavailable",
+              "reason": "Pinned client QPM limiting is not a request-slot reservation registry."
+            }
+          },
+          "encrypted_connections": {
+            "tls_pool_entries": 0,
+            "tls_busy_entries": 0,
+            "tls_idle_entries": 0,
+            "tls_connected_entries": 0,
+            "tls_transactions": 0,
+            "https_pool_entries": 0,
+            "quic_pool_entries": 0,
+            "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
+          },
+          "process": {
+            "rss_bytes": 87220224,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2871,7 +2871,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T22:50:34.309276+00:00",
+          "sample_utc": "2026-12-27T23:15:12.896411+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2935,7 +2935,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 95649792,
+            "rss_bytes": 96681984,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2953,7 +2953,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T22:50:35.3850427+00:00",
+          "sample_utc": "2026-12-27T23:15:13.9618569+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2999,7 +2999,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3017,7 +3017,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 101543936,
+            "rss_bytes": 102580224,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3035,7 +3035,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_tls_retirement",
-          "sample_utc": "2026-12-27T22:50:35.3657399+00:00",
+          "sample_utc": "2026-12-27T23:15:13.9439903+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3081,7 +3081,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3099,7 +3099,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 99930112,
+            "rss_bytes": 100941824,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3117,7 +3117,7 @@
         {
           "server": "explicit_dot",
           "phase": "expired_idle_before_maintenance",
-          "sample_utc": "2026-12-27T22:50:35.3407713+00:00",
+          "sample_utc": "2026-12-27T23:15:13.9275848+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3163,7 +3163,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3181,7 +3181,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96382976,
+            "rss_bytes": 100823040,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3199,7 +3199,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:34.1944838+00:00",
+          "sample_utc": "2026-12-27T23:15:12.7799666+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3263,7 +3263,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 95424512,
+            "rss_bytes": 95313920,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3281,7 +3281,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:32.4241865+00:00",
+          "sample_utc": "2026-12-27T23:15:11.020471+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3345,7 +3345,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 94380032,
+            "rss_bytes": 94269440,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3363,7 +3363,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_reply",
-          "sample_utc": "2026-12-27T22:50:34.8236657+00:00",
+          "sample_utc": "2026-12-27T23:15:13.4056477+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3427,7 +3427,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 95850496,
+            "rss_bytes": 96952320,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3445,7 +3445,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_sampling_and_reuse",
-          "sample_utc": "2026-12-27T22:50:35.3352114+00:00",
+          "sample_utc": "2026-12-27T23:15:13.918654+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3491,7 +3491,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3509,7 +3509,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96235520,
+            "rss_bytes": 97349632,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3527,7 +3527,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T22:50:24.2829164+00:00",
+          "sample_utc": "2026-12-27T23:15:03.0389988+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3591,7 +3591,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76992512,
+            "rss_bytes": 76967936,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3609,7 +3609,7 @@
         {
           "server": "explicit_dot",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T22:50:32.3144831+00:00",
+          "sample_utc": "2026-12-27T23:15:10.9105506+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3673,7 +3673,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 94187520,
+            "rss_bytes": 94056448,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3691,7 +3691,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T22:50:29.8110564+00:00",
+          "sample_utc": "2026-12-27T23:15:08.3983977+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3755,7 +3755,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89833472,
+            "rss_bytes": 89649152,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3773,7 +3773,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T22:50:29.2981876+00:00",
+          "sample_utc": "2026-12-27T23:15:07.8930407+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3837,7 +3837,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89686016,
+            "rss_bytes": 89505792,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3855,7 +3855,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T22:50:35.3808844+00:00",
+          "sample_utc": "2026-12-27T23:15:13.9587115+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3901,7 +3901,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 2,
+            "qpm_sample_entries": 0,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3919,7 +3919,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 101523456,
+            "rss_bytes": 102580224,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3937,7 +3937,7 @@
         {
           "server": "explicit_udp",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:29.1852673+00:00",
+          "sample_utc": "2026-12-27T23:15:07.7831906+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4001,7 +4001,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89481216,
+            "rss_bytes": 89288704,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4019,7 +4019,7 @@
         {
           "server": "explicit_udp",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:27.4226781+00:00",
+          "sample_utc": "2026-12-27T23:15:06.0186234+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4083,7 +4083,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89333760,
+            "rss_bytes": 89141248,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4101,7 +4101,7 @@
         {
           "server": "explicit_udp",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T22:50:24.278777+00:00",
+          "sample_utc": "2026-12-27T23:15:03.0360861+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4165,7 +4165,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76869632,
+            "rss_bytes": 76845056,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4183,7 +4183,7 @@
         {
           "server": "explicit_udp",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T22:50:27.3066587+00:00",
+          "sample_utc": "2026-12-27T23:15:05.9101275+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4247,7 +4247,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89137152,
+            "rss_bytes": 88948736,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4265,7 +4265,7 @@
         {
           "server": "native",
           "phase": "after_deadline_release",
-          "sample_utc": "2026-12-27T22:50:32.1526276+00:00",
+          "sample_utc": "2026-12-27T23:15:10.7359116+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4329,7 +4329,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 91045888,
+            "rss_bytes": 90791936,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4347,7 +4347,7 @@
         {
           "server": "native",
           "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T22:50:27.1623756+00:00",
+          "sample_utc": "2026-12-27T23:15:05.7932042+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4411,7 +4411,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88727552,
+            "rss_bytes": 88612864,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4429,7 +4429,7 @@
         {
           "server": "native",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T22:50:26.6265433+00:00",
+          "sample_utc": "2026-12-27T23:15:05.2678153+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4493,7 +4493,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88170496,
+            "rss_bytes": 88092672,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4511,7 +4511,7 @@
         {
           "server": "native",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T22:50:35.3765302+00:00",
+          "sample_utc": "2026-12-27T23:15:13.9554052+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4575,7 +4575,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 101457920,
+            "rss_bytes": 102510592,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4593,7 +4593,7 @@
         {
           "server": "native",
           "phase": "deadline_after_rejoin",
-          "sample_utc": "2026-12-27T22:50:31.6429863+00:00",
+          "sample_utc": "2026-12-27T23:15:10.2276288+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4657,7 +4657,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90722304,
+            "rss_bytes": 90484736,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4675,7 +4675,7 @@
         {
           "server": "native",
           "phase": "deadline_survivor_waiting",
-          "sample_utc": "2026-12-27T22:50:31.5382791+00:00",
+          "sample_utc": "2026-12-27T23:15:10.1224606+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4739,7 +4739,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90587136,
+            "rss_bytes": 90349568,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4757,7 +4757,7 @@
         {
           "server": "native",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:26.5180491+00:00",
+          "sample_utc": "2026-12-27T23:15:05.1593276+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4821,7 +4821,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87900160,
+            "rss_bytes": 87797760,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4839,7 +4839,7 @@
         {
           "server": "native",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T22:50:24.7569345+00:00",
+          "sample_utc": "2026-12-27T23:15:03.3981358+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4903,7 +4903,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87658496,
+            "rss_bytes": 87539712,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4921,7 +4921,7 @@
         {
           "server": "native",
           "phase": "idle",
-          "sample_utc": "2026-12-27T22:50:24.2248943+00:00",
+          "sample_utc": "2026-12-27T23:15:02.9962724+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4985,7 +4985,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 75714560,
+            "rss_bytes": 75653120,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -5003,7 +5003,7 @@
         {
           "server": "native",
           "phase": "idle_after_queue_drain",
-          "sample_utc": "2026-12-27T22:50:24.2742829+00:00",
+          "sample_utc": "2026-12-27T23:15:03.0330969+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -5067,7 +5067,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76750848,
+            "rss_bytes": 76709888,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -5085,7 +5085,7 @@
         {
           "server": "native",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T22:50:24.6397191+00:00",
+          "sample_utc": "2026-12-27T23:15:03.2895095+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -5149,7 +5149,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87437312,
+            "rss_bytes": 87363584,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",

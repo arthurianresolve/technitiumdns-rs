@@ -53,6 +53,9 @@ class IntegratedForwarderTests(unittest.TestCase):
                 (lambda r: r['inputs_sha256'].update({trials.TEST_SOURCE: '0' * 64}), 'input changed'),
                 (lambda r: r['stock']['project_artifacts'][0].update(fresh=True), 'rebuild differs'),
                 (lambda r: r['matrix'].update(observer=r['matrix']['stock']), 'role separation'),
+                (lambda r: r['matrix_observer_build'].update(binary_sha256='0'*64), 'role separation'),
+                (lambda r: r['matrix_observer_build']['project_artifacts'].pop(), 'rebuild differs'),
+                (lambda r: r['signed'].update(pool_sha256='0'*64), 'stock pool source'),
                 (lambda r: r['forwarding_tests']['passed'].pop(), 'test coverage'),
                 (lambda r: r['forwarding_tests']['compiled'].pop(), 'test coverage'),
                 (lambda r: r['forwarding_tests']['compiled'].append('uncaptured_test'), 'test coverage')):
@@ -99,6 +102,10 @@ class IntegratedForwarderTests(unittest.TestCase):
                 integrated.check_processes({7}, [pid])
 
     def test_matrix_requires_the_measured_binary_and_actual_peer_queries(self):
+        wrong_source = copy.deepcopy(self.build)
+        wrong_source['matrix_observer_build']['pool_sha256'] = '0'*64
+        with self.assertRaisesRegex(ValueError, 'observer source'):
+            integrated.check_matrix(wrong_source, set())
         read = integrated.read
         for change in (lambda r: r['observer'].update(daemon_sha256='0'*64),
                        lambda r: r['stock']['trials'][0]['queries'].pop(),

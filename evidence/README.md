@@ -8,9 +8,11 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-**Broad requalification remains open after the DNAME and cached TTL changes.**
-The [paired Q046 replay](material-improvements/q046-ownership-follow-up.md)
-at `c4cf0fc2` covers the updated configured UDP and DoT paths.
+At `7d5d2f89`, the [paired Q046 replay](material-improvements/q046-ownership-follow-up.md)
+matches configured UDP and DoT replies, including warm TTLs. The
+[forwarding replay](s05/integrated-forwarder-7d5d2f89/README.md) passes
+after [bounding SIEVE scans](s05/sieve-pressure-7d5d2f89/README.md).
+The broader verifier next requires a fresh S03 source inventory.
 The [DNAME record](s05/dname-resolution/README.md) has a fresh 52-daemon handoff,
 six focused signed regressions and 1,134 passing workspace tests. See the
 [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest

@@ -41,6 +41,8 @@ def check_matrix(build, seen):
             require((record['transport'], record['schedule'], record['source_commit']) ==
                     (transport, schedule, build['capture_commit']), 'signed matrix role or commit differs')
             verify_ecs(record)
+            require(record['overlay_sha256'] == build['matrix_observer_build']['pool_sha256'],
+                    'signed ECS observer source differs from the measured build')
             for role in ('stock', 'observer'):
                 require(record[role]['daemon_sha256'] == build['matrix'][role],
                         'signed matrix changed executable across profiles')
