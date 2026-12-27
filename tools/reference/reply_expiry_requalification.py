@@ -131,8 +131,9 @@ def qualify_report_runtime(record, root, *, require_current=True):
     after_fix = subprocess.check_output(
         ['git', 'diff', '--name-only', CORRECTION_COMMIT, 'HEAD', '--', *SOURCE_PATHS],
         cwd=root, text=True).splitlines()
-    require(changed == before_fix == [REPLY_SOURCE] and not after_fix and
-            objects(root, CORRECTION_COMMIT) == current['objects'],
+    require(objects(root, CORRECTION_COMMIT) == current['objects'],
+            'runtime source differs from current committed source')
+    require(changed == before_fix == [REPLY_SOURCE] and not after_fix,
             'reply-expiry requalification runtime delta is broader than the pinned correction')
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', CORRECTION_COMMIT, 'HEAD'],
                            cwd=root, check=False).returncode == 0,
