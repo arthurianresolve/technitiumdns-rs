@@ -9,7 +9,7 @@ ownership exercises only the true path and grants no accepted MC/DC pairs.
 import json
 
 from compare_policy_lists import require
-from quiescence_copies import CURRENT, ROOT, bindings, schedule, sha, sources
+from quiescence_copies import CURRENT, ROOT, bindings, sha, sources
 from runtime_source import validate_runtime_source
 
 
@@ -17,6 +17,19 @@ REPORT = CURRENT / 'quiescence-copies.json'
 REPORT_SHA = 'f48ef2838a349232033b42b23bb525e2fe8920978a1dd417dbfa399fdbaf5bfd'
 IMAGE = '17f471c5764060613e14bc0c88e0c4bcaeb47c85ab61c2d0e90110a5d38e8841'
 RECORDS = dict(explicit=13966, native=16588)
+
+
+def expected_schedule():
+    """Define required controls independently of the capture driver's schedule."""
+    profiles = [(mode, reporting, signals)
+                for mode in ('none', 'native', 'explicit')
+                for reporting, signals in ((False, 1), (True, 0), (True, 1), (True, 2))]
+    for order, cases, roles in (
+            ('forward', profiles, ('ordinary', 'instrumented')),
+            ('reverse', list(reversed(profiles)), ('instrumented', 'ordinary'))):
+        for mode, reporting, signals in cases:
+            for role in roles:
+                yield order, mode, reporting, signals, role
 
 
 def validate(report):
@@ -39,7 +52,7 @@ def validate(report):
             == [RECORDS['explicit'], RECORDS['native']], 'quiescence compiled copies differ')
     require(len(report['rows']) == 48, 'quiescence schedule is incomplete')
     processes, paired = set(), {}
-    for row, expected in zip(report['rows'], schedule(), strict=True):
+    for row, expected in zip(report['rows'], expected_schedule(), strict=True):
         require(tuple(row[k] for k in ('order', 'mode', 'reporting', 'signals', 'role')) == expected,
                 'quiescence process schedule differs')
         process = row['process']
