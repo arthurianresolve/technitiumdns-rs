@@ -1,0 +1,684 @@
+{
+  "schema": 1,
+  "tested_commit": "3b52ea5149b2da76b005a690a0e9907c2298ae31",
+  "registered": {
+    "schema": 1,
+    "commit": "3b52ea5149b2da76b005a690a0e9907c2298ae31",
+    "started": "2026-12-27T21:26:46.442110+00:00",
+    "finished": "2026-12-27T21:28:34.050999+00:00",
+    "campaigns": [
+      {
+        "id": "native-lifecycle",
+        "checker": "tools/reference/verify_native_waiter_lifecycle.py",
+        "checker_sha256": "0ba4d055043573212de473aba7a0ecc235c9c74139f981b54f82f31c1f833cd2",
+        "exit_code": 0,
+        "log_sha256": "ecd30fbac4c78e3e7153efc9492ca23a74a6f4350116229db3c0c1b6008bb1a7",
+        "result": 26
+      },
+      {
+        "id": "native-admission",
+        "checker": "tools/reference/verify_admission_cache_refresh.py",
+        "checker_sha256": "e5c284b5206a93d7a04d39d1ffdd9a4158d7b09c242a373d7c5922127b03402e",
+        "exit_code": 0,
+        "log_sha256": "d41a63d78e5b62aa817696cc911b4b1683c5bfcbdfd739b7c1aed831a9740f23",
+        "result": 8
+      },
+      {
+        "id": "authority-routing",
+        "checker": "tools/reference/native_integration_evidence.py",
+        "checker_sha256": "0087881548e117ea4b5a14e262350c822546e4397106350b6140f42d17a550a3",
+        "exit_code": 0,
+        "log_sha256": "f17c01973c90a9631beaf9fa11c07bf476e6151f97ec6ed79a147c5d20942462",
+        "result": 38
+      },
+      {
+        "id": "caller-deadlines",
+        "checker": "tools/reference/verify_waiter_deadlines.py",
+        "checker_sha256": "92170d554a317c654b98f2b99797c2fe8471d8f1ca49e92640b9f274afc69c9a",
+        "exit_code": 0,
+        "log_sha256": "874dcd333f4d881aaf5330a7743a33b09ec4cc83228cead973d493f3b996a284",
+        "result": 32
+      },
+      {
+        "id": "forwarding-index",
+        "checker": "tools/reference/verify_forwarding_index.py",
+        "checker_sha256": "82ecfe6ee7f3935710c4b133ed7c7a0ba11abd83e052ca987a674b9990796526",
+        "exit_code": 0,
+        "log_sha256": "b4225b5cfa292c95e16f2d44fddbe7eade11be929971a7cf93e8001c8daba578",
+        "result": 10
+      },
+      {
+        "id": "integrated-forwarder",
+        "checker": "tools/reference/verify_integrated_forwarder.py",
+        "checker_sha256": "5b5c126b61a4a03ebcb63e3e4ea7b6f6e08da5405eb452298cdff6219d14334b",
+        "exit_code": 0,
+        "log_sha256": "e35c1e06d28e86484e78477c6391cbdee7d2a15137dc4731a88d24fef00a8892",
+        "result": {
+          "authority_controls": 94,
+          "denial_publications": 16,
+          "forwarding_tests": 57,
+          "signed_ecs_replies": 512,
+          "signed_ecs_snapshots": 256
+        }
+      },
+      {
+        "id": "transport-inventory",
+        "checker": "tools/reference/verify_s03_refresh_inventory.py",
+        "checker_sha256": "937c84a5b2b744843f3815c70bfaa8b43002f7a8ea3819269aa552cf7b32fd5a",
+        "exit_code": 0,
+        "log_sha256": "3dc5faf45af8d51947c292010aa215cc55186b4d2d40c38ae56436dbf5d0a5d0",
+        "result": {
+          "ambiguous_mapping_functions": 5,
+          "branch_functions": 782,
+          "compiled_occurrences": 3227,
+          "counterless_functions": 122,
+          "emitted_project_files": 79,
+          "llvm_file_records": 3542,
+          "named_folded_records": 315,
+          "retained_compiler_inputs": 82,
+          "source_facts": 25251,
+          "source_files": 186,
+          "source_kinds": {
+            "async_block": 368,
+            "attribute": 1350,
+            "boolean_return": 133,
+            "boolean_value": 405,
+            "break": 89,
+            "closure": 1772,
+            "condition_pattern": 591,
+            "conditional_method": 983,
+            "for_loop": 929,
+            "function": 2427,
+            "function_body": 2425,
+            "if_condition": 1707,
+            "let_else": 248,
+            "loop": 104,
+            "macro": 7085,
+            "match": 445,
+            "match_guard": 161,
+            "match_pattern": 1458,
+            "negation": 53,
+            "propagation": 1293,
+            "repeat_region": 1129,
+            "while_condition": 96
+          },
+          "spans": 2448,
+          "unresolved_file_records": 0
+        }
+      },
+      {
+        "id": "transport-mapping",
+        "checker": "tools/reference/s03_mapping_dispositions.py",
+        "checker_sha256": "f452ce63d38201ca1db45ea24ba6571686f11b6556778b7d79bcb8c02b196013",
+        "exit_code": 0,
+        "log_sha256": "6dd1c013429a66d59155914a542a5d2a9b13405b5c611de16d0618f335ace976",
+        "result": {
+          "counterless_functions_retained": 122,
+          "duplicate_mapping_names": 5,
+          "duplicate_physical_symbols": 3,
+          "explained_zero_counter_placeholders": 5,
+          "exported_branches": 14,
+          "unique_physical_symbols": 2
+        }
+      },
+      {
+        "id": "transport-admission-options",
+        "checker": "tools/reference/verify_s03_client_admission_cli.py",
+        "checker_sha256": "c0b26daa3b2593f343e4682ef7da9e1ea2e8ca0d157f9f0f0e4c5217e927e25f",
+        "exit_code": 0,
+        "log_sha256": "e1ee9f44794edf435fdcd784d3d296b4bf1bef3862c28cc05c81407cefb6f373",
+        "result": 4
+      },
+      {
+        "id": "transport-listener",
+        "checker": "tools/reference/verify_s03_listener_socket.py",
+        "checker_sha256": "8b43829ca482bee0d471431254e8798f47bee22d94facb27680c68c2dca273a5",
+        "exit_code": 0,
+        "log_sha256": "e1ee9f44794edf435fdcd784d3d296b4bf1bef3862c28cc05c81407cefb6f373",
+        "result": 4
+      },
+      {
+        "id": "transport-http",
+        "checker": "tools/reference/verify_s03_http_physical.py",
+        "checker_sha256": "5118258431f88d5759b8d13cff7476a98403ab8c9972f245f9236833cddf1185",
+        "exit_code": 0,
+        "log_sha256": "7217ae0e4fe14ec4009311e2293ed5bbb690161a68b635510be8debdab99ac90",
+        "result": 3
+      },
+      {
+        "id": "waiter-retry",
+        "checker": "tools/reference/verify_waiter_retry_deadlines.py",
+        "checker_sha256": "011bc82d61ffbc27ef9c3d196cce56969916cf57799ad15517f2b4c35209bbaa",
+        "exit_code": 0,
+        "log_sha256": "15638c9b36535ee379ec387892238d89f4849d806ff86331be6e536f61cc5774",
+        "result": 56
+      },
+      {
+        "id": "doq-views",
+        "checker": "tools/reference/doq_views_evidence.py",
+        "checker_sha256": "c95dde60b3bcd2a45225eecfbad74848e4fa9395a8edd52ac1a5d207b6266b30",
+        "exit_code": 0,
+        "log_sha256": "d41a63d78e5b62aa817696cc911b4b1683c5bfcbdfd739b7c1aed831a9740f23",
+        "result": 8
+      },
+      {
+        "id": "cache-maintenance",
+        "checker": "tools/reference/cache_maintenance_evidence.py",
+        "checker_sha256": "09dd792d22c3854d7361302def487641b3d1717b9c03daaebf9b5ca4e1354dec",
+        "exit_code": 0,
+        "log_sha256": "d41a63d78e5b62aa817696cc911b4b1683c5bfcbdfd739b7c1aed831a9740f23",
+        "result": 8
+      },
+      {
+        "id": "cache-state",
+        "checker": "tools/reference/verify_cache_state_refresh.py",
+        "checker_sha256": "e8a9b6efd9f2d91e4cdfabe78d23eade17b3b78a89d28317a3581fb39f29167f",
+        "exit_code": 0,
+        "log_sha256": "da08104b77024ff435cc6666cc80a9e2720e7e50c1cb3596ce36084d9c937069",
+        "result": 13
+      },
+      {
+        "id": "transport-release-harness",
+        "checker": "tools/reference/verify_s03_release_harness.py",
+        "checker_sha256": "544973cb7b96e055f87e68fbdf372754b15502d7fb59252a420c4fb09f8cc6f9",
+        "exit_code": 0,
+        "log_sha256": "16eac86e451296cd1df067a8f350422477720d5f058560c09a9360d1a2ab4532",
+        "result": {
+          "accepted_pairs": 0,
+          "candidate_pairs": 4,
+          "release_coverage_percent": null,
+          "release_critical_denominator": null,
+          "repeated_executions": 8
+        }
+      },
+      {
+        "id": "transport-receive-harness",
+        "checker": "tools/reference/verify_s03_receive_harness.py",
+        "checker_sha256": "5a75580f6a710e03e1e4a5abcca1ead101a69c2cd21ebd5279704ec1a62b5f47",
+        "exit_code": 0,
+        "log_sha256": "7ff2ed38ad5ba1e4505b4ebf7a6e8236bcb12871b6a3576a7bc46e77d83ac7a9",
+        "result": {
+          "accepted_pairs": 0,
+          "candidate_pairs": 2,
+          "physical_executions": 12,
+          "release_coverage_percent": null,
+          "release_critical_denominator": null
+        }
+      },
+      {
+        "id": "transport-listener-tls-current",
+        "checker": "tools/reference/verify_s03_listener_tls_harness.py",
+        "checker_sha256": "c2a13d6a59514da9a329b829b842fe0067799b6522746d552d9519e8c1798612",
+        "exit_code": 0,
+        "log_sha256": "40638208962ca51bb2b86779d30d1204e16bfcddceeb3004d7f55346e58f4af2",
+        "result": {
+          "accepted_pairs": 0,
+          "candidate_pairs": 4,
+          "handshake_remapping": "mapped to two source conditions; independent review pending",
+          "physical_executions": 20
+        }
+      },
+      {
+        "id": "authority-handoff",
+        "checker": "tools/reference/verify_authority_handoff.py",
+        "checker_sha256": "74bb0112699d492d9ea4f2653e82e71e433d7c3c8bc928c6fc557a92d05caa45",
+        "exit_code": 0,
+        "log_sha256": "82242416c9b9c3ff0c83a481f05db413a0a8ab3b09912454d5b1c21dd0c43873",
+        "result": {
+          "lifecycle_trials": 4,
+          "processes": 212,
+          "referral_replies": 960,
+          "routes": 192
+        }
+      },
+      {
+        "id": "denial-handoff",
+        "checker": "tools/reference/verify_denial_handoff.py",
+        "checker_sha256": "cf6cd22a0311a736773aeb885dd7cc874f6770e8e8ad0ec944a21976ad1d09ae",
+        "exit_code": 0,
+        "log_sha256": "6389768a949b5ed566cec5e76f9886cde2493caed58f5304cf9fbc6e345dc48f",
+        "result": {
+          "accepted_new_ids": 0,
+          "differences": {
+            "complete-unsigned-referral": "referral returns SERVFAIL without an independent child completion control",
+            "descendant-redirection": "authenticated DNAME redirection returns SERVFAIL",
+            "query-work-limit": "signature fanout produces truncated client replies retaining AD",
+            "wire-limit": "truncated UDP reply retains AD under the proposed conservative profile"
+          },
+          "local_authority_replies": 142,
+          "peers": 444,
+          "processes": 52,
+          "question_ids": 26,
+          "replies": 142,
+          "scope_gaps": {
+            "changed-trust-or-policy": "static distinct anchors only, same-context trust reconfiguration untested",
+            "cleanup-and-foreground": "ordinary expiry only, no independently held proof-store cleanup work",
+            "different-view-or-route": "static views only, dynamic route replacement untested",
+            "entry-or-byte-or-zone-limit": "ordinary entry/byte admission only, no aggressive store or per-zone budget",
+            "eviction-and-expiry": "ordinary entry cache only, no aggressive-store index lifecycle",
+            "iteration-policy-limit": "hard limit 501 only, soft boundary and full variations remain open",
+            "partial-admission": "ordinary response admission only, no aggressive proof-store transaction",
+            "query-work-limit": "ordinary signature fanout only, no aggressive synthesis scan/hash budget"
+          }
+        }
+      },
+      {
+        "id": "quiescence-copies",
+        "checker": "tools/reference/verify_quiescence_copies.py",
+        "checker_sha256": "6f76ef9b63113eefcabd9e3873f6f3df399110bc5d71d0c1d0f2b0e792ea54aa",
+        "exit_code": 0,
+        "log_sha256": "197707945b33bed38ea4e3cc594225785f5f55b512d615fc5433677807c40e5b",
+        "result": {
+          "accepted_pairs": 0,
+          "complete_predicate_coverage": false,
+          "physical_profiles": 24,
+          "processes": 48,
+          "reconciled_copies": {
+            "explicit": 13966,
+            "native": 16588
+          },
+          "review": "pending independent review"
+        }
+      },
+      {
+        "id": "s05-followups",
+        "checker": "tools/reference/verify_s05_followups.py",
+        "checker_sha256": "9cb71ceeec77e084052f2e285f51ba42297641377e36a892cf05a5781a5b502c",
+        "exit_code": 1,
+        "log_sha256": "7b72e5dff1c6bd36de7711e9896b9452d7a11fc6fd600293efce06f8aad2e131",
+        "result": null
+      },
+      {
+        "id": "s04-policy-feed",
+        "checker": "tools/reference/verify_current_policy.py",
+        "checker_sha256": "1edcfa156fe7c7730199efae2cba931611d68399e76b4369b1bc328ceeba8e32",
+        "exit_code": 0,
+        "log_sha256": "3929dd2ac74c724e7a61df544706ae23c2f4d363998ea600de4d1495b1b6599e",
+        "result": {
+          "accepted_pairs": 0,
+          "feed_cases": 18,
+          "policy_cases": 32,
+          "review": "pending independent review"
+        }
+      }
+    ]
+  },
+  "prior_followup_audit": {
+    "schema": 1,
+    "commit": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
+    "started": "2026-12-27T21:10:05.949475+00:00",
+    "finished": "2026-12-27T21:10:53.332409+00:00",
+    "checks": [
+      {
+        "checker": "verify_authority_handoff",
+        "arguments": [],
+        "checker_sha256": "74bb0112699d492d9ea4f2653e82e71e433d7c3c8bc928c6fc557a92d05caa45",
+        "success": true,
+        "result": {
+          "processes": 212,
+          "routes": 192,
+          "referral_replies": 960,
+          "lifecycle_trials": 4
+        },
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_s05_gap_evidence",
+        "arguments": [],
+        "checker_sha256": "e1b36ae78c03a8353d0d43db75cdd559fe94ffd36525744359275ae1a8c17fe5",
+        "success": true,
+        "result": 13,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_private_ecs_routes",
+        "arguments": [],
+        "checker_sha256": "a37bb44912574292f416268f71b7e741c071b046705344a461b450f242ff65bb",
+        "success": true,
+        "result": 92,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_private_ecs_routes",
+        "arguments": [
+          "evidence/s05/private-tcp-routes"
+        ],
+        "checker_sha256": "a37bb44912574292f416268f71b7e741c071b046705344a461b450f242ff65bb",
+        "success": true,
+        "result": 42,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_private_ecs_routes",
+        "arguments": [
+          "evidence/s05/private-additional-routes"
+        ],
+        "checker_sha256": "a37bb44912574292f416268f71b7e741c071b046705344a461b450f242ff65bb",
+        "success": true,
+        "result": 46,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_iterative_cache_boundary",
+        "arguments": [],
+        "checker_sha256": "1c39030baab1cc024db9442b1cbc7f670f6ffbbf8b269c0db5efbd02ded0144f",
+        "success": true,
+        "result": 48,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_udp_checked_ecs_cache",
+        "arguments": [],
+        "checker_sha256": "d8221666fbb35b1a64bea02d0834f309adedede77773cdadb4508a74a0d795e1",
+        "success": true,
+        "result": 8,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_vm108_cache",
+        "arguments": [],
+        "checker_sha256": "a8a5aa003b11368d97c844150b3235792dfa676264c7ca9c9c095441c3124a60",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_denial_corpus",
+        "arguments": [],
+        "checker_sha256": "851b4505fd66efec9109d75fcd7af1376efe35d8624463c7e4eac3dbcd732292",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_denial_handoff",
+        "arguments": [],
+        "checker_sha256": "cf6cd22a0311a736773aeb885dd7cc874f6770e8e8ad0ec944a21976ad1d09ae",
+        "success": true,
+        "result": {
+          "processes": 52,
+          "question_ids": 26,
+          "replies": 142,
+          "peers": 444,
+          "local_authority_replies": 142,
+          "differences": {
+            "descendant-redirection": "authenticated DNAME redirection returns SERVFAIL",
+            "complete-unsigned-referral": "referral returns SERVFAIL without an independent child completion control",
+            "wire-limit": "truncated UDP reply retains AD under the proposed conservative profile",
+            "query-work-limit": "signature fanout produces truncated client replies retaining AD"
+          },
+          "scope_gaps": {
+            "different-view-or-route": "static views only, dynamic route replacement untested",
+            "changed-trust-or-policy": "static distinct anchors only, same-context trust reconfiguration untested",
+            "entry-or-byte-or-zone-limit": "ordinary entry/byte admission only, no aggressive store or per-zone budget",
+            "query-work-limit": "ordinary signature fanout only, no aggressive synthesis scan/hash budget",
+            "iteration-policy-limit": "hard limit 501 only, soft boundary and full variations remain open",
+            "eviction-and-expiry": "ordinary entry cache only, no aggressive-store index lifecycle",
+            "partial-admission": "ordinary response admission only, no aggressive proof-store transaction",
+            "cleanup-and-foreground": "ordinary expiry only, no independently held proof-store cleanup work"
+          },
+          "accepted_new_ids": 0
+        },
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_validation_lifetimes",
+        "arguments": [],
+        "checker_sha256": "a7158b34f86e9acc8c0f5584063f7fff9cd0d2ed2341c9e3ff1d86d2db0c4f9f",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_denial_bounds",
+        "arguments": [],
+        "checker_sha256": "f0a2380c4b2fce13d5f2aae351b2538e150e9cfb16cc740cdc87dde15c686ae2",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_encrypted_padding",
+        "arguments": [],
+        "checker_sha256": "3147a50c983a79004edaf212599e1b31f1e5cf023f07ccb74d3120f566e9c32f",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_do_signature",
+        "arguments": [],
+        "checker_sha256": "5fe8b371350ec7ee4f4ddaa1458574e06740b7e54ac321ecd505b5126b9f9503",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_plain_retry",
+        "arguments": [],
+        "checker_sha256": "dc9bea672615128506d0c4ead37a17219addeb74bc7bcf200eccc5b3ea88cda4",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_zero_coexistence",
+        "arguments": [],
+        "checker_sha256": "6d3d7533b1349a139273897fdfbc9512dbf9c1f2ac02a565198d23159cf4045e",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_original_zero_coexistence",
+        "arguments": [],
+        "checker_sha256": "4c6d34e50620b37bd5081166641a0d4ca25435b8b4d98d21cb9a30530d894c86",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "observe_multi_ede_cache",
+        "arguments": [],
+        "checker_sha256": "1f7c4834350140d7f21f35acba83713a862e2998f7a112d150ee2ed347fc0ca5",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_signed_zero_denial",
+        "arguments": [],
+        "checker_sha256": "edf78d28cccf3d5a01649150989e63056b70e7bfdb44ec009b7c3a3e97dab8c3",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_encrypted_zero_denial",
+        "arguments": [],
+        "checker_sha256": "1a7b7bf8bb46645f7c627b14523ae826fcc68144615a09af6fc9ff84111c2049",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_checked_ecs_routes",
+        "arguments": [],
+        "checker_sha256": "0098c3c3dec328e43f2087cc994c5190192ab6bebd891e49e88713e6d8d73832",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_short_source_ecs",
+        "arguments": [],
+        "checker_sha256": "b25d53f526a200eb3f6d9ce13112fe8ab1abf5f3604fb2dd1667f80989144c6e",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_expired_short_source",
+        "arguments": [],
+        "checker_sha256": "0182dcbf2ad49630c65542902f1f068a5beed6407d4d34d60cd26c0872eab3df",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_expired_inside",
+        "arguments": [],
+        "checker_sha256": "253be2f77e1f9b12879765be91938e6351ad59ea87bff13c8b24eb7071412914",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_short_source_views",
+        "arguments": [],
+        "checker_sha256": "fe4ed46d544be50e03711353bf5c612070cc395a658215eade1abbad374e1be3",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_absent_peer_ecs_views",
+        "arguments": [],
+        "checker_sha256": "7db7a652a58ee81b890740172ada48134f7862bc547ced65e9794fd9fe7fa228",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_pinned_pq_positive",
+        "arguments": [],
+        "checker_sha256": "91db14919ec34251969e79b2ef289369e7e9d2b5e14637d7cbe738fa04d2280a",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_source_zero_routes",
+        "arguments": [],
+        "checker_sha256": "874b8e0931d889760dd5cd5b3a0f875b6f12d371ad66e714d0e9a2844f504af0",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_broad_expiry_routes",
+        "arguments": [],
+        "checker_sha256": "b6d98364fb63368276b2852bec03891e5bac01758acafb4ad813ca5ee57bcfa1",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_special_source_cap",
+        "arguments": [],
+        "checker_sha256": "690082b96b8f3947153dce1330eaef9f6f336cfe21a1b629189a420c452d170a",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_exact_overlap",
+        "arguments": [],
+        "checker_sha256": "5b5916fc40da395c3cb0213a0977a5f0e306d6fe4792a1a9c2666e07836fb008",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_broad_first",
+        "arguments": [],
+        "checker_sha256": "73368ab82f2819dfc42dfd12d0d91c4fd82eafde770eca20653f57ac3a636520",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_overlap_views",
+        "arguments": [],
+        "checker_sha256": "44f4b299b2ea7c8e5402816c60cc65b3b1796a581faf8384e3c48d5f1ac34d0b",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_ipv6_encrypted_zero_denial",
+        "arguments": [],
+        "checker_sha256": "5bb906b4088fa0ff46919e0eb48ce0f5746d98421fb669ba4bd9d84b59f11bf4",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_source_zero_views",
+        "arguments": [],
+        "checker_sha256": "7b3a1de82b72e7c4d1982b07f2597b1a2e38b899cb1b20edc49e645aa68b5147",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_original_waiter_lifecycle",
+        "arguments": [],
+        "checker_sha256": "66f1549e5a773edde528d8fcbc805f97418f5189a44fdfe52607b43b167cea08",
+        "success": true,
+        "result": 14,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_stale_ttl",
+        "arguments": [],
+        "checker_sha256": "97953f87266978fde1bfe386f022963ff1e0503fc621338df7026ac0b3606106",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_signed_stale_ttl",
+        "arguments": [],
+        "checker_sha256": "cccb193bf4f3011063ba91d4c2c875dbdc342af8d0d640a1b4d8e89b4a270a2e",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_signed_original",
+        "arguments": [],
+        "checker_sha256": "aab9d40a110e60fb8b1831686f75cd1e8cec2bc8d9ece456aecc3ae216b90e16",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_signed_shapes",
+        "arguments": [],
+        "checker_sha256": "f8b83e6d5c122fcb480fcfb8a785e41bae107cca670a59aed29021e60f5febf6",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_integrated_bounds",
+        "arguments": [],
+        "checker_sha256": "7ef8ccb0668a8b381e06e0e156980c0497d7433f6aaf1d41fc18816a39b9cdf8",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "checker": "verify_background",
+        "arguments": [],
+        "checker_sha256": "4025659cc95d8d6bfe443a5e467676d71f8ded04bc90c3cec7d2770f6f02c1c2",
+        "success": false,
+        "error": "ValueError runtime source differs from current committed source",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "followup_scope": "The fb8e0476 audit has the same complete Rust runtime as this candidate; current VM108 observations remain unqualified.",
+  "scope": "Scoped current-source qualification; no acceptance or independent review credit"
+}

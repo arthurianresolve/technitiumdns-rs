@@ -377,3 +377,14 @@ resolver/wire source change; `verify_evidence.py` stops at the integrated
 forwarder because its recorded runtime-source binding differs from this
 candidate. Those historical campaign reports do not qualify the current
 candidate.
+
+## Current requalification after Q046
+
+The [current checkpoint](REQUALIFICATION-CHECKPOINT.md) supersedes the earlier
+18-campaign stale-input finding for the scoped registered campaigns. Integrated
+forwarding, the five signed cache campaigns and the default cache/UDP reuse
+comparison now pass on the current full runtime. The separate 42-check S05 audit
+has nine passes and 33 stale-source rejections, with VM108 first. No historical
+producer identity, independent-review status or compatibility disposition was
+rewritten. The new pinned-original Q046 observations supply the original-side
+capture prerequisite; candidate field mapping remains outstanding.

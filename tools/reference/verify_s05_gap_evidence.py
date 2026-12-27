@@ -14,6 +14,7 @@ from capture_s05_cache_evidence import ROOT, SUITES, validate_record, validate_s
 from reviewed_evidence import verify_group
 import verify_forwarder_trials as forwarder
 from compare_policy_lists import require
+from compare_resolver_validation import same_record
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from observe_s05_cache import validate_snapshots
 from replay_udp_port_reuse import validate as validate_udp_reuse
@@ -25,10 +26,12 @@ FOLDER = ROOT / 'evidence/s05/cache-state'
 PRE_RESOURCE = ROOT / 'evidence/s05/cache-default-06127c1f'
 PRE_LIFETIME = ROOT / 'evidence/s05/cache-default-608c18b5'
 PRE_EXPIRY = ROOT / 'evidence/s05/cache-default-d91aae8d'
-CURRENT = ROOT / 'evidence/s05/cache-default-48af38e9'
+PRE_Q046 = ROOT / 'evidence/s05/cache-default-48af38e9'
+PRE_Q046_SHA = 'c91e24a556ae6a8c03117854253d60973608b1f0b2a10c62d6c02e97cb096d67'
+CURRENT = ROOT / 'evidence/s05/cache-default-68dc24e0'
 ARCHIVE_SHA = '61a47d0c9e137e6dcbe6f6a0d0c8bab98b7ea9961d55e017afe9fa538eacc2f4'
 PRE_RESOURCE_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
-CURRENT_SHA = 'c91e24a556ae6a8c03117854253d60973608b1f0b2a10c62d6c02e97cb096d67'
+CURRENT_SHA = 'd2ec369ae52aa48628299f2ec673a08b63d0da20ce0315985173080875fc34a8'
 PRE_EXPIRY_SHA = '4522249b190cc2deecd47a214b530f4df66ef346e024d2313a10011a47fd529a'
 PRE_LIFETIME_SHA = '30b9c6f40372094d3b409918f8217f3ae42333d1b7c093197901dfa70ddecb13'
 
@@ -170,6 +173,23 @@ def validate_tc_regression(record):
             'TC regression substituted one binary for both revisions')
 
 
+
+def validate_default_build(build, binaries):
+    """Bind default-feature captures to distinct, freshly compiled role images."""
+    require(build['schema'] == 1 and build['features'] == [] and
+            build['review_status'] == 'Independent review pending', 'default cache build scope differs')
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
+    expected = json.loads((forwarder.ARCHIVE / 'build.json').read_bytes())['stock']['project_artifacts']
+    for role, profile in (('stock', 'release'), ('observer', 'dev')):
+        item = build[role]
+        require(item['profile'] == profile and item['features'] == [] and
+                item['binary_sha256'] == binaries[role] and
+                re.fullmatch('[a-f0-9]{64}', item['compiler_messages_sha256']) and
+                same_record(item['project_artifacts'], expected),
+                'default cache compiled role or feature identity differs')
+    require(binaries['stock'] != binaries['observer'], 'default cache observer substituted for stock')
+
+
 def default_cache_binary(variant, *, current):
     """Return a role-specific daemon hash from the pinned ordinary cache campaign."""
     require(type(current) is bool and variant in ('stock', 'observer'), 'invalid cache build selection')
@@ -183,6 +203,12 @@ def default_cache_binary(variant, *, current):
         records = [json.loads((FOLDER / 'explicit_0net.json').read_bytes())]
     hashes = {run['binary_sha256'] for record in records for run in record['runs'] if run['variant'] == variant}
     require(len(hashes) == 1, 'cache build changed across schedules')
+    if current:
+        measured = {role: {run['binary_sha256'] for record in records for run in record['runs']
+                           if run['variant'] == role} for role in ('stock', 'observer')}
+        require(all(len(values) == 1 for values in measured.values()), 'cache role changed across schedules')
+        validate_default_build(json.loads((CURRENT / 'build.json').read_bytes()),
+                               {role: values.pop() for role, values in measured.items()})
     return hashes.pop()
 
 
@@ -212,6 +238,8 @@ def verify_schedules(folder, current):
         if current:
             validate_record(record)
     require(len(processes) == 72 and len(set(binaries.values())) == 2, 'cache process or role coverage differs')
+    if current:
+        validate_default_build(json.loads((folder / 'build.json').read_bytes()), binaries)
     return binaries, processes
 
 
@@ -281,6 +309,7 @@ def verify(*, require_current=True):
                  'default cache and UDP reuse before the DNSSEC lifetime correction')
     verify_group(ROOT, sorted(PRE_EXPIRY.glob('*.json*')), PRE_EXPIRY_SHA,
                  'default cache and UDP reuse before the signature-expiry correction')
+    verify_group(ROOT, sorted(PRE_Q046.glob('*.json*')), PRE_Q046_SHA, 'default cache before Q046')
     validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
     validate_regression(json.loads((FOLDER / 'malformed-regression.json').read_bytes()))
     folder = CURRENT if require_current else FOLDER
