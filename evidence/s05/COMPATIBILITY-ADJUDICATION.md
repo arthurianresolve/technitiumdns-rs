@@ -15,8 +15,10 @@ behavior, implementation, regressions and review status.
 **The last full pass predates the signature-expiry correction.** At
 `1a2fcc90`, the [input report](../../tools/reference/evidence_freshness.py)
 flagged all 18 registered campaigns for requalification. The integrated
-verifier stopped at the earlier forwarder build after both Q045 checks
-passed. The [three signed denial schedules](#ordinary-dnssec-denial-validation)
+verifier initially stopped at the earlier forwarder build. After a
+[fresh forwarding replay](integrated-forwarder-a7330b6f/README.md), it passed
+both Q045 checks and forwarding, then stopped at the [S03 inventory](../s03/current-refresh-d91aae8d/README.md)
+because the recorded runtime differs. The [three signed denial schedules](#ordinary-dnssec-denial-validation)
 passed on the corrected runtime. The new [boundary check](../../tools/reference/verify_denial_bounds.py)
 brings the number of additional S05 checks to 34.
 
@@ -129,8 +131,8 @@ After disk exhaustion interrupted the first retries, the workspace passed
 1,080 tests with 16 ignored. All-target Clippy passed with default features
 and with DNSCrypt. The [later lifetime correction](denial-corpus-647fc959/README.md#regression-and-coverage)
 records 1,121 workspace tests passed, 16 ignored, and passing formatting
-and all-target Clippy checks. At `1a2fcc90`, the same runtime as the new
-denial replay passed formatting, both Clippy configurations and 1,122
+and all-target Clippy checks. The runtime at `a7330b6f` passed
+formatting, both Clippy configurations and 1,122
 workspace tests with 16 ignored. The exact-owner NSEC and parent-zone interval
 regressions reproduced before correction. The sibling-zone wrap was a
 negative control. Endpoint checks alone cannot establish signer identity
@@ -268,7 +270,7 @@ differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
-| S05-ADAPTIVE-UPSTREAM | Peer checks exercised latency preference, bounded recovery probes and retry spacing. The [release replay](integrated-forwarder-d91aae8d/README.md) verified a single-peer query and rejected a zero retry minimum and conflicting health options. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
+| S05-ADAPTIVE-UPSTREAM | Peer checks exercised latency preference, bounded recovery probes and retry spacing. The [release replay](integrated-forwarder-a7330b6f/README.md) verified a single-peer query and rejected a zero retry minimum and conflicting health options. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
 | S05-VALIDATION-TTL-CAP | The [DS replay](denial-corpus-647fc959/README.md#paired-observations) reduced a later reply from 59 to 14 seconds under a 15-second signature. At [exact expiration](#ordinary-dnssec-denial-validation), fresh denials authenticated with TTL zero and left no reusable entry. | Compare zero and shorter TTLs with pinned Technitium. Exercise previously cached and stale replies at exact expiry and repeat signed integration. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
 | S05-NSEC3-OPTOUT-AD | In the [signed replay](denial-corpus-647fc959/README.md#regression-and-coverage), opt-out NXDOMAIN and wildcard responses cleared AD. The non-opt-out NXDOMAIN and exact-owner controls set AD. | Compare complete and incomplete opt-out responses with pinned Technitium. Check the unsigned referral separately. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
 | S05-DS-OPTOUT-COMPLETE | For `c.example. DS`, the [complete opt-out proof](denial-corpus-647fc959/README.md#regression-and-coverage) returned NOERROR with AD clear. Omitting the closest provable encloser returned SERVFAIL. | Compare both proofs with pinned Technitium. Repeat with an integrated signed authority and cover child-apex and mixed parent/child proofs. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |

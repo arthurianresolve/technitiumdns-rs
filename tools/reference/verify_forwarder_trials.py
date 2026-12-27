@@ -20,11 +20,13 @@ REFRESHED_FOLDER = S05 / 'integrated-forwarder-f698fba4'
 DENIAL_FOLDER = S05 / 'integrated-forwarder-8c282fed'
 STALE_FIX_FOLDER = S05 / 'integrated-forwarder-06127c1f'
 PRE_TTL_FOLDER = S05 / 'integrated-forwarder-608c18b5'
-FOLDER = S05 / 'integrated-forwarder-d91aae8d'
+PRE_EXPIRY_FOLDER = S05 / 'integrated-forwarder-d91aae8d'
+FOLDER = S05 / 'integrated-forwarder-a7330b6f'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
-INTEGRATED_SHA = '5e49893bfec9cc19d31fd4f3fd312c210dc3d0dd6b51e22742502b434416e34f'
+INTEGRATED_SHA = '2784af008328a7b51ce4bf124bccc44e983ed2f5d843edd87d47fac644b0feed'
+PRE_EXPIRY_SHA = '5e49893bfec9cc19d31fd4f3fd312c210dc3d0dd6b51e22742502b434416e34f'
 PRE_TTL_SHA = '5048d05bac49adfd58ff5defd792eed75293fe9017de23c403acb6a0b18506b4'
 STALE_FIX_SHA = 'cc6dc2daaf95e5b95d46bfd50daaeb49c72a305dbe20f1467d852b0a35b51d3b'
 DENIAL_SHA = '5bf8f2355916862b18efd5f53c6cf56a0ecca1c61581023327dd5069e367505f'
@@ -122,7 +124,8 @@ def verify():
     verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), GROUP_SHA, 'archived forwarder trials')
     for folder, digest in ((BASELINE_FOLDER, BASELINE_SHA), (PREVIOUS_FOLDER, PREVIOUS_SHA),
                            (REFRESHED_FOLDER, REFRESHED_SHA), (DENIAL_FOLDER, DENIAL_SHA),
-                           (STALE_FIX_FOLDER, STALE_FIX_SHA), (PRE_TTL_FOLDER, PRE_TTL_SHA)):
+                           (STALE_FIX_FOLDER, STALE_FIX_SHA), (PRE_TTL_FOLDER, PRE_TTL_SHA),
+                           (PRE_EXPIRY_FOLDER, PRE_EXPIRY_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):
