@@ -31,8 +31,12 @@ done
 mkdir -p .reference/stale-referral-cache-observer .reference/native-stale-referral-runs
 record=$(mktemp -d "$PWD/.reference/stale-referral-cache-observer/capture.XXXXXX")
 source="$record/source"
-git worktree add --detach "$source" "$source_commit" >"$record/worktree.log" 2>&1
+git worktree add --detach --no-checkout "$source" "$source_commit" >"$record/worktree.log" 2>&1
 trap 'git worktree remove --force "$source" >/dev/null 2>&1 || true' EXIT
+
+# Only the build inputs are needed in the disposable observer checkout.
+git -C "$source" sparse-checkout set --cone crates vendor .cargo
+git -C "$source" checkout --detach "$source_commit" >>"$record/worktree.log" 2>&1
 
 export CARGO_TARGET_DIR="$record/target" CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
 (cd "$source" && cargo +1.99.1 build --locked --offline -p tdnsd \
