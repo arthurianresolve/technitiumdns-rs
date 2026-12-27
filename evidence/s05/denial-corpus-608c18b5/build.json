@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "role": "stock",
+  "source_commit": "608c18b52783ccaefe7a9df9995f0f2b38a7ff45",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "f86d098bb6185cf08253edd8e0c7e2c4aa758b30",
+      "vendor": "9ad67dc6d1676f0e118a25b10fa84acee42ab905",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "binary_sha256": "35e9d69f816676cb5b0a5b950ed8d9bedde7425abb6c67bdd2a074225df4e0fe",
+  "cargo_lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "features": [
+    "tdns-resolver/fixture-roots"
+  ],
+  "profile": "dev",
+  "environment": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_BUILD_JOBS": "6"
+  },
+  "cargo_args": [
+    "build",
+    "-p",
+    "tdnsd",
+    "--locked",
+    "--offline",
+    "--features",
+    "tdns-resolver/fixture-roots"
+  ],
+  "isolated_target": true,
+  "exit_code": 0,
+  "build_log_sha256": "48ee3312a313bdb016df0be781af77dcbbb32ab916001d1c2edae1a27ef5ae58"
+}

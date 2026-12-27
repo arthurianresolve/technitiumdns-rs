@@ -1,0 +1,3420 @@
+{
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/missing-mx:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "exact_nsec_owner",
+      "qtype_absent",
+      "cname_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/qtype-present:base": {
+    "roles": [
+      "exact_nsec_owner",
+      "bitmap_contains_qtype",
+      "negative_answer_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/cname-present:base": {
+    "roles": [
+      "exact_nsec_owner",
+      "bitmap_contains_cname",
+      "negative_answer_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. CNAME RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/existing-owner-nxdomain:base": {
+    "roles": [
+      "exact_authenticated_owner",
+      "name_error_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig:NSEC-0": {
+    "roles": [
+      "authenticated_nsec_at_qname",
+      "negative_claim_despite_known_record"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example."
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "dispatch",
+        {
+          "name": "host.corpus.example.",
+          "kind": "RRSIG",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig:NSEC-1": {
+    "roles": [
+      "authenticated_nsec_at_qname",
+      "negative_claim_despite_known_record"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. A"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "dispatch",
+        {
+          "name": "host.corpus.example.",
+          "kind": "RRSIG",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig:NSEC-2": {
+    "roles": [
+      "authenticated_nsec_at_qname",
+      "negative_claim_despite_known_record"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "dispatch",
+        {
+          "name": "host.corpus.example.",
+          "kind": "RRSIG",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig:NSEC-3": {
+    "roles": [
+      "authenticated_nsec_at_qname",
+      "negative_claim_despite_known_record"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "dispatch",
+        {
+          "name": "host.corpus.example.",
+          "kind": "RRSIG",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/known-nsec-or-rrsig:NSEC-4": {
+    "roles": [
+      "authenticated_nsec_at_qname",
+      "negative_claim_despite_known_record"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "next.corpus.example. RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "NSEC",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "dispatch",
+        {
+          "name": "host.corpus.example.",
+          "kind": "RRSIG",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-EXACT/class-mismatch:base": {
+    "roles": [
+      "foreign_class_component",
+      "otherwise_complete_exact_proof"
+    ],
+    "proofs": [
+      {
+        "owner": "host.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 3,
+        "ttl": 60,
+        "data": "next.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "host.corpus.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-NAME/complete:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "authenticated_closest_encloser",
+      "next_closer_absence",
+      "wildcard_absence_at_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "covered",
+        {
+          "name": "absent35.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-NAME/missing-query-role:base": {
+    "roles": [
+      "wildcard_absence_only"
+    ],
+    "proofs": [
+      {
+        "owner": "branch.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.branch.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-NAME/missing-wildcard-role:base": {
+    "roles": [
+      "query_absence_only"
+    ],
+    "proofs": [
+      {
+        "owner": "a.branch.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.branch.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-NAME/deeper-closest-encloser:base": {
+    "roles": [
+      "branch_exists",
+      "next_closer_absence",
+      "wildcard_absence_at_branch_not_apex"
+    ],
+    "proofs": [
+      {
+        "owner": "a.branch.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.branch.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "branch.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.branch.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-NAME/wildcard-exists:base": {
+    "roles": [
+      "query_absence",
+      "matching_applicable_wildcard_exists"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "*.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC-NAME/one-record-multiple-roles:base": {
+    "roles": [
+      "one_authenticated_nsec_proves_all_required_roles"
+    ],
+    "proofs": [
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-ENT/nsec-ent-nodata:base": {
+    "roles": [
+      "covering_nsec_next_name_is_descendant_of_qname",
+      "qname_exists_as_ent"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "leaf.ent.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "ent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "ent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-ENT/nsec-ent-nxdomain:base": {
+    "roles": [
+      "covering_nsec_next_name_is_descendant_of_qname"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "leaf.ent.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "ent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "ent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-ENT/nsec3-ent-exact:base": {
+    "roles": [
+      "RFC5155-B.2.1",
+      "exact_nsec3_match",
+      "empty_bitmap"
+    ],
+    "proofs": [
+      {
+        "owner": "ji6neoaepv8b5o6k4ev33abha8ht9fgc.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd k8udemvp1j2f7eg6jebps17vp3n8i58h"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "y.w.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "y.w.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-ENT/ent-inhibits-parent-wildcard:base": {
+    "roles": [
+      "ent_exists",
+      "wildcard_exists_at_parent_but_not_applicable"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "leaf.ent.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "*.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "ent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "ent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-ENT/wrap-is-not-descendant-ent:base": {
+    "roles": [
+      "last_nsec_next_is_zone_apex",
+      "complete_query_and_wildcard_absence"
+    ],
+    "proofs": [
+      {
+        "owner": "z.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "zz.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "zz.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/interior:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "authenticated_closest_encloser",
+      "next_closer_absence",
+      "wildcard_absence_at_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/owner-endpoint:base": {
+    "roles": [
+      "qname_equals_nsec_owner"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "a.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "a.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/successor-endpoint:base": {
+    "roles": [
+      "qname_equals_nsec_successor"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "z.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "z.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/same-zone-wrap:base": {
+    "roles": [
+      "verified_last_owner_to_apex_wrap",
+      "wildcard_absence"
+    ],
+    "proofs": [
+      {
+        "owner": "z.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "zz.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "zz.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/single-owner-chain:base": {
+    "roles": [
+      "apex_owner_equals_successor",
+      "same_authenticated_zone",
+      "complete_wildcard_absence"
+    ],
+    "proofs": [
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/other-zone-wrap:sibling": {
+    "roles": [
+      "individually_authenticated_unrelated_zone_interval"
+    ],
+    "proofs": [
+      {
+        "owner": "z.other.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "other.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-CANONICAL/other-zone-wrap:parent": {
+    "roles": [
+      "individually_authenticated_unrelated_zone_interval"
+    ],
+    "proofs": [
+      {
+        "owner": "example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/parent-exact-no-ds:nsec": {
+    "roles": [
+      "parent_exact_cut",
+      "ns_present",
+      "ds_cname_soa_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "cut.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. NS RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/parent-exact-no-ds:nsec3": {
+    "roles": [
+      "parent_exact_cut",
+      "ns_present",
+      "ds_cname_soa_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "BHK1SVTAALF3K3STHO6RU709IH7T55DO.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 231c1tdsblk10aahdt2s2iiq2rme3u1b NS"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/parent-ds-present:nsec": {
+    "roles": [
+      "parent_bitmap_ds_present",
+      "negative_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "cut.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. NS DS RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/parent-ds-present:nsec3": {
+    "roles": [
+      "parent_bitmap_ds_present",
+      "negative_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "BHK1SVTAALF3K3STHO6RU709IH7T55DO.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 231c1tdsblk10aahdt2s2iiq2rme3u1b NS DS"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/non-ds-at-cut:base": {
+    "roles": [
+      "parent_side_delegation_nsec",
+      "requested_child_type_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "cut.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. NS RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/optout-complete-cpe:base": {
+    "roles": [
+      "closest_provable_encloser_example",
+      "next_closer_c_example_covered_optout"
+    ],
+    "proofs": [
+      {
+        "owner": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd 2t7b4g4vsa5smi47k61mv5bv1a22bojr NS SOA MX RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd b4um86eghhds6nea196smvmlo4ors995 NS DS RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DS-CUT/optout-missing-cpe:base": {
+    "roles": [
+      "qname_hash_covered_optout",
+      "no_closest_encloser_match"
+    ],
+    "proofs": [
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd b4um86eghhds6nea196smvmlo4ors995 NS DS RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DNAME/owner-missing-a:nsec": {
+    "roles": [
+      "exact_owner",
+      "dname_present",
+      "a_and_cname_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "redir.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. DNAME RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DNAME/owner-missing-a:nsec3": {
+    "roles": [
+      "exact_owner",
+      "dname_present",
+      "a_and_cname_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "29QNQJTRI5625DMTB56P3AOAO7OM5V2T.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 9m4h1kkt6knqu7n5eid6a9iosvc0r5np DNAME"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DNAME/owner-dname-query:base": {
+    "roles": [
+      "exact_owner_positive_dname_rrset"
+    ],
+    "proofs": [],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "redir.corpus.example.",
+          "kind": "DNAME",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "redir.corpus.example.",
+          "kind": "DNAME",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DNAME/descendant-denial:nsec": {
+    "roles": [
+      "dname_bit_at_ancestor",
+      "negative_descendant_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "redir.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. DNAME RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "leaf.redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "leaf.redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DNAME/descendant-denial:nsec3": {
+    "roles": [
+      "dname_bit_at_ancestor",
+      "negative_descendant_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "29QNQJTRI5625DMTB56P3AOAO7OM5V2T.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 9m4h1kkt6knqu7n5eid6a9iosvc0r5np DNAME"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "leaf.redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "leaf.redir.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-DNAME/true-delegation-control:base": {
+    "roles": [
+      "parent_side_ns_no_soa_cut",
+      "non_ds_negative_claim"
+    ],
+    "proofs": [
+      {
+        "owner": "cut.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. NS RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "cut.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-name-error:base": {
+    "roles": [
+      "RFC5155-B.1"
+    ],
+    "proofs": [
+      {
+        "owner": "b4um86eghhds6nea196smvmlo4ors995.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd gjeqe526plbf1g8mklp59enfd789njgi MX RRSIG"
+      },
+      {
+        "owner": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd 2t7b4g4vsa5smi47k61mv5bv1a22bojr NS SOA MX RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd b4um86eghhds6nea196smvmlo4ors995 NS DS RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "a.c.x.w.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "a.c.x.w.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/nonoptout-name-error:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "same_zone_and_nsec3_parameters",
+      "closest_encloser_hash_match",
+      "next_closer_hash_cover",
+      "wildcard_hash_cover"
+    ],
+    "proofs": [
+      {
+        "owner": "K34PQMHRB9C5O7GA4R7P0HRSC0Q3MKDL.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - lb27d8al67f559hjbqlgt6ss3922jjjr A RRSIG"
+      },
+      {
+        "owner": "5P52AP8G26RC9T1DJ3AL96UJPHNTE8VB.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 8jgvrj3id9fpkdqvjd7u6d6houtvfq4u A RRSIG"
+      },
+      {
+        "owner": "R88L1MDC898FC9GMVASMSESI6MHDA5HR.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s2au39f2hd1lbv33le3ddggr318bahc2 A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-exact-nodata:base": {
+    "roles": [
+      "RFC5155-B.2",
+      "matching_qname_hash",
+      "mx_cname_absent"
+    ],
+    "proofs": [
+      {
+        "owner": "2t7b4g4vsa5smi47k61mv5bv1a22bojr.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd 2vptu5timamqttgl4luu9kg21e0aor3s A RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "ns1.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "ns1.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-wildcard-positive:base": {
+    "roles": [
+      "RFC5155-B.4",
+      "verified_wildcard_answer",
+      "next_closer_cover_optout"
+    ],
+    "proofs": [
+      {
+        "owner": "q04jkcevqvmu85r014c7dkba38o0ji5r.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd r53bq7cc2uvmubfu5ocmm6pers9tk9en A RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "a.z.w.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "a.z.w.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/published-wildcard-nodata:base": {
+    "roles": [
+      "RFC5155-B.5",
+      "matching_closest_encloser",
+      "next_closer_cover_optout",
+      "matching_wildcard_no_aaaa_no_cname"
+    ],
+    "proofs": [
+      {
+        "owner": "k8udemvp1j2f7eg6jebps17vp3n8i58h.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd kohar7mbb8dc2ce8a9qvl8hon4k53uhi"
+      },
+      {
+        "owner": "q04jkcevqvmu85r014c7dkba38o0ji5r.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd r53bq7cc2uvmubfu5ocmm6pers9tk9en A RRSIG"
+      },
+      {
+        "owner": "r53bq7cc2uvmubfu5ocmm6pers9tk9en.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd t644ebqk9bibcna874givr6joj62mlhv MX RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "a.z.w.example.",
+          "kind": "AAAA",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "a.z.w.example.",
+          "kind": "AAAA",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/missing-or-wrong-role:missing-closest": {
+    "roles": [
+      "only_two_required_roles_or_wrong_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "5P52AP8G26RC9T1DJ3AL96UJPHNTE8VB.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 8jgvrj3id9fpkdqvjd7u6d6houtvfq4u A RRSIG"
+      },
+      {
+        "owner": "R88L1MDC898FC9GMVASMSESI6MHDA5HR.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s2au39f2hd1lbv33le3ddggr318bahc2 A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/missing-or-wrong-role:missing-next": {
+    "roles": [
+      "only_two_required_roles_or_wrong_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "K34PQMHRB9C5O7GA4R7P0HRSC0Q3MKDL.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - lb27d8al67f559hjbqlgt6ss3922jjjr A RRSIG"
+      },
+      {
+        "owner": "R88L1MDC898FC9GMVASMSESI6MHDA5HR.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s2au39f2hd1lbv33le3ddggr318bahc2 A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-ROLES/missing-or-wrong-role:missing-wildcard": {
+    "roles": [
+      "only_two_required_roles_or_wrong_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "K34PQMHRB9C5O7GA4R7P0HRSC0Q3MKDL.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - lb27d8al67f559hjbqlgt6ss3922jjjr A RRSIG"
+      },
+      {
+        "owner": "5P52AP8G26RC9T1DJ3AL96UJPHNTE8VB.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 8jgvrj3id9fpkdqvjd7u6d6houtvfq4u A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.branch.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-ds-cpe:base": {
+    "roles": [
+      "matching_cpe_example",
+      "covering_next_closer_c_example_optout"
+    ],
+    "proofs": [
+      {
+        "owner": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd 2t7b4g4vsa5smi47k61mv5bv1a22bojr NS SOA MX RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd b4um86eghhds6nea196smvmlo4ors995 NS DS RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/missing-cpe:base": {
+    "roles": [
+      "covering_optout_qname_only"
+    ],
+    "proofs": [
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd b4um86eghhds6nea196smvmlo4ors995 NS DS RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/next-closer-not-optout:base": {
+    "roles": [
+      "matching_cpe",
+      "unmatched_ds_next_closer_cover_without_optout"
+    ],
+    "proofs": [
+      {
+        "owner": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd 2t7b4g4vsa5smi47k61mv5bv1a22bojr NS SOA MX RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 12 aabbccdd b4um86eghhds6nea196smvmlo4ors995 NS DS RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "c.example.",
+          "kind": "DS",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/exact-owner-optout-flag:base": {
+    "roles": [
+      "exact_qname_match",
+      "mx_cname_absent",
+      "optout_flag_on_exact_record_but_no_next_closer_dependence"
+    ],
+    "proofs": [
+      {
+        "owner": "2t7b4g4vsa5smi47k61mv5bv1a22bojr.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 1 12 aabbccdd 2vptu5timamqttgl4luu9kg21e0aor3s A RRSIG"
+      }
+    ],
+    "input_rcode": "NOERROR",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "ns1.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "ns1.example.",
+          "kind": "MX",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/valid-shape:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "same_zone_and_nsec3_parameters",
+      "closest_encloser_hash_match",
+      "next_closer_hash_cover",
+      "wildcard_hash_cover"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "covered",
+        {
+          "name": "absent35.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-owner-size-or-encoding:short": {
+    "roles": [
+      "otherwise_signed_record",
+      "owner_not_valid_20_octet_sha1_base32hex"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043G.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-owner-size-or-encoding:long": {
+    "roles": [
+      "otherwise_signed_record",
+      "owner_not_valid_20_octet_sha1_base32hex"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG00.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-owner-size-or-encoding:encoding": {
+    "roles": [
+      "otherwise_signed_record",
+      "owner_not_valid_20_octet_sha1_base32hex"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "ZAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-next-size:short": {
+    "roles": [
+      "otherwise_signed_record",
+      "next_hash_not_20_octets_for_sha1"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbit8 A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-next-size:long": {
+    "roles": [
+      "otherwise_signed_record",
+      "next_hash_not_20_octets_for_sha1"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao00 A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/bad-next-size:empty": {
+    "roles": [
+      "otherwise_signed_record",
+      "next_hash_not_20_octets_for_sha1"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "\\# 14 0100000000000006400000000002"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-incomplete-parameters:salt": {
+    "roles": [
+      "individually_authenticated_partial_sets_with_different_salt_or_iterations_or_algorithm",
+      "no_complete_single_parameter_set"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 616263 s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-incomplete-parameters:iterations": {
+    "roles": [
+      "individually_authenticated_partial_sets_with_different_salt_or_iterations_or_algorithm",
+      "no_complete_single_parameter_set"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 1 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/mixed-zones:base": {
+    "roles": [
+      "individually_valid_components_in_corpus_and_other_zones",
+      "no_complete_single_zone_proof"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.other.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/unknown-algorithm-or-flags:algorithm": {
+    "roles": [
+      "only_unknown_hash_type_or_disallowed_flag_records"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "253 0 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "253 0 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "253 0 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-NSEC3-SHAPE/unknown-algorithm-or-flags:flags": {
+    "roles": [
+      "only_unknown_hash_type_or_disallowed_flag_records"
+    ],
+    "proofs": [
+      {
+        "owner": "231C1TDSBLK10AAHDT2S2IIQ2RME3U1B.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 2 0 - 31o55sbk89umojqj9rncsqf2f9fgqmnd NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+        "owner": "OFDA8KR926P3HSP0CDVEQKRE875CMJ67.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 2 0 - q974ges3u5901tut0nme2ijtkstfanvr A RRSIG"
+      },
+      {
+        "owner": "RAR9I5NEF3VV0SKEOTC8AEQJBIR043NG.corpus.example.",
+        "kind": "NSEC3",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "1 2 0 - s0gi5rcutj8dcg9ugh531ipi5hjbitao A RRSIG"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-WIRE/do-one:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "authenticated_closest_encloser",
+      "next_closer_absence",
+      "wildcard_absence_at_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-WIRE/do-zero-ad-zero:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "authenticated_closest_encloser",
+      "next_closer_absence",
+      "wildcard_absence_at_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": false,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": false,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-WIRE/do-zero-ad-one:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "authenticated_closest_encloser",
+      "next_closer_absence",
+      "wildcard_absence_at_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": false,
+          "cd": false,
+          "ad": true
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": false,
+          "cd": false,
+          "ad": true
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-WIRE/cd-one-bogus-inspection:base": {
+    "roles": [
+      "raw_failed_proof_available_for_inspection"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": true,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": true,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/anchored-valid:base": {
+    "roles": [
+      "authenticated_zone_soa",
+      "authenticated_selected_rrsigs",
+      "authenticated_closest_encloser",
+      "next_closer_absence",
+      "wildcard_absence_at_closest_encloser"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/same-leaf-wrong-or-changed-ds:base": {
+    "roles": [
+      "leaf_signature_unchanged",
+      "no_valid_chain_under_current_parent_ds"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/wrong-key-or-untrusted-signer:base": {
+    "roles": [
+      "no_locally_authenticated_covering_signature"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/expired-or-not-yet-valid:expired": {
+    "roles": [
+      "selected_signature_outside_validity_window"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/expired-or-not-yet-valid:future": {
+    "roles": [
+      "selected_signature_outside_validity_window"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/valid-selected-plus-unverified-spare:base": {
+    "roles": [
+      "valid_selected_signature",
+      "unusable_alternative_signature",
+      "complete_other_roles"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/ad-only-peer-assertion:base": {
+    "roles": [
+      "upstream_ad_set",
+      "no_sufficient_locally_authenticated_proof"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "a.corpus.example. NS SOA RRSIG NSEC DNSKEY"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  },
+  "S05-VALIDATION-002/R8198-AUTHENTICATION/unrelated-signed-component:base": {
+    "roles": [
+      "individually_signed_unrelated_rrset",
+      "required_role_missing"
+    ],
+    "proofs": [
+      {
+        "owner": "a.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "z.corpus.example. A RRSIG NSEC"
+      },
+      {
+        "owner": "z.corpus.example.",
+        "kind": "NSEC",
+        "rdclass": 1,
+        "ttl": 60,
+        "data": "corpus.example. A RRSIG NSEC"
+      }
+    ],
+    "input_rcode": "NXDOMAIN",
+    "steps": [
+      [
+        "cold",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ],
+      [
+        "repeat",
+        {
+          "name": "absent.corpus.example.",
+          "kind": "A",
+          "do": true,
+          "cd": false,
+          "ad": false
+        }
+      ]
+    ]
+  }
+}
