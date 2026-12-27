@@ -8,14 +8,18 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `faaa2a34`, the [integrated verifier](../tools/reference/verify_evidence.py)
-passed through S07 transfer checks, including **1,349 reference tests**.
-All 18 [registered campaigns](campaign-inputs.json) and all 36
+At `fc1e1e4e`, the [integrated verifier](../tools/reference/verify_evidence.py)
+passed through S07 transfer checks, including **1,355 reference tests**.
+All 18 [registered campaigns](campaign-inputs.json) and all 37
 [additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 also passed separately. The [input check](../tools/reference/evidence_freshness.py)
 reported no changed or missing campaign inputs after requalification.
 
-The first run exhausted temporary space while copying an S03 supplement.
+The [foreground admission replay](s05/background-87ce2fb2/README.md)
+verified 24 isolated processes and 136 snapshots. In all eight mixed trials
+a queued name and a retry completed while prefetch and refresh remained held.
+
+At `faaa2a34`, the first run exhausted temporary space copying an S03 supplement.
 The isolated test and the complete verifier then passed with a private,
 disk-backed `TMPDIR`. All assertions and fixture digests stayed unchanged.
 

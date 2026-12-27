@@ -2,8 +2,8 @@
 
 **S05 is open. All 91 deviations await independent review. None are approved.**
 
-The [decision table](#decisions-for-independent-review) lists **49 deviations**
-that need additional evidence and **42** with no further case-specific
+The [decision table](#decisions-for-independent-review) lists **48 deviations**
+that need additional evidence and **43** with no further case-specific
 measurement listed (—). Both groups still need the
 [common checks](#common-requirements-before-a-decision).
 The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
@@ -12,13 +12,13 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
-**Integrated verification passed at `faaa2a34` through S07 transfer checks,
-including 1,349 reference tests.** All 18 [registered campaigns](../campaign-inputs.json)
-and all [36 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
+**Integrated verification passed at `fc1e1e4e` through S07 transfer checks,
+including 1,355 reference tests.** All 18 [registered campaigns](../campaign-inputs.json)
+and all [37 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 passed separately. The [integrated verifier](../../tools/reference/verify_evidence.py)
 checks the recorded differences as well as exact matches. The
-[complete rerun](../README.md#current-runtime-qualification) used a
-disk-backed temporary directory after the first run ran out of space.
+[foreground admission comparison](background-87ce2fb2/README.md) added
+24 processes with co-hosted authority controls.
 
 The [native replay](NATIVE-REPLAY-A7330B6F.md), [DNSSEC interoperability](DNSSEC-REPLAY-A7330B6F.md),
 [default cache](cache-default-48af38e9/README.md) and [signed cache](cache-signed-a7330b6f/README.md)
@@ -234,6 +234,10 @@ Integrated S05/S06 acceptance remains open.
   byte-for-byte on the recorded source manifest. Original capacity beyond 513,
   other expiry schedules, daemon socket cancellation,
   representative load and structural coverage remain open.
+  In [eight mixed UDP/TCP trials](background-87ce2fb2/README.md#mixed-udp-and-tcp-pressure),
+  a foreground miss, its two joiners, the queued name and a retry all
+  completed while both background exchanges remained held. Each run
+  recorded 32 queue and 16 waiter rejections.
 - **Q027, stale answers.** The [admission checks](resolver-admission-cache-68700e9.json)
   covered positive and negative cache entries at that revision. The
   [admission refresh](admission-cache-a7330b6f/report.json) repeats all
@@ -323,7 +327,7 @@ differences separately from compatibility matches.
 | S05-NSEC-SELF-RRSIG | Across [five bitmap variants](denial-corpus-647fc959/README.md#regression-and-coverage), NSEC queries returned SERVFAIL. Direct RRSIG queries returned REFUSED before validation. Only the [library tests](../../crates/tdns-resolver/tests/denial_review.rs) exercised both validator paths. | Compare NSEC and RRSIG NODATA with clear and set bits against pinned Technitium. Distinguish dispatch refusal from validator rejection. | Should Rust reject both NODATA claims regardless of the bitmap? |
 | S05-NSEC-ZONE-CONTEXT | With a child SOA, the [parent interval and sibling wrap](denial-corpus-647fc959/README.md#regression-and-coverage) both returned SERVFAIL. Only the parent interval reproduced the pre-fix error. | Compare both cases with pinned Technitium. Verify signer identity when nested zones share a namespace. | Are the endpoint checks sufficient to bind a denial to the correct zone? |
 | S05-AUTHENTICATED-REUSE | Signed checks cover opt-in DS and DNSKEY reuse within a route and view. The [paired replay](denial-corpus-647fc959/README.md#paired-observations) tested reuse off and with one entry. Zero-lifetime DS data left the cached parent key and its byte charge unchanged. | Compare configured behavior with pinned Technitium, complete the policy matrix and repeat integrated validation. | Should eligible queries share authenticated data under the tested trust, policy, lifetime and isolation limits? |
-| S05-BACKGROUND-RESERVATION | Held-peer tests cover reserved foreground workers and separate limits for prefetch and refresh. | Compare configured behavior with pinned Technitium and measure daemon load and integrated admission. | Should background work start only when both its class limit and the foreground reservation permit it? |
+| S05-BACKGROUND-RESERVATION | [Technitium and Rust](background-87ce2fb2/README.md) queued a miss behind a held prefetch or refresh with one worker and no reservation. Reserving that worker or disabling the selected class let the miss proceed but kept the old answer. With three workers, one reserved, foreground and background work both progressed. | — | Should background work start only when both its class limit and the foreground reservation permit it? |
 | S05-STALE-REPLY-TTL | [At zero](stale-ttl-d465cf5e/README.md), Rust served stale data and Technitium waited. After failure Rust kept TTL 7 while Technitium reset it to 10 or 15. Rust accepts up to 86,400 seconds, Technitium 300. Rust withheld expired signatures. | — | Should Rust allow an independent stale TTL while retaining the existing default and signature limits? |
 | S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [recorded Rust replay](doq-views-1024c3eb/report.json) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
 | S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [VM108 repeat](../s15/vm108-cache-a7330b6f/README.md) avoided all 512 hot refetches at higher CPU and memory cost. Median cycle p99 ranges overlapped. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [pressure replay](cache-maintenance-1024c3eb/report.json) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
