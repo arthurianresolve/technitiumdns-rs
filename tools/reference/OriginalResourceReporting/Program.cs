@@ -218,6 +218,8 @@ Write(new
     accepted_queries = tlsPeer.AcceptedQueries,
     reuse_verified = tlsPeer.AcceptedConnections == 1 && tlsPeer.AcceptedQueries == 2
 });
+await WaitUntilAsync(() => tlsServer.StatsManager.TotalQueries >= 2, timeout.Token)
+    .WaitAsync(TimeSpan.FromSeconds(5), timeout.Token);
 Write(Snapshot("explicit_dot", "idle_after_sampling_and_reuse", tlsServer));
 
 var retirement = await ExpireTlsPoolEntryAsync(tlsServer, timeout.Token);
