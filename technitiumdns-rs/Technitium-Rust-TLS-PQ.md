@@ -50,7 +50,7 @@ selections. The [two-view BIND trial](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT
 also exercised both ECS families on IPv6 DoT and DoH/2 with algorithm 18.
 The [signed zero-cap comparison](../evidence/s05/RESOLVER-SIGNED-ECS-ZERO-CAP-5747C30.md)
 measured a pinned-server refetch where Rust reused a covering answer.
-The [six signed ECS profiles at `d91aae8d`](../evidence/s05/integrated-forwarder-d91aae8d/README.md)
+The [six signed ECS profiles at `a7330b6f`](../evidence/s05/integrated-forwarder-a7330b6f/README.md)
 repeated overlap, exact-source and zero-cap checks over DoT and DoH/2.
 Q043 remains open for the other route and validation combinations and
 independent review.
@@ -108,10 +108,10 @@ The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 adds draft-07 MTL proof verification and independent wire tests; it does not
 add signing or establish production readiness.
-The integrated daemon at `d91aae8d` passed the
-[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-d91aae8.json)
-and [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-d91aae8.json)
-twice each. The [interoperability replay](../evidence/s05/RUNTIME-REPLAY-D91AAE8D.md#dnssec-interoperability) includes BIND, PowerDNS and the MTL forks. Policy routes included hybrid DoT
+The integrated daemon at `a7330b6f` passed the
+[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-a7330b6.json)
+and [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-a7330b6.json)
+twice each. The [interoperability replay](../evidence/s05/DNSSEC-REPLAY-A7330B6F.md) includes BIND, PowerDNS and the MTL forks. Policy routes included hybrid DoT
 and capped ECS. The [named-anchor controls](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 cover isolated anchors and anchors with a trusted enclosing parent.
 The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
