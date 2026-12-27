@@ -98,6 +98,10 @@ def validate(records: list[dict]) -> dict:
             fail(f"{name} shared work did not survive both caller disconnects and settle after peer release")
     if not isinstance(native.get("peer_queries"), int) or native["peer_queries"] < 1:
         fail("native iterative peer did not observe a query")
+    if native.get("peer_queries") != 3 or native.get("extra_peer_queries_after_release") != 1:
+        fail("native lifecycle did not reproduce one post-release peer query in addition to the bootstrap and held query")
+    if explicit.get("peer_queries") != 1 or explicit.get("extra_peer_queries_after_release") != 0:
+        fail("explicit DoT lifecycle did not retain its single peer exchange")
 
     reused = one(records, "tls_reuse")
     if reused.get("reuse_verified") is not True or reused.get("accepted_connections") != 1 or \
@@ -213,6 +217,12 @@ def exercise_controls(records: list[dict]) -> list[str]:
                      item.get("server") == "native")
     lifecycle["flight_key_after_first_disconnect"] = 0
     controls.append(("shared work ended after first caller", lost_join))
+
+    missing_retry = copy.deepcopy(records)
+    lifecycle = next(item for item in missing_retry if item.get("record") == "lifecycle" and
+                     item.get("server") == "native")
+    lifecycle["extra_peer_queries_after_release"] = 0
+    controls.append(("missing native post-release peer query", missing_retry))
 
     missing = copy.deepcopy(records)
     missing.remove(next(item for item in missing if item.get("record") == "sample" and
