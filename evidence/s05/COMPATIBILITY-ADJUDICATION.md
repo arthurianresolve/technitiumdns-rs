@@ -12,30 +12,30 @@ still need the [common checks](#common-requirements-before-a-decision).
 ## Current-source freshness
 
 **S05 remains open.** At `867d4f8b`, the [integrated verifier](../../tools/reference/verify_evidence.py)
-passed Q045 and [forwarding](integrated-forwarder-d91aae8d/README.md).
-It stopped at the S03 transport inventory because its runtime predates
-the [DNSSEC lifetime fix](denial-corpus-647fc959/README.md) at `647fc959`.
+passed Q045 and the [forwarding replay](integrated-forwarder-d91aae8d/README.md),
+then stopped at the S03 transport inventory. A full rerun at `8299c2ca`
+confirmed the same stopping point. The inventory's recorded runtime
+predates the [DNSSEC lifetime correction](denial-corpus-647fc959/README.md) at
+`647fc959`.
 
 | Checks run separately at `867d4f8b` | Passed | Still open |
 | --- | ---: | --- |
-| [Registered campaigns](../campaign-inputs.json) | 4 of 18 | Nine resolver and authority campaigns and five transport checks need fresh evidence. Thirteen failed the runtime check and client admission failed its source check. |
+| [Registered campaigns](../campaign-inputs.json) | 4 of 18 | Nine resolver and authority campaigns and five S03 inventory, mapping, admission, listener-socket and HTTP checks need fresh evidence. Thirteen failed runtime binding; client admission failed its source check. |
 | Later S05 checks | 3 of 33 | Thirty rejected earlier runtime evidence. The [ordinary denial and lifetime replays](denial-corpus-647fc959/README.md) and [original waiter continuations](original-waiter-lifecycle/README.md) passed. |
 
-The [forwarding replay](integrated-forwarder-d91aae8d/README.md) at `d91aae8d`
-passed all 57 release tests. Each signed run reproduced 109 ordered results,
-including 32 RRSIG differences that still need review. Encrypted ECS
-covered 512 replies and 256 observed cache selections.
-
 The [three transport harnesses](../s03/receive-harness-d91aae8d/README.md)
-replayed 40 profiles at the same revision. All ten candidate condition pairs
-await independent review. The [freshness report](../../tools/reference/evidence_freshness.py)
-agreed with all 18 individual campaign results.
+replayed 40 profiles at `d91aae8d`. All ten candidate condition pairs await
+independent review. The five additional S03 checks and S04 feed evidence
+refreshed at `13a8b0b8` passed on the earlier `45e0ce2d` candidate, but that
+runtime predates `647fc959`; those reports are historical and fail current
+runtime binding. None of these checks grants MC/DC pair credit, approves a
+deviation or accepts a slice. All 91 S05 deviations remain pending review.
 
 ### Earlier verification
 
 At `3604b074`, 13 of 18 registered campaigns and all 32 then-existing later
-checks passed separately. The five S03 checks were still stale. The
-following results apply to the builds linked in the table.
+checks passed separately on their recorded builds. Results below remain tied
+to those builds.
 
 | Verified scope | Result |
 | --- | --- |
@@ -194,7 +194,7 @@ observations and review.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Integrated comparisons | Refresh stale runtime checks and finish the [integrated reruns](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates), including recursion suppression (Q009) and egress changes (Q031) through the resolver. Preserve historical results and failed attempts. |
+| Integrated comparisons | Refresh stale runtime checks, including the five S03 inventory, mapping, admission, listener and HTTP checks last measured at source `13a8b0b8`. Finish the [integrated reruns](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates), including recursion suppression (Q009) and egress changes (Q031) through the resolver. Preserve historical results and failed attempts. |
 | Operational qualification | Agree on Q042 service limits and a representative workload before assessing sustained load, lock and admission costs, or session capacity. |
 | Structural coverage | Measure condition occurrences on the current build and review the proposed MC/DC pairs against the complete set of critical decisions. |
 | Independent review and acceptance | Record the reviewer, candidate commit, original and Rust observations or explicit reference gap, field-level decision and applicable passing integrated rerun. Link a reviewed slice acceptance record before accepting S05. |
@@ -219,7 +219,7 @@ differences separately from compatibility matches.
 | S05-BACKGROUND-RESERVATION | Held-peer tests cover reserved foreground workers and separate limits for prefetch and refresh. | Compare configured behavior with pinned Technitium and measure daemon load and integrated admission. | Should background work start only when both its class limit and the foreground reservation permit it? |
 | S05-STALE-REPLY-TTL | Optional `stale_reply_ttl` controls the advertised TTL independently of refresh and retry timing. Secure replies remain bounded by signature expiry. | Compare configured TTLs with pinned Technitium and replay stale answers in the integrated daemon. | Should Rust allow an independent stale TTL while retaining the existing default and signature limits? |
 | S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [recorded Rust replay](doq-views-57dc821a/report.json) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
-| S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [original VM108 trial](../s15/vm108-cache-qualification/README.md) and [replay at `608c18b5`](../s15/vm108-cache-608c18b5/README.md) each verified 557,056 replies. Both candidates avoided all 512 hot refetches. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [pressure replay](cache-maintenance-57dc821a/report.json) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
+| S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [original VM108 trial](../s15/vm108-cache-qualification/README.md) and [replay at `608c18b5`](../s15/vm108-cache-608c18b5/README.md) each verified 557,056 replies. Both candidates avoided all 512 hot refetches. Candidate runs used more CPU, higher peak RSS and higher median cycle p99 than either baseline. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [pressure replay](cache-maintenance-57dc821a/report.json) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
 | S05-NATIVE-ECS-PRIVATE-WARM | Rust preserves scope-zero client ECS on cold and warm replies, while [Technitium](RESOLVER-ECS-PRIVATE.md) omitted warm ECS. The [repeated route matrix](cache-signed-608c18b5/README.md) covers 180 private-source and public-control cases per pass across all default, conditional and named UDP/TCP/DoT/DoH positions, with both validation modes and direct cache observations. [Startup controls](iterative-cache-boundary/README.md) reject ECS for iterative and DNSCrypt routes. | — | Should Rust answer with a consistent warm echo despite RFC 7871 §7.5 recommending REFUSED? |
 | S05-NATIVE-ECS-INFER-SPECIAL | The [combined campaign](special-source-cap-routes/README.md) verifies 26 inferred source classes at all 12 native positions with validation off/on. Original infers ECS for 14 classes that Rust suppresses, including documentation, benchmarking, protocol/anycast exceptions and transition ranges. Distinct signed peer answers expose original scoped `.85` versus native unscoped `.84` reuse. Direct observations bind source keys, actual selection and accounting. | — | Does the privacy benefit justify sharing the unscoped answer across these sources? |
 | S05-NATIVE-ECS-CAP0 | The [64-profile original/Rust comparison](native-zero-coexistence/README.md#matching-pinned-original) measures both entry classes together and independent expiry. For explicit source zero, Technitium selects the unscoped `.10`/`.11`; Rust selects covering `.20`/`.21`. Cold and refreshed covering replies use original source `/0` versus Rust’s caller prefix. Both keep the live sibling usable and refetch the expired class. | — | Should Rust preserve the caller’s cold prefix and select the covering `/0` answer for explicit source zero despite the original’s unscoped choice? |

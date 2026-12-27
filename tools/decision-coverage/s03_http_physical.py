@@ -25,18 +25,38 @@ PROTOCOLS = ('h2', 'h3')
 SCHEDULE = [(n, f'{proto}/{kind}', role) for n in range(2) for proto in PROTOCOLS
             for kind in KINDS for role in ('ordinary', 'instrumented')]
 PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
-PAIRS = [
-    dict(record=8907, branch=0, cases=['get-short', 'get-minimum']),
-    dict(record=8907, branch=1, cases=['get-maximum', 'decoded-limit']),
-    dict(record=4937, branch=0, cases=['post-short', 'post-minimum']),
+PAIR_CASES = [
+    ('header', 0, ['get-short', 'get-minimum']),
+    ('header', 1, ['get-maximum', 'decoded-limit']),
+    ('streamed', 0, ['post-short', 'post-minimum']),
 ]
+PHYSICAL_RECORDS = {
+    '374c5b92165dbe46ef0cf494018d0f41174b292f3ac8b6d5a16ce6dd08a78d9c': (4926, 7706),
+    'd9a9bc6ca2cd1b0b9077e59a4462b3e1091412f82f9fdbbf6138c88bdd6a50c4': (4937, 8907),
+    '82353f22f09665cbae0f2f9e0697f0d1cd0c3d65fa2d7745ef076a89b824bf06': (4804, 10624),
+    '63f631dc962a1a533bec64971075fa79843605486918467d740a65e38e5ccd3c': (4800, 11908),
+    '582ebd57c158ab51bbfe91ef5b940fc1ee8844e1f99e9f28af161301427c142e': (4804, 11186),
+    'b8d7a14217985e72d5cefdeed9aadcc6a171dde37da1a55265abb417648c3fae': (4937, 10144),
+    '05f4df737ba9c9f996afbb5dd18473a289791ab07666d24dc8905c79e3a86992': (4937, 10144),
+}
+
+
+def record_ids(binary_sha256):
+    return PHYSICAL_RECORDS[binary_sha256]
+
+
+def pair_proposals(streamed, header):
+    records = {'streamed': streamed, 'header': header}
+    return [dict(record=records[copy], branch=branch, cases=cases)
+            for copy, branch, cases in PAIR_CASES]
 
 
 def bindings():
     inventory, disposition, ordinary, *_ = listener.binding()
     name, = [name for name in disposition['functions'] if name.endswith('17validate_dns_size')]
     row = disposition['functions'][name]
-    require([b['physical_record'] for b in row['physical_counter_records']] == [4937, 8907] and
+    require([b['physical_record'] for b in row['physical_counter_records']] ==
+            list(record_ids(inventory['build']['binary_sha256'])) and
             [r['span'] for r in row['live_mapping']['regions'] if r['kind'] == 4] ==
             [[227, 8, 227, 25], [230, 8, 230, 22]], 'HTTP size mapping differs')
     tools = ('tools/decision-coverage/s03_http_physical.py', 'tools/reference/s03_physical_profile.py',
@@ -45,8 +65,11 @@ def bindings():
         build_source_commit=inventory['build']['source_commit'], mapping_sha256=listener.sha(listener.mapping.REPORT),
         sources={**http.inputs(ROOT), **{p: listener.sha(ROOT/p) for p in tools}},
         binary_sha256=dict(ordinary=ordinary['binary_sha256'], instrumented=inventory['build']['binary_sha256']),
-        pairs=PAIRS, open_blocks=[dict(record=4937, branch=1, missing='true')],
+        pairs=[], open_blocks=[],
         review='pending independent observer, mapping and source review', accepted_pair_credit=0)
+    streamed, header = record_ids(metadata['binary_sha256']['instrumented'])
+    metadata['pairs'] = pair_proposals(streamed, header)
+    metadata['open_blocks'] = [dict(record=streamed, branch=1, missing='true')]
     return metadata, disposition, inventory
 
 
