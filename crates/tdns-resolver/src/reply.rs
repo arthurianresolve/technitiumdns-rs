@@ -55,12 +55,36 @@ pub(super) struct Answer {
     pub ecs_scope: Option<UpstreamEcsScope>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SignatureUse {
+    Fresh,
+    Reuse,
+}
+
+impl SignatureUse {
+    fn permits(
+        self,
+        current: SerialNumber,
+        inception: SerialNumber,
+        expiration: SerialNumber,
+    ) -> bool {
+        // RFC 4035 §5.3.1 includes the last second for fresh validation.
+        // At that instant the remaining lifetime is zero, even for stale data.
+        current >= inception
+            && (current < expiration || (self == Self::Fresh && current == expiration))
+    }
+}
+
+fn signature_time() -> Option<u32> {
+    Some(SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as u32)
+}
+
 fn signature_limit<'a>(
     records: impl Iterator<Item = &'a Record>,
-    stale: bool,
+    usage: SignatureUse,
     validated_only: bool,
+    now: u32,
 ) -> Option<u32> {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs() as u32;
     let current = SerialNumber::new(now);
     let mut limit = u32::MAX;
     for record in records {
@@ -69,11 +93,11 @@ fn signature_limit<'a>(
                 continue;
             }
             let fields = signature.data().input();
-            if !(current >= fields.sig_inception && current < fields.sig_expiration) {
+            if !usage.permits(current, fields.sig_inception, fields.sig_expiration) {
                 return None;
             }
             limit = limit.min(fields.sig_expiration.get().wrapping_sub(now));
-            if !stale {
+            if usage == SignatureUse::Fresh {
                 limit = limit.min(fields.original_ttl);
             }
         }
@@ -85,8 +109,10 @@ fn signature_render_limit<'a>(
     records: impl Iterator<Item = &'a Record> + Clone,
     age: u32,
     validated_only: bool,
+    now: u32,
 ) -> u32 {
-    let expiry = signature_limit(records.clone(), true, validated_only).unwrap_or(0);
+    let expiry =
+        signature_limit(records.clone(), SignatureUse::Fresh, validated_only, now).unwrap_or(0);
     let ttl = records
         .filter_map(|record| {
             if validated_only && record.proof != Proof::Secure {
@@ -355,7 +381,8 @@ impl Answer {
             }
         }
         if signed {
-            let lifetime = signature_limit(records, false, secure);
+            let lifetime = signature_time()
+                .and_then(|now| signature_limit(records, SignatureUse::Fresh, secure, now));
             ttl = ttl.min(if checked {
                 lifetime.ok_or(Failure::Bogus)?
             } else {
@@ -403,10 +430,15 @@ impl Answer {
     }
 
     pub fn live(&self) -> bool {
+        signature_time().is_some_and(|now| self.signatures_permit(SignatureUse::Reuse, now))
+    }
+
+    fn signatures_permit(&self, usage: SignatureUse, now: u32) -> bool {
         signature_limit(
             self.message.answers.iter().chain(&self.message.authorities),
-            true,
+            usage,
             self.secure,
+            now,
         )
         .is_some()
     }
@@ -499,7 +531,14 @@ pub(super) fn render(
                 && (answer.diagnostic.is_some()
                     || (!answer.secure
                         && (!answer.validating || request.metadata.checking_disabled)));
-            if !answer.live() && !cold_exception {
+            // Use one serial-time snapshot for eligibility and all outgoing TTLs.
+            let now = signature_time()?;
+            let usage = if !cached && stale_ttl.is_none() && answer.secure {
+                SignatureUse::Fresh
+            } else {
+                SignatureUse::Reuse
+            };
+            if !answer.signatures_permit(usage, now) && !cold_exception {
                 return None;
             }
             if ecs_query {
@@ -508,7 +547,12 @@ pub(super) fn render(
             let stale_ttl = if answer.secure
                 && let Some(ttl) = stale_ttl
             {
-                let remaining = signature_limit(answer.message.answers.iter(), true, true)?;
+                let remaining = signature_limit(
+                    answer.message.answers.iter(),
+                    SignatureUse::Reuse,
+                    true,
+                    now,
+                )?;
                 Some(ttl.min(remaining))
             } else {
                 stale_ttl
@@ -558,12 +602,12 @@ pub(super) fn render(
             };
             let check_signatures = answer.validating && answer.diagnostic.is_none();
             let answer_signature_limit = if check_signatures {
-                signature_render_limit(msg.answers.iter(), age, answer.secure)
+                signature_render_limit(msg.answers.iter(), age, answer.secure, now)
             } else {
                 u32::MAX
             };
             let authority_signature_limit = if check_signatures {
-                signature_render_limit(msg.authorities.iter(), age, answer.secure)
+                signature_render_limit(msg.authorities.iter(), age, answer.secure, now)
             } else {
                 u32::MAX
             };
@@ -1096,6 +1140,28 @@ mod tests {
             &names[4],
             &Name::from_ascii("y.a.example.").unwrap()
         ));
+    }
+
+    #[test]
+    fn s05_validation_002_only_fresh_signatures_include_the_expiration_second() {
+        for (start, end) in [(100_u32, 200_u32), (u32::MAX - 5, 5)] {
+            let permits = |usage: SignatureUse, now| {
+                usage.permits(
+                    SerialNumber::new(now),
+                    SerialNumber::new(start),
+                    SerialNumber::new(end),
+                )
+            };
+            for usage in [SignatureUse::Fresh, SignatureUse::Reuse] {
+                assert!(!permits(usage, start.wrapping_sub(1)));
+                assert!(permits(usage, start));
+                assert!(permits(usage, end.wrapping_sub(1)));
+                assert!(!permits(usage, end.wrapping_add(1)));
+                assert!(!permits(usage, start.wrapping_add(1 << 31)));
+            }
+            assert!(permits(SignatureUse::Fresh, end));
+            assert!(!permits(SignatureUse::Reuse, end));
+        }
     }
 
     #[test]
