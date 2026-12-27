@@ -1,23 +1,31 @@
 """Source and schedule bindings for the live S05/S06 handoff."""
 
 from itertools import product
+import hashlib
+from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
-from denial_corpus_cases import ROOT, sha
 from runtime_source import objects
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 ROUTES = list(product(('udp', 'tcp', 'tls', 'https'), ('default', 'conditional', 'named'),
                       (None, 0, 7, 86400), (3, 20)))
-COMMON = ('capture_authority_handoff', 'handoff_cases', 'compare_policy_lists', 'denial_corpus_cases',
+COMMON = ('capture_authority_handoff', 'handoff_cases', 'compare_policy_lists',
           'native_stock_build', 'runtime_source', 'replay_resolver_service', 'replay_native_stale_referral',
           'compare_resolver_stale_referral', 'compare_resolver_stale', 'compare_resolver_sharing',
           'policy_report_wire')
 DRIVERS = {
     'authority': ('capture_handoff', 'capture_referral_routes', 'replay_signed_ecs_overlap',
                   'replay_daemon_dnssec'),
-    'denial': ('capture_denial_handoff', 'denial_handoff_fixture', 'denial_corpus_fixture',
+    'denial': ('denial_corpus_cases', 'capture_denial_handoff', 'denial_handoff_fixture', 'denial_corpus_fixture',
                'capture_denial_corpus', 'denial_bound_cases', 'validation_lifetime_cases'),
 }
 DATA = {
