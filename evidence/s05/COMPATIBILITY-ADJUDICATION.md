@@ -13,14 +13,20 @@ for approval.
 
 ## Current-source freshness
 
-**Integrated acceptance remains open.** At `7ab07ad3` the
+**Integrated acceptance remains open.** At `67eba983` the
 [full verifier](../../tools/reference/verify_evidence.py) passed the Q045
 comparisons and integrated forwarder, then stopped at the
 [S03 inventory](../s03/current-refresh-06127c1f/README.md). Its runtime
 predates the resource reporting changes at `0dc9aa56`. The [campaign registry](../campaign-inputs.json)
 tracks 18 campaigns. Thirteen passed individual checks, including all ten
 resolver and authority campaigns. Five transport checks still need a
-refresh. Later stages of the full run remain unverified.
+refresh. The full run did not reach the later checks.
+
+Running the later cache checks separately identified **13 stale report
+groups**. The [VM108 mixed-TTL run](../s15/vm108-cache-qualification/README.md)
+and [12 ECS groups](#ecs-reports-awaiting-replay) failed their runtime
+source checks. These are shared replay requirements. They are counted
+separately from the 50 case-specific evidence gaps.
 
 | Verified scope | Result |
 | --- | --- |
@@ -128,31 +134,8 @@ Integrated S05/S06 acceptance remains open.
   The [CD/checked route matrix](checked-ecs-routes/README.md) repeats the six-query
   valid/altered-signature schedule across all 12 supported positions in both
   ECS families, with direct cache state and separate original parent controls.
-  The [shorter-source socket matrix](short-source-routes/README.md) adds both
-  client families and validation settings at all 12 positions, with 584
-  processes and direct narrow-object selection. The [outside-expiry matrix](expired-short-source/README.md)
-  adds retained stale state and held-peer exclusion across those routes.
-  The [inside-expiry matrix](expired-inside-source/README.md) records 298
-  processes: Rust serves stale narrow data with EDE 3 during refresh; the
-  original waits for fresh global data. Both finish warm on the fresh answer.
-  The [view matrix](short-source-views/README.md) adds live and expired
-  alternating-view reads at all 12 positions, with 584 processes and direct
-  private-state, public-disclosure and refresh-isolation observations.
-  The [absent-peer-ECS extension](absent-peer-ecs-views/README.md) adds 576
-  processes, direct absent-option proof and zero public scope across those
-  views and routes, with matched original common-input controls.
-  The [source-zero chronology](source-zero-routes/README.md) adds 290
-  processes across all 12 positions, both client/ECS families and validation
-  settings. It measures upstream /0 disclosure, two retained entry classes
-  and the original unscoped versus native covering warm selection.
-  The [source-zero view lifecycle](source-zero-views/README.md) adds 2,344 processes, direct zero/covering selection, independent expiry and exact index/byte release across both views and physical upstream families.
-  The [broad-expiry comparison](broad-expiry-routes/README.md) adds 290
-  processes at the same route positions. Rust selects the live narrow entry
-  and reclaims the expired broad entry, index and byte charge; the original
-  fetches a fresh global answer despite retaining the live narrow one.
-  The [combined source/cap campaign](special-source-cap-routes/README.md)
-  adds 4,036 processes: 26 source classes and both capped-echo profiles on
-  the same route, validation and raw-audit foundation. The [two-view overlap campaign](overlap-views/README.md) adds 2,320 processes, both upstream socket families, DO forms, direct selection and bound per-view route controls.
+  The [remaining ECS reports](#ecs-reports-awaiting-replay) describe
+  earlier runtimes.
 - **Q044, DNSSEC.** The [42-workload algorithm suite](pq-dnssec-algorithms-608c18b.json)
   and [55-scenario policy suite](pq-dnssec-policy-608c18b.json) each passed twice.
   The [positive original comparison](pinned-pq-positive/README.md) adds 36
@@ -170,6 +153,21 @@ and repeated semantic denials alongside a live authority. The later
 [cache-state comparison](cache-state-608c18b5/report.json) covered
 52 trials across 72 daemons with 108 snapshots. The [port-reuse](cache-default-608c18b5/README.md#literal-udp-source-port-reuse)
 and [signed authority](integrated-forwarder-608c18b5/README.md) checks passed separately.
+
+### ECS reports awaiting replay
+
+At `67eba983` the following checks rejected the recorded runtime. Their
+observations still describe earlier builds. Each group needs a fresh
+comparison against its frozen controls before it can support integrated
+acceptance.
+
+| Scope | Historical reports | What to verify again |
+| --- | --- | --- |
+| Shorter sources | [Live](short-source-routes/README.md), [outside expiry](expired-short-source/README.md), [inside expiry](expired-inside-source/README.md) | Check narrow entry selection, stale delivery and refresh for covered and uncovered clients. |
+| View boundaries | [Shorter sources](short-source-views/README.md), [absent peer ECS](absent-peer-ecs-views/README.md) | Check private selection, public disclosure and refresh isolation. |
+| Source zero | [Routes](source-zero-routes/README.md), [views](source-zero-views/README.md) | Distinguish unscoped and covering entries. Check independent expiry and release of index and byte charges. |
+| Scope and source limits | [Broad expiry](broad-expiry-routes/README.md), [special sources and caps](special-source-cap-routes/README.md) | Check live narrow selection after broad expiry, source inference and capped echoes. |
+| Overlap | [Exact sources](exact-overlap-routes/README.md), [broad-first publication](broad-first-routes/README.md), [two views](overlap-views/README.md) | Check answer selection, publication order, DO and AD preferences, both socket families and view isolation. |
 
 ## Common requirements before a decision
 

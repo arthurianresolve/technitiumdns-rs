@@ -26,7 +26,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-At `7ab07ad3`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.json) passed their individual checks. The five transport inventory, mapping and profile checks still need requalification. Each report retains its producer commit.
+At `67eba983`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.json) passed their individual checks. The five transport inventory, mapping and profile checks still need requalification. Each report retains its producer commit.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
@@ -36,7 +36,7 @@ At `7ab07ad3`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.j
 | UDP receive harness | [Twelve relocated profiles at `70cfa3fb`](../evidence/s03/receive-harness-70cfa3fb/README.md) | Independently review the receive and truncation pairs. |
 | Current listener TLS | [Twenty profiles at `22a45fd9`](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) | Four candidate pairs remain pending independent review; this campaign is current for its declared inputs only. |
 
-At `7ab07ad3`, the [full verifier](../tools/reference/verify_evidence.py) passed Q045 and integrated forwarding, then stopped at the S03 inventory's runtime check. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from registered replay campaigns.
+At `67eba983`, the [full verifier](../tools/reference/verify_evidence.py) passed Q045 and integrated forwarding, then stopped at the S03 inventory's runtime check. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from registered replay campaigns.
 
 ## Authority views
 
