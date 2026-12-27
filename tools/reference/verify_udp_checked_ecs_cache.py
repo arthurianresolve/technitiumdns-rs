@@ -6,6 +6,7 @@ import subprocess
 
 from observe_s05_cache import ROOT, POOL, PROBE, overlay, validate_snapshots
 from replay_resolver_service import require
+from s05_cache_builds import reports, validate_build
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
@@ -32,9 +33,7 @@ def validate(record, variant, *, require_current=True):
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(path)).hexdigest()
                 for path, digest in record['source_sha256'].items()), 'signed UDP capture source differs')
-    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
-    require((record['daemon_sha256'] == baseline['daemon_binary_sha256']) is (variant == 'stock') and
-            record['peer_sha256'] == baseline['peer_binary_sha256'], 'signed UDP build identity differs')
+    validate_build(record, variant, current=require_current)
     reviewed = (ROOT / 'evidence/s05/resolver-validation-ecs-native-candidate-a.json').read_bytes()
     require(hashlib.sha256(reviewed).hexdigest() ==
             'e93bde7d0b39feb41c430258bc622ebc85540594545aff98a0fed1451f2a13f6',
@@ -78,10 +77,11 @@ def validate(record, variant, *, require_current=True):
 
 
 def verify(folder=FOLDER, *, require_current=True):
+    runs = reports(folder, current=require_current)
     pids, binaries, outcomes = set(), {}, None
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
-            record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
+            record = runs[f'{variant}-{repeat}']
             validate(record, variant, require_current=require_current)
             require(pids.isdisjoint(record['processes']), 'signed UDP process reused between captures')
             pids.update(record['processes'])

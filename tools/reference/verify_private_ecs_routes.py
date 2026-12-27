@@ -9,6 +9,7 @@ import re
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_private_ecs_routes import RECIPES, ROOT, cases
 from replay_resolver_service import require
+from s05_cache_builds import reports, validate_build
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
@@ -30,10 +31,7 @@ def validate(record, variant, *, require_current=True):
         require(record['exporter_sha256'] == hashlib.sha256(exporter).hexdigest() and
                 re.fullmatch('[a-f0-9]{64}', record['raw_report_sha256']),
                 'private ECS normalization source differs')
-    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
-    require(record['peer_sha256'] == baseline['peer_binary_sha256'], 'private ECS peer build differs')
-    require((record['daemon_sha256'] == baseline['daemon_binary_sha256']) is (variant == 'stock'),
-            'private ECS stock and observer identities differ')
+    validate_build(record, variant, current=require_current)
     coverage = record.get('coverage', 'standard')
     expected_cases = [(route, validating, recipe[0]) for route, validating, recipe in cases(coverage)]
     if coverage == 'tcp':
@@ -115,11 +113,16 @@ def validate(record, variant, *, require_current=True):
 
 
 def verify(folder=FOLDER, *, require_current=True):
+    runs = reports(folder, current=require_current)
+    expected = {'private-routes': 'standard', 'private-tcp-routes': 'tcp',
+                'private-additional-routes': 'additional'}[folder.name]
     records, pids = [], set()
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
-            record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
+            record = runs[f'{variant}-{repeat}']
             validate(record, variant, require_current=require_current)
+            require(record.get('coverage', 'standard') == expected, 'wrong private ECS route schedule')
+            require(not require_current or 'exporter_sha256' in record, 'private ECS export missing')
             ids = {row['pid'] for row in record['results']}
             require(pids.isdisjoint(ids), 'private ECS process reused across captures')
             pids.update(ids)
