@@ -8,12 +8,19 @@ which reports still apply to the checked-out runtime.
 
 ## Resource reporting changes at `0dc9aa56`
 
-The [UDP receive harness](s03/receive-harness-30cd01f2/README.md) and
-[listener TLS harness](s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification)
-passed source verification on the `30cd01f2` runtime. The other 16 of 18
-[registered campaigns](campaign-inputs.json) require requalification.
-The full verifier stops at the integrated forwarder's runtime check.
-Earlier results below apply to their recorded revisions.
+At `7ab07ad3`, 13 of the 18 [registered campaigns](campaign-inputs.json)
+passed their individual checks. These cover the [integrated forwarder](s05/integrated-forwarder-608c18b5/README.md),
+[nine resolver and authority campaigns](s05/RESOLVER-REPLAY-57dc821a.md)
+and the [UDP receive](s03/receive-harness-70cfa3fb/README.md),
+[egress/TLS](s03/release-harness-current-30cd01f2/README.md) and
+[listener TLS](s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification)
+harnesses. The five transport inventory, mapping and profile checks
+still need requalification. The full verifier passed Q045 and integrated
+forwarding, then stopped at the S03 inventory's runtime check.
+
+The [default-feature cache](s05/cache-default-608c18b5/README.md) and
+[signed UDP](s05/cache-signed-608c18b5/README.md) replays also passed
+separately. Earlier results below apply to their recorded revisions.
 
 ## Requalification after the ECS fix
 
@@ -73,8 +80,8 @@ describe earlier builds.
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-06127c1f/README.md) | Open. The inventory recorded eleven candidate pairs. Independent review, Q045 and the release MC/DC denominator remain open. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md) | Reopened for Q047 on edits during refresh. The internal per-feed clock remains unobserved. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-74d2b654.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-74d2b654/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-57dc821a.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-57dc821a/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL trials](s15/vm108-cache-qualification/README.md) | Candidate diagnostics. Q042 and release qualification remain open. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Separate feature configuration. Independent review remains open. |
