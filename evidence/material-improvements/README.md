@@ -180,8 +180,10 @@ no extra warm peer work and quiescent shutdown. A held-worker shutdown control
 reports remaining ownership instead of a false zero. A before/after probe in
 isolated loopback namespaces observes zero explicit-peer frames from the
 pre-extension Rust daemon and two from the candidate (running and shutdown).
-Matched Technitium resource-report observations remain an evidence gap. The existing ordinary
-transport/native counter collectors also pass. The implementation and tests
+Two pinned-original Q046 resource telemetry runs are now recorded in the
+[original resource report](original-resource-reporting/README.md).
+Candidate-to-original field and lifecycle comparison remains open. The
+existing ordinary transport/native counter collectors also pass. The implementation and tests
 remain subject to locked workspace checks, current-source captures and
 independent review; these focused passes grant no slice acceptance or MC/DC
 credit.

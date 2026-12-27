@@ -10,7 +10,7 @@ A green badge names the winner for one task and configuration. A documented feat
 
 **Verification.** The [current runtime qualification](../evidence/README.md#current-runtime-qualification) passed through S07 transfer checks after the signature-expiry correction. A passing replay can reproduce a known difference in replies, peer work or cache state. The [Q045 comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) and [91 pending S05 decisions](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) still require independent review. S01 and S03–S06 remain open.
 
-The [Q046 resource reports](Technitium-Material-Improvements.md#resource-reports) distinguish configured limits, sampled ownership and unavailable measurements. The daemon reports version 3, the native resolver version 4, and the explicit forwarder version 3 budgets. Matched original-server telemetry remains unavailable.
+The [Q046 resource reports](Technitium-Material-Improvements.md#resource-reports) distinguish configured limits, sampled ownership and unavailable measurements. The daemon reports version 3, the native resolver version 4, and the explicit forwarder version 3 budgets. Two pinned-original telemetry runs are recorded in the [Q046 report](../evidence/material-improvements/original-resource-reporting/README.md); current candidate comparison and independent review remain open.
 
 <details>
 <summary>Test results by build</summary>
@@ -45,7 +45,7 @@ The Rust runtime changed at `b272ca45`, including native resource schema 4 and e
 
 The [admission-option replay](../evidence/s03/current-refresh-a7330b6f/README.md) reproduced four candidate condition pairs in ten profiles. These pairs cover command-line validation. Runtime limits, cancellation and ownership through writes need separate coverage and independent review.
 
-[Resource reports](Technitium-Material-Improvements.md#resource-reports) expose limits, waiters and retained ownership on demand and at shutdown. Compare the [held-worker cases](../crates/tdnsd/tests/transport_counters.rs) with the [idle and draining connection cases](../crates/tdnsd/tests/connection_pool.rs#L203-L319). A managed reservation can outlive a lookup. Measure unbudgeted upstream paths separately before claiming complete socket accounting.
+[Resource reports](Technitium-Material-Improvements.md#resource-reports) expose limits, waiters and retained ownership on demand and at shutdown. The [pinned-original report](../evidence/material-improvements/original-resource-reporting/README.md) records the source's native and DoT lifecycle observations. Compare those with the [held-worker cases](../crates/tdnsd/tests/transport_counters.rs) and the [idle and draining connection cases](../crates/tdnsd/tests/connection_pool.rs#L203-L319). A managed reservation can outlive a lookup. Measure unbudgeted upstream paths separately before claiming complete socket accounting.
 
 ### UDP batching
 
