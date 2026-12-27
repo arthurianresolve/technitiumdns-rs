@@ -178,7 +178,7 @@ def trial(binary, case, ordinal):
     if suffix == 'worker-times-out':
         limits.update(worker_ms=250)
     if suffix in EXPIRES:
-        limits.update(client_ms=4900, worker_ms=6000)
+        limits['client_ms'] = 2900
     replies, samples = [], {}
     with channel('127.0.0.12') as upstream, channel() as client, socket.socket() as listener:
         listener.bind(upstream.getsockname())

@@ -13,6 +13,11 @@ CUT = 'cut.' + APEX
 EXPIRES = ('proof-expires-while-held', 'clock-and-publication-transition')
 
 
+def expiry_time(now_ns):
+    """Leave 750–1,750 ms for startup while preserving a bounded caller wait."""
+    return (now_ns + 750_000_000 + 999_999_999) // 10**9
+
+
 def schedule():
     covered = {case['case_id'] for case, _ in cases()}
     covered.update(p['case'] for p in (*bounds(), *lifetimes()))
@@ -102,6 +107,7 @@ def generate(case, *, iterations=501):
             proof = nsec(zone, zone, 'NS SOA DNSKEY')
             if suffix in ('cleanup-and-foreground', 'eviction-and-expiry'):
                 proof.ttl = 1
-            authority.extend(sign(zone, proof, lifetime=3 if suffix in EXPIRES else 3600,
+            lifetime = expiry_time(time.time_ns()) - now if suffix in EXPIRES else 3600
+            authority.extend(sign(zone, proof, lifetime=lifetime,
                                   count=10 if suffix == 'query-work-limit' else 1))
     return Fixture(sets[dns.name.root][0].key, chain, answers, authority, now, checks, None)

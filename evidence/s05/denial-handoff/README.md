@@ -118,7 +118,10 @@ remain open; requalification grants no new accepted corpus IDs.
 
 A complete requalification attempt at `c6e0574f` was rejected because one
 one-second proof had already expired when held. It supplies no accepted
-rows. The collector now gives those proofs three seconds of life, extends
-the caller and worker deadlines to 4,900 and 6,000 ms, and rejects an
-expired-at-selection proof immediately. Strict expiry before publication
-remains mandatory. Fresh capture on this revised schedule is pending.
+rows. A three-second pilot was also excluded: its proposed caller budget
+exceeded the native configuration limit. The corrected fixture rounds the
+proof expiry to an integer 750–1,750 ms ahead of generation. It preserves
+the 2,900 ms caller and 5,000 ms worker budgets. The producer rejects a
+proof that has expired before selection, and strict expiry before
+publication remains mandatory. Boundary tests exercise wall-clock rollover
+and the maximum strict-expiry wait. Fresh capture is pending.
