@@ -361,12 +361,15 @@ checks that the route report records both omissions exactly once.
 
 The follow-up worktree is based on `b272ca4525d722282a9f52beb50600594db03e68`.
 Rust 1.99.1 formatting, `git diff --check`, the focused `multi_target` case and
-workspace all-target Clippy (`-D warnings`) pass. A broader locked rerun of the
-`tdns-wire`, `tdns-resolver` and `tdnsd` packages was interrupted before
-completion while separate fixture builds were active and `df` reported the
-host filesystem at 100% use; it supplies no pass or failure result. The prior locked workspace run
-remains the broader pass, and the new test has its own focused pass. No
-pinned-original resource telemetry or independent Q046 review was produced. The freshness
+workspace all-target Clippy (`-D warnings`) pass. An earlier parallel package
+rerun was interrupted while separate fixture builds were active and `df`
+reported the host filesystem at 100% use; it supplies no test result. The
+completed `cargo +1.99.1 test --locked -p tdns-wire -p tdns-resolver -p tdnsd
+-- --test-threads=1` run passed with one Cargo build job. It used
+`CARGO_TARGET_DIR=/var/tmp/tdns-material-target-repeat`, incremental compilation
+off and debug info disabled. The new two-peer case also has its own focused
+pass. No pinned-original resource telemetry or independent
+Q046 review was produced. The freshness
 report marks 18 registered S03–S06 campaigns for requalification after the
 resolver/wire source change; `verify_evidence.py` stops at the integrated
 forwarder because its recorded runtime-source binding differs from this
