@@ -7,11 +7,9 @@ before reusing a build.
 ## Shared setup for the next replay
 
 The [native replay](NATIVE-REPLAY-A7330B6F.md) cleared the S05-ECS-001
-zero-cap mismatch. The [integrated verifier](../../tools/reference/verify_evidence.py)
-then stopped at the earlier [MTL fork report](pq-dnssec-mtl-forks-d91aae8.json).
-The [new fork replay](pq-dnssec-mtl-forks-48af38e.json) passed. The
-[ZSK rollover](pq-dnssec-mtl-rollover-d91aae8.json) still needs replay.
-These comparisons precede the 34 checks below.
+zero-cap mismatch. The [DNSSEC replay](DNSSEC-REPLAY-A7330B6F.md) covers
+the algorithm 19 forks, ZSK and KSK transitions, BIND, PowerDNS and
+policy checks that precede the 34 additional comparisons.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
 result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
@@ -27,13 +25,15 @@ response and state comparisons.
 The [default cache replay](cache-default-48af38e9/README.md) at `48af38e9`
 also supplied the ordinary daemon and observer for [plain retry](plain-retry-cache/README.md).
 The [padding regression](encrypted-padding/README.md) independently reproduced
-the ordinary daemon digest. These three passes leave 27 checks to repeat.
+the ordinary daemon digest. The [signed-cache campaign](cache-signed-a7330b6f/README.md) passed
+the three private-route schedules, iterative cache checks and signed UDP
+checks. In total, 12 of 34 passed at `fa53ed8f`. The remaining 22 rejected
+stale runtime inputs.
 
 | Checks requiring fresh evidence | Count | Setup to share and results to keep separate |
 | --- | ---: | --- |
 | [ECS routes and views](ECS-ROUTE-REPLAY-D91AAE8D.md) | 12 | Share the fixture-root daemon, cache observer and peer setup across the twelve schedules. Record each route, view, TTL, client reply and actual cache selection. |
 | [Signed routes and denials](RUNTIME-REPLAY-D91AAE8D.md#cache-and-signed-route-comparisons) | 6 | Check the build roles against the ECS matrix before reuse. Preserve separate runs for zero-cap coexistence, signed UDP, encrypted IPv4 and IPv6, checked/CD queries and positive chains. |
-| [Private ECS, iterative and signed UDP](cache-signed-d91aae8d/README.md) | 5 | Run the three private-route inputs with the same qualified build pair. Keep the iterative startup controls and signed UDP schedule separate. |
 | DO/signatures, original zero-cap comparison and multi-EDE | 3 | Reuse frozen schedules where the input digests match. Keep the default daemon, fixture-root daemon, transport peers and each observer distinct. |
 | [VM108 pressure trial](../s15/vm108-cache-d91aae8d/README.md) | 1 | Isolate the paired pressure runs from builds and functional captures. Retain the workload, warm-up and failures. Q042 service limits remain open. |
 

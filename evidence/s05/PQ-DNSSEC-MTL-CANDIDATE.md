@@ -10,8 +10,8 @@ the [default cache daemon](cache-default-48af38e9/README.md) and the same
 MTL-NSD and MTL-Unbound binaries and signed fixture as the
 [previous replay](pq-dnssec-mtl-forks-d91aae8.json). The 12 isolated trials
 matched all 60 direct and 24 downstream replies. Only process and namespace
-identifiers changed in the trials. The separate ZSK and KSK rollover
-schedules require their own source checks.
+identifiers changed in the trials. The [separate rollover checks](DNSSEC-REPLAY-A7330B6F.md)
+verified two five-phase ZSK runs and four KSK trials at `a7330b6f`.
 
 The original local candidate `cf26740` had a process-wide ladder cache. An
 independent synthetic DNS response reproduces a false Bogus result when its
