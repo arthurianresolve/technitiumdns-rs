@@ -1085,3 +1085,38 @@ fn s02_wire_malformed_001_bounded_mutations_do_not_panic_the_decoder() {
         }
     }
 }
+
+#[test]
+fn s01_resource_001_rounding_to_zero_does_not_expire_a_live_a_or_negative_soa() {
+    use hickory_proto::rr::rdata::SOA;
+    use std::time::Duration;
+
+    let name = Name::from_ascii("ttl.example.").unwrap();
+    let mut query = Message::query();
+    query.add_query(Query::query(name.clone(), RecordType::A));
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    let mut message = Message::response(query.metadata.id, OpCode::Query);
+    message.add_query(query.queries[0].clone());
+    message.add_answer(Record::from_rdata(
+        name.clone(),
+        1,
+        RData::A(A([192, 0, 2, 46].into())),
+    ));
+    let positive = Datagram::decode(&message.to_vec().unwrap()).unwrap();
+    message.answers.clear();
+    message.add_authority(Record::from_rdata(
+        name.clone(),
+        60,
+        RData::SOA(SOA::new(name.clone(), name, 1, 60, 60, 600, 1)),
+    ));
+    let negative = Datagram::decode(&message.to_vec().unwrap()).unwrap();
+
+    for (millis, expected) in [(499, Some(1)), (500, Some(0)), (999, Some(0)), (1000, None)] {
+        let age = Duration::from_millis(millis);
+        let rebound = positive.rebind_cached_unsigned_a_after(&request, &request, age, 1232);
+        let denial = negative.rebind_cached_unsigned_negative_after(&request, &request, age, 1232);
+        let decode = |reply: Datagram| Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(rebound.map(decode).map(|r| r.answers[0].ttl), expected);
+        assert_eq!(denial.map(decode).map(|r| r.authorities[0].ttl), expected);
+    }
+}

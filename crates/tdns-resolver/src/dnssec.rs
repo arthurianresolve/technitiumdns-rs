@@ -9,7 +9,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use hickory_net::NetError;
 use hickory_net::dnssec::DnssecDnsHandle;
@@ -56,14 +56,14 @@ impl ValidatedA {
         request: &Datagram,
         server_limit: u16,
     ) -> Result<Datagram, ValidationError> {
-        self.client_reply_aged(request, server_limit, 0, true)
+        self.client_reply_aged(request, server_limit, Duration::ZERO, true)
     }
 
     pub(crate) fn client_reply_aged(
         &self,
         request: &Datagram,
         server_limit: u16,
-        age_seconds: u64,
+        elapsed: Duration,
         retain_peer_ede: bool,
     ) -> Result<Datagram, ValidationError> {
         let status = match self.proof {
@@ -77,7 +77,7 @@ impl ValidatedA {
             .to_vec()
             .map_err(|_| ValidationError::InvalidResponse)?;
         let mut reply = Datagram::decode(&wire).map_err(|_| ValidationError::InvalidResponse)?;
-        reply.age_resource_records(age_seconds);
+        reply.age_cached_records(elapsed);
         if !retain_peer_ede {
             reply.clear_response_ede();
         }

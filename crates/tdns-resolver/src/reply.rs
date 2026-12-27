@@ -15,10 +15,11 @@ use std::{
     mem::size_of,
     net::SocketAddr,
     sync::Arc,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tdns_cache::ecs_cache::UpstreamEcsScope;
 use tdns_wire::datagram::Datagram;
+use tdns_wire::ttl::remaining_ttl;
 use tokio::time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,7 +108,7 @@ fn signature_limit<'a>(
 
 fn signature_render_limit<'a>(
     records: impl Iterator<Item = &'a Record> + Clone,
-    age: u32,
+    age: Duration,
     validated_only: bool,
     now: u32,
 ) -> u32 {
@@ -119,10 +120,7 @@ fn signature_render_limit<'a>(
                 return None;
             }
             record.try_borrow::<RRSIG>().map(|signature| {
-                record
-                    .ttl
-                    .min(signature.data().input().original_ttl)
-                    .saturating_sub(age)
+                remaining_ttl(record.ttl.min(signature.data().input().original_ttl), age)
             })
         })
         .min()
@@ -587,7 +585,7 @@ pub(super) fn render(
                 ede = Some((code, text));
             }
             let msg = &answer.message;
-            let age = u32::try_from(answer.received.elapsed().as_secs()).unwrap_or(u32::MAX);
+            let age = answer.received.elapsed();
             let negative_ttl = if answer.negative {
                 msg.authorities
                     .iter()
@@ -655,7 +653,7 @@ pub(super) fn render(
                     authority_signature_limit
                 };
                 outgoing.ttl =
-                    stale_ttl.unwrap_or_else(|| ttl.saturating_sub(age).min(signature_limit));
+                    stale_ttl.unwrap_or_else(|| remaining_ttl(ttl, age).min(signature_limit));
                 Some(outgoing)
             };
             if answer.diagnostic.is_some() && !request.metadata.checking_disabled {

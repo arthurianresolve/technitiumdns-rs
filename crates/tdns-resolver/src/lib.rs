@@ -74,6 +74,22 @@ struct CachedReply {
     stored_at_ms: u64,
 }
 
+impl CachedReply {
+    fn rebind(&self, request: &Datagram, now_ms: u64, limit: u16) -> Option<Datagram> {
+        let age = Duration::from_millis(now_ms.saturating_sub(self.stored_at_ms));
+        self.response
+            .rebind_cached_unsigned_a_after(&self.upstream_query, request, age, limit)
+            .or_else(|| {
+                self.response.rebind_cached_unsigned_negative_after(
+                    &self.upstream_query,
+                    request,
+                    age,
+                    limit,
+                )
+            })
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct ForwarderLimits {
     pub cache: CacheLimits,
@@ -1079,22 +1095,7 @@ impl PeerForwarder {
                 .map(|hit| (hit.answer.clone(), hit.public_scope))
         };
         if let Some((cached, public_scope)) = hit
-            && let Some(mut response) = cached
-                .response
-                .rebind_cached_unsigned_a(
-                    &cached.upstream_query,
-                    request,
-                    now.saturating_sub(cached.stored_at_ms) / 1000,
-                    self.limits.udp_payload,
-                )
-                .or_else(|| {
-                    cached.response.rebind_cached_unsigned_negative(
-                        &cached.upstream_query,
-                        request,
-                        now.saturating_sub(cached.stored_at_ms) / 1000,
-                        self.limits.udp_payload,
-                    )
-                })
+            && let Some(mut response) = cached.rebind(request, now, self.limits.udp_payload)
         {
             if deadline <= Instant::now() {
                 return Err(ResolveError::TimedOut);
@@ -1179,22 +1180,7 @@ impl PeerForwarder {
         let Some(cached) = hit else {
             return Ok(None);
         };
-        let mut response = cached
-            .response
-            .rebind_cached_unsigned_a(
-                &cached.upstream_query,
-                request,
-                now.saturating_sub(cached.stored_at_ms) / 1000,
-                self.limits.udp_payload,
-            )
-            .or_else(|| {
-                cached.response.rebind_cached_unsigned_negative(
-                    &cached.upstream_query,
-                    request,
-                    now.saturating_sub(cached.stored_at_ms) / 1000,
-                    self.limits.udp_payload,
-                )
-            });
+        let mut response = cached.rebind(request, now, self.limits.udp_payload);
         if let Some(reply) = response.as_mut()
             && let Some(scope) = cached.response.ecs_option()?.map(|ecs| ecs.scope_prefix)
         {
