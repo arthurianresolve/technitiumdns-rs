@@ -22,9 +22,11 @@ from reproduce_s05_incomplete_tc import CORRECTION as TC_CORRECTION, TEST_PATH a
 
 
 FOLDER = ROOT / 'evidence/s05/cache-state'
-CURRENT = ROOT / 'evidence/s05/cache-default-06127c1f'
+PRE_RESOURCE = ROOT / 'evidence/s05/cache-default-06127c1f'
+CURRENT = ROOT / 'evidence/s05/cache-default-608c18b5'
 ARCHIVE_SHA = '61a47d0c9e137e6dcbe6f6a0d0c8bab98b7ea9961d55e017afe9fa538eacc2f4'
-CURRENT_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
+PRE_RESOURCE_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
+CURRENT_SHA = '30b9c6f40372094d3b409918f8217f3ae42333d1b7c093197901dfa70ddecb13'
 
 
 def sha(path):
@@ -254,6 +256,7 @@ def validate_warm_selection(trial, rows):
 def verify(*, require_current=True):
     require(type(require_current) is bool, 'runtime qualification mode must be boolean')
     verify_group(ROOT, sorted(FOLDER.glob('*.json')), ARCHIVE_SHA, 'historical cache and UDP evidence')
+    verify_group(ROOT, sorted(PRE_RESOURCE.glob('*.json*')), PRE_RESOURCE_SHA, 'archived default cache and UDP reuse')
     validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
     validate_regression(json.loads((FOLDER / 'malformed-regression.json').read_bytes()))
     folder = CURRENT if require_current else FOLDER

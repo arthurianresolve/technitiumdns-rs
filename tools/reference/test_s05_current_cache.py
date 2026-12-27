@@ -1,12 +1,13 @@
 """Current UDP replays must retain role, schedule, source and selection identity."""
 
+import gzip
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
 from export_default_cache import compress
-from s05_cache_builds import S05, check_binding, package, reports
+from s05_cache_builds import ARCHIVE, S05, check_binding, package, reports
 import verify_s05_gap_evidence as default
 import verify_udp_checked_ecs_cache as udp
 
@@ -23,6 +24,19 @@ class CurrentCacheTests(unittest.TestCase):
                     check_binding(record, key.split('-')[0])
                     ids = record['processes'] if 'processes' in record else record['results']
                     self.assertEqual(len(ids), count)
+
+    def test_previous_runtime_cannot_supply_current_udp_observations(self):
+        old = json.loads(gzip.decompress((ARCHIVE / 'udp-checked-ecs-cache.json.gz').read_bytes()))
+        for role in ('stock', 'observer'):
+            with self.subTest(role=role), self.assertRaisesRegex(ValueError, 'executable or overlay'):
+                check_binding(old[f'{role}-a'], role)
+        binaries = {
+            role: json.loads((default.PRE_RESOURCE / f'udp-reuse-{role}-a.json').read_bytes())['binary_sha256']
+            for role in ('stock', 'observer')
+        }
+        default.verify_reuse(default.PRE_RESOURCE, binaries, set(), require_current=False)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+            default.verify_reuse(default.PRE_RESOURCE, binaries, set(), require_current=True)
 
     def test_signed_role_substitution(self):
         rows = reports(udp.FOLDER, current=True)

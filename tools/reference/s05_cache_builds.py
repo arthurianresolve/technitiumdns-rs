@@ -12,13 +12,21 @@ from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 S05 = ROOT / 'evidence/s05'
-CURRENT = S05 / 'cache-signed-06127c1f'
-DIGESTS = {
+ARCHIVE = S05 / 'cache-signed-06127c1f'
+ARCHIVE_DIGESTS = {
     'private-routes': '6381330de763aaf8f1e1395d6ec7b7e02391a79c405ff6fa092f18222e60c797',
     'private-tcp-routes': '9e06521d3a8a1bc6e80568e034130c09f94ece03ac285634a42e0c1d138177f5',
     'private-additional-routes': 'c56607227e6ae085d41377333b99ec4951970f4805c212c1e57eae385789aefa',
     'udp-checked-ecs-cache': '67d1f05ac480b0ca2006cb43b0a5709473fb9059a8830cd5a652dbfe9eb089ca',
     'iterative-cache-boundary': '82532c62b166ffed40e6b666a4cd627501b52bc957c5b57425f9041c094484a0'
+}
+CURRENT = S05 / 'cache-signed-608c18b5'
+DIGESTS = {
+    'private-routes': '980c7b239fd554f73b63b5dfb15359b2738499cdd440dc3e117c5ca318ac6367',
+    'private-tcp-routes': '3cead222dc26aadd0953bbf71d46ea3315b20b5e5ed4e033f342402b3a9d5137',
+    'private-additional-routes': '312db3ac6d1aaf9ea71378ef3c382b5635e1cedb50b0dc2b5219e724bd48ce25',
+    'udp-checked-ecs-cache': '31b32b14f100fb246c228294ccea9510589fa26116cb1cf07c5f3506f1f88fa5',
+    'iterative-cache-boundary': '16bc3b0a5d598482f4974129a2979c007c3867ab7c724dce543b85cb746a9c6e'
 }
 
 
@@ -28,10 +36,20 @@ def pinned(path, digest):
     return data
 
 
+def verify_archive(name):
+    """Retain the pre-resource-reporting capture and its exact build inputs."""
+    pinned(ARCHIVE / (name + '.json.gz'), ARCHIVE_DIGESTS[name])
+    pinned(S05 / 'integrated-forwarder-06127c1f/build.json',
+           '94c0bacdab4369b1f261e0cea5c07f5910d5269eb2a2eebcad4e7cb0b9b6e0d7')
+    pinned(S05 / 'cache-state-5d958d51/report.json',
+           '9c517cab49aed716494c63aff3109fb6917ba48143f9bac4493df72df788af27')
+
+
 def reports(folder, *, current):
     require(type(current) is bool, 'runtime qualification mode must be boolean')
     if current:
         require(folder.parent == S05 and folder.name in DIGESTS, 'unknown signed cache schedule')
+        verify_archive(folder.name)
         raw = pinned(CURRENT / (folder.name + '.json.gz'), DIGESTS[folder.name])
         records = json.loads(gzip.decompress(raw))
         require(set(records) == set(keys(folder.name)), 'signed cache capture missing or repeated')
@@ -63,10 +81,10 @@ def validate_build(record, variant, *, current):
 
 def check_binding(record, variant):
     """Compare pinned capture identities without granting current-runtime credit."""
-    forward = json.loads(pinned(S05 / 'integrated-forwarder-06127c1f/build.json',
-                                '94c0bacdab4369b1f261e0cea5c07f5910d5269eb2a2eebcad4e7cb0b9b6e0d7'))
-    cache = json.loads(pinned(S05 / 'cache-state-5d958d51/report.json',
-                              '9c517cab49aed716494c63aff3109fb6917ba48143f9bac4493df72df788af27'))['build']
+    forward = json.loads(pinned(S05 / 'integrated-forwarder-608c18b5/build.json',
+                                'd9c9aae580aac65e3a3f2aeac234c30a70e056ebcc9895e3415f0c8295c324da'))
+    cache = json.loads(pinned(S05 / 'cache-state-608c18b5/report.json',
+                              'a011c75952647d229a47aa34375bf42bc05797f423700188b03236702036d34a'))['build']
     binary = forward['signed'] if variant == 'stock' else cache['observer']
     require(record['source_commit'] == forward['peer_commit'] and
             record['runtime_source'] == forward['runtime_source'] == cache['runtime_source'] and
