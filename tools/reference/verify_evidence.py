@@ -1047,7 +1047,8 @@ for revision, digest, current in (
         ('68700e9', '0da253a6d24b7d7c5e35b5571f648d4c52269087c573ca8a1cb79f7a86716e24', False),
         ('06127c1', 'e97b4ca974b59f83b8f106eacae63796bd8b9427a2c595b4ba30f411bf185d80', False),
         ('608c18b', 'f88a53eefb8a7a85585e47d371b5856f5908acdc9234150233efc6d20de8fd38', False),
-        ('d91aae8', 'fc8e1380c494cd4b740467b07e18698975763843fb23f22fb7f19d7b3f78b12c', True)):
+        ('d91aae8', 'fc8e1380c494cd4b740467b07e18698975763843fb23f22fb7f19d7b3f78b12c', False),
+        ('a7330b6', '68871d6a35c70b6a9ce7df2a261c3fbba0abab5a84afd9432344503bff0c2101', True)):
     native_ecs_cap_zero_paths = [s05 / f'resolver-ecs-cap-zero-native-{revision}-{part}.json'
                                for part in ('a', 'b')]
     native_ecs_cap_zero_pair_path = s05 / f'resolver-ecs-cap-zero-native-{revision}-pair.json'
@@ -1668,7 +1669,8 @@ for revision, digest, current in (
         ('68700e9', '2c0fe8a491eb3bcc5174d55f21e9f33c6417a68e0bcb7cc652e8a63562e59ce5', False),
         ('06127c1', '19e46cbad88b63d0230ea6961c39eb7783637312f5b57bf22f2961df41659037', False),
         ('608c18b', 'e6840f5b5e5adc1e0768339719c66b829e68c8b8028d93ef8d58868b36512b98', False),
-        ('d91aae8', '782626124915ad7f64ad85967fb822fdcee15b261cacd8643de8e51e81599fc5', True)):
+        ('d91aae8', '782626124915ad7f64ad85967fb822fdcee15b261cacd8643de8e51e81599fc5', False),
+        ('a7330b6', '7ae45b35785d9ff201b9fd728d54c4d3ee55b38e8a1e0786c348d8b6293f19a4', True)):
     current_iterative_ecs_paths = [
         s05 / f'resolver-iterative-unsolicited-ecs-native-{revision}-a.json',
         s05 / f'resolver-iterative-unsolicited-ecs-native-{revision}-b.json',
@@ -1708,7 +1710,8 @@ for revision, digest, current in (
         ('68700e9', 'acdd80ef4e70dfffdb7713a745469e746e0ddb1df9a66d53f9888226ef0a4c55', False),
         ('06127c1', '8bbcc6f6983359cd6bf892bde12ef17bbc22bbc57b2325bece103ba6a0a19269', False),
         ('608c18b', '1af42e79967bc2ac904d71c32279551f65ba4b44862b030cfbfaa4f4f661ef33', False),
-        ('d91aae8', 'aa8ac48c4ff43679b9fe3ec7fde05edea5a6060439ede1e2aef7a1b72b152ae2', True)):
+        ('d91aae8', 'aa8ac48c4ff43679b9fe3ec7fde05edea5a6060439ede1e2aef7a1b72b152ae2', False),
+        ('a7330b6', 'b2e7db449359aa93ca87bb50f2e865a77735d7c3a379730439fc938666c70650', True)):
     iterative_negative_paths = [s05 / f'resolver-iterative-nxdomain-{revision}-{part}.json'
                                for part in ('a', 'b')]
     verify_group(ROOT, iterative_negative_paths,
@@ -1724,6 +1727,7 @@ for suffix, corrected, digest in (
         ('-peer-06127c1', '06127c1', '51b139c4243a8889cfdbb65cab3a6a856de4b052991e4166e7f3c310d0349be2'),
         ('-peer-608c18b', '608c18b', '7c1c904a9e636462445f9e5a84e74571276b20b142c404bbb6f8c90bb8dadd17'),
         ('-peer-d91aae8', 'd91aae8', '6894c484a2d10d84b5aa9ba8b3370740868861d0a6b92cd1fc9dc34ba0223f88'),
+        ('-peer-a7330b6', 'a7330b6', '7292e580bf6861d1b42cb651322cfe5270d95de6037e91903e27a8bddde40bf2'),
 ):
     before_path = s05 / f'resolver-iterative-nxdomain-before-eca6ffa{suffix}.json'
     verify_group(ROOT, [before_path], digest, 'S05 minimized NS negative pre-correction reproduction')
@@ -2343,7 +2347,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('13a8b0b', 'fabba3e324ec986a774bdcfc7360cb532a5fd9e6af9ec8e5e9ea2fe3cb53f430',
          'f32489c771a7e30ed255d54eac3b8ed7931d5593bb8bf57a61741bc25cf8b5a2', False),
         ('c1940c7', '646f4d7fa0b9a7b4fa9a98af4dc80896683811bfbf233b40fe5870bf90583119',
-         '77733bd7f9d4801077eb93c1f9fb1844e5042f46fb7c9166a9f27cb4edb60c0a', True)):
+         '77733bd7f9d4801077eb93c1f9fb1844e5042f46fb7c9166a9f27cb4edb60c0a', False),
+        ('a60e9b9', '071564a55e9f860ee19c9220bbd32bbcac84047ee685b4f5c1e54880ec170a4b',
+         '955cd312ebc9acd8a502c3aaf85fcd34429109d5145396e250ac93863013b39e', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)
