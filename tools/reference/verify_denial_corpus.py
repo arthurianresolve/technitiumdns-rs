@@ -14,9 +14,9 @@ from denial_corpus_cases import (BUILD_SHA, CASE, FOLDER, PLAN, PLAN_SHA, ROOT, 
 from verify_zero_coexistence import validate_build
 
 
-CAPTURE = '0d52ec6c6fec2d7e65e1440cab7e820d84f6e514'
-REPORT_SHA = '13e363dbd21a90f208db473f12600622329644b0540bd7ee136161bca1731774'
-TYPES = {'A': 1, 'MX': 15, 'AAAA': 28, 'DNAME': 39, 'DS': 43, 'RRSIG': 46, 'NSEC': 47}
+CAPTURE = '429c24be833c40ac7a11a17561c8fb773733a32f'
+REPORT_SHA = '1bf690f9c44d457a3af6efe969bdfc505b6d786c4ebeb718f2adaf1875ca1f48'
+TYPES = {'A': 1, 'MX': 15, 'AAAA': 28, 'DNAME': 39, 'DS': 43, 'RRSIG': 46, 'NSEC': 47, 'DNSKEY': 48}
 APEX = 'corpus.example.'
 PARENT = 'example.'
 OTHER = 'other.example.'
