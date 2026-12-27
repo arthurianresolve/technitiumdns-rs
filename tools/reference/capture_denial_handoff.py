@@ -196,6 +196,7 @@ def trial(binary, case, ordinal):
             # Independent private contexts with the same peer and leaf data,
             # one rooted in a different Ed25519 trust anchor.
             other = generate(case)
+            evidence['other_anchor_sha256'] = sha(other.anchor)
             views = [dict(clients=LOCAL + '/32', default=route),
                      dict(clients='127.0.0.2/32', default=dict(route, fixture_key=list(other.anchor)))]
         initial = encode(dict(generation=1, zones=[zone(1, 41, 'local.example.net.')]))
