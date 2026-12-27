@@ -34,13 +34,15 @@ ACCOUNTING = ROOT / 'evidence/s06/native-integration-accounting-refresh'
 MATERIAL = ROOT / 'evidence/s06/native-integration-material-refresh'
 REFRESHED = ROOT / 'evidence/s06/native-integration-f698fba4'
 REFRESHED_SHA = 'd170e384bdbe3258f668083fb2b45379c2e09f66965b4255463586e2d5ac2e4d'
-FOLDER = ROOT / 'evidence/s06/native-integration-4fc0c7d8'
+PRIOR_RUNTIME = ROOT / 'evidence/s06/native-integration-4fc0c7d8'
+PRIOR_RUNTIME_SHA = '7c330e43f78eb31f24182a146b0687aca5e93c6d16ec03c975198ea709313e60'
+FOLDER = ROOT / 'evidence/s06/native-integration-74d2b654'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 SELF = 'tools/reference/native_integration_evidence.py'
 PREVIOUS_SHA = 'f2190040359f419a8b8467c0758fb0e87458a97177c12364e737a18a7a4deafc'
 ACCOUNTING_SHA = '1eaefe9e1faeea251d97ac8529df1e1fb0b07fbc24fa4553aa3140381521a0ab'
 MATERIAL_SHA = 'cdc7bcf04dd4ebbf95c42e57c4322c8c8980de7530dc18536109781ddd5318f3'
-GROUP_SHA = '7c330e43f78eb31f24182a146b0687aca5e93c6d16ec03c975198ea709313e60'
+GROUP_SHA = 'a11f40503deeb49c802a81f14047972dc99e510701cd523bdc21ed4eee8c398d'
 CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
 PROFILES = ('routes', 'referrals', 'routes', 'referrals')
 SOURCES = (SELF, PARENT,
@@ -301,18 +303,13 @@ def collect(work, stock):
 def verify():
     from reviewed_evidence import verify_group
     require(verify_archive() == 38, 'native integration archived matrix incomplete')
-    verify_group(ROOT, [PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous native integration replay')
-    require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 38,
-            'previous native integration matrix incomplete')
-    verify_group(ROOT, [ACCOUNTING / 'report.json'], ACCOUNTING_SHA, 'archived accounting native integration replay')
-    require(validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), require_current=False) == 38,
-            'archived accounting native integration matrix incomplete')
-    verify_group(ROOT, [MATERIAL/'report.json'], MATERIAL_SHA, 'archived material native integration replay')
-    require(validate(json.loads((MATERIAL/'report.json').read_bytes()), require_current=False) == 38,
-            'archived material native integration matrix incomplete')
-    verify_group(ROOT, [REFRESHED/'report.json'], REFRESHED_SHA, 'archived f698fba4 native integration replay')
-    require(validate(json.loads((REFRESHED/'report.json').read_bytes()), require_current=False) == 38,
-            'archived f698fba4 native integration matrix incomplete')
+    for folder, digest in (
+            (PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA), (MATERIAL, MATERIAL_SHA),
+            (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA)):
+        report = folder / 'report.json'
+        verify_group(ROOT, [report], digest, folder.name)
+        require(validate(json.loads(report.read_bytes()), require_current=False) == 38,
+                f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'native integration lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

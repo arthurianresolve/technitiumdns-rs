@@ -211,6 +211,8 @@ def verify():
     from reviewed_evidence import verify_group
     from s03_cohort import PREVIOUS
     for folder, digest in (
+            (ROOT/'evidence/s03/current-refresh-d08ea0f9',
+             'd7e9476ef7f994d0d27f8ff45690ee76c8304a663d1848064ca90a17c5d5f36e'),
             (ROOT/'evidence/s03/current-refresh-4ca5ab89',
              '0ec692f3d594eaa62dc9d63e5ed03586d9b76e59df790fefd91c0ffa681045d6'),
             (PREVIOUS, 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),

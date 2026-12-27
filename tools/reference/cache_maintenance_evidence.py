@@ -31,7 +31,9 @@ ACCOUNTING = ROOT / 'evidence/s05/cache-maintenance-accounting-refresh'
 MATERIAL = ROOT / 'evidence/s05/cache-maintenance-material-refresh'
 REFRESHED = ROOT / 'evidence/s05/cache-maintenance-f698fba4'
 REFRESHED_SHA = '71b29248885fb11bf4c2317af3fbc7d7a34ee466137be80ceca9a40684815922'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-4fc0c7d8'
+PRIOR_RUNTIME = ROOT / 'evidence/s05/cache-maintenance-4fc0c7d8'
+PRIOR_RUNTIME_SHA = '4fb224daa00276b3eede0cefcffee9691f05ddd2527584d53f69bec6007cb8e4'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-74d2b654'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -40,7 +42,7 @@ SELF = 'tools/reference/cache_maintenance_evidence.py'
 PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
 ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 MATERIAL_SHA = 'e6669e16a69859609c9e459fd0f0da1669691a88b7745bcbb05d398e40df358a'
-GROUP_SHA = '4fb224daa00276b3eede0cefcffee9691f05ddd2527584d53f69bec6007cb8e4'
+GROUP_SHA = '0f3a884f837f0f5eeb811a11c4a1a2625d853ae751daa3e6be961559766572da'
 TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -290,21 +292,13 @@ def verify_archive():
 def verify():
     from reviewed_evidence import verify_group
     require(verify_archive() == 8, 'cache-pressure archived matrix incomplete')
-    verify_group(ROOT, [PREVIOUS / 'inputs.json', PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous cache maintenance replay')
-    require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 8,
-            'previous cache maintenance matrix incomplete')
-    verify_group(ROOT, [ACCOUNTING / 'inputs.json', ACCOUNTING / 'report.json'], ACCOUNTING_SHA,
-                 'archived accounting cache maintenance replay')
-    require(validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), require_current=False) == 8,
-            'archived accounting cache maintenance matrix incomplete')
-    verify_group(ROOT, [MATERIAL/'inputs.json', MATERIAL/'report.json'], MATERIAL_SHA,
-                 'archived material cache maintenance replay')
-    require(validate(json.loads((MATERIAL/'report.json').read_bytes()), require_current=False) == 8,
-            'archived material cache maintenance matrix incomplete')
-    verify_group(ROOT, [REFRESHED/'inputs.json', REFRESHED/'report.json'], REFRESHED_SHA,
-                 'archived f698fba4 cache maintenance replay')
-    require(validate(json.loads((REFRESHED/'report.json').read_bytes()), require_current=False) == 8,
-            'archived f698fba4 cache maintenance matrix incomplete')
+    for folder, digest in (
+            (PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA), (MATERIAL, MATERIAL_SHA),
+            (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA)):
+        report = folder / 'report.json'
+        verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
+        require(validate(json.loads(report.read_bytes()), require_current=False) == 8,
+                f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'cache-pressure lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'cache maintenance lifecycle replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))

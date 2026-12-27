@@ -1,4 +1,4 @@
-# Current S03 egress and TLS policy harness
+# Historical S03 egress and TLS policy harness
 
 Two independently compiled optimized nightly harnesses qualify the frozen
 deadline and TLS policy cases against runtime commit
@@ -18,8 +18,4 @@ does not add accepted MC/DC credit or a complete S03 denominator. Independent
 review remains pending. Earlier release harnesses retain their original source
 pins and archived scope.
 
-```sh
-python3 -B tools/reference/verify_s03_release_harness.py
-PYTHONPATH=tools/reference python3 -B -m unittest test_s03_release_harness
-python3 -B tools/reference/verify_s03_release_harness.py --audit RUN_A RUN_B
-```
+See the [newer run](../release-harness-06127c1f/README.md) for current verification.

@@ -31,6 +31,10 @@ class Layout:
 
 
 LAYOUTS = {
+    'd9a9bc6ca2cd1b0b9077e59a4462b3e1091412f82f9fdbbf6138c88bdd6a50c4': Layout(
+        50773, 101666, 1204631, 0xc6910, 0x12ec3d8, bytes.fromhex('5ad2e80945ccbda43f6dcb7f3695e9eda2324e9d'),
+        '79eb56e00f822878ad7af8490e05bd96b7bbec614ca82af640e69f70afe29fc1',
+        '6d74a0b985e23afca403d1e4fbd9bc3760fb12b5ef964c4360fb5a2c5d0738c2'),
     '82353f22f09665cbae0f2f9e0697f0d1cd0c3d65fa2d7745ef076a89b824bf06': Layout(
         50092, 100148, 1198359, 0xc39a0, 0x12a1ad8, bytes.fromhex('74c3451f69fea6776be6067f57c2d2678bfff24c'),
         'b501721a6a5741b907bbd511114cd753c55c12a8add33c2fdea3ae7ad5ce1935',

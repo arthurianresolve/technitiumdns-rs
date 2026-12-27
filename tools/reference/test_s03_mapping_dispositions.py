@@ -156,15 +156,15 @@ class MappingDispositionControls(unittest.TestCase):
 
     def test_all_five_names_reconcile_without_physical_copy_or_coverage_transfer(self):
         self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=5,
-            explained_zero_counter_placeholders=5, exported_branches=13,
-            unique_physical_symbols=2, duplicate_physical_symbols=3, counterless_functions_retained=122))
+            explained_zero_counter_placeholders=5, exported_branches=14,
+            unique_physical_symbols=3, duplicate_physical_symbols=2, counterless_functions_retained=122))
         self.assertEqual(evidence.controls(self.report), 13)
 
-    def test_resource_quiescence_copies_do_not_receive_observation_credit(self):
+    def test_connection_budget_quiescence_has_no_observation_credit(self):
         row, = [row for name, row in self.report['functions'].items()
-                if 'ResourceSnapshot9quiescent' in name]
-        self.assertEqual(len(row['physical_counter_records']), 3)
-        self.assertIn('remains open', row['physical_attribution'])
+                if name.endswith('ConnectionBudgetSnapshot9quiescent')]
+        self.assertEqual(len(row['physical_counter_records']), 1)
+        self.assertIn('no observation credit', row['physical_attribution'])
         self.assertEqual(self.report['accepted_pair_credit'], 0)
 
     def test_zero_cfg_mappings_and_each_duplicate_physical_record_remain_visible(self):

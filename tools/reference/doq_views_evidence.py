@@ -24,7 +24,9 @@ ACCOUNTING = ROOT / 'evidence/s05/doq-views-accounting-refresh'
 MATERIAL = ROOT / 'evidence/s05/doq-views-material-refresh'
 REFRESHED = ROOT / 'evidence/s05/doq-views-f698fba4'
 REFRESHED_SHA = '09774e47590479ae8239a10771c6eeb942df8cccb86fa87205a9e9b801cf84a2'
-FOLDER = ROOT / 'evidence/s05/doq-views-4fc0c7d8'
+PRIOR_RUNTIME = ROOT / 'evidence/s05/doq-views-4fc0c7d8'
+PRIOR_RUNTIME_SHA = 'e6d8a680e5b2b0cc73f26aebc629d730e7114cffb4a6c70cb7a81810cec857a4'
+FOLDER = ROOT / 'evidence/s05/doq-views-74d2b654'
 INPUT = 'evidence/s05/resolver-doq-views-inputs.json'
 REFERENCE = 'evidence/s05/resolver-doq-views-reference.json'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -33,7 +35,7 @@ CONTROL_COMMIT = '791420d2f055d803d8c62b51fcb0790678a83472'
 PREVIOUS_SHA = 'b86a58686e5bc9d4e7abcc8a2319a02ca2cf425faca2a62480e59c72723742c1'
 ACCOUNTING_SHA = '16a3e6247e47c4b214a7cfd371a318976ebb0d29b12fb753d49d2954b508e97c'
 MATERIAL_SHA = 'a45beaff36b048278d57ddbcce777e0dd3f2fee7e071967f54031eae7090e302'
-GROUP_SHA = 'e6d8a680e5b2b0cc73f26aebc629d730e7114cffb4a6c70cb7a81810cec857a4'
+GROUP_SHA = 'd47072e94c85956bebdfbdd69e7e5c3ca3430816c238219720600f6b383b2c71'
 MODES = (False, True, True, False)
 SOURCES = (INPUT, REFERENCE, PARENT, DRIVER, 'tools/reference/doq_views_evidence.py',
            'evidence/s05/resolver-doq-views-rust-68700e9.json',
@@ -281,19 +283,13 @@ def verify_archive():
 def verify():
     from reviewed_evidence import verify_group
     require(verify_archive() == 8, 'DoQ archived matrix incomplete')
-    verify_group(ROOT, [PREVIOUS / 'inputs.json', PREVIOUS / 'report.json'], PREVIOUS_SHA, 'previous doq views replay')
-    require(validate(json.loads((PREVIOUS / 'report.json').read_bytes()), require_current=False) == 8,
-            'previous doq views matrix incomplete')
-    verify_group(ROOT, [ACCOUNTING / 'inputs.json', ACCOUNTING / 'report.json'], ACCOUNTING_SHA,
-                 'archived accounting DoQ view replay')
-    require(validate(json.loads((ACCOUNTING / 'report.json').read_bytes()), require_current=False) == 8,
-            'archived accounting DoQ matrix incomplete')
-    verify_group(ROOT, [MATERIAL/'inputs.json', MATERIAL/'report.json'], MATERIAL_SHA, 'archived material DoQ replay')
-    require(validate(json.loads((MATERIAL/'report.json').read_bytes()), require_current=False) == 8,
-            'archived material DoQ matrix incomplete')
-    verify_group(ROOT, [REFRESHED/'inputs.json', REFRESHED/'report.json'], REFRESHED_SHA, 'archived f698fba4 DoQ replay')
-    require(validate(json.loads((REFRESHED/'report.json').read_bytes()), require_current=False) == 8,
-            'archived f698fba4 DoQ matrix incomplete')
+    for folder, digest in (
+            (PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA), (MATERIAL, MATERIAL_SHA),
+            (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA)):
+        report = folder / 'report.json'
+        verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
+        require(validate(json.loads(report.read_bytes()), require_current=False) == 8,
+                f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'DoQ lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'DoQ lifecycle view replay')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
