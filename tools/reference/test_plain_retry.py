@@ -7,7 +7,7 @@ import unittest
 from capture_plain_retry import query
 from policy_report_wire import record_sections
 from replay_native_timeout_fallback import fixture
-from verify_plain_retry import FOLDER, validate_native, validate_original, verify
+from verify_plain_retry import CURRENT_SUFFIX, FOLDER, validate_native, validate_original, verify
 
 
 class PlainRetryEvidenceTests(unittest.TestCase):
@@ -20,8 +20,8 @@ class PlainRetryEvidenceTests(unittest.TestCase):
             verify(require_current=1)
 
     def test_current_binary_identity(self):
-        stock = json.loads((FOLDER / 'stock-d91aae8d.json').read_bytes())
-        observer = json.loads((FOLDER / 'observer-d91aae8d.json').read_bytes())
+        stock = json.loads((FOLDER / f'stock{CURRENT_SUFFIX}.json').read_bytes())
+        observer = json.loads((FOLDER / f'observer{CURRENT_SUFFIX}.json').read_bytes())
         stock['daemon_sha256'] = observer['daemon_sha256']
         with self.assertRaisesRegex(ValueError, 'stock/observer build differs'):
             validate_native(stock, 'stock')

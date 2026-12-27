@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "case": "S05-SHARING-002",
+  "case_ids": [
+    "S05-UDP-STALE-ID",
+    "S05-UDP-STALE-MALFORMED"
+  ],
+  "source_commit": "48af38e98178df025f137dd44086d96e2aa3827b",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "318ce61af204e904fae55a5d527bad9992f5e823",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": "9d636abe9aeda648c233008d87617ccc946fb86447e7c04e3c26ad5446d8f4af",
+  "binary_sha256": "5b60d5839d5a4c0dd65aad7e6a8bb1fe4df85a7197530fc110388005fdf1a8eb",
+  "ephemeral_port_range": [
+    40000,
+    40001
+  ],
+  "trials": [
+    {
+      "kind": "complete",
+      "pid": 1416391,
+      "previous_transactions": 2,
+      "same_source_port": true,
+      "distinct_ids": true,
+      "old_transaction_completed": true,
+      "quiet_window_ms": 100,
+      "early_client_reply": false,
+      "extra_peer_queries": 0,
+      "address": "192.0.2.2",
+      "ttl": 60,
+      "warm_peer_queries": 0,
+      "injected_lengths": [
+        74
+      ],
+      "injected_sha256": [
+        "cb5178e24cabd39964a4fe0de980965726f0e7941b50551e46d48dd0e8b692da"
+      ]
+    },
+    {
+      "kind": "malformed",
+      "pid": 1416421,
+      "previous_transactions": 2,
+      "same_source_port": true,
+      "distinct_ids": true,
+      "old_transaction_completed": true,
+      "quiet_window_ms": 100,
+      "early_client_reply": false,
+      "extra_peer_queries": 0,
+      "address": "192.0.2.2",
+      "ttl": 60,
+      "warm_peer_queries": 0,
+      "injected_lengths": [
+        3,
+        1
+      ],
+      "injected_sha256": [
+        "d710b5818cbbc8ff168196adcb5c91231e44f59816a5c54c02944f31df39320d",
+        "8a331fdde7032f33a71e1b2e257d80166e348e00fcb17914f48bdb57a1c63007"
+      ]
+    }
+  ],
+  "snapshots": []
+}

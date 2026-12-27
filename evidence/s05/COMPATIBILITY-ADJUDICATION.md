@@ -20,7 +20,10 @@ the [S04 feed checks](../s04/feed-status/README.md) and the
 [native resolver replay](NATIVE-REPLAY-A7330B6F.md). It then stopped at the
 [algorithm 19 MTL interoperability report](pq-dnssec-mtl-forks-d91aae8.json).
 Its runtime predates the [signature-expiry change](../../crates/tdns-resolver/src/reply.rs).
-This check falls outside the [registered inputs](../../tools/reference/evidence_freshness.py).
+The [new fork replay](pq-dnssec-mtl-forks-48af38e.json) passed separately.
+The next [ZSK rollover record](pq-dnssec-mtl-rollover-d91aae8.json) still
+requires a fresh capture. Both checks fall outside the
+[registered inputs](../../tools/reference/evidence_freshness.py).
 
 At `7603beb4`, all 18 campaigns passed, but the integrated verifier stopped
 at the [earlier zero-cap pair](resolver-ecs-cap-zero-native-d91aae8-pair.json).

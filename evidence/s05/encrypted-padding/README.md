@@ -22,6 +22,13 @@ question, A data, flags, padding, TTL, selected route and cache records. Raw
 packets, TLS credentials and logs remain outside Git. Existing fixtures leave
 the new capture options disabled.
 
+The [regression at `48af38e9`](rust-regression-48af38e9.json) rebuilt the
+ordinary daemon in an empty target directory. Its executable digest matched
+the [default cache replay](../cache-default-48af38e9/README.md). Two isolated
+runs verified 16 replies over DoT and HTTP/2. Neither run delivered padding
+to the client or sent a warm query to the peer. The audit reconstructed
+both runs from the retained binaries and logs.
+
 The [replay at `bda7b2f8`](rust-regression-bda7b2f8.json) used the same
 ordinary daemon as the [default cache checks](../cache-default-d91aae8d/README.md).
 Both isolated runs passed. Across 16 replies, padding stayed on the

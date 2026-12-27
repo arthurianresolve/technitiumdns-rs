@@ -17,12 +17,18 @@ passed those inventory and daemon checks and the
 [nine resolver and authority campaigns](s05/RESOLVER-REPLAY-1024c3eb.md).
 
 The [native resolver replay](s05/NATIVE-REPLAY-A7330B6F.md) passed for zero-cap
-and unsolicited ECS, minimized NXDOMAIN and stale referrals. The verifier
-then stopped at the [S05 algorithm 19 MTL report](s05/pq-dnssec-mtl-forks-d91aae8.json),
-which predates the [signature-expiry correction](s05/denial-corpus-8564f04e/README.md).
+and unsolicited ECS, minimized NXDOMAIN and stale referrals. After the
+[signature-expiry correction](s05/denial-corpus-8564f04e/README.md), the
+[MTL fork replay](s05/pq-dnssec-mtl-forks-48af38e.json) passed all 12 trials.
+The next [ZSK rollover record](s05/pq-dnssec-mtl-rollover-d91aae8.json)
+still uses the earlier runtime. Integrated verification remains open.
+The [default cache](s05/cache-default-48af38e9/README.md), [plain retry](s05/plain-retry-cache/README.md)
+and [encrypted padding](s05/encrypted-padding/README.md) passed separately.
 Three signed schedules exercised 71 of 97 Q040 cases on the corrected runtime.
 The [S05 adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-tracks remaining verification and independent decisions.
+tracks remaining verification and independent decisions. The
+[34 additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
+can run separately when integrated verification stops early.
 
 ### Last full verification
 
@@ -103,11 +109,11 @@ describe earlier builds.
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-a7330b6f/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-a0e0db54.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-a0e0db54/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-1024c3eb.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1024c3eb/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-d91aae8d/README.md) | All 557,056 replies passed. The candidate avoided 512 hot refetches at higher observed CPU and memory cost. Q042 and release qualification remain open. |
-| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Separate feature configuration. Independent review remains open. |
+| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-d91aae8d/README.md) | At `d91aae8d`, all 557,056 replies passed. The runtime has since changed. The candidate avoided 512 hot refetches at higher observed CPU and memory cost. Q042 and release qualification remain open. |
+| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-bfa32aea) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and
 [concurrent receive trials](s03/udp-reply-evaluation/CONCURRENT.md) support
@@ -120,23 +126,39 @@ queue tracks remaining evidence separately from reviewer decisions.
 
 ## Offline verification
 
-Run the checks separately from the root of a clean checkout with full Git
-history. The [reference checker tests](s03/EVIDENCE-QUALIFICATION.md) exercise
-both archived reports and rejection of changed inputs. Passing those tests
-does not qualify the current runtime. Omit `--committed-only` to include
-local changes. The input report identifies affected campaigns. Each campaign
-checker verifies the observations and their source bindings.
+Run each command from a clean checkout with full Git history. Omit
+`--committed-only` to include local changes. The first command checks the
+registered input paths. The second verifies recorded outcomes and runs
+the reference tests if it reaches that stage.
 
 ```sh
 python3 -B tools/reference/evidence_freshness.py --committed-only
-PYTHONPATH=tools/reference python3 -B -m unittest discover -s tools/reference
+python3 -B tools/reference/verify_evidence.py
+```
+
+If verification stops early, run only the checks needed for diagnosis.
+The following commands also work independently. Running them separately
+does not clear an earlier failure.
+
+```sh
 python3 -B tools/reference/verify_s03_receive_harness.py
 python3 -B tools/reference/verify_integrated_forwarder.py
+python3 -B tools/reference/verify_s05_followups.py
+PYTHONPATH=tools/reference python3 -B -m unittest discover -s tools/reference
+```
+
+Check the optional DNSCrypt configuration separately. The [release replay](dnscrypt/REVIEW.md#decision-replay-at-056dcffc)
+requires a separate build.
+
+```sh
 python3 -B tools/decision-coverage/dnscrypt_freshness_test.py
 python3 -B tools/decision-coverage/dnscrypt.py --freshness
 python3 -B tools/transport/dnscrypt/paired.py evidence/dnscrypt/paired.json --check
-python3 -B tools/reference/verify_evidence.py
 ```
+
+The [reference checker tests](s03/EVIDENCE-QUALIFICATION.md) exercise archived
+reports and rejection of changed inputs. Passing these tests alone leaves
+runtime qualification open.
 
 The [verifier](../tools/reference/verify_evidence.py) checks historical
 records against their captured revisions and selected replays against the

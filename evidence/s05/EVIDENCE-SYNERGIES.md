@@ -1,29 +1,82 @@
 # Shared campaigns for remaining S05 evidence
 
-Use the [adjudication queue](COMPATIBILITY-ADJUDICATION.md) for current
-counts and dispositions. At `3500eb13`, 50 of 91 entries listed additional
-evidence gaps. The other 41 still required the common checks and independent
-review. Each row needs its own trigger, response, state and work observations.
+Use the [adjudication queue](COMPATIBILITY-ADJUDICATION.md) for case-specific
+gaps and independent decisions. Check [runtime qualification](../README.md#current-runtime-qualification)
+before reusing a build.
 
 ## Shared setup for the next replay
 
-The [integrated forwarder](integrated-forwarder-06127c1f/README.md) and
-[nine companion campaigns](RESOLVER-REPLAY-74d2b654.md) used matching runtime
-inputs across three producers. For the next runtime change, use the
-[source checks](../README.md#source-checks-at-3500eb13) to identify affected
-comparisons and plan the following work on one candidate.
+The [native replay](NATIVE-REPLAY-A7330B6F.md) cleared the S05-ECS-001
+zero-cap mismatch. The [integrated verifier](../../tools/reference/verify_evidence.py)
+then stopped at the earlier [MTL fork report](pq-dnssec-mtl-forks-d91aae8.json).
+The [new fork replay](pq-dnssec-mtl-forks-48af38e.json) passed. The
+[ZSK rollover](pq-dnssec-mtl-rollover-d91aae8.json) still needs replay.
+These comparisons precede the 34 checks below.
 
-| Shared setup | What to repeat and record separately |
-| --- | --- |
-| Freeze the [stock daemon](STOCK-BUILD-ISOLATION.md) before the release tests replace it. Reuse its identity where the build roles match. | Bind each producer and observer to its own sources and executable. Retain the [original-first ordering](forwarding-index-74d2b654/report.json) and fresh indexed, linear and observer builds. |
-| Use held peers and caller attachment events for waiter limits, deadlines, retries and Q046 [resource reporting](../material-improvements/README.md#consolidated-resource-reporting-at-909a835d). | With reporting off and on, record cancellation, remaining owners, cache charges, connection retirement and shutdown for native and explicit peers. Keep unavailable samples distinct from zero. |
-| Reuse the [cache-state schedules](cache-state-5d958d51/report.json) and controlled peer data for admission and [S05-STALE-002](../material-improvements/README.md#ecs-stale-refresh-at-79e55d3b). | Check the stale A, changed CNAME and recovery answers, peer requests and publication state under the original deadlines. Preserve the concurrent failure and repeat serial and concurrent schedules separately. |
-| Extend the [routing and referral setup](../s06/native-integration-74d2b654/report.json) with live authority views and publication under [Q048 and Q049](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#authority-view-and-online-publication-extensions). | Hold a prior generation during publication. Check per-view answers and recursive work, scoped removal approval, rejected updates and restart against independent expectations. |
+Run `python3 -B tools/reference/verify_s05_followups.py` to see each
+result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
+uses the same checks, inputs and order as the integrated verifier. It
+continues after a source mismatch and exits nonzero if any check fails.
+
+At `8631e3d8`, four checks passed independently. They covered the three
+[Q040 denial checks](denial-corpus-8564f04e/README.md) and the
+[original waiter lifecycle](original-waiter-lifecycle/README.md).
+The other 30 rejected earlier runtime inputs before completing the
+response and state comparisons.
+
+The [default cache replay](cache-default-48af38e9/README.md) at `48af38e9`
+also supplied the ordinary daemon and observer for [plain retry](plain-retry-cache/README.md).
+The [padding regression](encrypted-padding/README.md) independently reproduced
+the ordinary daemon digest. These three passes leave 27 checks to repeat.
+
+| Checks requiring fresh evidence | Count | Setup to share and results to keep separate |
+| --- | ---: | --- |
+| [ECS routes and views](ECS-ROUTE-REPLAY-D91AAE8D.md) | 12 | Share the fixture-root daemon, cache observer and peer setup across the twelve schedules. Record each route, view, TTL, client reply and actual cache selection. |
+| [Signed routes and denials](RUNTIME-REPLAY-D91AAE8D.md#cache-and-signed-route-comparisons) | 6 | Check the build roles against the ECS matrix before reuse. Preserve separate runs for zero-cap coexistence, signed UDP, encrypted IPv4 and IPv6, checked/CD queries and positive chains. |
+| [Private ECS, iterative and signed UDP](cache-signed-d91aae8d/README.md) | 5 | Run the three private-route inputs with the same qualified build pair. Keep the iterative startup controls and signed UDP schedule separate. |
+| DO/signatures, original zero-cap comparison and multi-EDE | 3 | Reuse frozen schedules where the input digests match. Keep the default daemon, fixture-root daemon, transport peers and each observer distinct. |
+| [VM108 pressure trial](../s15/vm108-cache-d91aae8d/README.md) | 1 | Isolate the paired pressure runs from builds and functional captures. Retain the workload, warm-up and failures. Q042 service limits remain open. |
+
+### Build identities
+
+The [forwarder](integrated-forwarder-a7330b6f/build.json) and all
+[nine companion reports](RESOLVER-REPLAY-1024c3eb.md) have identical runtime
+snapshots. Eight companion reports bind the same fixture-root daemon as
+the forwarder's signed build (SHA-256 `63e513d51dec4390fac5fefabe412cdc71507c914c2b849959a706c4cacff889`).
+The ninth measures the native library. Verify the retained executable against
+its receipt before reuse. A matching digest does not establish that the
+binary is still available.
+
+- Freeze the [stock image](STOCK-BUILD-ISOLATION.md) before release tests
+  replace it. Keep the [forwarding-index](forwarding-index-1024c3eb/report.json)
+  original-first order and independent indexed, linear and observer builds.
+- The [caller](waiter-deadlines-a7330b6f/report.json), [retry](waiter-retry-deadlines-1024c3eb/report.json)
+  and [maintenance](cache-maintenance-1024c3eb/report.json) records share a
+  deadline observer. The [admission](admission-cache-a7330b6f/report.json)
+  and [cache-state](cache-state-a7330b6f/report.json) observers each have a
+  different digest. Use the cache-state observer for compatible ECS work
+  only after checking its overlay, feature set and expected events.
+- For [Q046](../material-improvements/README.md#consolidated-resource-reporting-at-909a835d),
+  use held peers to sample attached callers, cancellation, remaining owners,
+  cache charges, connection retirement and shutdown with reporting off and on.
+  Keep unavailable samples distinct from zero.
+- Reuse the [S05-STALE-002 schedule](../material-improvements/README.md#ecs-stale-refresh-at-79e55d3b)
+  for changes to cache publication. Compare the stale A, changed CNAME and
+  recovery answers under the original deadlines. Preserve the concurrent
+  failure and keep serial and concurrent repeats separate.
+- For [Q048 and Q049](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#authority-view-and-online-publication-extensions),
+  extend the [routing setup](../s06/native-integration-1024c3eb/report.json)
+  with a pinned prior generation. Check per-view answers, recursive work,
+  scoped removal approval, rejected updates and restart.
 
 Keep both original runs independent. Follow the [combination limits](#boundaries-for-combining-evidence)
 for changed inputs, instrumented builds and performance runs.
 
 ## Campaign history
+
+The [ECS-era forwarder](integrated-forwarder-06127c1f/README.md) and its
+[nine companion campaigns](RESOLVER-REPLAY-74d2b654.md) used matching inputs
+across three producers. Their results belong to that runtime.
 
 The remaining sections describe the builds and queue counts at each
 checkpoint. The starting queue had 35 decision-only rows and 44 rows with

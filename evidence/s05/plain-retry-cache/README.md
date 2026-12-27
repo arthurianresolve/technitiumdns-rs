@@ -25,6 +25,13 @@ controls also pass the existing frozen original comparator, establishing
 that the disposable runner extension preserves the earlier schedule.
 The shared C# runner and legacy checker remain unchanged.
 
+At `48af38e9`, the [stock](stock-48af38e9.json) and
+[observer](observer-48af38e9.json) runs reused the two
+[default cache builds](../cache-default-48af38e9/README.md). Eight fresh
+Rust processes reproduced the client replies and peer counts above.
+The four retained Technitium runs still supply the independent comparison.
+The DO=1 differences remain open.
+
 At `d91aae8d`, the [stock](stock-d91aae8d.json) and
 [observer](observer-d91aae8d.json) runs used the [default cache builds](../cache-default-d91aae8d/README.md).
 Both reproduced the table above. The eight Rust processes ran in separate

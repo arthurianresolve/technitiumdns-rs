@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from verify_encrypted_padding import FOLDER, validate_original, validate_rust, verify
+from verify_encrypted_padding import CURRENT_REPORT, FOLDER, validate_original, validate_rust, verify
 
 
 def original():
@@ -21,7 +21,7 @@ class EncryptedPaddingTests(unittest.TestCase):
         for key, value in (('exit_code', False), ('passed', True), ('pid', 0),
                            ('pid', None), ('log_sha256', None), ('child', None)):
             with self.subTest(key=key, value=value):
-                data = json.loads((FOLDER / 'rust-regression-bda7b2f8.json').read_bytes())
+                data = json.loads((FOLDER / CURRENT_REPORT).read_bytes())
                 validate_rust(data)
                 first, second = data['trials']
                 if value is None:

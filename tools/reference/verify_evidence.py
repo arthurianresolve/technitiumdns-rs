@@ -229,39 +229,8 @@ from compare_resolver_doh_hostname import validate_report as validate_doh_hostna
 from compare_resolver_dot_forwarding import validate_report as validate_dot_forwarding_report
 from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 from compat_deviations import check as check_compat_deviations, check_adjudication
-from verify_s05_gap_evidence import verify as verify_s05_gap_evidence
-from verify_private_ecs_routes import verify as verify_private_ecs_routes
-from verify_iterative_cache_boundary import verify as verify_iterative_cache_boundary
-from verify_udp_checked_ecs_cache import verify as verify_udp_checked_ecs_cache
-from verify_vm108_cache import verify as verify_vm108_cache
-from verify_denial_bounds import verify as verify_denial_bounds
-from verify_denial_corpus import verify as verify_denial_corpus
-from verify_validation_lifetimes import verify as verify_validation_lifetimes
-from verify_encrypted_padding import verify as verify_encrypted_padding
-from verify_do_signature import verify as verify_do_signature
-from verify_plain_retry import verify as verify_plain_retry
-from verify_zero_coexistence import verify as verify_zero_coexistence
-from verify_original_zero_coexistence import verify as verify_original_zero_coexistence
-from observe_multi_ede_cache import verify as verify_multi_ede_cache
-from verify_signed_zero_denial import verify as verify_signed_zero_denial
-from verify_encrypted_zero_denial import verify as verify_encrypted_zero_denial
-from verify_checked_ecs_routes import verify as verify_checked_ecs_routes
-from verify_short_source_ecs import verify as verify_short_source_ecs
-from verify_expired_short_source import verify as verify_expired_short_source
-from verify_expired_inside import verify as verify_expired_inside
-from verify_short_source_views import verify as verify_short_source_views
-from verify_absent_peer_ecs_views import verify as verify_absent_peer_ecs_views
-from verify_pinned_pq_positive import verify as verify_pinned_pq_positive
-from verify_source_zero_routes import verify as verify_source_zero_routes
-from verify_broad_expiry_routes import verify as verify_broad_expiry_routes
-from verify_special_source_cap import verify as verify_special_source_cap
-from verify_exact_overlap import verify as verify_exact_overlap
-from verify_broad_first import verify as verify_broad_first
-from verify_overlap_views import verify as verify_overlap_views
-from verify_ipv6_encrypted_zero_denial import verify as verify_ipv6_encrypted_zero_denial
-from verify_source_zero_views import verify as verify_source_zero_views
+from verify_s05_followups import verify as verify_s05_followups
 from verify_native_waiter_lifecycle import verify as verify_native_waiter_lifecycle
-from verify_original_waiter_lifecycle import verify as verify_original_waiter_lifecycle
 from verify_waiter_deadlines import verify as verify_waiter_deadlines
 from doq_views_evidence import verify as verify_doq_views_lifecycle
 from cache_maintenance_evidence import verify as verify_cache_maintenance_lifecycle
@@ -4028,7 +3997,8 @@ for revision, digest, current in (
         ('68700e9', '58b58eff1a0284067b7c7ea43ee1eba0e2f7a009dd008e07cbf2af6254702e80', False),
         ('06127c1', '7636f8f1b5861dcd27bc94310dec727eb4a67851481b4d095662f19e836ed6d3', False),
         ('608c18b', '3f78509a6e6731c920c6194fc5a72feaad267dc038e7be3710d984789386c5e7', False),
-        ('d91aae8', '28ddb7e3152d6e07fbf960c5af01b5b8e38f8c20ca8382eeeeb7cf0aa442502b', True)):
+        ('d91aae8', '28ddb7e3152d6e07fbf960c5af01b5b8e38f8c20ca8382eeeeb7cf0aa442502b', False),
+        ('48af38e', 'ff875da6d0cd0be62fbb528456f47b56aa3a8c7ae87a39044bf969ed33b51dbf', True)):
     mtl_forks_current_path = s05 / f'pq-dnssec-mtl-forks-{revision}.json'
     verify_group(ROOT, [mtl_forks_current_path],
                  digest,
@@ -4585,42 +4555,7 @@ for before, after in zip(alias_policy['cases'], latest_policy['cases'], strict=T
         raise ValueError('S05 advertised-PQ replay changed a non-count outcome or did not reduce cold peer work')
 print(f'S05 current-source advertised-PQ policy at {pq_short} validates 55 scenarios and their recorded peer-work reductions.')
 
-print(verify_s05_gap_evidence(), 'paired S05 cache schedules and both signed authority-integrated runs verified.')
-print(verify_private_ecs_routes(), 'private ECS route/source cases matched twice per executable.')
-print(verify_private_ecs_routes(ROOT / 'evidence/s05/private-tcp-routes'),
-      'private ECS TCP route/source cases matched twice per executable.')
-print(verify_private_ecs_routes(ROOT / 'evidence/s05/private-additional-routes'),
-      'private ECS additional route/source cases matched twice per executable.')
-print(verify_iterative_cache_boundary(), 'iterative daemons matched across stock and observer pairs.')
-print(verify_udp_checked_ecs_cache(), 'signed UDP daemons matched the frozen six-query schedule.')
-print(verify_vm108_cache(), 'VM108 mixed-TTL replies verified; service-limit decisions remain open.')
-print(verify_denial_corpus(), 'ordinary denial observations verified. Independent review remains open.')
-print(verify_validation_lifetimes(), 'paired authenticated lifetime controls verified. Independent review remains open.')
-print(verify_denial_bounds(), 'signed denial bounds and mixed NSEC3 controls verified. Review remains open.')
-print(verify_encrypted_padding(), 'pinned encrypted-padding replies and the Rust regression verified.')
-print(verify_do_signature(), 'original and Rust DO/signature and signed-negative integration processes verified.')
-print(verify_plain_retry(), 'original/stock/observer sequential plain-retry processes verified.')
-print(verify_zero_coexistence(), 'native zero-cap coexistence, independent expiry and authority controls verified.')
-print(verify_original_zero_coexistence(), 'pinned original zero-cap lifecycle and separate Rust differences verified.')
-print(verify_multi_ede_cache(), 'explicit-peer bounded multi-EDE stock/observer processes and cache state verified.')
-print(verify_signed_zero_denial(), 'signed scoped zero-denial original/stock/observer processes verified.')
-print(verify_encrypted_zero_denial(), 'encrypted signed-denial routes, controls and cache observations verified.')
-print(verify_checked_ecs_routes(), 'CD/checked route responses, parent controls and cache partitions verified.')
-print(verify_short_source_ecs(), 'short-source socket eligibility, route controls and direct cache state verified.')
-print(verify_expired_short_source(), 'expired outside-client exclusion and held-peer/capture-refactor controls verified.')
-print(verify_expired_inside(), 'covered-client stale delivery, completed refresh and warm selection verified.')
-print(verify_short_source_views(), 'shorter-source cross-view selection, public disclosure and refresh isolation verified.')
-print(verify_absent_peer_ecs_views(), 'absent-peer-ECS provenance, private views and refresh selection verified.')
-print(verify_pinned_pq_positive(), 'pinned-original positive DNSSEC algorithms, independent fixtures and native cache state verified.')
-print(verify_source_zero_routes(), 'source-zero route chronology, peer disclosure and actual cache selection verified.')
-print(verify_broad_expiry_routes(), 'live narrow selection, broad expiry and scope/byte reclamation verified.')
-print(verify_special_source_cap(), 'combined source classes, capped echoes and actual cache/source selections verified.')
-print(verify_exact_overlap(), 'exact-source eligibility, overlap selection and DO/AD request preferences verified.')
-print(verify_broad_first(), 'held broad-first publications, event order and actual scope selection verified.')
-print(verify_overlap_views(), 'two-group/view overlap, upstream socket families and independent original controls verified.')
-print(verify_ipv6_encrypted_zero_denial(), 'native IPv6 encrypted denials, fresh original controls and cache state verified.')
-print(verify_source_zero_views(), 'source-zero view coexistence, independent expiry, exact cleanup and original controls verified.')
-print(verify_original_waiter_lifecycle(), 'original caller continuations, bounded admission and unchanged common-input controls verified.')
+verify_s05_followups()
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')

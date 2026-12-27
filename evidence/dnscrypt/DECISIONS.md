@@ -1,9 +1,9 @@
 # DNSCrypt decision reconciliation
 
-The [release capture and clean replay at `30517c65`](REVIEW.md#decision-replay-at-30517c65)
-reproduced 57 protocol and 18 administration site maps after both input
-digests changed. The new input checks pass. Independent review of the
-conditions and their compiled occurrences remains open.
+The [release capture at `bfa32aea`](REVIEW.md#decision-replay-at-bfa32aea)
+and an independent build reproduced 57 protocol and 18 administration
+site maps. Both source checks passed. Independent review of the conditions
+and their compiled occurrences remains open.
 
 The [decision record](decisions.json) covers Linux x86_64 on Rust 1.99.1 with the DNSCrypt feature enabled and private roots disabled. The [refresh at `999407e`](SOURCE-REFRESH-999407E.md) reproduced 75 instrumented source sites and their prior event paths. Each section binds the Hickory protocol, network and resolver sources and manifests in its `inputs` digest. The `workspace` digest records the wider crate and fixture inputs. The workflow compiles and replays both sections. Use the symbol, path, line, ordered operands, invocations and paths from the record with the [review](REVIEW.md#decision-evidence). DC-TRACE-2 site IDs use the section and site name. An unnumbered invocation means the first. Shared decision obligations apply to each build.
 

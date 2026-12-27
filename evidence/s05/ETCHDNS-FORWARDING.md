@@ -4,6 +4,11 @@ The useful ideas in EtchDNS at `eba1f57` were to protect frequently reused answe
 
 ## Integrated replay after S05-A
 
+The [replay at `a7330b6f`](integrated-forwarder-a7330b6f/README.md) repeated
+all 57 release tests. The first encrypted ECS run used a different executable
+and was excluded. After a clean rebuild matched the signed daemon digest,
+the six repeated schedules produced 512 replies and 256 observed selections.
+
 The [combined replay at `06127c1f`](integrated-forwarder-06127c1f/README.md)
 includes explicit forwarding, signed authority, encrypted ECS and denial
 checks. See [source freshness](COMPATIBILITY-ADJUDICATION.md#current-source-freshness)

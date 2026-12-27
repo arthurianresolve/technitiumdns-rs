@@ -316,3 +316,20 @@ matches the parsed capture. Its SHA-256 is
 `055a89fb28f95ab1a08971f5d2ba1b4c878290eeb1f99e31afdb839cb4edc04d`.
 Independent review remains open. This replay adds no performance or
 accepted MC/DC credit.
+
+### Decision replay at `bfa32aea`
+
+Both input digests in the [previous report](https://github.com/arthurianresolve/technitiumdns-rs/blob/bfa32aea/evidence/dnscrypt/decisions.json)
+failed the freshness check. On 27 December 2026 a locked offline Rust 1.99.1
+release capture on Linux x86_64 rebuilt the plain and instrumented cases.
+A [second build in a fresh target directory](#decision-replay-at-056dcffc)
+reproduced both reports. The source checks, boundary controls and replay
+of the historical paired samples passed.
+
+All 57 protocol and 18 administration site maps, both event digests, the
+rule, compiler and release profiles match the previous report. Only the
+input, workspace and two executable digests changed in each section.
+The [published JSON](decisions.json) matches the parsed primary capture.
+Its SHA-256 is `347c8689fae97b66288f322ca386511c286fe4a8ee1b0bd7a92f484cf30e85d9`.
+Independent review remains open. This replay adds no performance measurements
+or accepted MC/DC pairs.
