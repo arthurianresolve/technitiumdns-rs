@@ -17,7 +17,10 @@ exercised 59 IDs, including those 40, in 77 profiles per pass. It records
 the direct RRSIG refusal and two timeout profiles separately. The [corrected daemon and paired lifetime checks](denial-corpus-647fc959/README.md)
 repeated the 59 and added six distinct cases. The [expiry and NSEC3 replay](denial-corpus-8564f04e/README.md)
 added six more, bringing ordinary daemon coverage to 71 of 97 IDs. The
-remaining 26 IDs, family variations and independent review remain open.
+remaining 26 IDs now have [complementary ordinary-path observations](denial-handoff/README.md)
+in 52 fresh processes. These retain four difference categories and eight scope gaps,
+including DNAME redirection, the incomplete referral control and truncated AD.
+They grant no new accepted-ID credit. Family variations and independent review remain open.
 
 In the [outage replay](stale-ttl-d465cf5e/README.md#exact-signature-expiry),
 previously cached NSEC and NSEC3 denials became unusable at the exact

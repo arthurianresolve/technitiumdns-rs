@@ -104,3 +104,10 @@ Both resolver records use `sampling=best_effort`. A missing mode emits `unavaila
 ## Verification and acceptance
 
 The [implementation evidence](../evidence/material-improvements/README.md) records commands, observed results and failures. Candidate-only tests supply no new original-server observations. Intended extensions are pending entries in the compatibility register. Condition-level measurements and independent review remain open. The next production slice remains S07 after the required S05/S06 integrated review.
+
+The [live authority handoff](../evidence/s06/authority-handoff/README.md)
+checks resource reports, shared cancellation, view isolation, online approval,
+catalogue publication and stale referral recovery across twelve native positions.
+It contains 212 fresh processes across two passes. The
+[Q040 complement](../evidence/s05/denial-handoff/README.md) adds 52 ordinary-path
+processes and keeps product findings, scope gaps and independent review open.

@@ -3,11 +3,13 @@
 from compare import ROOT
 import observe_multi_ede_cache
 import verify_absent_peer_ecs_views
+import verify_authority_handoff
 import verify_broad_expiry_routes
 import verify_broad_first
 import verify_checked_ecs_routes
 import verify_denial_bounds
 import verify_denial_corpus
+import verify_denial_handoff
 import verify_do_signature
 import verify_encrypted_padding
 import verify_encrypted_zero_denial
@@ -38,6 +40,7 @@ import verify_zero_coexistence
 
 
 CHECKS = (
+    (verify_authority_handoff, 'live authority, shared ownership and native stale referral route pairs verified.'),
     (verify_s05_gap_evidence, 'paired S05 cache schedules and both signed authority-integrated runs verified.'),
     (verify_private_ecs_routes, 'private ECS route/source cases matched twice per executable.'),
     (verify_private_ecs_routes, 'private ECS TCP route/source cases matched twice per executable.',
@@ -48,6 +51,7 @@ CHECKS = (
     (verify_udp_checked_ecs_cache, 'signed UDP daemons matched the frozen six-query schedule.'),
     (verify_vm108_cache, 'VM108 mixed-TTL replies verified; service-limit decisions remain open.'),
     (verify_denial_corpus, 'ordinary denial observations verified. Independent review remains open.'),
+    (verify_denial_handoff, 'complementary Q040 observations reconciled. Product and scope findings remain open.'),
     (verify_validation_lifetimes, 'paired authenticated lifetime controls verified. Independent review remains open.'),
     (verify_denial_bounds, 'signed denial bounds and mixed NSEC3 controls verified. Review remains open.'),
     (verify_encrypted_padding, 'pinned encrypted-padding replies and the Rust regression verified.'),

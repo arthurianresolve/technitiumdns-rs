@@ -1,0 +1,97 @@
+# Complementary Q040 ordinary-path observations
+
+At `5471fc78fe8cebc2cc43664a9b87481003bf0db9`, two reversed schedules ran
+all 26 question IDs outside the first three ordinary-denial campaigns.
+The [typed report](report.json.gz) contains 52 fresh daemon processes,
+52 independently generated trust roots, 142 client replies and 444
+physical upstream exchanges. A separate local authority was present in
+every process. The [offline checker](../../../tools/reference/verify_denial_handoff.py)
+reconciles source, build, case IDs, phases, client flags, signatures,
+peer traffic, cache charges, cancellation and strict expiry.
+
+These are complementary observations. **They add no accepted corpus IDs.**
+The earlier [71-ID qualification](../denial-corpus-8564f04e/README.md)
+retains its scope. The four recorded difference categories and eight
+scope gaps below remain open. RFC 8198 aggressive synthesis remains
+disabled and awaits the independently reviewed design. Tests of ordinary
+response caching do not qualify a future proof store.
+
+## Results and limitations
+
+| Corpus family or case | Observed result and remaining work |
+| --- | --- |
+| DS-CUT child apex and mixed parent/child | Both checked reads returned SERVFAIL with AD clear and EDE 6. The child-apex run supplied a child-side NSEC3 proof before allowing the separate parent DS control. No answer-cache entry remained. The mixed response carried independently signed parent and child components without a complete parent denial. |
+| DNAME descendant redirection | The fixture contains a signed DNAME, its derived unsigned CNAME and a separately signed terminal A. The daemon returned SERVFAIL with EDE 6. The expected authenticated redirection remains an unresolved product finding. |
+| CNAME terminal denial | The signed alias in `corpus.example.` and complete terminal denial in `other.example.` returned authenticated NXDOMAIN, then remained warm without peer work. |
+| Complete unsigned referral | The RFC 5155 B.3 closest-encloser proofs and unsigned delegation returned SERVFAIL with EDE 6. A separate completed insecure-child lookup is absent. Investigate this fixture/path boundary before assigning a product disposition. |
+| Covering opt-out | Both independently queried names returned NXDOMAIN with AD clear. The new name reached the peer. Repeating that name used the ordinary response cache. No aggressive synthesis is claimed. |
+| Same context and ordinary budgets | Each new question made ordinary peer work and authenticated its own denial. Repeating the exact name stayed warm within the configured cache budget. |
+| Distinct views | The identical name was resolved independently in two client views using the same peer and signed data. Each cold read made six physical exchanges. The source view remained warm. Dynamic route replacement remains untested. |
+| Changed trust | The identical name authenticated under the first root and failed with AD clear under a distinct root. The source context stayed warm. Both root digests are retained. This tests static distinct contexts, with same-context trust reconfiguration still open. |
+| ECS isolation | The identical name used disjoint public client ranges. Each fetched six peer responses, including an independently validated chain. Leaf ECS was capped at /24. Chain requests had no ECS. Client replies echoed the current /32 source and /24 scope, and the original partition stayed warm. |
+| Authority publication | A cached authenticated denial was superseded by a newly published local A. Both later reads returned the authoritative A with AD clear and no recursive work. The old cache entry remained charged but could not override current authority. |
+| CD bypass | The unchecked read returned raw NXDOMAIN with AD clear. A checked read fetched and authenticated its own proof, then remained warm. |
+| Entry/byte limits and partial admission | Complete authenticated denials still reached clients with a 1,024-byte response-cache limit. No answer-cache entry or byte charge remained. Repeats refetched. This does not test a separate aggressive store, per-zone budget or proof-store transaction. |
+| Query work | A TCP peer supplied ten independently checked signatures on the selected proof. The first and new-name lookups performed ordinary validation. The large client response was truncated. A synthesis scan/hash budget is not implemented or tested. |
+| NSEC3 iteration policy | A signed proof with 501 iterations returned SERVFAIL with AD clear and EDE 6. The repeat made no peer request. A charged response entry remained for this result. The soft limit and additional parameter variations remain open. |
+| Eviction and expiry | A one-entry cache admitted each independently queried name and refetched after the one-second proof TTL. New foreground work completed after expiry. Aggressive-store index and concurrent cleanup behavior remain untested. |
+| Two new names | The primed proof did not synthesize answers for either new question. Each question made its own peer and validation work. |
+| One caller cancels | Two callers shared a held leaf. The first reached its resolver deadline with SERVFAIL and EDE 0. Its waiter slot was released while one worker, one flight and the survivor remained. The survivor authenticated the released proof and its repeat was warm. |
+| Expiry while held and publication transition | A proof live when selected expired before release. Local authority published after strict signature expiry. Both reads returned SERVFAIL with AD clear and EDE 6, refetched and retained no answer entry. Real time was used without changing the host clock. |
+| Worker timeout and foreground recovery | The held worker exceeded its 250 ms budget. First and backoff replies returned SERVFAIL with EDE 22 and 13. After the failure interval, a new foreground lookup authenticated the denial. |
+| Wire limit | A complete internal denial exceeded the client's 512-byte UDP budget. The reply was truncated to 50 bytes. TCP returned the complete 653-byte denial from cache with no peer work. The truncated reply retained AD, differing from the corpus's proposed conservative profile. |
+| Client metadata and diagnostics | Changed ID and question case, DO-clear AD request and CD inspection used current caller metadata. The unrelated peer EDE and additional A record did not escape. |
+
+The large signature-fanout replies also retained AD when truncated. The
+checker reports that difference separately from the missing synthesis
+budget. Truncated replies contained no partial proof RRsets and omitted
+OPT, so DO was absent. These observations require standards and policy
+review. They grant no approval for the proposed conservative profile.
+
+The TCP test peer intentionally closes each stream after one response.
+Its 15 attempted exchanges per process include reconnect attempts for
+eight physical requests. Other profiles use UDP, where attempted and
+physical exchange counts match. Counter checks preserve that distinction.
+
+## Reproduction and exclusions
+
+The executable and full runtime snapshot match the
+[stock build used by the authority handoff](../../s06/authority-handoff/README.md).
+The executable digest is
+`63e513d51dec4390fac5fefabe412cdc71507c914c2b849959a706c4cacff889`.
+Only the development fixture-root feature was enabled. The Rust daemon
+ran independently of the original server. A new Ed25519 chain was
+generated and validated by dnspython in each process. Private keys and
+raw DNS packets are absent from this archive.
+
+```sh
+python3 -B tools/reference/verify_denial_handoff.py
+PYTHONPATH=tools/reference python3 -B -m unittest test_denial_handoff test_archive_qualification test_s05_followups
+export TDNS_STALE_PARENT_NETNS="$(readlink /proc/self/ns/net)"
+unshare -Urn "$PY" -B -u tools/reference/capture_denial_handoff.py --binary "$BUILD/tdnsd" --output "$OUT"
+```
+
+Fresh capture needs a private new output directory, isolated loopback,
+dnspython 2.9.2, cryptography 51.0.1 and a source-matched fixture-root
+daemon. The offline checks use the Python standard library and the
+committed report. They never generate expected replies from Rust output.
+
+Excluded pilots stopped on a read-only dnspython payload property, a
+repeated DS question without a separate parent control, an unserved
+CNAME fallback and a missing primary field in a local manifest. A held
+proof released at signature equality authenticated at TTL zero, matching
+the existing fresh-response rule. The final strict-expiry trial waits
+through the next second and independently brackets selection/publication.
+
+The signature-fanout pilot exceeded the negotiated UDP response size.
+It was excluded. The final schedule uses TCP upstream for that case and
+enforces the UDP capacity for every other response. Earlier full passes
+at `97d4ba83` and `729d8768` were superseded. The final pass challenges
+the identical name across views, trust roots and ECS scopes and retains
+the distinct-root witness. Only the two complete passes at the producing
+commit above supply archived rows.
+
+Next work is authenticated DNAME support, an independent insecure-child
+completion control, adjudication of truncated AD, the remaining boundary
+and reconfiguration variations, original-server comparison and independent
+review. The pending RFC 8198 store has its own acceptance requirements.

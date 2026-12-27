@@ -7,7 +7,8 @@ The [earlier routing report](native-integration-a0e0db54/report.json),
 [ECS replay](../s05/RESOLVER-REPLAY-74d2b654.md) retain their original scope.
 The [candidate tests](../material-improvements/README.md) cover client-prefix
 views and online publication. [Q048 and Q049](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#authority-view-and-online-publication-extensions)
-still require live integration and independent review.
+now have [live stock-daemon integration evidence](authority-handoff/README.md).
+Independent review remains open.
 
 The
 [routing/referral refresh](native-integration-admission-refresh/README.md) at

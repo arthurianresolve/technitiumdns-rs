@@ -141,7 +141,12 @@ ran serially.
 ### Ordinary DNSSEC denial validation
 
 **The [three signed schedules](denial-corpus-8564f04e/README.md) exercised
-71 of 97 Q040 corpus IDs. The other 26 remain open.** The daemon at
+71 of 97 Q040 corpus IDs.** The [complementary handoff](denial-handoff/README.md)
+ran the other 26 questions in both orders with live authority, 52 fresh processes,
+142 replies and 444 physical peer exchanges. Four difference categories and eight
+scope gaps remain open, with no new accepted-ID credit. The DNAME redirection
+path returned SERVFAIL. The unsigned referral lacks an independent child-completion
+control. Truncated AD and the remaining variations still need disposition. The daemon at
 `8564f04e` repeated the [59 ordinary cases](denial-corpus-608c18b5/README.md#coverage)
 and [six DS lifetime cases](denial-corpus-647fc959/README.md#paired-observations).
 The [new schedule](denial-corpus-8564f04e/README.md#observations) added five

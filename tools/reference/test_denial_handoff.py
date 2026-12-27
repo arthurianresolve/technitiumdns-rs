@@ -1,0 +1,118 @@
+"""Reject evidence that hides differences or weakens the complementary Q040 controls."""
+
+import copy
+import unittest
+
+from denial_replay import pinned
+from verify_denial_handoff import REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS, validate
+
+
+class DenialHandoffTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.record = pinned(REPORT, REPORT_SHA)
+
+    def rejected(self, suffix, mutate, message):
+        record = copy.deepcopy(self.record)
+        row = next(r for r in record['passes'][0]['rows'] if r['case'].endswith('/' + suffix))
+        mutate(row)
+        with self.assertRaisesRegex(ValueError, message):
+            validate(record)
+
+    def test_complete_complement_keeps_disposition_separate(self):
+        result = validate(self.record)
+        self.assertEqual((result['processes'], result['question_ids'], result['replies'], result['peers']),
+                         (52, 26, 142, 444))
+        self.assertEqual(result['accepted_new_ids'], 0)
+        self.assertEqual(result['differences'], DIFFERENCES)
+        self.assertEqual(result['scope_gaps'], SCOPE_GAPS)
+
+    def test_expired_proof_does_not_authenticate(self):
+        self.rejected('proof-expires-while-held',
+                      lambda r: r['replies'][0].__setitem__('flags', r['replies'][0]['flags'] | 32),
+                      'observed verdict changed')
+
+    def test_expiry_timeline_requires_strict_boundary(self):
+        def change(row):
+            row['fixture']['published_at_ns'] = row['fixture']['held_at_ns']
+        self.rejected('clock-and-publication-transition', change, 'strict expiry')
+
+    def test_cancelled_slot_is_released(self):
+        self.rejected('one-caller-cancels',
+                      lambda r: r['samples']['cancelled']['budget'].__setitem__('waiters_in_use', 2),
+                      'cancelled slot')
+
+    def test_foreground_recovers_after_timeout(self):
+        self.rejected('worker-times-out', lambda r: r['replies'][-1].__setitem__('rcode', 'SERVFAIL'),
+                      'observed verdict changed')
+
+    def test_same_name_required_across_views(self):
+        self.rejected('different-view-or-route',
+                      lambda r: r['replies'][0].__setitem__('name', 'other.corpus.example.'),
+                      'same-name target')
+
+    def test_source_proof_cannot_make_target_warm(self):
+        self.rejected('different-view-or-route', lambda r: r['replies'][1].__setitem__('peer', []),
+                      'same-name target')
+
+    def test_alternate_trust_root_must_differ(self):
+        self.rejected('changed-trust-or-policy',
+                      lambda r: r['fixture'].__setitem__('other_anchor_sha256', r['fixture']['anchor_sha256']),
+                      'alternate trust root')
+
+    def test_ecs_partition_echo_must_match(self):
+        self.rejected('ecs-outside-eligible-scope',
+                      lambda r: r['replies'][1]['reply_ecs'][0].__setitem__('address', '203.0.113.10'),
+                      'partition echo')
+
+    def test_ecs_must_not_reach_chain_questions(self):
+        def change(row):
+            event = next(e for e in row['replies'][1]['peer'] if e['kind'] != 'A')
+            event['options'].append([8, '00011800cb0071'])
+        self.rejected('ecs-outside-eligible-scope', change, 'trust-chain')
+
+    def test_complete_tcp_control_required(self):
+        self.rejected('wire-limit', lambda r: r['replies'][1].__setitem__('authority', []),
+                      'TCP recovery')
+
+    def test_oversized_proof_not_partially_admitted(self):
+        self.rejected('partial-admission', lambda r: r['shutdown'].__setitem__('cache_reserved_bytes', 2000),
+                      'cache charge')
+
+    def test_unrelated_diagnostic_cannot_escape(self):
+        self.rejected('client-metadata-and-diagnostic',
+                      lambda r: r['replies'][0].__setitem__('additional', [dict(kind='A')]),
+                      'peer metadata')
+
+    def test_uppercase_question_is_preserved(self):
+        self.rejected('client-metadata-and-diagnostic',
+                      lambda r: r['replies'][1].__setitem__('name', r['replies'][0]['name']),
+                      'client identity')
+
+    def test_existing_dname_difference_requires_review_if_changed(self):
+        def change(row):
+            reply = row['replies'][0]
+            reply.update(rcode='NOERROR', flags=0x81a0, ede=[])
+        self.rejected('descendant-redirection', change, 'review before changing')
+
+    def test_served_signature_requires_independent_witness(self):
+        def change(row):
+            rrset = next(rr for e in row['peer'] for rr in e['answer'] + e['authority'] if rr['kind'] == 'RRSIG')
+            rrset['rdata_sha256'] = ['0'*64]
+        self.rejected('same-context', change, 'independent validation')
+
+    def test_upstream_counter_matches_physical_udp_work(self):
+        def change(row):
+            phase = row['replies'][-1]['phase']
+            row['samples'][phase]['upstream_exchange_attempts'] -= 1
+        self.rejected('same-context', change, 'physical peer')
+
+    def test_process_cannot_be_reused(self):
+        record = copy.deepcopy(self.record)
+        record['passes'][1]['rows'][0]['process'] = record['passes'][0]['rows'][0]['process']
+        with self.assertRaisesRegex(ValueError, 'process or independently generated root reused'):
+            validate(record)
+
+
+if __name__ == '__main__':
+    unittest.main()
