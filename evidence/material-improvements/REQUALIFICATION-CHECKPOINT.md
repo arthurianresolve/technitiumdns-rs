@@ -1,5 +1,47 @@
 # Requalification checkpoint
 
+## Insecure-child completion after the filtering merge
+
+The [independent iterative control](../s05/insecure-child-control/README.md)
+at `a0ed595b` verifies parent-side DS provenance, unsigned MX completion,
+checked/CD isolation and warm reuse. Four parent-proof profiles run in both
+orders across eight fresh daemons: 40 resolver replies, 40 live authority
+controls and 104 physical exchanges. Missing closest-encloser, missing opt-out
+and positive-DS controls fail checked lookup while remaining inspectable with
+CD. The comparator preserves the existing EDE 6 diagnostic after a checked
+failure is known. Its earlier erroneous NOERROR assumption remains documented;
+no server behavior or capture bytes were changed to repair that comparator.
+
+The [denial handoff](../s05/denial-handoff/README.md) was repeated on the same
+frozen executable after merging filtering and dispatcher changes at `ef475e9c`.
+It verifies 52 fresh daemons, 142 resolver replies, 142 authority controls and
+442 physical exchanges. Three behavior differences and eight scope gaps remain.
+Both earlier TTL/SIEVE cohorts retain separate reports, build identities and
+historical selectors. Docstrings explain those boundaries and distinguish
+unavailable resource samples from measured zero. These controls add no accepted
+corpus IDs, MC/DC pairs, deviation approvals or slice acceptance.
+
+The locked offline Rust 1.99.1 workspace run at `a0ed595b` passed **1,149 tests,
+zero failures and 16 explicit ignores**. After the documentation and checker
+merge at `78157fbd`, all 80 focused evidence, observer, archive, freshness and
+deviation tests passed. The full runtime tree is unchanged between those two
+commits. The [verification record](../s05/insecure-child-control/verification.json)
+binds both results and the frozen build.
+
+The [registered audit](campaign-verification-insecure-child-a0ed595b.json)
+at `78157fbd` reports **2 of 24 campaigns passing** and **3 of 43 S05 followups
+passing**. One followup is the independent original waiter comparison, rather
+than another current Rust qualification. Only the freshly replayed denial and
+child-completion campaigns advance their input baselines. The remaining 22
+campaigns require refreshed source, harness or runtime evidence. The integrated
+verifier stops at the stale S03 runtime inventory. The earlier integrated
+forwarder result retains its pre-filtering scope.
+
+Bare recursive-peer referral disposition, the original child-completion and
+DNAME redirection comparisons, further alias/negative and iterative variants,
+remaining boundary and reconfiguration controls, independent review and
+integrated acceptance remain open. RFC 8198 aggressive synthesis stays disabled.
+
 ## Bounded SIEVE and current forwarder replay
 
 The [isolated trial](../s05/sieve-pressure-7d5d2f89/README.md) and

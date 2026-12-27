@@ -19,8 +19,8 @@ physical exchanges. The separate [insecure-child control](s05/insecure-child-con
 adds eight fresh daemons, 40 resolver replies, 40 authority controls and 104
 exchanges, covering complete iterative lookup and checked/CD isolation. Its
 [verification record](s05/insecure-child-control/verification.json) records
-1,149 passing workspace tests, zero failures, 16 explicit ignores and 78
-focused evidence tests. Historical cohorts keep their original identities;
+1,149 passing workspace tests, zero failures, 16 explicit ignores and 80
+focused evidence and observer tests. Historical cohorts keep their original identities;
 bare-referral disposition, original comparisons and independent review remain
 open. See the
 [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest

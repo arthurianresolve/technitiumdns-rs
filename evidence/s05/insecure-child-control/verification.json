@@ -60,12 +60,13 @@
       "test_archive_qualification",
       "test_s05_followups",
       "test_evidence_freshness",
-      "test_compat_deviations"
+      "test_compat_deviations",
+      "test_policy_check_io"
     ],
     "pythonpath": "tools/reference",
-    "passed": 78,
+    "passed": 80,
     "failed": 0,
-    "log_sha256": "9acb2272d20d05e7007d755054f318c43a44b365f44a0a08783fce313e4d2b1e"
+    "log_sha256": "01da4e5480c7fce89d9b4912fdea35f4dfa679502a67634e1f6dbc41c5be7b2d"
   },
   "initial_comparator_failure": {
     "source_sha256": "0fe6741c3841e7844e67e954f25c9a5a05ee03c5d5f6d928b7284632e2abfab9",
@@ -92,5 +93,6 @@
       "verification": "verification-88da9372.json",
       "current_runtime_credit": false
     }
-  }
+  },
+  "verification_commit": "78157fbda994fd4363691cd8b03410decc01997b"
 }

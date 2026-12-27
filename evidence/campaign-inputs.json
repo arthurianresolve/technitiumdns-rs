@@ -756,7 +756,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "bfe802644426bfe3fae414ddf1d08252c85fe2c5",
+      "baseline": "78157fbda994fd4363691cd8b03410decc01997b",
       "inputs": [
         "crates",
         "vendor",
@@ -782,7 +782,7 @@
       "cases": [
         "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
       ],
-      "baseline": "88da937207b11078d76b63a1e95eba3798ce053b",
+      "baseline": "78157fbda994fd4363691cd8b03410decc01997b",
       "inputs": [
         "crates",
         "vendor",
