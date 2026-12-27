@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -33,7 +33,7 @@
         "S05-STALE-001",
         "S05-POS-EDE-ADMISSION"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -61,7 +61,7 @@
         "S06-LOCAL-001",
         "S06-LOCAL-002"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -94,7 +94,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -127,7 +127,7 @@
       "cases": [
         "S05-FORWARD-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -168,7 +168,7 @@
         "S05-FORWARD-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -237,7 +237,7 @@
       "cases": [
         "S03-CURRENT-REFRESH-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -258,7 +258,7 @@
       "cases": [
         "S03-MAPPING-DISPOSITION-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -279,7 +279,7 @@
       "cases": [
         "S03-CLIENT-FAIRNESS-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -301,7 +301,7 @@
       "cases": [
         "S03-LISTENER-SOCKET-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -323,7 +323,7 @@
       "cases": [
         "S03-HTTP-PHYSICAL-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -347,7 +347,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -410,7 +410,7 @@
         "S05-VIEW-001",
         "S05-VIEW-002"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -462,7 +462,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -523,7 +523,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "ba9cdf557050d43c16cff00425c6caadb74424a3",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -649,7 +649,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "7603beb48ff27a2ad28c4add93729a70bc1dcdb7",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -674,7 +674,7 @@
         "S03-UDP-DEST-RECEIVE-CONCRETE",
         "S03-UDP-DEST-RECEIVE-TRUNCATED"
       ],
-      "baseline": "7603beb48ff27a2ad28c4add93729a70bc1dcdb7",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -700,7 +700,7 @@
         "S03-LISTENER-TLS-DOT-BAD-CLIENT",
         "S03-LISTENER-TLS-DOT-TIMEOUT"
       ],
-      "baseline": "7603beb48ff27a2ad28c4add93729a70bc1dcdb7",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -729,7 +729,7 @@
         "S06-PUBLISH-001",
         "S06-PUBLISH-002"
       ],
-      "baseline": "b2982391ad575c0d5902d7a0a20ba6f35fc15c64",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -752,7 +752,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "b2982391ad575c0d5902d7a0a20ba6f35fc15c64",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -774,7 +774,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "791de32c",
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
       "inputs": [
         "crates",
         "vendor",
@@ -804,13 +804,34 @@
         "Cargo.lock",
         "rust-toolchain.toml",
         ".cargo",
-        "tools/reference",
-        "tools/decision-coverage",
-        "tools/resolver-spike",
-        "evidence/s05",
-        "evidence/s06/authority-handoff"
+        "tools",
+        "evidence",
+        "technitiumdns-rs"
       ],
       "checker": "tools/reference/verify_s05_followups.py"
+    },
+    {
+      "id": "s04-policy-feed",
+      "slice": "S04",
+      "cases": [
+        "S04-ALLOW-001",
+        "S04-ROUTE-001",
+        "S04-LISTENER-001"
+      ],
+      "baseline": "fb8e047616e3dca98e7d958f6fa5c3b011a55f87",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference",
+        "tools/decision-coverage",
+        "evidence/s04",
+        "evidence/s03/current-refresh-68dc24e0"
+      ],
+      "checker": "tools/reference/verify_current_policy.py"
     }
   ]
 }

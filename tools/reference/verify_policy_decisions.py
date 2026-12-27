@@ -111,7 +111,7 @@ def validate(report, baseline):
 
 def verify_policy_decisions(root, historical):
     archive = root / 'evidence/s04/current'
-    current = root / 'evidence/s04/policy-accf4b56'
+    current = root / 'evidence/s04/policy-68dc24e0'
     require({p.name for p in archive.glob('*.json')} == {p.name for p in historical},
             'archived S04 decision set differs')
     require({p.name for p in current.glob('*.json')} == {p.name for p in historical}, 'S04 refresh set differs')
