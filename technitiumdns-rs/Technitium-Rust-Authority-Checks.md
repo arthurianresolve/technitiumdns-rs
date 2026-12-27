@@ -1,14 +1,14 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.15 · Q034–Q042** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.16 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
-The 18 Q034–Q042 cases span S06 through S15. The [S06 review](../evidence/s06/EXIT.md) records the accepted scope, including [permission differences and both referral profiles](../evidence/s06/EXIT.md#referral-and-permission-differences). S07 begins with Q038. [Knot DNS 3.6.3](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L1-L37) supplies design and test ideas. Keep the Rust 1.99.1 minimum. Neither Knot nor its tools are required for builds, CI or operation.
+The 18 Q034–Q042 cases span S06 through S15. [Q048 and Q049](#authority-view-and-online-publication-extensions) extend the S06 checks for client views and publication. The [S06 review](../evidence/s06/EXIT.md) records the accepted scope, including [permission differences and both referral profiles](../evidence/s06/EXIT.md#referral-and-permission-differences). S07 begins with Q038. [Knot DNS 3.6.3](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L1-L37) supplies design and test ideas. Keep the Rust 1.99.1 minimum. Neither Knot nor its tools are required for builds, CI or operation.
 
 | First gate | Required evidence | Later integration |
 |---|---|---|
-| S06 | Q034–Q037. Publish native zones safely, preserve records, bound decoding and confirm transport limits. | S07 repeats transfer and update paths. S10 checks signing. S13 repeats catalogue ownership. |
+| S06 | Q034–Q037 and Q048–Q049. Check zone publication, client views, online approval, record preservation, decoding bounds and transport limits. | S07 repeats transfer and update paths. S10 checks signing. S13 repeats catalogue ownership. |
 | S07 | Q038–Q039. Authorise changes, recover transfers and exercise refresh scheduling. | S10 repeats scheduling against signature validity. |
 | S10 | Q040–Q041. Distinguish trust from signature validity and rehearse key recovery. | S14 repeats backup and restore checks. |
 | S15 | Q042. Qualify the ordinary socket path and record the acceleration decision. | Qualify each optional backend only if proposed for release. |
@@ -24,15 +24,17 @@ Adapt [Knot's validation tests](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b3
 - `S06-PUBLISH-001`. Serve generation A while staging B with a distinct SOA serial, address and alias target. Exercise success, rejection, timeout and shutdown during validation. Publish only after durable commit. At each interruption and after restart require a complete committed generation. A rejected candidate must leave A serving. Compare records within one response or one pinned snapshot, since separate requests can straddle publication. Exercise `tdnsd authority preview` and `approve` with an unchanged candidate, changed candidate bytes, stale base generation and explicit zone removal confirmation. In S07 include outgoing transfers.
 - `S06-PUBLISH-002`. Add a catalogue member whose name matches an independently configured zone. Refresh, remove membership, reload and restart. Preserve independent ownership, serial and content. Use a catalogue-only neighbour to prove the refresh ran. Repeat on the secondary in S13.
 
-The `tdnsd authority preview` and `tdnsd authority approve` commands expose
-`S06-PUBLISH-001` for local operator review. Preview prints the RRset diff,
-candidate manifest SHA-256 and base generation. Approval must supply that digest
-and generation, and must confirm each removed zone by origin. The store's
-exclusive lock requires stopping the daemon for both commands, and the daemon
-must be restarted after approval. Keep the existing live SIGHUP publication
-path available for unattended reloads.
+For `S06-PUBLISH-001`, `tdnsd authority preview` shows the RRset diff, manifest SHA-256 and base generation. Supply that digest and generation to `tdnsd authority approve`. The offline commands require exclusive store access, so stop the daemon before using them and restart it after approval. With [online review](Technitium-Material-Improvements.md#online-authority-review) enabled, add `--online` to both commands to use the running daemon’s writer. Test unattended SIGHUP reload separately.
 
 **Control.** Pair B's address with A's serial in a single captured snapshot, then change only an ownership tag in a second copy.
+
+## Authority view and online publication extensions
+
+**Q048 · Client-specific authority.** For `S06-LOCAL-001/002` and `S06-PUBLISH-001`, compare [view selection](../crates/tdns-authority/src/zone.rs#L477-L498) with the [daemon lookup](../crates/tdnsd/src/authority.rs#L30-L44). The [view tests](../crates/tdns-authority/tests/views.rs) exercise longest-prefix selection, mapped clients, empty namespaces, rejected configurations, pinned generations and restart. Repeat with distinct default and scoped answers, reversed prefix order and a controlled recursive peer. A missing zone in a matched view must never expose default authoritative data. Check recursion permission and peer work separately.
+
+**Q049 · Live approval.** The [online regression](../crates/tdnsd/tests/authority.rs#L147) serves DNS through a partial frame and preview, rejects wrong digest and base generation, then checks publication and restart. For `S06-PUBLISH-001/002`, exercise the [control socket](../crates/tdnsd/src/authority_control.rs) with abandoned previews, competing writers, cancellation and lost replies. Require `--confirm-remove ZONE` for default removals and `--confirm-remove-view VIEW ZONE` for scoped removals. A confirmation in one namespace cannot authorise removal in another. Inspect the active generation after a lost reply before retrying.
+
+[Original comparisons](Technitium-Rust-Compatibility-Deviations.tsv), integrated review and compiled pairs remain open for both extensions. S09 owns operator identity and permissions.
 
 ## Q035 Delegation compatibility
 
@@ -202,7 +204,3 @@ For AF_XDP record kernel, driver, queue pairs, CPU affinity, copy mode and privi
 **Control.** Exchange two answer identities while preserving aggregate totals. Separately report a dropped request as a successful response.
 
 Keep TCP Fast Open outside the baseline. For S14 record supported distributions, architectures, kernels and library versions from clean package, upgrade and rollback tests on Linux x86-64 and ARM64. [Knot's packaging changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L134-L142) do not determine this project's support matrix. Ordinary packages must work without XDP privileges, Knot utilities or a .NET runtime.
-
-## Authority view and online publication extensions
-
-Q048 and Q049 track the [new S06 candidate](Technitium-Material-Improvements.md). Extend `S06-LOCAL-001/002` with distinct client-specific authoritative data, empty views, IPv4/IPv6 prefixes and declaration-order changes. Extend `S06-PUBLISH-001/002` with exact view diffs, scoped removal confirmations, concurrent DNS through local preview/approval, stale digest/base rejection and restart. Preserve the earlier pinned comparisons. Original extension observations, current integrated review and measured condition pairs remain open.

@@ -1,15 +1,15 @@
 # Material improvements outside S03 and S05
 
-The implementation starts from published `dev` at `9a58c9bb`. The complete request covers the sixteen recommendations below. This record tracks implementation and verification separately from slice acceptance.
+These sixteen recommendations began at `9a58c9bb`. The [architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) keeps S01 and S03–S06 open. Q046–Q049 cover resource reporting, feed edits, authority views and live approval. Earlier reviews apply to the builds they assessed.
 
-The architecture requires fresh S05/S06 integrated review before advancing to S07. That review remains open. Later slice implementations remain subject to their prerequisites, original-server comparisons and independent review. No accepted historical slice is reclassified by this work.
+Complete the S05/S06 integrated review before advancing to S07. Candidate regressions, original-server comparisons and independent acceptance are separate checks.
 
 | Slice | Recommendation | Implementation in this increment | Remaining work |
 |---|---|---|---|
-| S00 | Identify campaigns affected by input changes | [Freshness report](../tools/reference/evidence_freshness.py), seventeen registered current-source entry points, changed committed and working inputs, missing paths and ignored Cargo configuration. The S03 egress/TLS and UDP receive campaigns now use the captured runtime baseline and exact collector input paths. | Requalify the other fifteen registered runtime campaigns, add historical and target-host performance campaigns and record build-environment identities. An unchanged input report grants no execution or approval credit. |
-| S01 | Consolidate resource budgets and shutdown reconciliation | Native and explicit-peer work, charged caches, client admission and project-managed upstream reservations, waiters and retirement are sampled using `--resource-report` on SIGUSR1 and shutdown | Future application tasks and upstream sockets outside the project-managed connection budget remain unmeasured, including default Hickory pooling. Linux process RSS is sampled when available. |
+| S00 | Identify campaigns affected by input changes | The [freshness report](../tools/reference/evidence_freshness.py) checks 17 registered campaigns for changes to committed and local inputs, missing paths and ignored Cargo configuration. | [Requalify affected captures](#campaign-freshness). Add historical and target-host performance campaigns and record build-environment identities. |
+| S01 | Consolidate resource budgets and shutdown reconciliation | [Version 2 reports](#resource-reports) sample native and explicit-peer work, cache charges, client admission and managed upstream ownership. | Q046 requires original telemetry and independent review. Default Hickory pooling, unbudgeted sockets and future application tasks remain unmeasured. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
-| S04 | Preserve edits during refresh | ManagedFeed configuration generations reject obsolete downloads after URL, parser or enabled-state changes, including A-to-B-to-A edits | The S09 management transaction must atomically publish group membership and durable configuration. The new library API does not provide that management endpoint. |
+| S04 | Preserve edits during refresh | [Feed generations](#feed-configuration-and-resource-diagnostics) reject obsolete downloads after URL, parser or enabled-state changes, including A-to-B-to-A edits. | Review Q047. S09 must still publish group assignments and durable configuration atomically. |
 | S04 | Read-only policy simulation | Existing policy reports and impact fixtures retained | Full group/rule/CNAME simulation and the operator interface remain open for S08/S09 integration. |
 | S06 | Client-specific authoritative views | Immutable per-view zones, longest-prefix selection, IPv4/IPv6 clients, atomic persistence and per-view diff/removal review | Listener/key selection, current integrated compatibility comparison and independent review remain open. |
 | S06 | Online zone review and publication | Opt-in private Unix control socket serves preview and digest/base-generation approval through the existing durable writer | Operator identity and RBAC integration belong to S09. Rejected reviews leave active data intact. |
@@ -22,6 +22,18 @@ The architecture requires fresh S05/S06 integrated review before advancing to S0
 | S13 | Generation-based replication and recovery | Q030 scenarios retained | Implement shared/local field ownership, atomic checkpoints, idempotent retry, promotion and mixed-version trials. |
 | S14 | Installed-service recovery on both architectures | Existing disposable install-root tests retained | Verify booted x86-64/ARM64 systemd hosts, interrupted migration, resolver state, upgrade and rollback. |
 | S15 | Automated release qualification | CI emits the campaign freshness report and runs its mutation tests | Complete current-source replays, independent deviation decisions, measured condition coverage and target-host performance budgets. |
+
+## Campaign freshness
+
+At `0828406b`, `python3 -B tools/reference/evidence_freshness.py --committed-only` flagged **all 17 registered campaigns** for requalification. The [registry check](../tools/reference/evidence_freshness.py) compares inputs. Run each checker separately to establish whether its retained observations apply to the candidate.
+
+| Campaigns | Recorded evidence | Required follow-up |
+|---|---|---|
+| Nine resolver and authority campaigns and one integrated forwarder | [Resolver comparisons](../evidence/s05/RESOLVER-REPLAY-4fc0c7d8.md), [forwarder at `8c282fed`](../evidence/s05/integrated-forwarder-8c282fed/README.md) and [separate captures at `f698fba4` and `a3b4dec1`](../evidence/material-improvements/README.md#combined-candidate-at-f698fba4) | Rebuild stock and observer roles, check producer identities and repeat the [integration schedules](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff). |
+| Five transport checks | [Inventory, mapping and three profile groups](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-d08ea0f9) | Capture the inventory and profiles together. Reconcile compiled occurrences before reviewing pairs. |
+| Two isolated transport harnesses | [Egress and TLS at `8f28c25d`](../evidence/s03/release-harness-8f28c25d/README.md) and [UDP receive at `18046747`](../evidence/s03/receive-harness-18046747/README.md) | The [`909a835d` report changes](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d) changed nine tracked files for each harness. Repeat both builds and raw profile reconstruction for each. |
+
+The [full verifier](../tools/reference/verify_evidence.py) checked both Q045 reports and stopped at the integrated forwarder. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from these 17 campaigns.
 
 ## Authority views
 
@@ -56,7 +68,7 @@ One publication commits the default namespace and all views. Existing serial and
 
 ## Online authority review
 
-Start the daemon with its existing DNS configuration, a private durable authority directory and `--authority-control`. The directory must have mode 0700. The socket `authority-control.sock` has mode 0600. It is local to the daemon host and uses the daemon's configured forwarder identities.
+Add `--authority-state STATE_DIR --authority-control` to the [daemon configuration](../crates/tdnsd/src/main.rs). Use a private directory with mode 0700. The local [Unix socket](../crates/tdnsd/src/authority_control.rs) is `STATE_DIR/authority-control.sock` with mode 0600. Online commands use the running resolver configuration and reject a separate `--resolver-config`.
 
 ```sh
 tdnsd authority preview --online --state STATE_DIR --manifest CANDIDATE_JSON
@@ -69,11 +81,23 @@ Control input and output are bounded and use read/write deadlines. The daemon jo
 
 ## Feed configuration and resource diagnostics
 
-`ManagedFeed::reconfigure` is the candidate library boundary for S09. It uses the same source/parser-specific cache files as ordinary refresh. Editing the configuration does not wait for HTTP. A download records its configuration generation and checks it again under the writer lock before publication. Disabling a feed removes it from readers while retaining its last usable cache. Re-enabling the same source restores those rules. Replacing the source selects its separate validator and cache. Persistence of the configuration itself belongs to the future management transaction.
+[`ManagedFeed::reconfigure`](../crates/tdns-engine/src/feeds.rs#L128-L220) implements the library part of [Q047](Technitium-Rust-DNS-Checks.md#q047--feed-edits-during-refresh). It uses the same source/parser-specific cache files as ordinary refresh. Editing the configuration does not wait for HTTP. A download records its configuration generation and checks it again under the writer lock before publication. Disabling a feed removes it from readers while retaining its last usable cache. Re-enabling the same source restores those rules. Replacing the source selects its separate validator and cache. Persistence of the configuration itself belongs to the future management transaction.
 
-With `--resource-report`, SIGUSR1 emits configured ingress and encrypted-client limits, observed client ownership and native or explicit-peer resolver resources. Shutdown samples the same resources after joining services and allows up to 100 ms for worker cleanup. `quiescent=false` exposes remaining ownership or unavailable collection samples. Semaphore samples and cache state are not one multi-field transaction. Cache reserved bytes describe admission accounting. Linux process RSS is sampled from `/proc/self/status` when available. Other platforms and failed samples report RSS as unavailable. Its hard budget is reported as unconfigured. An absent resolver mode is explicitly unavailable.
+## Resource reports
 
-The explicit-peer monitor samples the shared capacity domain once, including clones selected for other endpoints, protocols and private views. It reports active and queued work, waiters, single/multi-target flights, answer-cache charges and invalid-response cache limits, charges and retained expiry-order records. Both native and explicit-peer collection samples use nonblocking locks; a busy or poisoned collection is `None`, distinct from a measured zero, and prevents a quiescence claim. The monitor retains no encrypted socket pool. It is installed only with `--resource-report`, preserving ordinary counter output and ownership. Project-managed upstream budgets now report aggregate reservations, claimed owners, endpoint/global waiters and retirement work. The snapshot takes no registry lock when it is busy and does not prune, evict or alter connection reuse. Cloned views and canonical endpoint aliases share one capacity domain. A monitored idle or draining socket prevents a quiescence claim even after resolver work has completed. The monitor retains accounting state without retaining the pools. These are capacity counts, not physical socket counts: endpoint reservations can include callers waiting for aggregate capacity, and global and endpoint samples are separate. The report labels this scope `socket_scope=project_managed` and marks other upstream connections unavailable. Default Hickory pooling, unbudgeted transport paths and future application owners remain separate work.
+Enable `--resource-report` for [Q046 and `S01-RESOURCE-001`](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d). On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1005-L1016) appends a running report to the usual counters on standard error. After joining services the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1029-L1052) for monitored resolver work to settle, then reports shutdown state. Without this option neither report is emitted.
+
+| Record | What the sample establishes |
+|---|---|
+| [`resource_budget version=2`](../crates/tdnsd/src/main.rs#L1055-L1098) | Phase, per-listener and per-peer ingress limits, request size, encrypted-client limits and process RSS in bytes where available. Linux reads `/proc/self/status`. RSS has no configured hard budget. |
+| `client_admission` | Successful samples use the existing version 1 counters. A busy collector emits `unavailable=true reason=busy`. |
+| [`native_resource_budget version=2`](../crates/tdns-resolver/src/pool.rs#L608-L663) | Workers, foreground queue occupancy, waiters, flights, background, prefetch and refresh permits, cache charges, failure entries, expiry records and failure TTL. The queue uses a task-owned counter. The native failure byte limit is unconfigured. |
+| [`forwarder_resource_budget version=2`](../crates/tdns-resolver/src/forwarder_resources.rs) | Active and queued work, waiters, single- and multi-target flights, answer and failure cache charges and expiry records. Clones across peers and views share one capacity domain. |
+| `resource_unmeasured version=1` | Process RSS, socket-buffer and file-descriptor budgets are unconfigured. Encrypted pool residency is unavailable. |
+
+Both resolver records use `sampling=best_effort`. A missing mode emits `unavailable=true`. Busy or poisoned collections report unavailable values. Cache byte charges measure admission accounting. A sampled cache may contain entries while the resolver is quiescent.
+
+[Managed upstream counters](../crates/tdns-transport/src/connection_pool/resources.rs) report aggregate and endpoint reservations, claims, waiters and retirement. A reservation can belong to a caller waiting for aggregate capacity. These independently sampled counters cannot establish a physical socket total. Monitors retain accounting state without retaining pools or changing reuse. Check for idle or draining connections, outstanding work and missing required samples when `quiescent=false`. A true value applies only to that resolver and its managed connections. Other upstream owners remain unavailable.
 
 ## Verification and acceptance
 
