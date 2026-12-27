@@ -26,6 +26,12 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
+The Q046 ownership merge (`c9143453`) and resource API Rustdoc changed the full
+crate tree. Current-runtime qualification is open; earlier report identities
+remain intact. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md)
+records the completed pre-merge captures and excluded VM108 attempts. Repeat
+affected campaigns against the merged source before granting current credit.
+
 See the [runtime qualification summary](../evidence/README.md#current-runtime-qualification) for the verified revision, campaign totals and integrated result. The [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks earlier failures, remaining comparisons and independent decisions.
 
 | Campaigns | Recorded evidence | Required follow-up |

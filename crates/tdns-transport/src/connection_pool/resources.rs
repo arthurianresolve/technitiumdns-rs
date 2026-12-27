@@ -4,6 +4,10 @@ use std::fmt;
 
 /// Independently sampled counters, including connection attempts, idle sockets
 /// and background teardown. Reservations are capacity seats, not socket counts.
+///
+/// Global and upstream values describe overlapping ownership domains and must
+/// not be added together. Sampling does not synchronize with connection work,
+/// so fields can reflect different instants during acquisition or release.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ConnectionBudgetSnapshot {
     pub connection_limit: usize,
@@ -31,6 +35,11 @@ pub struct UpstreamBudgetSnapshot {
 impl ConnectionBudgetSnapshot {
     /// Idle connections and draining endpoints still own capacity. A missing
     /// registry sample cannot establish that all owners have been released.
+    ///
+    /// Returns true only when every sampled ownership count is zero. Registered
+    /// upstream domains may remain after their connections have drained. This
+    /// observation neither prevents new work nor proves process-wide socket
+    /// closure; shutdown must stop admission separately.
     pub fn quiescent(&self) -> bool {
         self.reserved == 0
             && self.claimed == 0

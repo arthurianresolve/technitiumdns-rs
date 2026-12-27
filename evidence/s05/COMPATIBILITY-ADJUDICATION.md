@@ -12,6 +12,13 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
+**Current-source qualification is open again:** the Q046 ownership merge at
+`c9143453` and resource API doc comments changed the complete crate tree.
+The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md) preserves
+the pre-merge denial/lifetime and handoff results and excludes both recent
+VM108 attempts from performance qualification. The passing results below apply
+to their recorded revisions; independent decisions remain open.
+
 **Integrated verification passed at `ba9cdf55` through S07 transfer checks,
 including 1,363 reference tests.** All 18 [registered campaigns](../campaign-inputs.json)
 and all [40 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)

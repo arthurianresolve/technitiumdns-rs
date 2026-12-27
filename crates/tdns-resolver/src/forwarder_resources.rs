@@ -14,6 +14,9 @@ use crate::{
 
 /// Observe one shared capacity/cache domain without retaining its socket pools.
 /// Peer, transport and private-view clones share these same resources.
+///
+/// The monitor retains the accounting and cache owners it samples. Its lifetime
+/// does not keep an encrypted connection pool alive or initiate upstream work.
 #[derive(Clone)]
 pub struct ForwarderResourceMonitor {
     active: Arc<Semaphore>,
@@ -56,6 +59,11 @@ pub struct ForwarderResourceSnapshot {
 }
 
 impl ForwarderResourceSnapshot {
+    /// Whether sampled work and managed connections have drained and every
+    /// sampled collection is available. Cached answers and failures may remain.
+    ///
+    /// A busy collection makes this false. Independently sampled fields do not
+    /// establish a shutdown barrier or prevent a new caller from starting work.
     pub fn quiescent(&self) -> bool {
         self.active_in_use == 0
             && self.queued_in_use == 0
@@ -70,6 +78,8 @@ impl ForwarderResourceSnapshot {
             && self.managed_connections.quiescent()
     }
 
+    /// Write the versioned local resource report, preserving unavailable samples
+    /// as `unavailable` and limiting connection counts to project-managed owners.
     pub fn write(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
         fn sampled(value: Option<usize>) -> String {
             value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
@@ -158,6 +168,8 @@ impl ForwarderResourceMonitor {
 }
 
 impl PeerForwarder {
+    /// Observe the shared forwarding domain without retaining its socket pools.
+    /// Cloning the monitor observes the same owners rather than a new budget.
     pub fn resource_monitor(&self) -> ForwarderResourceMonitor {
         ForwarderResourceMonitor {
             active: self.active.clone(),

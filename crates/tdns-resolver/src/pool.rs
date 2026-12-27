@@ -593,6 +593,9 @@ pub struct ResourceMonitor {
     validation_reuse: Vec<hickory_net::dnssec::AuthenticatedCacheMonitor>,
 }
 
+/// Best-effort native-resolver ownership samples. `None` means unavailable,
+/// including lock contention; it is distinct from a measured zero. Cache byte
+/// fields represent accounting charges rather than process RSS.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ResourceSnapshot {
     pub worker_limit: usize,
@@ -628,6 +631,11 @@ pub struct ResourceSnapshot {
 }
 
 impl ResourceSnapshot {
+    /// Whether sampled work and managed connections have drained and every
+    /// cache sample is available. Retained cache entries may be nonzero.
+    ///
+    /// The fields are sampled independently. A true result neither stops
+    /// admission nor proves that connections outside the managed budget closed.
     pub fn quiescent(&self) -> bool {
         self.flights == Some(0)
             && self.worker_acquisition_waiters == 0
@@ -647,6 +655,8 @@ impl ResourceSnapshot {
             && self.managed_connections.quiescent()
     }
 
+    /// Write the versioned local resource report without treating unavailable
+    /// samples or resources outside the monitor's scope as measured zeroes.
     pub fn write(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
         fn sampled(value: Option<usize>) -> String {
             value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
@@ -694,6 +704,9 @@ impl ResourceSnapshot {
 }
 
 impl ResourceMonitor {
+    /// Sample ownership without waiting for resolver or validation-cache locks.
+    /// Lock contention produces unavailable collection samples; sampling does
+    /// not acquire work permits or reclaim cache entries.
     pub fn snapshot(&self) -> ResourceSnapshot {
         let workers_in_use = self.limits.workers - self.workers.available_permits();
         let state = self.state.try_lock().ok();

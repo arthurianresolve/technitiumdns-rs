@@ -1,5 +1,35 @@
 # Requalification checkpoint
 
+## Q046 ownership merge and resource Rustdoc
+
+The candidate now includes remote `c9143453`, whose Q046 ownership tests change
+the full Rust crate tree. Resource API doc comments also change that source
+identity. Runtime-bound qualifications must be repeated for the merged tree;
+the passing totals below describe their recorded earlier revisions. No report
+or producer identity has been relabelled to satisfy a current-source guard.
+
+The [denial/lifetime tranche](../s05/denial-corpus-68dc24e0/README.md) passed all
+three verifiers before the merge. Refreshed authority and denial handoffs at
+`94f86e40` passed their verifiers, with 212 and 52 fresh processes respectively.
+The 26 focused denial/lifetime tests and 48 handoff tests passed. Denial handoff
+still reports four behavior differences, eight scope gaps and zero newly
+accepted IDs. Its passing verifier does not close those findings.
+
+The complete [new VM108 attempt](../s15/vm108-cache-68dc24e0-excluded/EXCLUDED.md)
+matched all 557,056 replies and retained its original plan and builds. It is
+excluded from performance qualification because task verification tests
+overlapped the timed run. The earlier attempt with incorrect build provenance
+also remains excluded. A new complete comparison needs the stable current
+runtime and the original measurement conditions.
+
+Rustdoc now explains monitor lifetimes, overlapping accounting domains,
+unavailable samples and the limits of quiescence. Locked offline Rust 1.99.1
+documentation for the resolver and transport crates passed with
+`RUSTDOCFLAGS='-D warnings'`; workspace formatting and whitespace checks passed.
+These are documentation checks, not fresh runtime or coverage qualifications.
+
+## Earlier qualified cohort
+
 The Q046 regression (`68dc24e0`) changed the full Rust source tree and required
 fresh runtime-bound evidence. Current synthetic report archives and qualifier
 pins retain prior archives separately; historical producer identities were not
@@ -57,11 +87,9 @@ and explicit-client routes in four distinct daemons; their new synthetic wire
 projections and pair metadata are separately pinned. Earlier observations keep
 their historical scope. The complete evidence gate has not yet passed.
 
-The full VM108 recapture is running from immutable baseline/candidate images in
-`.reference/current-vm108` after all four DNS ID-wrap controls passed. Its
-256-cycle baseline/candidate/candidate/baseline workload is unchanged. Pending
-samples grant no new pass or performance claim; the previously observed 33
-stale followups remain open until their own complete recaptures verify.
+The VM108 attempts described above supersede the earlier in-progress status.
+Neither supplies a current performance qualification; the remaining followups
+still require their own complete captures and source-bound checks.
 
 This checkpoint does not close S05/S06 acceptance, independent review, pending
 deviations or complete decision coverage. RFC 8198 aggressive synthesis remains

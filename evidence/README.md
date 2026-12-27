@@ -8,6 +8,12 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+**Requalification is open after the Q046 ownership merge (`c9143453`) and
+resource API doc comments changed the full crate tree.** See the
+[checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest
+completed captures, excluded VM108 attempts and remaining gaps. The results
+below describe their recorded revisions, not the merged candidate.
+
 At `ba9cdf55`, the [integrated verifier](../tools/reference/verify_evidence.py)
 passed through S07 transfer checks, including **1,363 reference tests**.
 All 18 [registered campaigns](campaign-inputs.json) and all 40
