@@ -2,13 +2,17 @@
 
 import ast
 from collections import Counter
+import gzip
 import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
 
-from capture_s05_cache_evidence import ROOT, SUITES, validate_record
+from cache_state_refresh import checker_report
+from capture_s05_cache_evidence import ROOT, SUITES, validate_record, validate_suite, validate_wire
+from reviewed_evidence import verify_group
+import verify_forwarder_trials as forwarder
 from compare_policy_lists import require
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from observe_s05_cache import validate_snapshots
@@ -18,6 +22,9 @@ from reproduce_s05_incomplete_tc import CORRECTION as TC_CORRECTION, TEST_PATH a
 
 
 FOLDER = ROOT / 'evidence/s05/cache-state'
+CURRENT = ROOT / 'evidence/s05/cache-default-06127c1f'
+ARCHIVE_SHA = '61a47d0c9e137e6dcbe6f6a0d0c8bab98b7ea9961d55e017afe9fa538eacc2f4'
+CURRENT_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
 
 
 def sha(path):
@@ -157,25 +164,53 @@ def validate_tc_regression(record):
             'TC regression substituted one binary for both revisions')
 
 
-def verify(folder=FOLDER, *, require_current=True):
-    validate_tc_regression(json.loads((folder / 'incomplete-tc-regression.json').read_bytes()))
-    binaries = {}
-    for suite in SUITES:
-        record = json.loads((folder / (suite + '.json')).read_bytes())
-        validate_record(record)
+def verify_schedules(folder, current):
+    if current:
+        verify_group(ROOT, sorted(folder.glob('*.json*')), CURRENT_SHA, 'default cache and UDP reuse')
+        records = json.loads(gzip.decompress((folder / 'schedules.json.gz').read_bytes()))
+    else:
+        records = [json.loads((folder / f'{suite}.json').read_bytes()) for suite in SUITES]
+    require([record['suite'] for record in records] == list(SUITES), 'cache schedule missing or repeated')
+    binaries, processes = {}, set()
+    for record in records:
+        suite = record['suite']
+        validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=current)
         for run in record['runs']:
+            if current:
+                run['report'] = checker_report(suite, run['report'])
+            report = run['report']
+            validate_wire(suite, report, current=current)
+            if not current and run['variant'] == 'observer':
+                validate_suite(suite, run['snapshots'], report)
+            ids = report.get('process_ids', [report.get('process_id')])
+            require(processes.isdisjoint(ids), 'cache daemon reused across schedules')
+            processes.update(ids)
             require(binaries.setdefault(run['variant'], run['binary_sha256']) == run['binary_sha256'],
                     'cache schedule binary differs')
-    records = [json.loads((folder / ('integrated-' + repeat + '.json')).read_bytes())
-               for repeat in ('a', 'b')]
+        if current:
+            validate_record(record)
+    require(len(processes) == 72 and len(set(binaries.values())) == 2, 'cache process or role coverage differs')
+    return binaries, processes
+
+
+def verify_signed(current):
+    build = forwarder.verify() if current else None
+    folder = forwarder.FOLDER if current else FOLDER
+    records = [json.loads((folder / f'integrated-{repeat}.json').read_bytes()) for repeat in 'ab']
     for record in records:
-        validate_integrated(record, require_current=require_current)
+        if current:
+            require(record['source_commit'] == build['peer_commit'], 'signed replay producer differs')
+            validate_integrated_build(record, build['signed']['binary_sha256'], build['peer']['binary_sha256'])
+        else:
+            validate_integrated(record, require_current=False)
     first, second = records
     require(set(first['process_ids']).isdisjoint(second['process_ids']) and
             first['daemon_sha256'] == second['daemon_sha256'] and
             first['peer_sha256'] == second['peer_sha256'] and first['results'] == second['results'],
             'independent integrated replay outcomes or processes differ')
-    processes = set()
+
+
+def verify_reuse(folder, binaries, processes, *, require_current):
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = json.loads((folder / ('udp-reuse-' + variant + '-' + repeat + '.json')).read_bytes())
@@ -183,6 +218,8 @@ def verify(folder=FOLDER, *, require_current=True):
             validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
             source = subprocess.check_output(['git', 'show', record['source_commit'] +
                                                ':tools/reference/replay_udp_port_reuse.py'], cwd=ROOT)
+            require(not require_current or source == (ROOT / 'tools/reference/replay_udp_port_reuse.py').read_bytes(),
+                    'UDP reuse collector changed since capture')
             require(record['source_sha256'] == hashlib.sha256(source).hexdigest() and
                     record['ephemeral_port_range'] == [40000, 40001] and
                     record['binary_sha256'] == binaries[variant], 'UDP reuse source or binary differs')
@@ -202,7 +239,27 @@ def verify(folder=FOLDER, *, require_current=True):
                         'UDP reuse publication or warm read missing')
                 require(all(row['failure_count'] == 0 for row in observed),
                         'old UDP transaction introduced a failure cache entry')
-    validate_regression(json.loads((folder / 'malformed-regression.json').read_bytes()))
+                validate_warm_selection(trial, observed)
+
+
+def validate_warm_selection(trial, rows):
+    name = f"q{trial['previous_transactions']}.port-reuse.lab.example.com."
+    require([row['event'] for row in rows] == ['publish'] * (len(rows) - 1) + ['warm'] and
+            rows[-2]['name'] == rows[-1]['name'] == name, 'UDP reuse publication order differs')
+    selected = [entry for entry in rows[-1]['entries'] if entry['selected']]
+    require(len(selected) == 1 and selected[0]['name'] == name and selected[0]['positive'] is True
+            and selected[0]['fresh'] is True, 'UDP reuse selected a different warm answer')
+
+
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'runtime qualification mode must be boolean')
+    verify_group(ROOT, sorted(FOLDER.glob('*.json')), ARCHIVE_SHA, 'historical cache and UDP evidence')
+    validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
+    validate_regression(json.loads((FOLDER / 'malformed-regression.json').read_bytes()))
+    folder = CURRENT if require_current else FOLDER
+    binaries, processes = verify_schedules(folder, require_current)
+    verify_reuse(folder, binaries, processes, require_current=require_current)
+    verify_signed(require_current)
     return len(SUITES)
 
 

@@ -8,6 +8,7 @@ from check_iterative_ecs_candidate import validate_profile
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_iterative_cache_boundary import ROOT, SOURCES
 from replay_resolver_service import require
+from s05_cache_builds import reports, validate_build
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
@@ -40,9 +41,7 @@ def validate(record, variant, *, require_current=True):
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(path)).hexdigest()
                 for path, digest in record['source_sha256'].items()), 'iterative capture source differs')
-    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
-    require((record['daemon_sha256'] == baseline['daemon_binary_sha256']) is (variant == 'stock') and
-            record['peer_sha256'] == baseline['peer_binary_sha256'], 'iterative build identity differs')
+    validate_build(record, variant, current=require_current)
     require(record['rustc'].startswith('rustc 1.99.1 ') and record['admission_features'] ==
             ['dnscrypt', 'tdns-resolver/fixture-roots'], 'iterative admission build differs')
     require(len(record['profiles']) == 2, 'iterative validation profile missing')
@@ -93,7 +92,8 @@ def validate(record, variant, *, require_current=True):
 
 
 def verify(folder=FOLDER, *, require_current=True):
-    build = json.loads((folder / 'admission-build.json').read_bytes())
+    runs = reports(folder, current=require_current)
+    build = runs['admission-build']
     validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
     require(build['schema'] == 1 and build['isolated_target'] is True and
             build['features'] == ['dnscrypt', 'tdns-resolver/fixture-roots'] and
@@ -101,7 +101,7 @@ def verify(folder=FOLDER, *, require_current=True):
     pids, binaries, baseline = set(), {}, None
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
-            record = json.loads((folder / (variant + '-' + repeat + '.json')).read_bytes())
+            record = runs[f'{variant}-{repeat}']
             validate(record, variant, require_current=require_current)
             require(record['admission_daemon_sha256'] == build['binary_sha256'],
                     'admission executable differs from the isolated rebuild')

@@ -1,7 +1,8 @@
 # S05 cache and integrated resolver evidence
 
 These observations address specific gaps in the [adjudication queue](../COMPATIBILITY-ADJUDICATION.md).
-The committed runtime still matches `68700e9`. Each report records its own
+The historical runtime matched `68700e9`. See the [default-feature replay](../cache-default-06127c1f/README.md)
+and [signed replay](../cache-signed-06127c1f/README.md) for `06127c1f`. Each report records its own
 source revision, executable digest and comparison inputs. The stock daemon was
 rebuilt with Rust 1.99.1 and the locked dependencies. Its SHA-256 was
 `1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c`,

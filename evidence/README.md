@@ -27,9 +27,12 @@ referrals, ECS, iterative negative responses and DNSSEC peers. The
 
 Both [DNSCrypt release profiles](dnscrypt/REVIEW.md#decision-replay-at-30517c65)
 passed clean replay and source checks. The [full verifier](../tools/reference/verify_evidence.py)
-then reached the older [default-feature cache schedules](s05/cache-state/)
-and rejected their runtime source. The 17 registered checks cover only
-part of the integrated evidence.
+initially rejected the older default-feature cache schedules. With the
+[default-feature](s05/cache-default-06127c1f/README.md) and
+[signed UDP](s05/cache-signed-06127c1f/README.md) replays it passed the
+cache checks and stopped at the historical VM108 mixed-TTL report.
+Use `d0ce118c` to replay the checks on the matching runtime. The 17
+registered checks covered only part of the integrated evidence.
 
 ## Source checks at `3500eb13`
 

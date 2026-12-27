@@ -1,0 +1,110 @@
+"""Bind signed cache replays to the separately captured forwarder and observer builds."""
+
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+from compare_policy_lists import require
+from runtime_qualification import qualify_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+S05 = ROOT / 'evidence/s05'
+CURRENT = S05 / 'cache-signed-06127c1f'
+DIGESTS = {
+    'private-routes': '6381330de763aaf8f1e1395d6ec7b7e02391a79c405ff6fa092f18222e60c797',
+    'private-tcp-routes': '9e06521d3a8a1bc6e80568e034130c09f94ece03ac285634a42e0c1d138177f5',
+    'private-additional-routes': 'c56607227e6ae085d41377333b99ec4951970f4805c212c1e57eae385789aefa',
+    'udp-checked-ecs-cache': '67d1f05ac480b0ca2006cb43b0a5709473fb9059a8830cd5a652dbfe9eb089ca',
+    'iterative-cache-boundary': '82532c62b166ffed40e6b666a4cd627501b52bc957c5b57425f9041c094484a0'
+}
+
+
+def pinned(path, digest):
+    data = path.read_bytes()
+    require(hashlib.sha256(data).hexdigest() == digest, f'signed cache input changed: {path.name}')
+    return data
+
+
+def reports(folder, *, current):
+    require(type(current) is bool, 'runtime qualification mode must be boolean')
+    if current:
+        require(folder.parent == S05 and folder.name in DIGESTS, 'unknown signed cache schedule')
+        raw = pinned(CURRENT / (folder.name + '.json.gz'), DIGESTS[folder.name])
+        records = json.loads(gzip.decompress(raw))
+        require(set(records) == set(keys(folder.name)), 'signed cache capture missing or repeated')
+        return records
+    return {path.stem: json.loads(path.read_bytes()) for path in folder.glob('*.json')}
+
+
+def validate_build(record, variant, *, current):
+    require(type(current) is bool, 'runtime qualification mode must be boolean')
+    require(variant in ('stock', 'observer'), 'unknown signed cache role')
+    if not current:
+        baseline = json.loads((S05 / 'pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
+        require(record['peer_sha256'] == baseline['peer_binary_sha256'] and
+                (record['daemon_sha256'] == baseline['daemon_binary_sha256']) is (variant == 'stock'),
+                'archived signed cache build identity differs')
+        return
+    forward, cache = check_binding(record, variant)
+    qualify_runtime_source(forward['runtime_source'], ROOT, forward['peer_commit'])
+    qualify_runtime_source(cache['runtime_source'], ROOT, cache['producer_commit'])
+    for path, digest in record.get('source_sha256', {}).items():
+        pinned(ROOT / path, digest)
+    if 'collector_sha256' in record:
+        pinned(ROOT / 'tools/reference/replay_private_ecs_routes.py', record['collector_sha256'])
+        if 'exporter_sha256' in record:
+            pinned(ROOT / 'tools/reference/export_private_ecs_routes.py', record['exporter_sha256'])
+        if 'tcp_peer_sha256' in record:
+            pinned(ROOT / 'tools/reference/s05_tcp_peer.py', record['tcp_peer_sha256'])
+
+
+def check_binding(record, variant):
+    """Compare pinned capture identities without granting current-runtime credit."""
+    forward = json.loads(pinned(S05 / 'integrated-forwarder-06127c1f/build.json',
+                                '94c0bacdab4369b1f261e0cea5c07f5910d5269eb2a2eebcad4e7cb0b9b6e0d7'))
+    cache = json.loads(pinned(S05 / 'cache-state-5d958d51/report.json',
+                              '9c517cab49aed716494c63aff3109fb6917ba48143f9bac4493df72df788af27'))['build']
+    binary = forward['signed'] if variant == 'stock' else cache['observer']
+    require(record['source_commit'] == forward['peer_commit'] and
+            record['runtime_source'] == forward['runtime_source'] == cache['runtime_source'] and
+            record['peer_sha256'] == forward['peer']['binary_sha256'] and
+            record['daemon_sha256'] == binary['binary_sha256'] and
+            record.get('overlay_sha256') == binary.get('overlay_sha256'),
+            'signed cache executable or overlay differs from its measured build')
+    return forward, cache
+
+
+def keys(name):
+    if name == 'iterative-cache-boundary':
+        yield 'admission-build'
+    for role in ('stock', 'observer'):
+        for repeat in 'ab':
+            yield f'{role}-{repeat}'
+
+
+def package(folder):
+    records = {key: json.loads((folder / f'{key}.json').read_bytes()) for key in keys(folder.name)}
+    data = json.dumps(records, separators=(',', ':'), allow_nan=False).encode()
+    require(not any(key in data for key in (b'/home/', b'/tmp/', b'/mnt/', b'"request_hex"', b'"response_hex"',
+                    b'"query_hex"', b'"wire_hex"')), 'raw packet or private path in signed cache report')
+    return gzip.compress(data, compresslevel=9, mtime=0)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('work', type=Path, help='directory of normalized reports grouped by schedule')
+    parser.add_argument('--output', type=Path, help='write a new bundle instead of comparing to the published files')
+    args = parser.parse_args()
+    if args.output:
+        args.output.mkdir()
+    for name in DIGESTS:
+        data = package(args.work / name)
+        file = name + '.json.gz'
+        if args.output:
+            (args.output / file).write_bytes(data)
+        else:
+            require(data == pinned(CURRENT / file, DIGESTS[name]), f'{file} differs from retained inputs')
+        print(name, hashlib.sha256(data).hexdigest())
