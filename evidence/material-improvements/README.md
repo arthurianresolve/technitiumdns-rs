@@ -312,3 +312,31 @@ raw audit and source guard. It grants no daemon release or accepted MC/DC
 credit. The other runtime campaigns remain unqualified, and the full evidence
 verifier still first rejects the integrated-forwarder runtime receipt. See
 [the current receive record](../s03/receive-harness-18046747/README.md).
+
+## Consolidated resource reporting at `909a835d`
+
+The current S01 report uses schema version 2. Native snapshots now report
+foreground queue waiters from an explicit task-owned counter rather than
+inferring them from separately sampled flight and worker counts. They also
+report prefetch and refresh permits, cache charge, failure entry and expiry
+record counts, and failure TTL. The native failure map has no separate byte
+charge, so its byte limit stays explicitly unconfigured. Explicit-forwarder
+reports include charged failure-cache bytes and their expiry records.
+
+The client admission collector uses a nonblocking snapshot and keeps the
+established version 1 signal format; a busy lock produces an unavailable report
+line. Managed encrypted-pool reports include aggregate and endpoint capacity,
+reservations, claimed owners, waiters and retirement. They retain no socket
+pools and make uninstrumented upstream owners unavailable. RSS budgets remain
+unconfigured. Schema consumers now assert stable report fields instead of
+debug-struct formatting.
+
+The locked Rust 1.99.1 tests pass across `tdns-resolver`, `tdns-transport` and
+`tdnsd`; all-target, all-feature workspace Clippy passes with `-D warnings`,
+and formatting checks pass. An initial focused daemon run still expected the
+old version 1/debug report; its parser now checks the version 2 fields and the
+full package rerun passes. The first Clippy pass also identified a single-item
+loop in the updated report test; it was simplified and strict Clippy rerun.
+Matched original resource telemetry, independent review and S01 decision
+coverage remain open under Q046. These candidate tests do not accept S01 or
+transfer structural coverage credit.
