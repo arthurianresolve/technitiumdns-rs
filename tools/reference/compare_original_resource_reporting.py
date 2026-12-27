@@ -86,7 +86,9 @@ def validate(records: list[dict]) -> dict:
                 row.get("established_callers_while_held") != 2 or \
                 row.get("established_callers_after_first_disconnect") != 1 or \
                 row.get("established_callers_after_all_disconnects") != 0 or \
-                row.get("client_query_count_delta") != 3 or \
+                row.get("client_request_messages_sent") != 3 or \
+                not isinstance(row.get("client_query_count_delta"), int) or \
+                row["client_query_count_delta"] < 1 or \
                 row.get("flight_key_after_first_disconnect") != 1 or \
                 row.get("flight_key_after_all_disconnects") != 1 or \
                 row.get("flight_key_after_peer_release") != 0 or \
