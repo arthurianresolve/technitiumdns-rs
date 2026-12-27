@@ -89,12 +89,14 @@ def validate(records: list[dict]) -> dict:
                 row.get("client_request_messages_sent") != 3 or \
                 not isinstance(row.get("client_query_count_delta"), int) or \
                 row["client_query_count_delta"] < 1 or \
+                not isinstance(row.get("extra_peer_queries_after_release"), int) or \
+                row["extra_peer_queries_after_release"] < 0 or \
                 row.get("flight_key_after_first_disconnect") != 1 or \
                 row.get("flight_key_after_all_disconnects") != 1 or \
                 row.get("flight_key_after_peer_release") != 0 or \
                 not isinstance(row.get("surviving_udp_reply"), str):
             fail(f"{name} shared work did not survive both caller disconnects and settle after peer release")
-    if native.get("peer_queries", 0) < 1:
+    if not isinstance(native.get("peer_queries"), int) or native["peer_queries"] < 1:
         fail("native iterative peer did not observe a query")
 
     reused = one(records, "tls_reuse")

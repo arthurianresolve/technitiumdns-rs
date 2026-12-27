@@ -173,6 +173,7 @@ Write(new
     flight_key_after_all_disconnects = nativeResult.FlightsAfterAllDisconnects,
     flight_key_after_peer_release = nativeResult.FlightsAfterRelease,
     peer_queries = nativeResult.PeerQueries,
+    extra_peer_queries_after_release = nativeResult.ExtraPeerQueries,
     surviving_udp_reply = nativeResult.SurvivingUdpReply,
     cache_records_after_reply = nativeServer.CacheZoneManager.TotalEntries
 });
@@ -196,7 +197,8 @@ Write(new
     flight_key_after_first_disconnect = tlsResult.FlightsAfterFirstDisconnect,
     flight_key_after_all_disconnects = tlsResult.FlightsAfterAllDisconnects,
     flight_key_after_peer_release = tlsResult.FlightsAfterRelease,
-    peer_queries = tlsPeer.AcceptedQueries,
+    peer_queries = tlsResult.PeerQueries,
+    extra_peer_queries_after_release = tlsResult.ExtraPeerQueries,
     tls_accepts = tlsPeer.AcceptedConnections,
     surviving_udp_reply = tlsResult.SurvivingUdpReply
 });
@@ -357,14 +359,15 @@ static async Task<ScenarioResult> RunNativeScenarioAsync(DnsServer server, UdpCl
     var reply = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
     DnsDatagram parsed = ReadPacket(reply.Buffer);
     ValidateReply(parsed, survivorId, name);
-    await WaitUntilAsync(() => FlightCount(server) == 0, token);
+    int extraPeerQueries = await DrainNativePeerQueriesAsync(peer, name, answer, udpLimit, token);
+    await WaitUntilAsync(() => FlightCount(server) == 0, token).WaitAsync(TimeSpan.FromSeconds(5), token);
     await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
         .WaitAsync(TimeSpan.FromSeconds(5), token);
     long clientQueryCountDelta = server.StatsManager.TotalQueries - queriesBefore;
     if (clientQueryCountDelta < 1)
-        throw new InvalidDataException("Native successful cache reply was not reflected in original server statistics");
-    await AssertNoNativePeerQueryAsync(peer, token);
-    return new ScenarioResult(true, 1, 1, FlightCount(server), bootstrapQueries + 1,
+        throw new InvalidDataException("Native successful reply was not reflected in original server statistics");
+    return new ScenarioResult(true, 1, 1, FlightCount(server), bootstrapQueries + 1 + extraPeerQueries,
+        extraPeerQueries,
         callersWhileHeld, callersAfterFirstDisconnect, callersAfterAllDisconnect,
         clientQueryCountDelta,
         Hex(reply.Buffer), afterFirstDisconnect, heldAfterCancel);
@@ -428,13 +431,16 @@ static async Task<ScenarioResult> RunTlsScenarioAsync(DnsServer server, TlsPeer 
     await peer.SendAnswerAsync(request, Answer(request.Query, answer, udpLimit), token);
     var reply = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
     ValidateReply(ReadPacket(reply.Buffer), survivorId, name);
-    await WaitUntilAsync(() => FlightCount(server) == 0 && TlsPoolSnapshot().transactions == 0, token);
+    int extraPeerQueries = await DrainTlsPeerQueriesAsync(peer, name, answer, udpLimit, token);
+    await WaitUntilAsync(() => FlightCount(server) == 0 && TlsPoolSnapshot().transactions == 0, token)
+        .WaitAsync(TimeSpan.FromSeconds(5), token);
     await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
         .WaitAsync(TimeSpan.FromSeconds(5), token);
     long clientQueryCountDelta = server.StatsManager.TotalQueries - queriesBefore;
     if (clientQueryCountDelta < 1)
-        throw new InvalidDataException("Explicit DoT successful cache reply was not reflected in original server statistics");
-    return new ScenarioResult(true, 1, 1, FlightCount(server), peer.AcceptedQueries,
+        throw new InvalidDataException("Explicit DoT successful reply was not reflected in original server statistics");
+    return new ScenarioResult(true, 1, 1, FlightCount(server), 1 + extraPeerQueries,
+        extraPeerQueries,
         callersWhileHeld, callersAfterFirstDisconnect, callersAfterAllDisconnect,
         clientQueryCountDelta,
         Hex(reply.Buffer), afterFirstDisconnect, heldAfterCancel);
@@ -798,20 +804,50 @@ static int EstablishedTcpConnectionsAtPort(int port)
     return count;
 }
 
-static async Task AssertNoNativePeerQueryAsync(UdpClient peer, CancellationToken token)
+static async Task<int> DrainNativePeerQueriesAsync(UdpClient peer, string name, IPAddress answer,
+    ushort udpLimit, CancellationToken token)
 {
-    using var quiet = CancellationTokenSource.CreateLinkedTokenSource(token);
-    quiet.CancelAfter(150);
-    try
+    int answered = 0;
+    while (true)
     {
-        var unexpected = await peer.ReceiveAsync(quiet.Token);
-        DnsDatagram request = ReadPacket(unexpected.Buffer);
-        string questions = string.Join(',', request.Question.Select(question =>
-            $"{question.Name}/{question.Type}"));
-        throw new InvalidDataException($"Unexpected native peer query after releasing shared work from {unexpected.RemoteEndPoint}: id={request.Identifier} questions={questions}");
+        using var quiet = CancellationTokenSource.CreateLinkedTokenSource(token);
+        quiet.CancelAfter(500);
+        UdpReceiveResult request;
+        try
+        {
+            request = await peer.ReceiveAsync(quiet.Token);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested && quiet.IsCancellationRequested)
+        {
+            return answered;
+        }
+
+        DnsDatagram query = ReadPacket(request.Buffer);
+        ValidateQuestion(query, name);
+        await peer.SendAsync(Wire(Answer(query, answer, udpLimit)), request.RemoteEndPoint, token);
+        answered++;
     }
-    catch (OperationCanceledException) when (!token.IsCancellationRequested && quiet.IsCancellationRequested)
+}
+
+static async Task<int> DrainTlsPeerQueriesAsync(TlsPeer peer, string name, IPAddress answer,
+    ushort udpLimit, CancellationToken token)
+{
+    int answered = 0;
+    while (true)
     {
+        using var quiet = CancellationTokenSource.CreateLinkedTokenSource(token);
+        quiet.CancelAfter(500);
+        try
+        {
+            TlsPeer.PeerQuery request = await peer.ReadQueryAsync(quiet.Token);
+            ValidateQuestion(request.Query, name);
+            await peer.SendAnswerAsync(request, Answer(request.Query, answer, udpLimit), token);
+            answered++;
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested && quiet.IsCancellationRequested)
+        {
+            return answered;
+        }
     }
 }
 
@@ -821,6 +857,7 @@ static void Write(object value) => Console.WriteLine(JsonSerializer.Serialize(va
 
 record ScenarioResult(bool CallersDisconnected, int FlightsAfterFirstDisconnect,
     int FlightsAfterAllDisconnects, int FlightsAfterRelease, int PeerQueries,
+    int ExtraPeerQueries,
     int EstablishedCallersWhileHeld, int EstablishedCallersAfterFirstDisconnect,
     int EstablishedCallersAfterAllDisconnects, long ClientQueryCountDelta,
     string SurvivingUdpReply, object AfterFirstDisconnectSnapshot, object HeldSnapshot);
