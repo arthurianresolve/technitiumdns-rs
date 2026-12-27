@@ -10,8 +10,11 @@ which reports still apply to the checked-out runtime.
 
 The [validation lifetime correction](s05/denial-corpus-647fc959/README.md)
 at `647fc959` reopened [runtime qualification](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness).
-The integrated verifier passed Q045 and stopped at the forwarding replay.
-The earlier results below describe their recorded builds.
+At `d3baf575`, the [three transport harnesses](s03/receive-harness-d91aae8d/README.md)
+passed across 40 profiles. The other 15 registered campaigns need fresh
+evidence. The integrated verifier passed Q045 and stopped at forwarding.
+Of 33 later S05 checks run separately, three passed. Earlier results below
+apply to their recorded builds.
 
 ## Resource reporting changes at `0dc9aa56`
 
