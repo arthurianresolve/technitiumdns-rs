@@ -182,11 +182,14 @@ isolated loopback namespaces observes zero explicit-peer frames from the
 pre-extension Rust daemon and two from the candidate (running and shutdown).
 Two pinned-original Q046 resource telemetry runs are now recorded in the
 [original resource report](original-resource-reporting/README.md).
-Candidate-to-original field and lifecycle comparison remains open. The
-existing ordinary transport/native counter collectors also pass. The implementation and tests
-remain subject to locked workspace checks, current-source captures and
-independent review; these focused passes grant no slice acceptance or MC/DC
-credit.
+The paired Rust comparison records 11 field mappings and both caller
+lifecycles in [candidate-resource-comparison.json](candidate-resource-comparison.json).
+Four negative controls were rejected. The scoped native repeat-query decision
+is registered as `S01-RESOURCE-NATIVE-REPEAT`; independent review remains
+pending. Existing ordinary transport/native counter collectors also pass.
+Implementation and tests remain subject to locked workspace checks,
+current-source captures and independent review; focused passes grant no
+slice acceptance or MC/DC credit.
 
 
 ## Resource-monitor verification and evidence reconciliation
@@ -290,9 +293,8 @@ DNSCrypt-enabled daemon package passes **171 tests, four ignored**. Strict
 workspace Clippy with all targets and features (`-D warnings`), the locked
 workspace build and formatting pass. The API-plan check covers 287 pairs;
 optional client and upstream-source comparisons remain skipped. Twenty-eight
-merged reference-integrity, freshness and deviation tests pass. Matched
-original-server telemetry, independent review and condition coverage remain
-open under S01-RESOURCE-001/Q046.
+merged reference-integrity, freshness and deviation tests pass. The Q046 original-server and candidate telemetry are now paired. Independent
+review and condition coverage remain open. The [Q046 ownership follow-up](q046-ownership-follow-up.md) records the current candidate ownership checks; independent review and S01 acceptance remain open.
 
 Dev advanced to `1f014ed2` during verification with a release-harness refresh
 and historical S03 checker corrections. Those incoming changes alter no Rust
@@ -347,9 +349,9 @@ and formatting checks pass. An initial focused daemon run still expected the
 old version 1/debug report; its parser now checks the version 2 fields and the
 full package rerun passes. The first Clippy pass also identified a single-item
 loop in the updated report test; it was simplified and strict Clippy rerun.
-Matched original resource telemetry, independent review and S01 decision
-coverage remain open under Q046. These candidate tests do not accept S01 or
-transfer structural coverage credit.
+The original-to-candidate Q046 comparison now records the resource fields and
+both lifecycles. Independent review and S01 decision coverage remain open.
+These candidate tests do not accept S01 or transfer structural coverage credit.
 
 ## Resource report follow-up at `b272ca4`
 
@@ -370,9 +372,12 @@ completed `cargo +1.99.1 test --locked -p tdns-wire -p tdns-resolver -p tdnsd
 -- --test-threads=1` run passed with one Cargo build job. It used
 `CARGO_TARGET_DIR=/var/tmp/tdns-material-target-repeat`, incremental compilation
 off and debug info disabled. The new two-peer case also has its own focused
-pass. No pinned-original resource telemetry or independent
-Q046 review was produced. The freshness
-report marks 18 registered S03–S06 campaigns for requalification after the
+pass. At that revision, no pinned-original resource telemetry or independent Q046
+review had been produced. The later paired captures are recorded in the
+[Q046 original report](original-resource-reporting/README.md) and
+[candidate comparison](candidate-resource-comparison.json); independent review
+remains pending. The freshness report marks 18 registered S03–S06 campaigns
+for requalification after the
 resolver/wire source change; `verify_evidence.py` stops at the integrated
 forwarder because its recorded runtime-source binding differs from this
 candidate. Those historical campaign reports do not qualify the current
@@ -386,5 +391,5 @@ forwarding, the five signed cache campaigns and the default cache/UDP reuse
 comparison now pass on the current full runtime. The separate 42-check S05 audit
 has nine passes and 33 stale-source rejections, with VM108 first. No historical
 producer identity, independent-review status or compatibility disposition was
-rewritten. The new pinned-original Q046 observations supply the original-side
-capture prerequisite; candidate field mapping remains outstanding.
+rewritten. The pinned-original Q046 observations and paired candidate field mapping are
+now recorded. The native repeat-query deviation remains pending independent review. Candidate-only explicit-peer disconnect/rejoin and the broader ownership-site checks are recorded in the [Q046 ownership follow-up](q046-ownership-follow-up.md).

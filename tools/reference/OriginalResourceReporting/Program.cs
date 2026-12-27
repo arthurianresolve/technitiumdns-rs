@@ -17,6 +17,7 @@ using DnsServerCore;
 using DnsServerCore.Dns;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ClientConnection;
+using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 if (args.Length != 5)
@@ -71,10 +72,13 @@ var endpoints = new
 };
 string tlsHost = input.GetProperty("tls_host").GetString()!;
 string nativeName = input.GetProperty("native_name").GetString()!;
+string nativeDeadlineName = input.GetProperty("native_deadline_name").GetString()!;
 string tlsName = input.GetProperty("tls_name").GetString()!;
 IPAddress answerAddress = IPAddress.Parse(input.GetProperty("answer").GetString()!);
 ushort udpLimit = input.GetProperty("udp_limit").GetUInt16();
 int cancelObservationMs = input.GetProperty("cancel_observation_ms").GetInt32();
+int resolverDeadlineMs = input.GetProperty("resolver_deadline_ms").GetInt32();
+int deadlineSurvivorStartDelayMs = input.GetProperty("deadline_survivor_start_delay_ms").GetInt32();
 ushort firstId = input.GetProperty("first_id").GetUInt16();
 int cacheMaximum = input.GetProperty("cache_maximum_entries").GetInt32();
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -180,6 +184,33 @@ Write(new
 Write(nativeResult.AfterFirstDisconnectSnapshot);
 Write(nativeResult.HeldSnapshot);
 Write(Snapshot("native", "after_peer_release", nativeServer));
+
+var deadlineResult = await RunNativeDeadlineScenarioAsync(nativeServer, nativePeer,
+    endpoints.listener, nativeDeadlineName, checked((ushort)(firstId + 20)), answerAddress,
+    udpLimit, resolverDeadlineMs, deadlineSurvivorStartDelayMs,
+    input.GetProperty("join_observation_ms").GetInt32(),
+    timeout.Token);
+Write(new
+{
+    record = "deadline_lifecycle",
+    server = "native",
+    client_timeout_ms = resolverDeadlineMs,
+    survivor_start_delay_ms = deadlineSurvivorStartDelayMs,
+    tcp_timeout_response_rcode = deadlineResult.TcpTimeoutRcode,
+    tcp_timeout_ede_codes = deadlineResult.TcpTimeoutEdeCodes,
+    client_request_messages_sent = 3,
+    client_query_count_delta = deadlineResult.ClientQueryCountDelta,
+    resolver_flights_while_survivor_waited = deadlineResult.FlightsWithSurvivor,
+    resolver_flights_after_rejoin = deadlineResult.FlightsAfterRejoin,
+    flight_key_after_peer_release = deadlineResult.FlightsAfterRelease,
+    peer_queries = deadlineResult.PeerQueries,
+    extra_peer_queries_after_release = deadlineResult.ExtraPeerQueries,
+    survivor_replies = deadlineResult.SurvivorReplies,
+    rejoin_replies = deadlineResult.RejoinReplies
+});
+Write(deadlineResult.SurvivorSnapshot);
+Write(deadlineResult.RejoinSnapshot);
+Write(Snapshot("native", "after_deadline_release", nativeServer));
 
 var tlsResult = await RunTlsScenarioAsync(tlsServer, tlsPeer, endpoints.tls_listener,
     tlsName, checked((ushort)(firstId + 2)), answerAddress, udpLimit, cancelObservationMs,
@@ -446,6 +477,74 @@ static async Task<ScenarioResult> RunTlsScenarioAsync(DnsServer server, TlsPeer 
         callersWhileHeld, callersAfterFirstDisconnect, callersAfterAllDisconnect,
         clientQueryCountDelta,
         Hex(reply.Buffer), afterFirstDisconnect, heldAfterCancel);
+}
+
+static async Task<DeadlineResult> RunNativeDeadlineScenarioAsync(DnsServer server, UdpClient peer,
+    IPEndPoint listen, string name, ushort firstId, IPAddress answer, ushort udpLimit,
+    int clientTimeoutMs, int survivorStartDelayMs, int joinObservationMs, CancellationToken token)
+{
+    server.ClientTimeout = clientTimeoutMs;
+    long queriesBefore = server.StatsManager.TotalQueries;
+    using var tcp = new TcpClient();
+    using var survivor = NewUdpClient(listen);
+    using var rejoin = NewUdpClient(listen);
+
+    await tcp.ConnectAsync(listen.Address, listen.Port, token);
+    await SendTcpQueryAsync(tcp.GetStream(), Query(firstId, name, udpLimit), token);
+    Task<DnsDatagram> tcpReplyTask = ReadTcpReplyAsync(tcp.GetStream(), token);
+    var upstream = await peer.ReceiveAsync(token);
+    DnsDatagram upstreamQuery = ReadPacket(upstream.Buffer);
+    ValidateQuestion(upstreamQuery, name);
+
+    ushort survivorId = checked((ushort)(firstId + 1));
+    await Task.Delay(survivorStartDelayMs, token);
+    await survivor.SendAsync(Wire(Query(survivorId, name, udpLimit)), token);
+    await Task.Delay(joinObservationMs, token);
+    if (FlightCount(server) != 1)
+        throw new InvalidDataException("Native survivor did not join the held resolver flight");
+
+    DnsDatagram timeoutReply = await tcpReplyTask.WaitAsync(
+        TimeSpan.FromMilliseconds(clientTimeoutMs + 3000), token);
+    if (!timeoutReply.IsResponse || timeoutReply.Question.Count != 1 ||
+        !timeoutReply.Question[0].Name.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+        timeoutReply.Question[0].Type != DnsResourceRecordType.A)
+        throw new InvalidDataException("Native resolver deadline reply did not match its client question");
+    int[] edeCodes = timeoutReply.EDNS?.Options.Select(option => option.Data)
+        .OfType<EDnsExtendedDnsErrorOptionData>().Select(error => (int)error.InfoCode).ToArray() ?? [];
+    if (!timeoutReply.IsResponse || timeoutReply.Identifier != firstId ||
+        timeoutReply.RCODE != DnsResponseCode.ServerFailure || !edeCodes.SequenceEqual([0]))
+        throw new InvalidDataException($"Native resolver deadline reply differed: id={timeoutReply.Identifier} rcode={timeoutReply.RCODE} ede={string.Join(',', edeCodes)}");
+    await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
+        .WaitAsync(TimeSpan.FromSeconds(5), token);
+    var survivorSnapshot = Snapshot("native", "deadline_survivor_waiting", server);
+    int flightsWithSurvivor = FlightCount(server);
+    if (flightsWithSurvivor != 1)
+        throw new InvalidDataException("Native shared flight ended when the first client reached its resolver deadline");
+
+    ushort rejoinId = checked((ushort)(firstId + 2));
+    await rejoin.SendAsync(Wire(Query(rejoinId, name, udpLimit)), token);
+    await Task.Delay(joinObservationMs, token);
+    var rejoinSnapshot = Snapshot("native", "deadline_after_rejoin", server);
+    int flightsAfterRejoin = FlightCount(server);
+    if (flightsAfterRejoin != 1)
+        throw new InvalidDataException("Native rejoining client did not share the existing resolver flight");
+
+    await peer.SendAsync(Wire(Answer(upstreamQuery, answer, udpLimit)), upstream.RemoteEndPoint, token);
+    var survivorPacket = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+    var rejoinPacket = await rejoin.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+    ValidateReply(ReadPacket(survivorPacket.Buffer), survivorId, name);
+    ValidateReply(ReadPacket(rejoinPacket.Buffer), rejoinId, name);
+    int extraPeerQueries = await DrainNativePeerQueriesAsync(peer, name, answer, udpLimit, token);
+    await WaitUntilAsync(() => FlightCount(server) == 0, token).WaitAsync(TimeSpan.FromSeconds(5), token);
+    await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 3, token)
+        .WaitAsync(TimeSpan.FromSeconds(5), token);
+    long queryDelta = server.StatsManager.TotalQueries - queriesBefore;
+    if (queryDelta != 3)
+        throw new InvalidDataException($"Native deadline scenario recorded {queryDelta} client queries instead of three");
+
+    return new DeadlineResult((int)timeoutReply.RCODE, edeCodes, flightsWithSurvivor,
+        flightsAfterRejoin, FlightCount(server), 1 + extraPeerQueries, extraPeerQueries,
+        queryDelta, 1, 1, survivorSnapshot, rejoinSnapshot);
 }
 
 static async Task<bool> QueryUniqueTlsNameAsync(DnsServer server, TlsPeer peer,
@@ -863,6 +962,11 @@ record ScenarioResult(bool CallersDisconnected, int FlightsAfterFirstDisconnect,
     int EstablishedCallersWhileHeld, int EstablishedCallersAfterFirstDisconnect,
     int EstablishedCallersAfterAllDisconnects, long ClientQueryCountDelta,
     string SurvivingUdpReply, object AfterFirstDisconnectSnapshot, object HeldSnapshot);
+
+record DeadlineResult(int TcpTimeoutRcode, int[] TcpTimeoutEdeCodes, int FlightsWithSurvivor,
+    int FlightsAfterRejoin, int FlightsAfterRelease, int PeerQueries, int ExtraPeerQueries,
+    long ClientQueryCountDelta, int SurvivorReplies, int RejoinReplies,
+    object SurvivorSnapshot, object RejoinSnapshot);
 
 sealed class TlsPeer(TcpListener listener, X509Certificate2 certificate, CancellationToken token)
 {

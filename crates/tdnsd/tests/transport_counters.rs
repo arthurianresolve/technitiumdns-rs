@@ -1,7 +1,7 @@
 //! S03-TRANSPORT-COUNTERS-001: operator snapshots from two independent daemons.
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader};
-use std::net::{SocketAddr, UdpSocket};
+use std::io::{BufRead, BufReader, Write};
+use std::net::{SocketAddr, TcpStream, UdpSocket};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
@@ -23,6 +23,28 @@ fn signal(daemon: &Daemon, name: &str) {
             .unwrap()
             .success()
     );
+}
+
+fn query_wire(id: u16, name: &str) -> Vec<u8> {
+    let mut wire = Vec::with_capacity(12 + name.len() + 6);
+    wire.extend_from_slice(&id.to_be_bytes());
+    wire.extend_from_slice(&[0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0]);
+    for label in name.split('.') {
+        assert!(!label.is_empty() && label.len() <= 63);
+        wire.push(label.len() as u8);
+        wire.extend_from_slice(label.as_bytes());
+    }
+    wire.extend_from_slice(&[0, 0, 1, 0, 1]);
+    wire
+}
+
+fn send_tcp_query(stream: &mut TcpStream, id: u16, name: &str) {
+    let wire = query_wire(id, name);
+    stream
+        .write_all(&(wire.len() as u16).to_be_bytes())
+        .unwrap();
+    stream.write_all(&wire).unwrap();
+    stream.flush().unwrap();
 }
 
 #[test]
@@ -169,6 +191,20 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
             }
         }
     };
+    macro_rules! sample_until {
+        ($label:literal, $predicate:expr) => {{
+            let until = Instant::now() + Duration::from_secs(3);
+            loop {
+                signal(&daemon, "-USR1");
+                let report = read_report("running");
+                if ($predicate)(&report) {
+                    break report;
+                }
+                assert!(Instant::now() < until, "{}: {report}", $label);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }};
+    }
     let first = UdpSocket::bind("127.0.0.1:0").unwrap();
     let second = UdpSocket::bind("127.0.0.1:0").unwrap();
     for client in [&first, &second] {
@@ -267,6 +303,100 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
             "forwarder work did not recover: {report}"
         );
     }
+
+    let name = "disconnect.resource.example";
+    let mut cancelled_first = TcpStream::connect(address).unwrap();
+    let mut cancelled_second = TcpStream::connect(address).unwrap();
+    cancelled_first
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    cancelled_second
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    send_tcp_query(&mut cancelled_first, 0x4301, name);
+    let (length, source) = peer.recv_from(&mut buffer).unwrap();
+    let held_query = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+    assert_eq!(held_query.queries[0].name().to_ascii(), format!("{name}."));
+    send_tcp_query(&mut cancelled_second, 0x4302, name);
+    let two_callers = sample_until!(
+        "explicit callers did not share one flight",
+        |report: &str| {
+            report.contains("active_in_use=1")
+                && report.contains("waiters_in_use=2")
+                && report.contains("single_flights=1")
+        }
+    );
+    drop((cancelled_first, cancelled_second));
+    let after_disconnect = sample_until!(
+        "explicit caller disconnect released the worker",
+        |report: &str| {
+            report.contains("active_in_use=1")
+                && report.contains("waiters_in_use=0")
+                && report.contains("single_flights=1")
+        }
+    );
+    let rejoin_id = 0x4303;
+    first.send(&query_wire(rejoin_id, name)).unwrap();
+    let after_rejoin = sample_until!(
+        "explicit rejoin did not attach to retained work",
+        |report: &str| {
+            report.contains("active_in_use=1")
+                && report.contains("waiters_in_use=1")
+                && report.contains("single_flights=1")
+        }
+    );
+    let mut upstream_answer = hickory_proto::op::Message::response(
+        held_query.metadata.id,
+        hickory_proto::op::OpCode::Query,
+    );
+    upstream_answer.metadata.recursion_available = true;
+    upstream_answer.metadata.recursion_desired = true;
+    upstream_answer.add_query(held_query.queries[0].clone());
+    upstream_answer.add_answer(hickory_proto::rr::Record::from_rdata(
+        held_query.queries[0].name().clone(),
+        60,
+        hickory_proto::rr::RData::A(hickory_proto::rr::rdata::A([192, 0, 2, 78].into())),
+    ));
+    peer.send_to(&upstream_answer.to_vec().unwrap(), source)
+        .unwrap();
+    let (length, _) = first.recv_from(&mut buffer).unwrap();
+    let rejoin_reply = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+    assert_eq!(rejoin_reply.metadata.id, rejoin_id);
+    assert_eq!(
+        rejoin_reply.metadata.response_code,
+        hickory_proto::op::ResponseCode::NoError
+    );
+    assert_eq!(rejoin_reply.answers.len(), 1);
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+    ));
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let after_peer_release = sample_until!("explicit flight did not drain", |report: &str| {
+        report.contains("quiescent=true") && report.contains("cache_entries=2")
+    });
+    first.send(&query_wire(0x4304, name)).unwrap();
+    let (length, _) = first.recv_from(&mut buffer).unwrap();
+    let warm_reply = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+    assert_eq!(warm_reply.metadata.id, 0x4304);
+    assert_eq!(
+        warm_reply.metadata.response_code,
+        hickory_proto::op::ResponseCode::NoError
+    );
+    peer.set_read_timeout(Some(Duration::from_millis(100)))
+        .unwrap();
+    assert!(matches!(
+        peer.recv_from(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+    ));
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    assert!(two_callers.contains("waiters_in_use=2"));
+    assert!(after_disconnect.contains("waiters_in_use=0"));
+    assert!(after_rejoin.contains("waiters_in_use=1"));
+    assert!(after_peer_release.contains("cache_entries=2"));
+
     if stop_with_held_work {
         peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
         first
