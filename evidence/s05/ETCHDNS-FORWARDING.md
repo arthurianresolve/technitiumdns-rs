@@ -79,7 +79,7 @@ separately for comparison before publishing any refresh.
 
 ## S05-CACHE-ADMISSION-001
 
-`--forwarder-cache-sieve` gives a fresh hit a second chance during live eviction. The eviction hand clears visited entries as it passes. Once all resident entries have been visited, the next eviction can walk the entire resident set under the cache lock. Entry and byte budgets still apply, expired and stale lifetimes remain separate, and oversized replies bypass admission. FIFO remains the default.
+`--forwarder-cache-sieve` marks fresh hits. At `7d5d2f89`, the [bounded scan](sieve-pressure-7d5d2f89/README.md) gives at most 256 second chances across all live victims of one admission, then uses FIFO for further victims. It resumes at the saved cursor. The previous scan could clear the entire cache under the lock. Both [release replays](integrated-forwarder-7d5d2f89/README.md) preserved the peer counts below. Entry and byte budgets still apply. FIFO remains the default.
 
 Four alternating pairs of release-daemon runs used a 64-entry cache, a 16 MiB byte budget, 32 hot names and one new name every fourth request. All answers passed the wire checks. Each cell below gives peer queries per run.
 

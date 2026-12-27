@@ -1,8 +1,33 @@
 # Requalification checkpoint
 
-## Q046 configured routes and cached wire TTLs
+## Bounded SIEVE and current forwarder replay
 
-The [fresh comparison](candidate-resource-comparison.json) was produced at
+The [isolated trial](../s05/sieve-pressure-7d5d2f89/README.md) and
+[integrated forwarding campaign](../s05/integrated-forwarder-7d5d2f89/README.md)
+cover `7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06`. The latter verified 57
+release tests, 94 live authority controls, 512 encrypted ECS replies,
+256 cache selections and 16 denial publications. The broader verifier
+now stops at `verify_s03_refresh_inventory` because its runtime source
+differs. The remaining campaigns require their own replays.
+
+The initial Q046 comparison correctly rejected Rust captures from
+`7d5d2f89` paired with the original capture produced at `c4cf0fc2`.
+Two new original processes ran at the same producer revision as Rust.
+All 13 mappings and lifecycle results in the [new comparison](candidate-resource-comparison.json)
+match the previous pair. Both Rust routes on UDP and DoT returned TTL 60
+on release and 59 warm, byte for byte with their original counterparts.
+The comparator rejected 14 original and 25 candidate mutations. Offline
+replay reproduced all three candidate reports exactly.
+
+Locked offline Rust 1.99.1 workspace checks passed with 1,142 tests,
+zero failures and 16 explicit ignores. Formatting, build, strict all-target
+Clippy and workspace Rustdoc passed. The 42 forwarding, signed ECS,
+freshness and deviation checker tests passed. No coverage, review or
+acceptance decisions follow from these functional checks.
+
+## Earlier Q046 configured routes and cached wire TTLs
+
+The [previous comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/8c979694c19a07b9e204128550c8b15726cbe551/evidence/material-improvements/candidate-resource-comparison.json) was produced at
 `c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0`, including remote `071615a3`.
 Both sides ran twice after the merge. The first pair at `5f203344` passed
 before the DNAME changes arrived. Its in-progress workspace build was

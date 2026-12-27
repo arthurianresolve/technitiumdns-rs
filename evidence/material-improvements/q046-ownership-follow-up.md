@@ -2,7 +2,7 @@
 
 For `S01-RESOURCE-001`, [two Rust captures](candidate-resource-comparison.json)
 and [two pinned originals](original-resource-reporting/README.md) at
-`c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0` cover 13 field mappings.
+`7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06` cover 13 field mappings.
 Both Rust paths use configured upstreams. The original built-in iterative
 schedule has its own [retry accounting](original-resource-reporting/README.md#why-the-native-repeat-observation-changed).
 
