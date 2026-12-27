@@ -1,9 +1,10 @@
 # Signed scoped TTL-zero denial
 
-The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 32 fresh
-stock and observer processes. The [comparison](comparison.json) against
-the retained Technitium observations was unchanged. The offline verifier
-checks the new Rust records by default and pins the historical reports.
+The current-source Rust replay at [`8eb967d1`](rust-8eb967d1.json.gz) uses
+32 fresh stock and observer processes. The [comparison](comparison.json)
+against the retained Technitium observations is unchanged. The offline
+verifier checks this source-equivalent report by default and pins both
+historical reports.
 
 This comparison repeats the five-step [unsigned UDP schedule](../RESOLVER-STALE-ZERO-DENIAL.md)
 with signed NXDOMAIN and NODATA replies. It closes the signed-peer gaps for
@@ -87,6 +88,24 @@ Across the 16 profiles this is 136 original versus 256 Rust requests.
 The additional Rust work repeats chain lookups for the scoped primes and
 leaf DNSKEY lookups on refresh. These are functional request counts. Load
 impact, latency and service-limit acceptance remain unmeasured here.
+
+## Current-source Rust replay
+
+The [source-bound pair](rust-8eb967d1.json.gz) repeats all 16 profiles in
+separate stock and observer daemons. It records 192 client replies, 32
+co-hosted authority controls, and 96 observer snapshots. Every process uses
+a fresh loopback-only namespace and a unique process ID. Client replies,
+peer work and the signed-zero cache outcomes match the prior stock/observer
+pair; the independent original comparison remains unchanged.
+
+The capture ran at `8eb967d1`. Its complete runtime object set and all
+capture-source digests match the current `dev` runtime at `a79ca09e`. The
+stock and observer executables retain their separate locked Rust 1.99.1
+build records; both runtime trees match the current candidate, and the
+observer build applies only the declared cache-state overlay. Raw captures,
+logs, generated anchors and private configuration remain ignored under
+`.reference`. This requalification closes the stale-current-source replay
+gap; independent compatibility review and S05 acceptance remain open.
 
 ## Reproduction and limits
 

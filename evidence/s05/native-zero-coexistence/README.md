@@ -1,9 +1,10 @@
 # Native zero-cap coexistence and independent expiry
 
-The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 128 fresh
-stock and observer processes. The [comparison](comparison.json) against
-the retained Technitium observations was unchanged. The offline verifier
-checks the new Rust records by default and pins the historical reports.
+The [source-bound Rust replay at `937718fd`](rust-937718fd.json.gz) uses 64
+fresh stock and 64 fresh observer processes. The [comparison](comparison.json)
+against the retained Technitium observations remains the independent original
+baseline. The offline verifier checks the `937718fd` records by default and
+pins both historical Rust reports.
 
 For `S05-ECS-001` / Q043, **128 Rust daemon processes** exercised unscoped
 and covering `/0` answers together in one native view. The stock and observer
@@ -141,6 +142,20 @@ and raw exchanges and pass all 64 profiles. That failed observer attempt
 receives no compatibility credit.
 
 ## Build and evidence identity
+
+### Current-source replay at `937718fd`
+
+The refreshed [stock and observer reports](rust-937718fd.json.gz) contain all
+64 profiles for each executable. Their 1,408 signed client replies and peer
+traces agree; 128 local-authority controls passed. All 704 observer snapshots
+reconcile cache entries, scope indexing, bytes and released flights. The stock
+daemon hash is `63e513d51dec4390fac5fefabe412cdc71507c914c2b849959a706c4cacff889`;
+the observer hash is `83f2f4d5166ac3a316fdca32407384efb51bd40fef62a2b6fa14f53225042ed9`.
+Both builds use Rust 1.99.1 and the runtime source tree equals the
+`937718fd` production runtime. The observer retains the same single-file
+cache instrumentation overlay. The original source-zero compatibility
+difference and excess validating refresh work described above remain open
+for independent review; this replay does not grant S05 acceptance.
 
 The locked offline Rust 1.99.1 builds used `tdns-resolver/fixture-roots`,
 the development profile and `CARGO_PROFILE_DEV_DEBUG=0`. Separate Cargo

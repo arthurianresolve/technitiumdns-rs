@@ -1,6 +1,7 @@
 """Verify native zero-cap coexistence, isolated expiry and signed reply evidence."""
 
 from collections import Counter
+import gzip
 import hashlib
 import ipaddress
 import json
@@ -11,6 +12,9 @@ from compare_resolver_validation import same_record
 from paired_rust_reports import candidates
 from compare_resolver_validation_ecs import option_rows
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
+import native_observer_build
+import native_stock_build
+from reply_expiry_requalification import qualify_report_runtime
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
@@ -57,7 +61,35 @@ def expected_reads(row, spec):
 
 def validate_build(record, role, *, require_current=True):
     build = record['build']
-    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    if 'source_commit' in record:
+        qualify_report_runtime(record, ROOT, require_current=require_current)
+        validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
+                                require_current=False)
+    else:
+        validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
+                                require_current=require_current)
+    require(build['runtime_source'] == record['runtime_source'],
+            'build and replay runtime bindings differ')
+    if build.get('recipe_source_sha256'):
+        require(role == 'stock' and build['role'] == role and
+                build['binary_sha256'] == record['daemon_sha256'] and
+                build['runtime_source'] == record['runtime_source'],
+                'zero-cap current stock build binding differs')
+        native_stock_build.validate(build, require_current=require_current)
+        return
+    if role == 'observer' and 'ordinary_build' in build:
+        ordinary = build['ordinary_build']
+        observer = {key: value for key, value in build.items()
+                    if key not in ('ordinary_build', 'role')}
+        rendered = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
+        require(build['role'] == role and build['binary_sha256'] == record['daemon_sha256'] and
+                build['runtime_source'] == record['runtime_source'] and
+                ordinary['runtime_source'] == record['runtime_source'] and
+                observer['binary_sha256'] == record['daemon_sha256'],
+                'zero-cap current observer build binding differs')
+        native_stock_build.validate(ordinary, require_current=require_current)
+        native_observer_build.validate(ROOT, observer, ordinary, rendered, current=require_current)
+        return
     require(build['schema'] == 1 and build['role'] == role and build['exit_code'] == 0 and
             build['runtime_source'] == record['runtime_source'] and
             build['binary_sha256'] == record['daemon_sha256'] and
@@ -221,10 +253,22 @@ def validate(record, role, *, require_current=True):
 
 
 def rust_reports(folder, *, require_current):
-    return candidates(folder, {
+    archived = {
         '608c18b5': '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
         'd91aae8d': 'c724917e318728a415a9ae5578ca29d255edb2b3faadf7ac32c9d63324b57188',
-    }, require_current=require_current)
+    }
+    if not require_current:
+        return candidates(folder, archived, require_current=False)
+    from paired_rust_reports import pinned_replay
+
+    pinned_replay(folder, 'rust', archived, 'historical zero-cap replay')
+    path = folder / 'rust-937718fd.json.gz'
+    verify_group(ROOT, [path], 'a510d9b871944d20697e15f96b1851afc39a0f1294fce5639666978e0be5275d',
+                 'current zero-cap replay')
+    records = json.loads(gzip.decompress(path.read_bytes()))
+    require(type(records) is dict and set(records) == {'stock', 'observer'},
+            'current zero-cap Rust replay roles differ')
+    return records
 
 
 def verify(folder=FOLDER, *, require_current=True):

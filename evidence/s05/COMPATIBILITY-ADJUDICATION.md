@@ -18,6 +18,13 @@ at `51b5e338`. Integrated verification remains open.** Of the
 15 passed separately and 19 rejected earlier runtime evidence. These
 checks fall outside the [registered inputs](../../tools/reference/evidence_freshness.py).
 
+At candidate `8eb967d1`, all 34 additional checks pass. The current-source
+zero-cap and signed-zero replays pass, and the 16 `d91aae8d` reports affected
+only by the later reply-path correction are requalified under the
+[case-scoped expiry record](REPLY-EXPIRY-REQUALIFICATION-3D2DF51C.md).
+S05 remains open for its compatibility decisions, independent review and
+acceptance record.
+
 The [integrated verifier](../../tools/reference/verify_evidence.py) passed
 the S03 inventory and profiles, the [nine resolver and authority campaigns](RESOLVER-REPLAY-1024c3eb.md),
 the [S04 feed checks](../s04/feed-status/README.md) and the

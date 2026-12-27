@@ -9,6 +9,11 @@ Ten schedules reproduced the original comparison summaries exactly.
 Two differed only in TTL measurements. The [adjudication queue](COMPATIBILITY-ADJUDICATION.md)
 tracks the remaining differences and independent decisions.
 
+These reports remain applicable to the current reply runtime under the
+[case-scoped requalification](REPLY-EXPIRY-REQUALIFICATION-3D2DF51C.md),
+which proves that their one-hour signatures do not reach the changed expiry
+boundary during any bounded capture worker.
+
 | Workload | Rust processes | Paired replies | Evidence |
 | --- | ---: | ---: | --- |
 | [Shorter source](short-source-routes/README.md) | 384 | 480 | [Reports](short-source-routes/rust-d91aae8d.json.gz) · [Comparison](short-source-routes/comparison.json) |

@@ -14,7 +14,6 @@ from encrypted_zero_denial_case import ROOT, load_spec, route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
-from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from signed_zero_denial_case import load_spec as base_spec
 import verify_signed_zero_denial as base
 from verify_zero_coexistence import validate_build
@@ -120,7 +119,6 @@ def validate(record, role, position, case=default_case, *, require_current=True)
         assemblies = {entry['identity'].split(', ', 1)[0]: entry['sha256']
                       for entry in baseline['provenance']['assemblies']}
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
         validate_build(record, role, require_current=require_current)
         assemblies = None
     rows = record['results']

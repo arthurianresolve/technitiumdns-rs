@@ -1,6 +1,7 @@
 """Dependency-free checks for signed scoped TTL-zero denial and retained cache state."""
 
 from collections import Counter
+import gzip
 import hashlib
 import ipaddress
 import json
@@ -348,10 +349,23 @@ def verify_raw_trial(row, folder, role):
 
 
 def rust_reports(folder, *, require_current):
-    return candidates(folder, {
+    archived = {
         '608c18b5': 'acbca6205e1d8cba3d105bece44ff4210673257e9dfbac920058e5db9f916b2d',
         'd91aae8d': 'ed484d96764477f2d32221b944a21d815809a46c5530b507c3809c3cf32a6921',
-    }, require_current=require_current)
+    }
+    if not require_current:
+        return candidates(folder, archived, require_current=False)
+    from paired_rust_reports import pinned_replay
+
+    pinned_replay(folder, 'rust', archived, 'historical signed zero-denial replay')
+    path = folder / 'rust-8eb967d1.json.gz'
+    verify_group(ROOT, [path],
+                 'c4abe497aae3ecce87c753038f06b7c6234c2a94101495e57c0deafcf33f92c8',
+                 'current signed zero-denial replay')
+    records = json.loads(gzip.decompress(path.read_bytes()))
+    require(type(records) is dict and set(records) == {'stock', 'observer'},
+            'current signed zero-denial roles differ')
+    return records
 
 
 def verify(folder=FOLDER, raw_root=None, *, require_current=True):

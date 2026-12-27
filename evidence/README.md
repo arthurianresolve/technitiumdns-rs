@@ -37,6 +37,13 @@ tracks remaining verification and independent decisions. The
 [34 additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 can run separately when integrated verification stops early.
 
+At candidate `8eb967d1`, the refreshed [zero-cap](s05/native-zero-coexistence/README.md)
+and [signed-zero denial](s05/signed-zero-denial/README.md) reports are bound
+to the current `dev` runtime. All 34 later S05 checks pass. The 16 reports
+from `d91aae8d` that cover signatures well before expiry are requalified in
+the [reply-expiry record](s05/REPLY-EXPIRY-REQUALIFICATION-3D2DF51C.md);
+the other checks retain strict current-source binding.
+
 ### Last full verification
 
 At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)

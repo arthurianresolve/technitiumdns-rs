@@ -14,7 +14,6 @@ from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
 from ecs_route_reports import validated_routes
 from reviewed_evidence import verify_group
-from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from short_source_ecs_case import ROOT, INPUT, load_spec, parent_for, profiles, runner_source, source_paths, workload
 from verify_checked_ecs_routes import CHAIN, connections, validate_fallback as checked_fallback
 from verify_signed_zero_denial import digest, historical
@@ -196,7 +195,6 @@ def validate_identity(record, role, position, spec, paths, runner, input_path, *
         assemblies = {row['identity'].split(', ', 1)[0]: row['sha256'] for row in json.loads(
             (ROOT / 'evidence/s05/resolver-validation-ecs-reference.json').read_bytes())['provenance']['assemblies']}
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
         validate_build(record, role, require_current=require_current)
         assemblies = None
     return assemblies

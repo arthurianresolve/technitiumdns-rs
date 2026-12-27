@@ -10,7 +10,6 @@ import subprocess
 from pinned_pq_positive_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
-from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from reviewed_evidence import verify_group
 from paired_rust_reports import candidates
 from verify_signed_zero_denial import digest, historical
@@ -169,7 +168,6 @@ def validate(record, role, *, require_current=True):
                 'positive original runner identity differs')
         assemblies = json.loads((ROOT / spec['parent_reference']).read_bytes())['provenance']['assemblies']
     else:
-        validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
         validate_build(record, role, require_current=require_current)
     rows = record['results']
     require([(r['scenario'], r['repeat']) for r in rows] == list(profiles(spec)), 'positive scenario/repeat coverage differs')
