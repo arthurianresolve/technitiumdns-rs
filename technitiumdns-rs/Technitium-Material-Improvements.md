@@ -35,7 +35,7 @@ See the [runtime qualification summary](../evidence/README.md#current-runtime-qu
 | Three current transport harnesses | [40 profiles at `a7330b6f`](../evidence/s03/receive-harness-a7330b6f/README.md) | Independently review all ten candidate pairs. |
 | S04 feed observations outside the registry | [18 profiles](../evidence/s04/feed-status/README.md) | Review four proposed pairs. |
 
-The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration), [ECS route matrix](../evidence/s05/ECS-ROUTE-REPLAY-D91AAE8D.md), [denial corpus](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) and [VM108 pressure trial](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) sit outside the campaign registry.
+The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration), [ECS route matrix](../evidence/s05/ECS-ROUTE-REPLAY-A7330B6F.md), [denial corpus](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) and [VM108 pressure trial](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) sit outside the campaign registry.
 
 ## Authority views
 

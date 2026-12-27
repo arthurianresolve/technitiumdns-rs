@@ -8,36 +8,34 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `51b5e338`, all 18 [registered campaigns](campaign-inputs.json) passed
-separately. The [S03 inventory](s03/current-refresh-a7330b6f/README.md)
-accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
+At `57cfd420`, the [integrated verifier](../tools/reference/verify_evidence.py)
+passed through S07 transfer checks, including **1,330 reference tests**.
+All 18 [registered campaigns](campaign-inputs.json) and all 34
+[additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
+also passed separately. The [input check](../tools/reference/evidence_freshness.py)
+reported no changed or missing campaign inputs after requalification.
+
+The [S03 inventory](s03/current-refresh-a7330b6f/README.md) accounts for
+all 3,536 branch records. All 58 daemon profiles, 40 separate
 [harness profiles](s03/receive-harness-a7330b6f/README.md) and 18 dependent
-[feed profiles](s04/feed-status/README.md) replayed. Integrated verification
-passed those inventory and daemon checks and the
-[nine resolver and authority campaigns](s05/RESOLVER-REPLAY-1024c3eb.md).
+[feed profiles](s04/feed-status/README.md) replayed. Proposed condition
+pairs still await independent review.
 
-The [native resolver replay](s05/NATIVE-REPLAY-A7330B6F.md) passed for zero-cap
-and unsolicited ECS, minimized NXDOMAIN and stale referrals. After the
-[signature-expiry correction](s05/denial-corpus-8564f04e/README.md), the
-[MTL fork replay](s05/pq-dnssec-mtl-forks-48af38e.json) passed all 12 trials.
-The [DNSSEC replay](s05/DNSSEC-REPLAY-A7330B6F.md) now covers ZSK and KSK
-rollover, all 42 algorithm workloads and 55 policy cases. The
-[signed-cache replay](s05/cache-signed-a7330b6f/README.md) passed all five
-checks. Integrated verification at `fa53ed8f` then stopped at the
-[VM108 pressure trial](s15/vm108-cache-d91aae8d/README.md). Its candidate
-predates the signature-expiry correction. The
-[VM108 repeat](s15/vm108-cache-a7330b6f/README.md) verified all 557,056
-replies. The [signed-route and multi-EDE checks](s05/do-signature/README.md#replay-after-the-signature-expiry-correction)
-also passed separately.
-The [default cache](s05/cache-default-48af38e9/README.md), [plain retry](s05/plain-retry-cache/README.md)
-and [encrypted padding](s05/encrypted-padding/README.md) passed separately.
-Three signed schedules exercised 71 of 97 Q040 cases on the corrected runtime.
-The [S05 adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-tracks remaining verification and independent decisions. The
-[34 additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
-can run separately when integrated verification stops early.
+After the [signature-expiry correction](s05/denial-corpus-8564f04e/README.md),
+the [forwarder](s05/integrated-forwarder-a7330b6f/README.md),
+[nine companion campaigns](s05/RESOLVER-REPLAY-1024c3eb.md),
+[native resolver](s05/NATIVE-REPLAY-A7330B6F.md) and
+[DNSSEC interoperability](s05/DNSSEC-REPLAY-A7330B6F.md) checks passed.
+The [six signed routes](s05/SIGNED-ROUTES-A7330B6F.md) and
+[twelve ECS schedules](s05/ECS-ROUTE-REPLAY-A7330B6F.md) covered 33,284
+paired replies. The [VM108 pressure trial](s15/vm108-cache-a7330b6f/README.md)
+verified 557,056 replies and avoided 512 hot refetches.
 
-### Last full verification
+These checks include recorded differences. The [S05 queue](s05/COMPATIBILITY-ADJUDICATION.md)
+keeps the remaining case-specific evidence and independent decisions open.
+Three signed schedules exercised 71 of 97 Q040 denial cases.
+
+### Earlier full verification
 
 At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)
 and all 33 later S05 checks passed separately. The integrated verifier

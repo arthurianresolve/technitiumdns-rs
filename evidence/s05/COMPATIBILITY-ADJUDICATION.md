@@ -12,25 +12,27 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
-**All 18 [registered campaigns](../campaign-inputs.json) passed separately
-at `51b5e338`. Integrated verification remains open.** Of the
-[34 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay),
-15 passed separately and 19 rejected earlier runtime evidence. These
-checks fall outside the [registered inputs](../../tools/reference/evidence_freshness.py).
+**Integrated verification passed at `57cfd420` through S07 transfer checks,
+including 1,330 reference tests.** All 18 [registered campaigns](../campaign-inputs.json)
+and all [34 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
+passed separately. The [integrated verifier](../../tools/reference/verify_evidence.py)
+checks the recorded differences as well as exact matches.
 
-The [integrated verifier](../../tools/reference/verify_evidence.py) passed
-the S03 inventory and profiles, the [nine resolver and authority campaigns](RESOLVER-REPLAY-1024c3eb.md),
-the [S04 feed checks](../s04/feed-status/README.md) and the
-[native resolver replay](NATIVE-REPLAY-A7330B6F.md). At `fa53ed8f` it
-also passed the [DNSSEC replay](DNSSEC-REPLAY-A7330B6F.md), including
-both rollover schedules, BIND, PowerDNS and the algorithm and policy suites.
-It verified the default cache and all five [signed-cache checks](cache-signed-a7330b6f/README.md),
-then stopped at the [VM108 pressure trial](../s15/vm108-cache-d91aae8d/README.md).
-The [fresh pressure trial](../s15/vm108-cache-a7330b6f/README.md) verified
-557,056 replies and avoided all 512 hot refetches. The [signed-route and
-multi-EDE replays](do-signature/README.md#replay-after-the-signature-expiry-correction)
-passed separately. The earliest remaining mismatch is the
-[zero-cap coexistence comparison](native-zero-coexistence/README.md).
+The [native replay](NATIVE-REPLAY-A7330B6F.md), [DNSSEC interoperability](DNSSEC-REPLAY-A7330B6F.md),
+[default cache](cache-default-48af38e9/README.md) and [signed cache](cache-signed-a7330b6f/README.md)
+passed on the corrected runtime. The [VM108 repeat](../s15/vm108-cache-a7330b6f/README.md)
+cleared the stop at `fa53ed8f`. It verified 557,056 replies and avoided
+all 512 hot refetches. The [signed-route and multi-EDE replays](do-signature/README.md#replay-after-the-signature-expiry-correction)
+also passed.
+
+The [six signed schedules](SIGNED-ROUTES-A7330B6F.md) and
+[twelve ECS comparisons](ECS-ROUTE-REPLAY-A7330B6F.md) supplied the final
+19 checks, including the original zero-cap comparison. The
+[capture corrections](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
+record the excluded attempts and the two repeated view schedules.
+No decision or slice received independent approval from these runs.
+
+### Earlier verification stops
 
 At `7603beb4`, all 18 campaigns passed, but the integrated verifier stopped
 at the [earlier zero-cap pair](resolver-ecs-cap-zero-native-d91aae8-pair.json).
@@ -51,7 +53,7 @@ The [three signed denial schedules](#ordinary-dnssec-denial-validation)
 passed on the corrected runtime. The [boundary check](../../tools/reference/verify_denial_bounds.py)
 brings the number of additional S05 checks to 34.
 
-### Last full verification
+### Earlier full verification
 
 At `9226f9a0`, the [integrated verifier](../../tools/reference/verify_evidence.py)
 passed through S07 transfer verification, including all 1,306 reference tests.
@@ -253,7 +255,7 @@ Integrated S05/S06 acceptance remains open.
   The [CD/checked route matrix](checked-ecs-routes/README.md) repeats the six-query
   valid/altered-signature schedule across all 12 supported positions in both
   ECS families, with direct cache state and separate original parent controls.
-  The [route and view replay](ECS-ROUTE-REPLAY-D91AAE8D.md) checks shorter
+  The [route and view replay](ECS-ROUTE-REPLAY-A7330B6F.md) checks shorter
   sources, expiry, source zero, capped echoes and overlapping scopes
   against frozen Technitium controls.
 - **Q044, DNSSEC.** The [42-workload algorithm suite](pq-dnssec-algorithms-a7330b6.json)
@@ -268,7 +270,7 @@ Integrated S05/S06 acceptance remains open.
 
 The [cache and authority replay](cache-state/README.md) covered 13 schedules,
 literal UDP port reuse and the reconstructed malformed-packet regression.
-The [signed follow-up](RUNTIME-REPLAY-D91AAE8D.md#cache-and-signed-route-comparisons)
+The [signed follow-up](do-signature/README.md#replay-after-the-signature-expiry-correction)
 rechecked the original DO field and semantic denials alongside a live authority. The later
 [cache-state comparison](cache-state-a7330b6f/report.json) covered
 52 trials across 72 daemons with 108 snapshots. All eight [port-reuse trials](cache-default-48af38e9/README.md#s05-sharing-002)

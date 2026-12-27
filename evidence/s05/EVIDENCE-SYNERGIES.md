@@ -16,30 +16,26 @@ result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
 uses the same checks, inputs and order as the integrated verifier. It
 continues after a source mismatch and exits nonzero if any check fails.
 
-At `8631e3d8`, four checks passed independently. They covered the three
-[Q040 denial checks](denial-corpus-8564f04e/README.md) and the
-[original waiter lifecycle](original-waiter-lifecycle/README.md).
-The other 30 rejected earlier runtime inputs before completing the
-response and state comparisons.
-
-The [default cache replay](cache-default-48af38e9/README.md) at `48af38e9`
-also supplied the ordinary daemon and observer for [plain retry](plain-retry-cache/README.md).
-The [padding regression](encrypted-padding/README.md) independently reproduced
-the ordinary daemon digest. The [signed-cache campaign](cache-signed-a7330b6f/README.md) passed
-the three private-route schedules, iterative cache checks and signed UDP
-checks. In total, 12 of 34 passed at `fa53ed8f`.
-
-At `98ea28b8`, 15 of 34 passed. The [VM108 pressure trial](../s15/vm108-cache-a7330b6f/README.md)
+All 34 checks passed at `57cfd420`. The [three Q040 schedules](denial-corpus-8564f04e/README.md)
+and [original waiter lifecycle](original-waiter-lifecycle/README.md)
+passed first. The [default cache](cache-default-48af38e9/README.md),
+[plain retry](plain-retry-cache/README.md), [padding](encrypted-padding/README.md)
+and [five signed-cache checks](cache-signed-a7330b6f/README.md) brought
+the total to 12 at `fa53ed8f`. The [VM108 pressure trial](../s15/vm108-cache-a7330b6f/README.md)
 and [signed-route and multi-EDE comparisons](do-signature/README.md#replay-after-the-signature-expiry-correction)
-passed on the corrected runtime. The remaining 19 checks rejected earlier
-runtime inputs. The original zero-cap comparison uses the same Rust capture
-as the zero-cap coexistence check.
+brought it to 15 at `98ea28b8`.
 
-| Checks requiring fresh evidence | Count | Setup to share and results to keep separate |
+The final 19 checks shared two daemon images. The [last two view schedules](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
+used a corrected collector and separate builds with matching executable
+digests. Run the [six role and position captures](ECS-ROUTE-REPLAY-A7330B6F.md#repeating-the-six-captures)
+serially on memory-constrained hosts. Complete the captures before
+starting memory-intensive verification.
+
+| Verified scope | Checks | Observations |
 | --- | ---: | --- |
-| [ECS routes and views](ECS-ROUTE-REPLAY-D91AAE8D.md) | 12 | Share the fixture-root daemon, cache observer and peer setup across the twelve schedules. Record each route, view, TTL, client reply and actual cache selection. |
-| [Signed routes and denials](RUNTIME-REPLAY-D91AAE8D.md#cache-and-signed-route-comparisons) | 6 | Check the build roles against the ECS matrix before reuse. Preserve separate runs for zero-cap coexistence, signed UDP, encrypted IPv4 and IPv6, checked/CD queries and positive chains. |
-| [Original zero-cap comparison](native-zero-coexistence/README.md#matching-pinned-original) | 1 | Compare the new stock run with the pinned Technitium results. Keep build and cache checks separate. |
+| [ECS routes and views](ECS-ROUTE-REPLAY-A7330B6F.md) | 12 | 8,832 Rust processes, 30,720 paired replies and three sets of lifecycle observations. |
+| [Signed routes and denials](SIGNED-ROUTES-A7330B6F.md) | 6 | 760 Rust processes and 2,564 paired replies. |
+| [Original zero-cap comparison](native-zero-coexistence/README.md#matching-pinned-original) | 1 | Reuses the ordinary zero-cap results without adding trials. |
 
 ### Build identities
 
