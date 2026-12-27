@@ -62,8 +62,7 @@ not inferred from these pool-pressure measurements.
 The paired Rust field mapping and both lifecycle schedules are recorded in the
 [candidate comparison](../candidate-resource-comparison.json). It records the
 candidate's no-repeat-query result as the pending
-`S01-RESOURCE-NATIVE-REPEAT` compatibility deviation. Independent review,
-broader Q046 ownership checks, and S01 acceptance remain open. These reports do
+`S01-RESOURCE-NATIVE-REPEAT` compatibility deviation. Candidate ownership checks are recorded in the [Q046 follow-up](../q046-ownership-follow-up.md); its explicit-peer lifecycle is candidate-only synthetic UDP evidence, not a DoT parity claim. Independent review and S01 acceptance remain open. These reports do
 not grant decision-coverage credit.
 
 Earlier observer iterations were excluded from the comparison: one waited for

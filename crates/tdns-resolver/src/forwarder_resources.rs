@@ -314,32 +314,73 @@ mod tests {
     }
 
     #[test]
-    fn s01_resource_001_busy_collection_is_unavailable_without_blocking() {
+    fn s01_resource_001_busy_collections_are_independently_unavailable_without_blocking() {
+        macro_rules! sample_while_held {
+            ($monitor:expr, $guard:expr, $label:literal) => {{
+                let guard = $guard;
+                let monitor = $monitor.clone();
+                let (send, receive) = std::sync::mpsc::channel();
+                let sampler = std::thread::spawn(move || {
+                    send.send(monitor.snapshot()).unwrap();
+                });
+                let sampled = receive.recv_timeout(std::time::Duration::from_millis(100));
+                drop(guard);
+                sampler.join().unwrap();
+                sampled.unwrap_or_else(|error| panic!("{} sample blocked: {error}", $label))
+            }};
+        }
+
         let forwarder = forwarder();
         let monitor = forwarder.resource_monitor();
-        let cache = forwarder.cache.try_lock().unwrap();
-        let snapshot = monitor.snapshot();
-        assert_eq!(snapshot.cache_entries, None);
-        assert_eq!(snapshot.single_flights, Some(0));
-        assert!(!snapshot.quiescent());
-        drop(cache);
-        let failures = forwarder.invalid_responses.try_lock().unwrap();
-        assert!(!monitor.snapshot().quiescent());
-        drop(failures);
-        let cache = forwarder.cache.try_lock().unwrap();
-        let failures = forwarder.invalid_responses.try_lock().unwrap();
-        let flights = forwarder.flights.try_lock().unwrap();
-        let multi = forwarder.multi_flights.try_lock().unwrap();
-        let snapshot = monitor.snapshot();
+
+        let snapshot = sample_while_held!(
+            &monitor,
+            forwarder.cache.try_lock().unwrap(),
+            "answer cache"
+        );
         assert_eq!(snapshot.cache_entries, None);
         assert_eq!(snapshot.cache_reserved_bytes, None);
+        assert_eq!(snapshot.failure_entries, Some(0));
+        assert_eq!(snapshot.single_flights, Some(0));
+        assert_eq!(snapshot.multi_flights, Some(0));
+        assert!(!snapshot.quiescent());
+
+        let snapshot = sample_while_held!(
+            &monitor,
+            forwarder.invalid_responses.try_lock().unwrap(),
+            "failure cache"
+        );
+        assert_eq!(snapshot.cache_entries, Some(0));
+        assert_eq!(snapshot.cache_reserved_bytes, Some(0));
         assert_eq!(snapshot.failure_entries, None);
         assert_eq!(snapshot.failure_expiry_records, None);
         assert_eq!(snapshot.failure_reserved_bytes, None);
+        assert_eq!(snapshot.single_flights, Some(0));
+        assert_eq!(snapshot.multi_flights, Some(0));
+        assert!(!snapshot.quiescent());
+
+        let snapshot = sample_while_held!(
+            &monitor,
+            forwarder.flights.try_lock().unwrap(),
+            "single-flight registry"
+        );
+        assert_eq!(snapshot.cache_entries, Some(0));
+        assert_eq!(snapshot.failure_entries, Some(0));
         assert_eq!(snapshot.single_flights, None);
+        assert_eq!(snapshot.multi_flights, Some(0));
+        assert!(!snapshot.quiescent());
+
+        let snapshot = sample_while_held!(
+            &monitor,
+            forwarder.multi_flights.try_lock().unwrap(),
+            "multi-flight registry"
+        );
+        assert_eq!(snapshot.cache_entries, Some(0));
+        assert_eq!(snapshot.failure_entries, Some(0));
+        assert_eq!(snapshot.single_flights, Some(0));
         assert_eq!(snapshot.multi_flights, None);
         assert!(!snapshot.quiescent());
-        drop((cache, failures, flights, multi));
+
         assert!(monitor.snapshot().quiescent());
     }
 

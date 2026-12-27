@@ -294,8 +294,7 @@ workspace Clippy with all targets and features (`-D warnings`), the locked
 workspace build and formatting pass. The API-plan check covers 287 pairs;
 optional client and upstream-source comparisons remain skipped. Twenty-eight
 merged reference-integrity, freshness and deviation tests pass. The Q046 original-server and candidate telemetry are now paired. Independent
-review, broader S01-RESOURCE-001 ownership scope and condition coverage remain
-open.
+review and condition coverage remain open. The [Q046 ownership follow-up](q046-ownership-follow-up.md) records the current candidate ownership checks; independent review and S01 acceptance remain open.
 
 Dev advanced to `1f014ed2` during verification with a release-harness refresh
 and historical S03 checker corrections. Those incoming changes alter no Rust
@@ -393,5 +392,4 @@ comparison now pass on the current full runtime. The separate 42-check S05 audit
 has nine passes and 33 stale-source rejections, with VM108 first. No historical
 producer identity, independent-review status or compatibility disposition was
 rewritten. The pinned-original Q046 observations and paired candidate field mapping are
-now recorded. The native repeat-query deviation remains pending independent
-review.
+now recorded. The native repeat-query deviation remains pending independent review. Candidate-only explicit-peer disconnect/rejoin and the broader ownership-site checks are recorded in the [Q046 ownership follow-up](q046-ownership-follow-up.md).

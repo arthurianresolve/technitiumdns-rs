@@ -33,7 +33,7 @@ matches these current builds. The paired Q046 field mapping and both lifecycle
 comparisons are now recorded in
 [candidate-resource-comparison.json](candidate-resource-comparison.json).
 The scoped native repeat-query decision remains pending independent review;
-broader Q046 ownership checks and S01 acceptance remain open.
+candidate ownership checks are recorded in [the Q046 follow-up](q046-ownership-follow-up.md), including explicit-peer disconnect/rejoin. Independent review, unmeasured owners and S01 acceptance remain open.
 
 The [latest registered verification record](campaign-verification-3b52ea51.json)
 at `3b52ea51` has **22 of 23 campaign checks passing**, including the new S04
