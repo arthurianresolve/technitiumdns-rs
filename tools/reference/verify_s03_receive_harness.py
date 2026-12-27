@@ -19,8 +19,10 @@ ARCHIVE_GROUP_SHA = 'd26fc0cabe1bb339923860bdab08fd8b8e0587d26cc3ac6366b5730fb6a
 PREVIOUS = ROOT / 'evidence/s03/receive-harness-1e53ee8f'
 PREVIOUS_SHA = 'b30ebc7b821c88aa001a8873f01be8d8c27f0ff1f160e84489dadb5f33b9ca78'
 RESOURCE_FOLDER = ROOT / 'evidence/s03/receive-harness-30cd01f2'
-FOLDER = ROOT / 'evidence/s03/receive-harness-70cfa3fb'
-GROUP_SHA = 'bd5fc62f18af0a385fb1df2e9ac9c607e43aa772c56e2b36a79e709e25a46db8'
+PRE_TTL = ROOT / 'evidence/s03/receive-harness-70cfa3fb'
+PRE_TTL_SHA = 'bd5fc62f18af0a385fb1df2e9ac9c607e43aa772c56e2b36a79e709e25a46db8'
+FOLDER = ROOT / 'evidence/s03/receive-harness-d91aae8d'
+GROUP_SHA = '3c02e3678a4f958a2f75452614b5d0a23a22abcba3d0a3d9d9de7816f90407a6'
 RESOURCE_SHA = '4b322909723967c1a7d176cec0f0365af6b6e579741fe8a211934d33c11e23f5'
 
 
@@ -136,7 +138,8 @@ def verify():
     # source. Preserve its exact report bytes without reconstructing that path.
     archived = [ARCHIVE / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, archived, ARCHIVE_GROUP_SHA, 'archived 18046747 receive harness')
-    for folder, digest in ((PREVIOUS, PREVIOUS_SHA), (RESOURCE_FOLDER, RESOURCE_SHA)):
+    for folder, digest in ((PREVIOUS, PREVIOUS_SHA), (RESOURCE_FOLDER, RESOURCE_SHA),
+                           (PRE_TTL, PRE_TTL_SHA)):
         previous = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, previous, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in previous], current=False)

@@ -50,7 +50,9 @@ eight branch observations. The certificate, key and raw profiles stay ignored.
 
 ## Current-source handshake qualification
 
-The [current reports](listener-tls-current-22a45fd9/) bind to runtime commit
+The [replay at `d91aae8d`](receive-harness-d91aae8d/README.md) repeated all 20 profiles after the DNSSEC lifetime correction. All four pairs remain pending.
+
+The [earlier reports](listener-tls-current-22a45fd9/) bind to runtime commit
 `22a45fd9` and its complete Rust source snapshot. Each of two independently
 built optimized nightly harnesses ran five cases twice. Both captured and
 replayed ten distinct LLVM profiles from their retained binaries. The combined

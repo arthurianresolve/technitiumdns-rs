@@ -13,8 +13,10 @@ from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_listener_tls_current.py'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-22a45fd9'
-GROUP_SHA = 'dd152017e7422025b05c7eec12d0c56a17e80baf68d60240872cf3eec671790f'
+PRE_TTL = ROOT / 'evidence/s03/listener-tls-current-22a45fd9'
+PRE_TTL_SHA = 'dd152017e7422025b05c7eec12d0c56a17e80baf68d60240872cf3eec671790f'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-d91aae8d'
+GROUP_SHA = '098b6a3763084303051c28e68e9730155f829b0168f21bef0544d9d322b6da4d'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',
@@ -38,7 +40,7 @@ def blob(commit, path):
     return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
 
 
-def validate(report):
+def validate(report, *, current=True):
     tool = collector()
     require(report['schema'] == 'technitiumdns-rs.s03-listener-tls-current.v1'
             and report['profile'] == 'nightly optimized release harness'
@@ -49,7 +51,7 @@ def validate(report):
     commit = report['runtime_commit']
     require(type(commit) is str and re.fullmatch('[a-f0-9]{40}', commit) is not None,
             'current listener TLS runtime revision is invalid')
-    qualify_runtime_source(report['runtime_source'], ROOT, commit)
+    qualify_runtime_source(report['runtime_source'], ROOT, commit, require_current=current)
     require(report['crate_tree'] == report['runtime_source']['objects']['crates'],
             'current listener TLS crate tree differs')
     selected_paths = {str(tool.SOURCE.relative_to(ROOT)), str(tool.RUST.relative_to(ROOT)),
@@ -59,14 +61,15 @@ def validate(report):
             'current listener TLS input inventory differs')
     for path, expected in report['inputs_sha256'].items():
         require(hashlib.sha256(blob(commit, path)).hexdigest() == expected
-                and hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected,
+                and (not current or hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected),
                 f'current listener TLS committed input differs: {path}')
     require(report['source_sha256'] == report['inputs_sha256'][str(tool.SOURCE.relative_to(ROOT))]
             and report['harness_sha256'] == report['inputs_sha256'][str(tool.RUST.relative_to(ROOT))]
-            and report['collector_sha256'] == hashlib.sha256((ROOT / COLLECTOR).read_bytes()).hexdigest(),
+            and report['collector_sha256'] == report['inputs_sha256'][COLLECTOR],
             'current listener TLS source or collector digest differs')
-    selected = tool.condition_sites(tool.SOURCE.read_text())
-    handshake_line = tool.handshake_start(tool.SOURCE.read_text())
+    source = blob(commit, tool.SOURCE.relative_to(ROOT)).decode()
+    selected = tool.condition_sites(source)
+    handshake_line = tool.handshake_start(source)
     require(report['condition_sites'] == selected and report['handshake_start_line'] == handshake_line,
             'current listener TLS source coordinates differ')
     require(report['handshake_mapping_status'] in (
@@ -160,10 +163,10 @@ def validate(report):
     return 2
 
 
-def validate_repetition(reports):
+def validate_repetition(reports, *, current=True):
     require(len(reports) == 2, 'current listener TLS independent build is missing')
     for report in reports:
-        validate(report)
+        validate(report, current=current)
     first, second = reports
     profiles = {row['profile_sha256'] for report in reports for rows in report['repetitions'] for row in rows}
     require(first['runtime_source'] == second['runtime_source']
@@ -190,6 +193,9 @@ def validate_repetition(reports):
 def verify():
     require(GROUP_SHA is not None, 'current listener TLS capture is not pinned')
     from reviewed_evidence import verify_group
+    archived = [PRE_TTL / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, archived, PRE_TTL_SHA, 'archived listener TLS harness')
+    validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
     paths = [FOLDER / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, paths, GROUP_SHA, 'current listener TLS harness')
     return validate_repetition([json.loads(path.read_bytes()) for path in paths])

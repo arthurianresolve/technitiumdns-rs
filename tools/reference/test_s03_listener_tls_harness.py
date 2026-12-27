@@ -1,13 +1,9 @@
 """Mutation checks for current-source listener TLS replay qualification."""
 
 import json
-from pathlib import Path
 import unittest
 
-from verify_s03_listener_tls_harness import ROOT, validate, validate_repetition
-
-
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-22a45fd9'
+from verify_s03_listener_tls_harness import FOLDER, PRE_TTL, validate, validate_repetition
 
 
 def report(name):
@@ -15,6 +11,13 @@ def report(name):
 
 
 class ListenerTlsHarnessTests(unittest.TestCase):
+    def test_archive_still_checks_handshake_outcomes(self):
+        previous = json.loads((PRE_TTL / 'a.json').read_bytes())
+        validate(previous, current=False)
+        previous['repetitions'][0][0]['handshake_branches'].pop()
+        with self.assertRaisesRegex(ValueError, 'handshake conditions are not both mapped'):
+            validate(previous, current=False)
+
     def test_two_builds_map_four_candidates_without_acceptance_credit(self):
         result = validate_repetition([report('a.json'), report('b.json')])
         self.assertEqual(result['candidate_pairs'], 4)
