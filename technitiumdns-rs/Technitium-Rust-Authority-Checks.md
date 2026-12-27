@@ -117,7 +117,7 @@ Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645ee
 
 ## Q040 Independent DNSSEC checks
 
-**Ordinary denial validation.** At `bb03ab7b` the [resolver package suite](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md#candidate-checks) passed, including 17 denial tests. The [RFC 8198 corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) maps 40 of 97 IDs in nine families to 53 distinct signed configurations. The [daemon replay](../evidence/s05/denial-corpus-608c18b5/README.md) used the specified questions for all 40 mapped IDs and 19 more. Direct RRSIG dispatch ended in REFUSED. The unknown-algorithm and disallowed-flag cases timed out. The 38 remaining IDs and additional variations still need coverage.
+**Ordinary denial validation.** At `bb03ab7b` the [resolver package suite](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md#candidate-checks) passed, including 17 denial tests. The [RFC 8198 corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) maps 40 of 97 IDs in nine families to 53 distinct signed configurations. The [daemon replay](../evidence/s05/denial-corpus-608c18b5/README.md) used the specified questions for all 40 mapped IDs and 19 more. Direct RRSIG dispatch ended in REFUSED. The unknown-algorithm and disallowed-flag cases timed out. The [corrected runtime](../evidence/s05/denial-corpus-647fc959/README.md) repeated these 59 IDs and added six DS lifetime cases. The 32 remaining IDs and additional variations still need coverage.
 
 | Corpus case | Specified and replayed query | Earlier library regression |
 |---|---|---|

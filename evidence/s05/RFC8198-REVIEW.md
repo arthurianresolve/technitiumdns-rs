@@ -14,8 +14,9 @@ tracks the ordinary validation fixes and their candidate checks. The
 [97-case corpus](RFC8198-REVIEW-CORPUS.json) preserves the initial mapping
 of 40 IDs to 53 signed library configurations. The [ordinary daemon replay](denial-corpus-608c18b5/README.md)
 exercised 59 IDs, including those 40, in 77 profiles per pass. It records
-the direct RRSIG refusal and two timeout profiles separately. The other
-38 IDs, family variations and independent review remain open.
+the direct RRSIG refusal and two timeout profiles separately. The [corrected daemon and paired lifetime checks](denial-corpus-647fc959/README.md)
+repeated the 59 and added six distinct cases. The other 32 IDs, family
+variations and independent review remain open.
 
 Scope: RFC 8198 NSEC and NSEC3 denial-proof reuse for S05-VALIDATION-002 / Q040.
 Review against [RFC 8198](https://www.rfc-editor.org/rfc/rfc8198), RFC 4035,

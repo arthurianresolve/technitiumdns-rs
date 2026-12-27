@@ -6,6 +6,13 @@ A report describes the source, inputs, build and schedule it names. Some
 archived filenames contain `current`. Use the source checks below to determine
 which reports still apply to the checked-out runtime.
 
+## DNSSEC validation lifetimes
+
+The [validation lifetime correction](s05/denial-corpus-647fc959/README.md)
+at `647fc959` reopened [runtime qualification](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness).
+The integrated verifier passed Q045 and stopped at the forwarding replay.
+The earlier results below describe their recorded builds.
+
 ## Resource reporting changes at `0dc9aa56`
 
 At `6b3261d7`, 13 of the 18 [registered campaigns](campaign-inputs.json)

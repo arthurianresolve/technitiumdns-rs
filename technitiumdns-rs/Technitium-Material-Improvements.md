@@ -26,6 +26,13 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
+The [validation lifetime correction](../evidence/s05/denial-corpus-647fc959/README.md)
+at `647fc959` reopened [runtime qualification](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness).
+The integrated verifier passed Q045 and stopped at the forwarding replay.
+The earlier results below describe their recorded builds.
+
+### Earlier campaigns
+
 At `6b3261d7`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.json) passed their individual checks. The five transport inventory, mapping and profile checks still need requalification. Each report retains its producer commit.
 
 | Campaigns | Recorded evidence | Required follow-up |
@@ -34,7 +41,7 @@ At `6b3261d7`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.j
 | Five transport checks | [Inventory, mapping and three profile groups](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-06127c1f) | Requalify current-source inventory and listener evidence; review eleven proposed pairs, duplicate counter blocks and unmeasured functions. |
 | Egress and TLS harness | [Eight current profiles at `30cd01f2`](../evidence/s03/release-harness-current-30cd01f2/README.md) | Independently review four candidate pairs. |
 | UDP receive harness | [Twelve relocated profiles at `70cfa3fb`](../evidence/s03/receive-harness-70cfa3fb/README.md) | Independently review the receive and truncation pairs. |
-| Current listener TLS | [Twenty profiles at `22a45fd9`](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) | Four candidate pairs remain pending independent review; this campaign is current for its declared inputs only. |
+| Current listener TLS | [Twenty profiles at `22a45fd9`](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) | Four candidate pairs remain pending independent review; the harness now tracks the full runtime in the input registry. |
 
 At `6b3261d7`, the [full verifier](../tools/reference/verify_evidence.py) passed Q045 and integrated forwarding, then stopped at the S03 inventory's runtime check. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from registered replay campaigns.
 

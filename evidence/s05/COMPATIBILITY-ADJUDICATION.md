@@ -11,22 +11,22 @@ still need the [common checks](#common-requirements-before-a-decision).
 
 ## Current-source freshness
 
-**All 32 checks in the later S05 block passed separately at `3604b074`.** They include
-the [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md),
-[VM108 mixed-TTL replay](../s15/vm108-cache-608c18b5/README.md) and
-[ordinary denial checks](#ordinary-dnssec-denial-validation).
-The 50 case-specific gaps remain open.
+The [DNSSEC lifetime fix](denial-corpus-647fc959/README.md) at `647fc959`
+reopened runtime qualification. At `42fb14fd`, the [integrated verifier](../../tools/reference/verify_evidence.py)
+passed Q045 and stopped at the forwarding replay's runtime check.
+All [18 registered campaigns](../campaign-inputs.json) required a refresh.
+Seventeen rejected the runtime binding. The client-admission checker
+also detected a source mismatch.
 
-**Integrated acceptance remains open.** At the same revision, the
-[full verifier](../../tools/reference/verify_evidence.py) passed Q045 and
-integrated forwarding, then stopped at the
-[S03 inventory](../s03/current-refresh-06127c1f/README.md), before reaching
-those 32 checks. Of the [18 registered campaigns](../campaign-inputs.json),
-13 passed individually. The inventory, mapping, listener and HTTP checks
-rejected the runtime after the resource reporting change at `0dc9aa56`.
-The [client-admission report](../s03/current-refresh-06127c1f/client-admission-cli.json)
-also needs a refresh because its source hash differs from
-[`tdnsd` main](../../crates/tdnsd/src/main.rs).
+Three of the 33 later checks passed separately. They covered ordinary
+denials, the six lifetime cases and original waiter continuations.
+The other 30 rejected earlier runtime evidence. S05 remains open.
+
+### Earlier verification
+
+At `3604b074`, 13 registered campaigns and all 32 then-existing later
+checks passed separately. The five S03 checks were still stale. The
+following results apply to the builds linked in the table.
 
 | Verified scope | Result |
 | --- | --- |
@@ -64,12 +64,13 @@ correction. The sibling-zone wrap was a negative control. Checking both NSEC
 endpoints against the SOA namespace alone cannot establish signer identity
 across nested zones.
 
-The [signed daemon replay](denial-corpus-608c18b5/README.md) exercised
+The [repeated signed daemon replay](denial-corpus-647fc959/README.md) exercised
 **59 of 97 corpus IDs** in 77 profiles per pass. It covered all 40 IDs
 from the [original mapping](RFC8198-REVIEW-CORPUS.json) and 19 additional
 IDs. Two passes in opposite order used 154 fresh processes, with 322
-client replies and 878 observed upstream requests. **38 IDs** remain
-outside the schedule.
+client replies and 878 observed upstream requests. The [paired lifetime replay](denial-corpus-647fc959/README.md)
+adds six distinct IDs across 104 processes and 392 replies. Together the
+two schedules exercised **65 of 97 IDs**. The other **32** remain open.
 
 The daemon replay used the corpus questions in the middle column. The
 [earlier library tests](../../crates/tdns-resolver/tests/denial_review.rs)
@@ -182,7 +183,7 @@ observations and review.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Integrated comparisons | Refresh the five S03 checks and finish the [integrated reruns](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates), including recursion suppression (Q009) and egress changes (Q031) through the resolver. Preserve historical results and failed attempts. |
+| Integrated comparisons | Refresh stale runtime checks and finish the [integrated reruns](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates), including recursion suppression (Q009) and egress changes (Q031) through the resolver. Preserve historical results and failed attempts. |
 | Operational qualification | Agree on Q042 service limits and a representative workload before assessing sustained load, lock and admission costs, or session capacity. |
 | Structural coverage | Measure condition occurrences on the current build and review the proposed MC/DC pairs against the complete set of critical decisions. |
 | Independent review and acceptance | Record the reviewer, candidate commit, original and Rust observations or explicit reference gap, field-level decision and applicable passing integrated rerun. Link a reviewed slice acceptance record before accepting S05. |
@@ -196,7 +197,7 @@ differences separately from compatibility matches.
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
 | S05-ADAPTIVE-UPSTREAM | Physical peer and daemon checks exercised opt-in latency preference, bounded recovery probes and retry spacing. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
-| S05-VALIDATION-TTL-CAP | [Signed library tests](../../crates/tdns-resolver/tests/validation_reuse.rs) reproduced a zero DS TTL becoming positive before the fix. Reuse now respects fresh data and signature TTLs and the remaining proof lifetime. | Compare zero and shorter TTLs with pinned Technitium. Run the six [DS-REUSE-RECEIVED-TTL cases](RFC8198-REVIEW-CORPUS.json) through the daemon, including eviction and retention checks. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
+| S05-VALIDATION-TTL-CAP | In the [paired replay](denial-corpus-647fc959/README.md), a 15-second signature yielded a later 59-second DS reply before correction and 14 seconds after. Zero-TTL DS replies added no positive cache charge. The [clock controls](../../crates/tdns-resolver/tests/validation_reuse.rs) reject reuse outside the signature window. | Compare zero and shorter TTLs with pinned Technitium and repeat signed integration. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
 | S05-NSEC3-OPTOUT-AD | In the [signed replay](denial-corpus-608c18b5/README.md), opt-out NXDOMAIN and wildcard responses cleared AD. The non-opt-out NXDOMAIN and exact-owner controls set AD. | Compare complete and incomplete opt-out responses with pinned Technitium. Check the unsigned referral separately. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
 | S05-DS-OPTOUT-COMPLETE | For `c.example. DS`, the [complete opt-out proof](denial-corpus-608c18b5/README.md) returned NOERROR with AD clear. Omitting the closest provable encloser returned SERVFAIL. | Compare both proofs with pinned Technitium. Repeat with an integrated signed authority and cover child-apex and mixed parent/child proofs. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |
 | S05-DNAME-OWNER-NODATA | [NSEC and NSEC3](denial-corpus-608c18b5/README.md) both yielded authenticated A NODATA at the DNAME owner and SERVFAIL for denial below it. | Compare both cases with pinned Technitium. Check descendant redirection and denial at a CNAME target. | Should DNAME permit exact-owner NODATA while preventing denial below the owner? |
