@@ -194,7 +194,13 @@ def validate(records: list[dict]) -> dict:
         admission = sample["client_admission"]
         expect(admission["request_slots"], key, state="unavailable", value=None)
         if admission.get("qpm_sample_present") is True:
-            if type(admission.get("qpm_sample_entries")) is not int or admission["qpm_sample_entries"] < 0:
+            # Each sampled client adds a /32 and shares one /24. Only the
+            # native deadline case also completes a query from the TCP IP.
+            count = admission.get("qpm_sample_entries")
+            clients = sample["stats"]["unique_clients"]
+            if type(clients) is not int or clients not in (0, 1, 2):
+                fail(f"unexpected client count in {key}")
+            if type(count) is not int or count not in (0, 2, 3) or count > clients + 1:
                 fail(f"invalid QPM sample count in {key}")
         else:
             expect(admission, key, qpm_sample_present=False, qpm_sample_entries=None)
@@ -219,6 +225,11 @@ def validate(records: list[dict]) -> dict:
 
 def exercise_controls(records: list[dict]) -> list[str]:
     controls: list[tuple[str, list[dict]]] = []
+
+    bad_qpm = copy.deepcopy(records)
+    one(bad_qpm, "sample", server="native", phase="after_shutdown")["client_admission"].update(
+        qpm_sample_present=True, qpm_sample_entries=4)
+    controls.append(("impossible subnet sample for the loopback clients", bad_qpm))
 
     bad_queue = copy.deepcopy(records)
     row = next(item for item in bad_queue if item.get("record") == "queue_pressure")
@@ -294,7 +305,11 @@ def deterministic_projection(report: dict) -> dict:
             "cache": row["cache"],
             "stats": row["stats"],
             "tls": row["encrypted_connections"],
-            "client_admission": row["client_admission"],
+            # The ten-second QPM timer is independent of the caller phases.
+            # Retain presence and counts in the observations after validating
+            # them above. Compare all other admission fields exactly.
+            "client_admission": {key: value for key, value in row["client_admission"].items()
+                                 if key not in ("qpm_sample_present", "qpm_sample_entries")},
         }
     return {
         "configured": report["metadata"]["configured"],
@@ -376,6 +391,7 @@ def main() -> int:
             "unavailable waiter, failure-cache, cache-charge, expiry and upstream-socket values stay unavailable",
             "RSS is sampled with no configured budget",
         ],
+        "qpm_sampling": "The periodic subnet snapshot may be absent, empty or contain one /24 and one or two /32 entries. Loopback bypasses enforcement.",
         "process_sample_bounds": {"rss_delta_bytes_max": 64 * 1024 * 1024,
                                   "file_descriptor_delta_max": 16,
                                   "socket_descriptor_delta_max": 8},
