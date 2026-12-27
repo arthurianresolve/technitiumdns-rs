@@ -1,129 +1,196 @@
 {
+  "schema": "q046-original-comparison-v2",
   "case_id": "S01-RESOURCE-001",
   "verdict": "two fresh original captures agree within declared process-sample bounds",
-  "source_commit": "47368df6c421b62ac7c37411ebb6acf6c1797e24",
+  "source_commit": "c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0",
   "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7",
   "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
   "dotnet_sdk": "10.0.405",
-  "input_sha256": "24ab21d068e0fa1d7df84cb5c5a253d0be98418a0cc9432318eaa687498da94e",
-  "runner_dll_sha256": "acd9b13e20e89de3d024108aeded861689044b745d466ef693ae0eb7746d737e",
+  "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
+  "runner_dll_sha256": "7ac401118f1abcb2d280b0236a6df1aa2b25e80a55261f8c8ffa05ea70a773f4",
   "capture_sha256": {
-    "a": "4cbf1d0910daa56f0b80548386984f7cf9cc411cac1027b87d62aab09707039c",
-    "b": "01a2c18d5bb8fb4ccfc565874a87b8c6755bf7448b3bc6d6814185bf1ff041b0"
+    "a": "ba7da47f2f5930298c2a644e429ae0a1511dd3951cbab517119f107d567851cd",
+    "b": "7a6e785bb8a59d370f78d12b9b97452eb0edcc2b9e68b586368c54c3661b11fc"
   },
   "network_namespaces": [
-    "net:[4026532712]",
-    "net:[4026532768]"
+    "net:[4026532658]",
+    "net:[4026532713]"
   ],
   "deterministic_assertions": [
     "effective worker limit and queue allowance",
     "bounded queue admission at capacity and complete drain",
     "native and explicit DoT flight cleanup through caller disconnect and peer release",
+    "explicit UDP forwarder flight cleanup through caller disconnect and peer release",
     "busy and idle DoT connection reservation, reuse, and source timer retirement",
-    "cache records and lifetime query counters",
+    "iterative root bootstrap and queued A retry separated from post-release traffic",
+    "correlated rejoin and warm DNS replies, cache records and lifetime query counters",
     "unavailable waiter, failure-cache, cache-charge, expiry and upstream-socket values stay unavailable",
     "RSS is sampled with no configured budget"
   ],
+  "qpm_sampling": "The periodic subnet snapshot may be absent, empty or contain one /24 and one or two /32 entries. Loopback bypasses enforcement.",
   "process_sample_bounds": {
     "rss_delta_bytes_max": 67108864,
     "file_descriptor_delta_max": 16,
     "socket_descriptor_delta_max": 8
   },
   "observed_process_sample_deltas": {
+    "explicit_dot/after_rejoin": {
+      "rss_delta_bytes": 835584,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
     "explicit_dot/after_shutdown": {
-      "rss_delta_bytes": 1204224,
+      "rss_delta_bytes": 720896,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_tls_retirement": {
-      "rss_delta_bytes": 1187840,
+      "rss_delta_bytes": 753664,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/expired_idle_before_maintenance": {
-      "rss_delta_bytes": 1175552,
+      "rss_delta_bytes": 4198400,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_caller_disconnect": {
-      "rss_delta_bytes": 131072,
+      "rss_delta_bytes": 40960,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 147456,
+      "rss_delta_bytes": 16384,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_reply": {
-      "rss_delta_bytes": 1126400,
+      "rss_delta_bytes": 823296,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_sampling_and_reuse": {
-      "rss_delta_bytes": 1167360,
+      "rss_delta_bytes": 876544,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_before_connection": {
-      "rss_delta_bytes": 462848,
+      "rss_delta_bytes": 53248,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/two_callers": {
+      "rss_delta_bytes": 40960,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_peer_release": {
+      "rss_delta_bytes": 139264,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_rejoin": {
+      "rss_delta_bytes": 147456,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_shutdown": {
+      "rss_delta_bytes": 741376,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/held_after_caller_disconnect": {
+      "rss_delta_bytes": 159744,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 159744,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/idle_before_connection": {
+      "rss_delta_bytes": 53248,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/two_callers": {
+      "rss_delta_bytes": 147456,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_deadline_release": {
-      "rss_delta_bytes": 360448,
+      "rss_delta_bytes": 118784,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_peer_release": {
-      "rss_delta_bytes": 499712,
+      "rss_delta_bytes": 32768,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_rejoin": {
+      "rss_delta_bytes": 12288,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/after_shutdown": {
-      "rss_delta_bytes": 1191936,
+      "rss_delta_bytes": 737280,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/deadline_after_rejoin": {
-      "rss_delta_bytes": 479232,
+      "rss_delta_bytes": 167936,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/deadline_survivor_waiting": {
-      "rss_delta_bytes": 483328,
+      "rss_delta_bytes": 180224,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/held_after_caller_disconnect": {
-      "rss_delta_bytes": 532480,
+      "rss_delta_bytes": 16384,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 524288,
+      "rss_delta_bytes": 20480,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/idle": {
-      "rss_delta_bytes": 438272,
+      "rss_delta_bytes": 24576,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "native/idle_after_queue_drain": {
-      "rss_delta_bytes": 458752,
+      "rss_delta_bytes": 28672,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/two_callers": {
+      "rss_delta_bytes": 45056,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     }
   },
   "negative_controls_rejected": [
+    "impossible subnet sample for the loopback clients",
     "changed queue admission",
     "shared work ended after first caller",
     "deadline rejoin lost survivor response",
-    "missing native post-release peer query",
+    "missing explicit UDP lifecycle",
+    "queued UDP retry attributed to the post-release window",
+    "unexpected explicit_udp repeat",
+    "missing explicit_udp warm answer",
+    "unexpected explicit_dot repeat",
+    "missing explicit_dot warm answer",
+    "lost held DoT transaction",
     "missing sample phase",
     "duplicate sample phase",
     "unavailable worker waiters encoded as zero"
   ],
-  "independent_review": "pending"
+  "independent_review": "pending",
+  "observations_sha256": "d5a47b56723a3cbaf5165fc5e7ce6f8d43eaa20a2bed515514059b52d97d6fa4"
 }

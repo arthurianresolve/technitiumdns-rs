@@ -1,5 +1,36 @@
 # Requalification checkpoint
 
+## Q046 configured routes and cached wire TTLs
+
+The [fresh comparison](candidate-resource-comparison.json) was produced at
+`c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0`, including remote `071615a3`.
+Both sides ran twice after the merge. The first pair at `5f203344` passed
+before the DNAME changes arrived. Its in-progress workspace build was
+interrupted and the combined tree was rebuilt and retested.
+
+The [original observer](original-resource-reporting/README.md) recorded 28
+phases per trial. Each Rust capture contains 35 checkpoints across the
+four configured peer schedules and a separate deadline schedule. The
+[offline replay](q046-ownership-follow-up.md#reproduction) reproduced the
+comparison and both candidate reports byte for byte. It rejected 14 original
+and 25 candidate mutations, including a queued iterative retry attributed
+to the wrong window and the earlier warm TTL of 60. The [TTL change](q046-ownership-follow-up.md#cached-reply-ttls)
+now gives 59 on the same warm schedule as Technitium.
+
+On Rust 1.99.1, the locked workspace build, formatting and all-target
+Clippy with warnings denied passed. The socket-safe locked offline workspace
+run passed **1,136 tests, zero failures and 16 explicit ignores** with
+`CARGO_PROFILE_TEST_DEBUG=0` and `CARGO_INCREMENTAL=0`. Rustdoc for
+`tdns-wire` and `tdns-resolver` passed with warnings denied. The 17
+deviation and freshness tests passed.
+
+The 23 campaigns in [the registry](../campaign-inputs.json) all require
+requalification at this revision. The integrated verifier stops at the
+archived forwarder's runtime-source check. The earlier DNAME and VM108
+records below retain their own scope. Q046 does not grant campaign,
+decision-coverage or slice acceptance credit. Review of the corrected
+observation, unmeasured owners and S01 acceptance remain open.
+
 ## Authenticated positive DNAME correction
 
 Runtime `6f3bb89a` fixes the independently reproduced synthesized-CNAME failure.
@@ -94,14 +125,10 @@ added 80 fresh daemons. Normalizers and exporters reproduced and audited the
 published bytes. The rejection suites cover wrong features, changed compiled
 roles, reused artifacts, missing observations and incorrect cache selections.
 
-The merged candidate `fb8e0476` includes remote `f2a3d5e6` and the new
-[pinned-original resource telemetry](original-resource-reporting/README.md).
-That remote changed evidence, tools and plans; its complete Rust runtime tree
-matches these current builds. The paired Q046 field mapping and both lifecycle
-comparisons are now recorded in
-[candidate-resource-comparison.json](candidate-resource-comparison.json).
-The scoped native repeat-query decision remains pending independent review;
-candidate ownership checks are recorded in [the Q046 follow-up](q046-ownership-follow-up.md), including explicit-peer disconnect/rejoin. Independent review, unmeasured owners and S01 acceptance remain open.
+The earlier candidate `fb8e0476` included remote `f2a3d5e6` and the initial
+original-server resource telemetry. Its native retry interpretation has been
+[superseded](original-resource-reporting/README.md#why-the-native-repeat-observation-changed).
+The new paired observations are recorded separately above.
 
 The [latest registered verification record](campaign-verification-3b52ea51.json)
 at `3b52ea51` has **22 of 23 campaign checks passing**, including the new S04

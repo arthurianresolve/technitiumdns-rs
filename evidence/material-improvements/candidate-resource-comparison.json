@@ -1,170 +1,314 @@
 {
-  "schema": "q046-resource-comparison-v1",
+  "schema": "q046-resource-comparison-v2",
   "case_id": "S01-RESOURCE-001",
-  "verdict": "candidate fields and deadline/rejoin lifecycle compared; one scoped repeat-query deviation awaits independent review",
-  "candidate_source_commit": "47368df6c421b62ac7c37411ebb6acf6c1797e24",
-  "candidate_daemon_sha256": "c8877a9be41e8495167d28b0fe89386bfbe29ea763c600f2e8964d53c28c6a75",
+  "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
+  "candidate_source_commit": "c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0",
+  "candidate_daemon_sha256": "39537ee78b4f76e03f81044ed667ba191a38a1c82a255efa4dba7925aab227bd",
+  "lockfile_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
+  "rustc": "1.99.1",
+  "target": "x86_64-unknown-linux-gnu",
+  "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 1405861,
-      "sha256": "b957206ec1a0e833518e46045f0539baef54c3bee07bdb3a235031c6a2fd0b37"
+      "process_id": 1586113,
+      "sha256": "415a667855268890e40a01ae4cec48a10f0d963f0f8e2762a586f79543542e17"
     },
     "b": {
-      "process_id": 1406075,
-      "sha256": "eb290ac76506d171f397865a848b70f05468fb0b9360c188afb975e5f638be6b"
+      "process_id": 1586235,
+      "sha256": "18742a96dfe065ee59449094246d2b955bd511ddb69ae16b0071c09991e4b415"
     }
   },
-  "original_source_commit": "47368df6c421b62ac7c37411ebb6acf6c1797e24",
+  "original_source_commit": "c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0",
   "original_dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7",
   "original_technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
   "original_captures": {
-    "a": "4cbf1d0910daa56f0b80548386984f7cf9cc411cac1027b87d62aab09707039c",
-    "b": "01a2c18d5bb8fb4ccfc565874a87b8c6755bf7448b3bc6d6814185bf1ff041b0"
+    "a": "ba7da47f2f5930298c2a644e429ae0a1511dd3951cbab517119f107d567851cd",
+    "b": "7a6e785bb8a59d370f78d12b9b97452eb0edcc2b9e68b586368c54c3661b11fc"
   },
-  "candidate_route_scope": "Rust native resolver service with a synthetic configured UDP route; the pinned original lifecycle used its built-in iterative native resolver. Ownership and client-deadline behavior are paired, while total iterative peer counts are not treated as identical workloads.",
+  "original_observations_sha256": "d5a47b56723a3cbaf5165fc5e7ce6f8d43eaa20a2bed515514059b52d97d6fa4",
   "field_mapping": [
     {
       "original": "configured.effective_workers",
       "original_value": 1,
-      "candidate": "native_resource_budget.worker_limit",
-      "candidate_value": 1,
-      "result": "matched configured limit"
+      "candidate": "native.worker_limit / forwarder.active_limit",
+      "candidate_value": [
+        1,
+        1
+      ],
+      "result": "Matched configured limit"
     },
     {
       "original": "configured.resolver_queue_capacity",
       "original_value": 50,
-      "candidate": "native_resource_budget.foreground_queue_allowance",
-      "candidate_value": 50,
-      "result": "matched configured allowance; candidate queue saturation has a separate regression"
+      "candidate": "native.foreground_queue_allowance / forwarder.queue_limit",
+      "candidate_value": [
+        50,
+        50
+      ],
+      "result": "Matched allowance. The original task-pool saturation test is separate."
     },
     {
       "original": "resolver_pool.sampled_queue_occupancy",
       "original_value": 0,
-      "candidate": "no equivalent queue-occupancy field",
-      "candidate_value": null,
-      "result": "not directly comparable; worker-acquisition waiters are reported separately"
+      "candidate": "forwarder.queued_in_use",
+      "candidate_value": 0,
+      "result": "Both idle queues during the held flight. Native has no equivalent occupancy counter."
     },
     {
       "original": "resolver_pool.worker_acquisition_waiters",
       "original_value": {
+        "value": null,
         "state": "unavailable",
-        "value": null
+        "reason": "The original TaskPool exposes worker and queue limits but no acquisition-waiter counter."
       },
-      "candidate": "native_resource_budget.worker_acquisition_waiters",
+      "candidate": "native.worker_acquisition_waiters",
       "candidate_value": 0,
-      "result": "candidate measures a field the pinned original does not expose"
+      "result": "Measured only on Rust"
     },
     {
       "original": "resolver_pool.sampled_flight_keys",
       "original_value": 1,
-      "candidate": "native_resource_budget.flights",
-      "candidate_value": 1,
-      "result": "matched held-flight ownership"
+      "candidate": "native.flights / forwarder.single_flights",
+      "candidate_value": [
+        1,
+        1
+      ],
+      "result": "Matched through release for both transports"
     },
     {
-      "original": "client lifetime query counter",
+      "original": "client_query_count_delta",
       "original_value": 1,
       "candidate": "client_admission / resolver_counters",
-      "candidate_value": "not the same cumulative counter",
-      "result": "not directly comparable"
+      "candidate_value": null,
+      "result": "Different counter scope"
     },
     {
       "original": "cache.sampled_total_records",
-      "original_value": "record count",
-      "candidate": "native_resource_budget.cache_entries and cache_reserved_bytes",
-      "candidate_value": "entry count and retained charge",
-      "result": "different accounting units and cache ownership; no numeric parity claim"
+      "original_value": "DNS records",
+      "candidate": "cache_entries and cache_reserved_bytes",
+      "candidate_value": "entries and charged bytes",
+      "result": "Different units. Check publication and warm hits separately."
     },
     {
       "original": "process.rss_bytes and socket_file_descriptors",
-      "original_value": "sampled bytes and process descriptor count",
-      "candidate": "resource_budget.rss_bytes; descriptor count unavailable",
-      "candidate_value": "sampled RSS only",
-      "result": "RSS has no configured budget; process descriptor totals are not reported by the candidate"
+      "original_value": "sampled process totals",
+      "candidate": "resource_budget.rss_bytes",
+      "candidate_value": "sampled RSS without a budget",
+      "result": "Rust does not report process socket totals."
     },
     {
-      "original": "encrypted_connections TLS idle/retirement entries",
-      "original_value": "pool entries and idle state",
-      "candidate": "managed_connections_reserved/claimed plus encrypted-pool peer tests",
-      "candidate_value": "project-managed reservations; no per-protocol physical socket total",
-      "result": "ownership counters and peer reuse are separate evidence"
+      "original": "encrypted_connections",
+      "original_value": "busy and idle TLS entries",
+      "candidate": "managed_connections_reserved and managed_connections_claimed",
+      "candidate_value": "global and per-upstream reservations and claims",
+      "result": "The peer independently verifies reuse. Retirement timers are outside the match."
     },
     {
-      "original": "worker waiters, cache bytes/failures/expiry records and upstream socket ownership",
-      "original_value": "unavailable or unconfigured",
-      "candidate": "worker_acquisition_waiters and project-owned cache/connection counters; other sockets unavailable",
-      "candidate_value": "measured where project owned",
-      "result": "availability is explicit; unavailable is not treated as zero"
+      "original": "cache byte charges, failure entries, expiry records and upstream socket ownership",
+      "original_value": "unavailable",
+      "candidate": "cache_reserved_bytes, failure_entries, failure_expiry_records",
+      "candidate_value": "project-owned counters",
+      "result": "Other upstream sockets remain unattributed."
     },
     {
-      "original": "client QPM for loopback capture",
-      "original_value": "not measured; loopback bypasses QPM",
-      "candidate": "client_admission snapshot",
+      "original": "loopback QPM enforcement",
+      "original_value": "bypassed",
+      "candidate": "client_admission",
       "candidate_value": "separate counters",
-      "result": "not a matched admission trial"
+      "result": "No matched admission pressure trial"
+    },
+    {
+      "original": "established TCP clients",
+      "original_value": [
+        2,
+        1,
+        0
+      ],
+      "candidate": "waiters_in_use",
+      "candidate_value": [
+        2,
+        2,
+        0,
+        1
+      ],
+      "result": "TCP closure precedes waiter expiry. The fourth sample includes the UDP rejoin."
+    },
+    {
+      "original": "resolver_pool.flight_limit",
+      "original_value": {
+        "value": null,
+        "state": "unconfigured",
+        "reason": "The original resolver flight dictionary has no separate configured ceiling."
+      },
+      "candidate": "native.foreground_flight_limit",
+      "candidate_value": 51,
+      "result": "An additional Rust ceiling"
     }
   ],
   "lifecycle_comparison": {
-    "all_callers_disconnect_then_rejoin": {
-      "original": {
-        "messages_sent": 3,
-        "peer_queries_including_native_bootstrap": 3,
-        "post_release_peer_queries": 1,
-        "flight_after_disconnect": 1,
-        "rejoin_answer_wire": "11fa81800001000100000001066e6174697665087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000"
+    "native_udp": {
+      "original_route": "explicit_udp",
+      "original_peer_queries": 1,
+      "candidate_peer_queries": 1,
+      "post_release_queries_each": 0,
+      "warm_queries_each": 0,
+      "rejoin_wire_identical": true,
+      "warm_wire_identical": true,
+      "rejoin_ttl": 60,
+      "warm_ttl": 59,
+      "candidate_waiters": {
+        "two_callers": 2,
+        "after_first_disconnect": 2,
+        "after_both_disconnect": 0,
+        "after_rejoin": 1
       },
-      "candidate": {
-        "configured_route_peer_queries": 1,
-        "post_release_peer_queries": 0,
-        "flight_after_disconnect": 1,
-        "rejoin_rcode": "NOERROR"
+      "quiescent_after_shutdown": true
+    },
+    "explicit_udp": {
+      "original_route": "explicit_udp",
+      "original_peer_queries": 1,
+      "candidate_peer_queries": 1,
+      "post_release_queries_each": 0,
+      "warm_queries_each": 0,
+      "rejoin_wire_identical": true,
+      "warm_wire_identical": true,
+      "rejoin_ttl": 60,
+      "warm_ttl": 59,
+      "candidate_waiters": {
+        "two_callers": 2,
+        "after_first_disconnect": 2,
+        "after_both_disconnect": 0,
+        "after_rejoin": 1
       },
-      "result": "candidate preserves the held flight and serves the rejoin from one exchange; original emitted one post-release native A query after its iterative bootstrap/held work"
+      "quiescent_after_shutdown": true
+    },
+    "native_dot": {
+      "original_route": "explicit_dot",
+      "original_peer_queries": 1,
+      "candidate_peer_queries": 1,
+      "post_release_queries_each": 0,
+      "warm_queries_each": 0,
+      "rejoin_wire_identical": true,
+      "warm_wire_identical": true,
+      "rejoin_ttl": 60,
+      "warm_ttl": 59,
+      "candidate_waiters": {
+        "two_callers": 2,
+        "after_first_disconnect": 2,
+        "after_both_disconnect": 0,
+        "after_rejoin": 1
+      },
+      "quiescent_after_shutdown": true,
+      "reuse": {
+        "accepted_connections": 1,
+        "accepted_queries": 2,
+        "reply": "120281800001000100000001057265757365087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000"
+      }
+    },
+    "explicit_dot": {
+      "original_route": "explicit_dot",
+      "original_peer_queries": 1,
+      "candidate_peer_queries": 1,
+      "post_release_queries_each": 0,
+      "warm_queries_each": 0,
+      "rejoin_wire_identical": true,
+      "warm_wire_identical": true,
+      "rejoin_ttl": 60,
+      "warm_ttl": 59,
+      "candidate_waiters": {
+        "two_callers": 2,
+        "after_first_disconnect": 2,
+        "after_both_disconnect": 0,
+        "after_rejoin": 1
+      },
+      "quiescent_after_shutdown": true,
+      "reuse": {
+        "accepted_connections": 1,
+        "accepted_queries": 2,
+        "reply": "120281800001000100000001057265757365087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000"
+      }
     },
     "deadline_rejoin": {
-      "original": {
-        "client_timeout_ms": 1200,
-        "survivor_start_delay_ms": 600,
-        "first_rcode": 2,
-        "first_ede_codes": [
-          0
-        ],
-        "peer_queries": 1,
-        "post_release_peer_queries": 0,
-        "survivor_replies": 1,
-        "rejoin_replies": 1
-      },
-      "candidate": {
-        "client_timeout_ms": 1200,
-        "survivor_start_delay_ms": 600,
-        "first_rcode": "SERVFAIL",
-        "first_ede_codes": [
-          0
-        ],
-        "peer_queries": 1,
-        "post_release_peer_queries": 0,
-        "survivor_rcode": "NOERROR",
-        "rejoin_rcode": "NOERROR",
-        "warm_lookup_post_release_peer_queries": 0
-      },
-      "result": "matched timeout, EDE 0, retained flight, survivor/rejoin answers and one peer exchange"
+      "client_timeout_ms": 1200,
+      "first_ede_codes": [
+        0
+      ],
+      "first_rcode": "SERVFAIL",
+      "peer_queries": 1,
+      "post_release_peer_queries": 0,
+      "rejoin_rcode": "NOERROR",
+      "rejoin_reply": "120e8180000100010000000108646561646c696e65087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000",
+      "survivor_rcode": "NOERROR",
+      "survivor_reply": "120d8180000100010000000108646561646c696e65087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000",
+      "survivor_start_delay_ms": 600,
+      "warm_lookup_post_release_peer_queries": 0,
+      "warm_reply": "120f8180000100010000000108646561646c696e65087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003b0004c000022e00002904d0000000000000"
     }
   },
+  "scope": [
+    "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
+    "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
+    "Original forced idle retirement and Rust shutdown release are distinct checks.",
+    "No equivalence inferred for iterative traffic, waiter visibility, RSS, socket totals or performance."
+  ],
   "compatibility_decision": {
     "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
-    "original_observation": "Both pinned-original trials recorded three native peer queries total, including one additional native A query after peer release; the third UDP caller still received a valid answer and the flight drained.",
-    "candidate_observation": "Both current Rust captures kept one flight after both TCP callers disconnected, returned the rejoin answer from the held response, and observed zero post-release peer queries.",
-    "intended_result": "Complete the rejoined lookup from the retained shared flight without issuing a redundant post-release peer A query.",
-    "reason": "Avoid redundant upstream work while preserving the successful client response and normal flight/cache cleanup.",
-    "scope": "The original used built-in iterative recursion and the Rust candidate used a configured synthetic UDP route. This decision covers the measured ownership/rejoin result, not total root-recursive query count.",
-    "regression": "crates/tdnsd/tests/q046_resource_comparison.rs;tools/reference/compare_q046_resource_reporting.py",
-    "review_status": "pending independent review"
+    "status": "superseded observation pending independent review",
+    "original_iterative_only": {
+      "record": "lifecycle",
+      "server": "native",
+      "transport": "udp",
+      "client_timeout_ms": 10000,
+      "join_observation_ms": 100,
+      "cancel_observation_ms": 1750,
+      "quiet_ms": 500,
+      "tcp_callers_disconnected": true,
+      "established_callers_while_held": 2,
+      "established_callers_after_first_disconnect": 1,
+      "established_callers_after_all_disconnects": 0,
+      "client_request_messages_sent": 3,
+      "client_query_count_delta": 1,
+      "flight_key_after_first_disconnect": 1,
+      "flight_key_after_all_disconnects": 1,
+      "flight_key_after_peer_release": 0,
+      "bootstrap_queries": 1,
+      "peer_queries_before_release": 2,
+      "peer_queries": 3,
+      "extra_peer_queries_after_release": 0,
+      "tls_accepts": null,
+      "surviving_udp_reply": "11fa81800001000100000001066e6174697665087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000",
+      "cache_records_after_reply": 2
+    },
+    "reason": "The old observer first drained queued packets after it answered. The retry was already queued before release. No intentional post-release behavior difference is established.",
+    "ttl": "Rust now rounds remaining lifetime to nearest seconds with ties to even. Both warm replies match the original byte for byte."
   },
   "negative_controls_rejected": [
-    "candidate lost original EDE 0 deadline result",
-    "candidate added a post-release peer query",
-    "candidate released the shared flight after disconnect",
-    "candidate omitted the rejoin sample"
+    "native_udp post-release repeat",
+    "native_udp missing rejoin",
+    "native_udp warm peer work",
+    "explicit_udp post-release repeat",
+    "explicit_udp missing rejoin",
+    "explicit_udp warm peer work",
+    "native_dot post-release repeat",
+    "native_dot missing rejoin",
+    "native_dot warm peer work",
+    "explicit_dot post-release repeat",
+    "explicit_dot missing rejoin",
+    "explicit_dot warm peer work",
+    "wrong transport",
+    "lost rejoin answer",
+    "missing deadline EDE",
+    "wrong deadline survivor ID",
+    "warm TTL still 60",
+    "lost shared flight",
+    "premature waiter release",
+    "released idle TLS claim",
+    "reconnected TLS peer",
+    "upstream reservation at shutdown",
+    "duplicate report",
+    "duplicate counter",
+    "unavailable represented as zero"
   ],
   "independent_review": "pending"
 }

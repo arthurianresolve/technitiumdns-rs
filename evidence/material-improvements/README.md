@@ -5,7 +5,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | Case | Implementation | Regression and observation |
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | Nine Python tests cover unrelated commits, changed/staged/deleted/new inputs, ignored Cargo configuration, missing revisions/paths, literal path handling and malformed registry entries. The campaign inventory remains partial. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon resource report | The held native UDP test observes one worker with two waiters, cancellation with the worker preserved, and final quiescence. The explicit-peer daemon regression holds one exchange with two callers, checks configured capacities and shared ownership, verifies cache reuse without another peer query, and reconciles shutdown. Busy collections remain unavailable. Resource limits beyond the reported owners remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Paired UDP and DoT](q046-ownership-follow-up.md) cover caller closure, waiter deadlines, retained flights, exact warm replies, same-stream reuse and shutdown. Busy collections remain unavailable. Independent review and broader resource accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -180,13 +180,10 @@ no extra warm peer work and quiescent shutdown. A held-worker shutdown control
 reports remaining ownership instead of a false zero. A before/after probe in
 isolated loopback namespaces observes zero explicit-peer frames from the
 pre-extension Rust daemon and two from the candidate (running and shutdown).
-Two pinned-original Q046 resource telemetry runs are now recorded in the
-[original resource report](original-resource-reporting/README.md).
-The paired Rust comparison records 11 field mappings and both caller
-lifecycles in [candidate-resource-comparison.json](candidate-resource-comparison.json).
-Four negative controls were rejected. The scoped native repeat-query decision
-is registered as `S01-RESOURCE-NATIVE-REPEAT`; independent review remains
-pending. Existing ordinary transport/native counter collectors also pass.
+The [current Q046 comparison](candidate-resource-comparison.json) pairs two
+original runs and two Rust runs across 13 mappings. The [observer correction](original-resource-reporting/README.md#why-the-native-repeat-observation-changed)
+places the iterative retry before release. The replay rejects 14 original and
+25 candidate controls. Independent review remains pending. Existing ordinary transport/native counter collectors also pass.
 Implementation and tests remain subject to locked workspace checks,
 current-source captures and independent review; focused passes grant no
 slice acceptance or MC/DC credit.
@@ -293,8 +290,10 @@ DNSCrypt-enabled daemon package passes **171 tests, four ignored**. Strict
 workspace Clippy with all targets and features (`-D warnings`), the locked
 workspace build and formatting pass. The API-plan check covers 287 pairs;
 optional client and upstream-source comparisons remain skipped. Twenty-eight
-merged reference-integrity, freshness and deviation tests pass. The Q046 original-server and candidate telemetry are now paired. Independent
-review and condition coverage remain open. The [Q046 ownership follow-up](q046-ownership-follow-up.md) records the current candidate ownership checks; independent review and S01 acceptance remain open.
+merged reference-integrity, freshness and deviation tests pass. The
+[Q046 follow-up](q046-ownership-follow-up.md) records the paired telemetry
+and ownership checks. Independent review, condition coverage and S01
+acceptance remain open.
 
 Dev advanced to `1f014ed2` during verification with a release-harness refresh
 and historical S03 checker corrections. Those incoming changes alter no Rust
@@ -349,8 +348,8 @@ and formatting checks pass. An initial focused daemon run still expected the
 old version 1/debug report; its parser now checks the version 2 fields and the
 full package rerun passes. The first Clippy pass also identified a single-item
 loop in the updated report test; it was simplified and strict Clippy rerun.
-The original-to-candidate Q046 comparison now records the resource fields and
-both lifecycles. Independent review and S01 decision coverage remain open.
+The Q046 comparison now covers both configured transports and the separate
+deadline lifecycle. Independent review and S01 decision coverage remain open.
 These candidate tests do not accept S01 or transfer structural coverage credit.
 
 ## Resource report follow-up at `b272ca4`
@@ -385,11 +384,8 @@ candidate.
 
 ## Current requalification after Q046
 
-The [current checkpoint](REQUALIFICATION-CHECKPOINT.md) supersedes the earlier
-18-campaign stale-input finding for the scoped registered campaigns. Integrated
-forwarding, the five signed cache campaigns and the default cache/UDP reuse
-comparison now pass on the current full runtime. The separate 42-check S05 audit
-has nine passes and 33 stale-source rejections, with VM108 first. No historical
-producer identity, independent-review status or compatibility disposition was
-rewritten. The pinned-original Q046 observations and paired candidate field mapping are
-now recorded. The native repeat-query deviation remains pending independent review. Candidate-only explicit-peer disconnect/rejoin and the broader ownership-site checks are recorded in the [Q046 ownership follow-up](q046-ownership-follow-up.md).
+The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
+qualification from the [fresh Q046 comparison](candidate-resource-comparison.json)
+at `c4cf0fc2`. The [ownership follow-up](q046-ownership-follow-up.md) records the
+paired routes, TTL correction, remaining limits and offline replay. Review of
+the superseded repeat-query observation and S01 acceptance remain open.

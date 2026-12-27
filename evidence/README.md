@@ -8,8 +8,9 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-**Broad requalification is open after the Q046 ownership merge (`c9143453`),
-resource API doc comments and DNAME correction (`6f3bb89a`) changed the source.**
+**Broad requalification remains open after the DNAME and cached TTL changes.**
+The [paired Q046 replay](material-improvements/q046-ownership-follow-up.md)
+at `c4cf0fc2` covers the updated configured UDP and DoT paths.
 The [DNAME record](s05/dname-resolution/README.md) has a fresh 52-daemon handoff,
 six focused signed regressions and 1,134 passing workspace tests. See the
 [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest
@@ -139,7 +140,7 @@ describe earlier builds.
 | Scope | Entry point | Review status |
 | --- | --- | --- |
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. Original telemetry and independent review remain open. |
+| S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. The [paired observations](material-improvements/q046-ownership-follow-up.md) await independent review. Coverage and acceptance remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-a7330b6f/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
