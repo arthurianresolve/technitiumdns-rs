@@ -1,21 +1,19 @@
 """Offline checks for ordinary Q040 denials. No proof-cache or approval credit."""
 
 from collections import Counter
-import gzip
 import json
 import re
 import struct
-import subprocess
 
 from compare_policy_lists import require
+from denial_replay import PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
-from denial_corpus_cases import (BUILD_SHA, CASE, FOLDER, PLAN, PLAN_SHA, ROOT, SOURCES,
-                                 cases, expected, identity, sha, sources, steps)
-from verify_zero_coexistence import validate_build
+from denial_corpus_cases import (CASE, FOLDER, PLAN, PLAN_SHA, SOURCES,
+                                 cases, expected, identity, sha, steps)
 
 
-CAPTURE = '429c24be833c40ac7a11a17561c8fb773733a32f'
-REPORT_SHA = '1bf690f9c44d457a3af6efe969bdfc505b6d786c4ebeb718f2adaf1875ca1f48'
+ARCHIVE_SHA = '1bf690f9c44d457a3af6efe969bdfc505b6d786c4ebeb718f2adaf1875ca1f48'
+REPORT_SHA = '9a489a3ba6b18131a8a56346fb909aa051f3f70707105218863e93e08d4d31f3'
 TYPES = {'A': 1, 'MX': 15, 'AAAA': 28, 'DNAME': 39, 'DS': 43, 'RRSIG': 46, 'NSEC': 47, 'DNSKEY': 48}
 APEX = 'corpus.example.'
 PARENT = 'example.'
@@ -197,15 +195,10 @@ def check_exchange(row, case, variant, phase, query, ident, result):
 
 
 def validate(record, *, require_current=True):
-    require(type(require_current) is bool, 'denial qualification mode must be boolean')
-    build = (FOLDER / 'build.json').read_bytes()
-    require(sha(build) == BUILD_SHA and same_record(record['build'], json.loads(build)),
-            'denial daemon build differs')
-    validate_build(record, 'stock', require_current=require_current)
-    require(same_record(record['schema'], 1) and record['case'] == CASE and record['source_commit'] == CAPTURE and
-            record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'denial capture identity differs')
-    bound = {path: sha(subprocess.check_output(['git', 'show', CAPTURE + ':' + path], cwd=ROOT)) for path in SOURCES}
-    require(record['sources'] == bound and (not require_current or sources() == bound), 'denial fixture source differs')
+    build = check_capture(record, SOURCES, require_current)
+    require(record['case'] == CASE and same_record(record['build'], build) and
+            same_record(record['runtime_source'], build['runtime_source']) and
+            record['daemon_sha256'] == build['binary_sha256'], 'denial daemon build differs')
     require(sha(PLAN.read_bytes()) == PLAN_SHA, 'denial plan digest differs')
     plan = json.loads(PLAN.read_bytes())
     order = list(cases())
@@ -248,9 +241,8 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
-    raw = (FOLDER / 'report.json.gz').read_bytes()
-    require(sha(raw) == REPORT_SHA, 'denial report digest differs')
-    return validate(json.loads(gzip.decompress(raw)), require_current=require_current)
+    pinned(PREVIOUS / 'report.json.gz', ARCHIVE_SHA)
+    return validate(pinned(FOLDER / 'report.json.gz', REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

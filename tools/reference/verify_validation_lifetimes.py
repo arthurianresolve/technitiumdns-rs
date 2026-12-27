@@ -1,20 +1,19 @@
 """Verify the paired Q040 received-lifetime cases, including the failing baseline."""
 
-import gzip
 import json
-import subprocess
 
 from compare_policy_lists import require
+from denial_replay import PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
-from denial_corpus_cases import BUILD_SHA, PLAN, PLAN_SHA, ROOT, sha
-from validation_lifetime_cases import (ABSENT, AFTER, APEX, BEFORE, CUT, FAMILY, FULL,
-                                       INPUTS, REPORT, question, schedule, sources)
+from denial_corpus_cases import PLAN, PLAN_SHA, sha
+from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
+                                       INPUTS, REPORT, question, schedule)
 from verify_denial_corpus import digest, request_digest
 from verify_zero_coexistence import validate_build
 
 
-CAPTURE = 'e8ceb5db61afaa496c2daa3ecdec1de50255fb40'
-REPORT_SHA = '6d118d403b9108e14d7b1783955c6401c451176bc82e9323a051c0286fb1ce56'
+ARCHIVE_SHA = '6d118d403b9108e14d7b1783955c6401c451176bc82e9323a051c0286fb1ce56'
+REPORT_SHA = '71378c949916072e2a119102759356a4ecb1279f686e8bb6cb78fdf9ac2fe997'
 BEFORE_SHA = '5cf3885e2b9538e2848f320e1c8a86071f0f5ede7171039178937e6a6de5c523'
 PARENT = 'example.'
 CHAIN = [(APEX, 'DNSKEY'), (APEX, 'DS'), (PARENT, 'DNSKEY'), (PARENT, 'DS'), ('.', 'DNSKEY')]
@@ -150,18 +149,13 @@ def check_run(row, profile, run, checks):
 
 
 def validate(record, *, require_current=True):
-    require(type(require_current) is bool, 'qualification mode must be boolean')
-    require(sha(BEFORE.read_bytes()) == BEFORE_SHA and sha(AFTER.read_bytes()) == BUILD_SHA and
-            sha(PLAN.read_bytes()) == PLAN_SHA, 'build or denial plan changed')
-    for role, path in [('after', AFTER), ('before', BEFORE)]:
-        build = json.loads(path.read_bytes())
-        validate_build(dict(build=build, runtime_source=build['runtime_source'], daemon_sha256=record['binaries'][role]),
-                       'stock', require_current=require_current and role == 'after')
-    bound = {p: sha(subprocess.check_output(['git', 'show', CAPTURE + ':' + p], cwd=ROOT)) for p in INPUTS}
-    require(record['source_commit'] == CAPTURE and record['sources'] == bound and
-            (not require_current or sources() == bound) and same_record(record['schema'], 1) and
-            record['family'] == FAMILY and record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'),
-            'lifetime source or case differs')
+    build = check_capture(record, INPUTS, require_current)
+    previous = pinned(BEFORE, BEFORE_SHA)
+    require(record['family'] == FAMILY and sha(PLAN.read_bytes()) == PLAN_SHA and
+            record['binaries'] == dict(before=previous['binary_sha256'],
+                                       after=build['binary_sha256']), 'lifetime source or case differs')
+    validate_build(dict(build=previous, runtime_source=previous['runtime_source'],
+                        daemon_sha256=record['binaries']['before']), 'stock', require_current=False)
     profiles = list(schedule())
     require(len(profiles) == 26 and len(record['rows']) == 52, 'paired schedule differs')
     plan = json.loads(PLAN.read_bytes())
@@ -186,9 +180,8 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
-    raw = REPORT.read_bytes()
-    require(sha(raw) == REPORT_SHA, 'lifetime report digest differs')
-    return validate(json.loads(gzip.decompress(raw)), require_current=require_current)
+    pinned(PREVIOUS / 'lifetimes.json.gz', ARCHIVE_SHA)
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,181 @@
+"""Audit signed denial lifetimes and complete NSEC3 chains on both daemon builds."""
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_bound_cases import APEX, INPUTS, QUESTION, SALTS, schedule
+from denial_corpus_cases import FOLDER
+from denial_replay import check_capture, pinned
+from verify_denial_corpus import digest, request_digest
+from verify_validation_lifetimes import CHAIN, budget, check_pair
+from verify_zero_coexistence import validate_build
+
+BASELINE = 'c50d44da0662f2d3afd613d0452a7a737bd0d8bc'
+BEFORE_SHA = 'ca1739ef6028ede6683bac53c54afee0993800e5b47bf38cd1e012dd6e24b3fa'
+AFTER_SHA = '8bddb8fcfc6edf835b0d8af7f81a7b90edf5f1166bab88e6ef188ec138f3a666'
+OWNERS = {'plain': '231C1TDSBLK10AAHDT2S2IIQ2RME3U1B', 'salted': 'C10I5OVJ0MKASIA69VJO1JIET99O5BUT'}
+WINDOW = {'valid': (-60, 3600), 'inception': (0, 3600), 'expiration': (-60, 0),
+          'expired': (-7200, -3600), 'future': (3600, 7200)}
+SECOND = 10**9
+
+
+def check_fixture(row, profile):
+    def limit(field):
+        return profile['value'] if profile['bound'] == field else 60
+
+    now = row['generated']
+    require(type(now) is int and now > 0, 'missing generation time')
+    window = profile['value'] if profile['bound'] == 'window' else 'valid'
+    checks = {}
+    for sig in row['signatures']:
+        key = sig['signature_sha256']
+        proof = sig['kind'] in ('NSEC', 'NSEC3')
+        start, end = WINDOW[window if proof else 'valid']
+        require(digest(key) and key not in checks and
+                same_record([sig['inception'], sig['expiration'], sig['original_ttl']],
+                            [now + start, now + end, limit('original') if proof else 60]),
+                'signature window or original TTL differs')
+        checks[key] = sig
+    require(set(row['chain']) == {name + '/' + kind for name, kind in CHAIN}, 'wrong trust chain')
+    for name, kind in CHAIN:
+        check_pair(row['chain'][name + '/' + kind], name, kind, (60, 60), checks)
+
+    authority = [dict(owner=APEX, kind='SOA', ttl=limit('soa'), rdclass=1,
+                      data=f"ns.{APEX} hostmaster.{APEX} 1 60 60 600 {limit('minimum')}")]
+    if profile['kind'] == 'NSEC':
+        authority.append(dict(owner=APEX, kind='NSEC', ttl=limit('proof'), rdclass=1,
+                              data=APEX + ' NS SOA RRSIG NSEC DNSKEY'))
+    else:
+        labels = profile['value'].split('+') if profile['bound'] == 'chains' else ['plain']
+        for label in labels:
+            owner = OWNERS[label]
+            authority.append(dict(owner=owner + '.' + APEX, kind='NSEC3', ttl=limit('proof'), rdclass=1,
+                                  data=f'1 0 0 {SALTS[label]} {owner.lower()} NS SOA RRSIG DNSKEY NSEC3PARAM'))
+    require(same_record(row['authority'], authority) and len(row['supplied']) == 2 * len(authority)
+            and len(checks) == len(CHAIN) + len(authority), 'denial geometry differs')
+    for i, rr in enumerate(authority):
+        ttl = limit('signature' if i else 'soa_signature')
+        verdict = window if i and window in ('expired', 'future') else 'valid'
+        check_pair(row['supplied'][2*i:2*i+2], rr['owner'], rr['kind'], (rr['ttl'], ttl), checks, verdict)
+
+
+def check_peer(events, phase, profile, failed_boundary):
+    value = profile['value']
+    invalid = value in ('expired', 'future')
+    leaf = (QUESTION['name'], 'A')
+    work = []
+    if phase == 'cold':
+        work = [leaf, *CHAIN]
+    elif invalid or value == 0 or phase == 'expired' or (value == 'expiration' and not failed_boundary):
+        work = [leaf]
+        if not invalid and profile['bound'] != 'minimum':
+            work.append(CHAIN[0])
+    if invalid:
+        work.extend((n, 'NS') for n in (QUESTION['name'], APEX, 'example.'))
+    require([(e['name'], e['kind']) for e in events] == work, 'physical peer work differs')
+    for event in events:
+        fallback = event['kind'] == 'NS'
+        meta = dict(rdclass=1, flags=0x110 if fallback else 0x130, edns=0, ednsflags=0x8000, payload=1232,
+                    options=[] if fallback else [[5, '080a0d0e0f']], ad=False,
+                    rcode='NXDOMAIN' if event['kind'] == 'A' else 'NOERROR')
+        require(same_record({k: event[k] for k in meta}, meta) and digest(event['query_sha256'])
+                and digest(event['reply_sha256']), 'peer envelope differs')
+
+
+def check_trial(row, profile, index, before):
+    value = profile['value']
+    failed_boundary = before and value == 'expiration'
+    invalid = value in ('expired', 'future')
+    mixed = profile['bound'] == 'chains' and '+' in value
+    failed = invalid or failed_boundary or mixed
+    # Mixed parameter sets retain a diagnostic in the ordinary answer store.
+    # These are observed charges, separate from the protocol verdict.
+    charge = 2304 if profile['kind'] == 'NSEC' else 2413
+    if profile['bound'] == 'chains':
+        charge = 3263 if mixed else 2417 if value == 'salted' else 2413
+    if invalid or value in (0, 'expiration'):
+        charge = 0
+    expected = dict(budget(0), cache_entries=int(charge > 0), cache_reserved_bytes=charge,
+                    failure_entries=int(failed_boundary))
+    phases = ['cold', 'repeat', 'aged', 'expired'] if value == 3 else ['cold', 'repeat']
+    require(len(row['replies']) == len(phases) and same_record(row['initial'], budget(0)),
+            'trial length or initial occupancy differs')
+    previous = -1
+    for offset, (phase, reply) in enumerate(zip(phases, row['replies'], strict=True)):
+        start, end, elapsed = reply['before_ns'], reply['after_ns'], reply['offset_ns']
+        require(all(type(t) is int for t in (start, end, elapsed, reply['elapsed_ns'])) and
+                0 < reply['elapsed_ns'] <= end - start and elapsed > previous and
+                start >= row['generated'] * SECOND, 'invalid trial timestamps')
+        previous = elapsed
+        if value in ('inception', 'expiration'):
+            require(end // SECOND == row['generated'], 'signature boundary missed')
+        if value == 3:
+            require(elapsed // SECOND == (0, 0, 1, 3)[offset], 'wrong cache age')
+        ident = 47000 + 4 * index + offset
+        meta = dict(phase=phase, id=ident, flags=0x8182 if failed else 0x81a3, edns=0, ednsflags=0x8000,
+                    payload=1232, query_sha256=request_digest(QUESTION, ident), ede=[6] if failed else [])
+        require(same_record({k: reply[k] for k in meta}, meta) and digest(reply['reply_sha256']),
+                'question, AD, RCODE or EDE differs')
+        ttl = value if type(value) is int else 0 if value == 'expiration' else 60
+        if phase == 'aged':
+            ttl -= 1
+        authority = [] if failed else [dict(rr, ttl=ttl) for rr in row['supplied']]
+        require(reply['answers'] == [] and same_record(reply['authority'], authority),
+                'client proof, content or TTL differs')
+        require(same_record(reply['snapshot'], expected), 'cache retention or accounting differs')
+        check_peer(reply['peer'], phase, profile, failed_boundary)
+
+
+def check_chains(group):
+    plain, salted = group['plain'], group['salted']
+    for order, first, second in [('plain+salted', plain, salted), ('salted+plain', salted, plain)]:
+        row = group[order]
+        require(all(same_record(row[k], first[k]) and same_record(row[k], second[k])
+                    for k in ('anchor', 'generated', 'chain')) and
+                same_record(first['supplied'][:2], second['supplied'][:2]) and
+                same_record(row['supplied'], first['supplied'] + second['supplied'][2:]),
+                'complete NSEC3 sets were not isolated and recombined intact')
+
+
+def validate(record, *, before, require_current=True):
+    inputs = [p for p in INPUTS if not before or p != 'tools/reference/native_stock_build.py']
+    build = check_capture(record, inputs, require_current, baseline=BASELINE if before else None)
+    require(same_record(record['build'], build), 'bound daemon differs')
+    if before:
+        validate_build(dict(build=build, runtime_source=build['runtime_source'],
+                            daemon_sha256=build['binary_sha256']), 'stock', require_current=False)
+    profiles = list(schedule())
+    require(len(profiles) == 36 and len(record['rows']) == 72, 'incomplete bounds schedule')
+    processes, anchors = set(), set()
+    replies = peers = 0
+    for turn, order in enumerate((profiles, profiles[::-1])):
+        group = {}
+        for offset, profile in enumerate(order):
+            index = turn * len(order) + offset
+            row = record['rows'][index]
+            require(same_record(row['profile'], profile) and same_record(row['exit_code'], 0)
+                    and digest(row['process']) and row['process'] not in processes,
+                    'trial order, process or exit differs')
+            processes.add(row['process'])
+            require(digest(row['anchor']), 'missing trust anchor')
+            if profile['bound'] == 'chains':
+                group[profile['value']] = row
+            else:
+                require(row['anchor'] not in anchors, 'reused trust anchor')
+            anchors.add(row['anchor'])
+            check_fixture(row, profile)
+            check_trial(row, profile, index, before)
+            replies += len(row['replies'])
+            peers += sum(len(r['peer']) for r in row['replies'])
+        check_chains(group)
+    require(len(anchors) == 66, 'unexpected trust context reuse')
+    return dict(processes=len(processes), replies=replies, peers=peers, anchors=len(anchors))
+
+
+def verify(*, require_current=True):
+    after = validate(pinned(FOLDER / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)
+    before = validate(pinned(FOLDER / 'bounds-before.json.gz', BEFORE_SHA), before=True, require_current=False)
+    return dict(before=before, after=after)
+
+
+if __name__ == '__main__':
+    print(verify(), 'ordinary denial bounds checked. Independent review remains open.')

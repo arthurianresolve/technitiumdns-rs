@@ -234,6 +234,7 @@ from verify_private_ecs_routes import verify as verify_private_ecs_routes
 from verify_iterative_cache_boundary import verify as verify_iterative_cache_boundary
 from verify_udp_checked_ecs_cache import verify as verify_udp_checked_ecs_cache
 from verify_vm108_cache import verify as verify_vm108_cache
+from verify_denial_bounds import verify as verify_denial_bounds
 from verify_denial_corpus import verify as verify_denial_corpus
 from verify_validation_lifetimes import verify as verify_validation_lifetimes
 from verify_encrypted_padding import verify as verify_encrypted_padding
@@ -4589,6 +4590,7 @@ print(verify_udp_checked_ecs_cache(), 'signed UDP daemons matched the frozen six
 print(verify_vm108_cache(), 'VM108 mixed-TTL replies verified; service-limit decisions remain open.')
 print(verify_denial_corpus(), 'ordinary denial observations verified. Independent review remains open.')
 print(verify_validation_lifetimes(), 'paired authenticated lifetime controls verified. Independent review remains open.')
+print(verify_denial_bounds(), 'signed denial bounds and mixed NSEC3 controls verified. Review remains open.')
 print(verify_encrypted_padding(), 'pinned encrypted-padding replies and the Rust regression verified.')
 print(verify_do_signature(), 'original and Rust DO/signature and signed-negative integration processes verified.')
 print(verify_plain_retry(), 'original/stock/observer sequential plain-retry processes verified.')
