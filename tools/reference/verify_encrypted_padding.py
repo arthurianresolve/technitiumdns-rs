@@ -108,9 +108,12 @@ def verify(folder=FOLDER, *, require_current=True):
     original = json.loads((folder / 'original.json').read_bytes())
     validate_original(original)
     validate_rust(json.loads((folder / 'rust-regression.json').read_bytes()), require_current=False)
+    verify_group(ROOT, [folder / 'rust-regression-7e69d01d.json'],
+                 '78dcb60d38f64cf9d0981bbca0c67d7110263cf882b165aecde5407bb91ad39d',
+                 'encrypted padding before the DNSSEC lifetime correction')
     if require_current:
-        path = folder / 'rust-regression-7e69d01d.json'
-        verify_group(ROOT, [path], '78dcb60d38f64cf9d0981bbca0c67d7110263cf882b165aecde5407bb91ad39d',
+        path = folder / 'rust-regression-bda7b2f8.json'
+        verify_group(ROOT, [path], '35038fe0e7df263270fdcdfe8acd8dfd8d2df8f3544d2d15304ac5b3c6340fb2',
                      'current encrypted padding regression')
         validate_rust(json.loads(path.read_bytes()))
     return sum(len(row['replies']) for row in original['results'])

@@ -120,10 +120,13 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('original.json', 'stock.json', 'observer.json')],
                  '58028a9a6f8555d723d8a91b6ea59d502825710d03cfa6b472a11d3027e44bf6',
                  'historical plain-retry comparison')
-    suffix = '-608c18b5' if require_current else ''
+    verify_group(ROOT, [folder / f'{role}-608c18b5.json' for role in ('stock', 'observer')],
+                 '20b6c99a30480159c5a2e84efab62507a7ab209f93bbeba5400ae760ca2925d8',
+                 'plain retry before the DNSSEC lifetime correction')
+    suffix = '-d91aae8d' if require_current else ''
     if require_current:
         verify_group(ROOT, [folder / f'{role}{suffix}.json' for role in ('stock', 'observer')],
-                     '20b6c99a30480159c5a2e84efab62507a7ab209f93bbeba5400ae760ca2925d8',
+                     'e57a0c33ebe55c1fcbe01c8f7022be98ddf99e2319ab43fd373d57be736c6d02',
                      'current plain-retry comparison')
     ids = validate_original(json.loads((folder / 'original.json').read_bytes()))
     outcomes = None

@@ -20,8 +20,8 @@ class PlainRetryEvidenceTests(unittest.TestCase):
             verify(require_current=1)
 
     def test_current_binary_identity(self):
-        stock = json.loads((FOLDER / 'stock-608c18b5.json').read_bytes())
-        observer = json.loads((FOLDER / 'observer-608c18b5.json').read_bytes())
+        stock = json.loads((FOLDER / 'stock-d91aae8d.json').read_bytes())
+        observer = json.loads((FOLDER / 'observer-d91aae8d.json').read_bytes())
         stock['daemon_sha256'] = observer['daemon_sha256']
         with self.assertRaisesRegex(ValueError, 'stock/observer build differs'):
             validate_native(stock, 'stock')

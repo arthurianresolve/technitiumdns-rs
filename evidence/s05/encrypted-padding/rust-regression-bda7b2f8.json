@@ -1,0 +1,63 @@
+{
+  "schema": 2,
+  "case": "S05-FORWARD-004",
+  "source_commit": "bda7b2f831190d4ca4e43f53214c46d4d33b5075",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "8979bb758b832c9998aece16236abe5884d185da",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+  "test_path": "crates/tdnsd/tests/forwarding_config.rs",
+  "test_sha256": "2cc8de7fc5c7349c7610bdd722bfcfe847d48f73bf93174c311a1287fd4d0b00",
+  "test_binary_sha256": "f464b4de5c272b4c3c25a27883c9dfc5c0dc0794f5b2d664c6fd5e0c55fe757d",
+  "daemon_sha256": "c7177d3335cff99f43a8e19d0d0e9aaaeee278e263621ef1b01f4da92b05e4c0",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo_lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "features": "default",
+  "passed": 2,
+  "protocols": [
+    "dot",
+    "doh2"
+  ],
+  "query_padding": [
+    false,
+    true
+  ],
+  "peer_padding_bytes": 31,
+  "verified_replies": 16,
+  "warm_peer_queries": 0,
+  "isolated_target": true,
+  "trials": [
+    {
+      "repeat": "a",
+      "exit_code": 0,
+      "passed": 1,
+      "log_sha256": "b5e6e6aab177dc61f759e89d029a44b491393798aac607b1cd57828fb5c7b9a7",
+      "parent": "net:[4026531840]",
+      "child": "net:[4026532639]",
+      "pid": 3544828
+    },
+    {
+      "repeat": "b",
+      "exit_code": 0,
+      "passed": 1,
+      "log_sha256": "f2c5e7d3dab3d85e98025090bba8570274aa8b5061b4bcdb955ee71a8b8f88c0",
+      "parent": "net:[4026531840]",
+      "child": "net:[4026532640]",
+      "pid": 3544861
+    }
+  ],
+  "build_logs_sha256": {
+    "padding-clean-build.log": "fa4a899232137938b9106e62f8aa9a3aa777208e9d431a03f92a435dd7e81fcc",
+    "padding-clean-normal-build.log": "9befeb5c0602f134c37062480093320e47e023610cef7fb768cb95dca92e0270"
+  },
+  "collector_sha256": "56d88154977be07ca1447f17138e26b2b8cd0e5f19b84919f1d40c595387aa27"
+}
