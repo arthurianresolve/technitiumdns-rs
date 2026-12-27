@@ -30,7 +30,7 @@ See the [runtime qualification summary](../evidence/README.md#current-runtime-qu
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
-| Integrated forwarding and nine companion campaigns | [Forwarding replay](../evidence/s05/integrated-forwarder-a7330b6f/README.md) and [companion replays](../evidence/s05/RESOLVER-REPLAY-a0e0db54.md) | Review the 32 signature differences per signed run and upstream DO differences. |
+| Integrated forwarding and nine companion campaigns | [Forwarding replay](../evidence/s05/integrated-forwarder-a7330b6f/README.md) and [companion replays](../evidence/s05/RESOLVER-REPLAY-1024c3eb.md) | Review the 32 signature differences per signed run and upstream DO differences. |
 | Five S03 transport checks | [Inventory, mapping and 58 profiles](../evidence/s03/current-refresh-a7330b6f/README.md) | Review eleven proposed pairs, duplicate physical blocks, skipped evaluations and counterless functions. |
 | Three current transport harnesses | [40 profiles at `a7330b6f`](../evidence/s03/receive-harness-a7330b6f/README.md) | Independently review all ten candidate pairs. |
 | S04 feed observations outside the registry | [18 profiles](../evidence/s04/feed-status/README.md) | Review four proposed pairs. |

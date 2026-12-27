@@ -73,7 +73,8 @@
         "evidence/s05/waiter-deadlines-encrypted-refresh/report.json",
         "evidence/s06/native-routes-reference.json",
         "evidence/s06/referral-reference.json",
-        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json",
+        "evidence/s05/waiter-deadlines-a7330b6f/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -138,7 +139,8 @@
         "evidence/s04/forwarding-route-decisions-reference.json",
         "evidence/s04/forwarding-multi-pattern-inputs.json",
         "evidence/s04/forwarding-multi-pattern-reference.json",
-        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json",
+        "evidence/s05/waiter-deadlines-a7330b6f/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py"
     },
@@ -350,7 +352,8 @@
         "evidence/s05/native-waiter-lifecycle/report.json",
         "evidence/s05/waiter-deadlines-counter-refresh/report.json",
         "evidence/s05/waiter-deadlines-accounting-refresh/report.json",
-        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json",
+        "evidence/s05/waiter-deadlines-a7330b6f/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
@@ -393,7 +396,8 @@
         "evidence/s05/doq-views-admission-refresh/inputs.json",
         "tools/reference/evidence_parent.py",
         "evidence/s05/waiter-deadlines-accounting-refresh/report.json",
-        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json",
+        "evidence/s05/waiter-deadlines-a7330b6f/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
@@ -438,7 +442,9 @@
         "evidence/s05/waiter-deadlines-accounting-refresh/report.json",
         "evidence/s05/native-waiter-lifecycle-accounting-refresh/report.json",
         "evidence/s05/waiter-deadlines-d91aae8d/report.json",
-        "evidence/s05/native-waiter-lifecycle-d91aae8d/report.json"
+        "evidence/s05/native-waiter-lifecycle-d91aae8d/report.json",
+        "evidence/s05/waiter-deadlines-a7330b6f/report.json",
+        "evidence/s05/native-waiter-lifecycle-a7330b6f/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py"
     },

@@ -19,11 +19,13 @@ PRE_RESOURCE = case.ROOT / 'evidence/s05/admission-cache-5d958d51'
 PRE_RESOURCE_SHA = 'a4c083ffa562e89a41b3b4cd413e17cf9885a7108269a0d4894993c5135fdb17'
 PRE_TTL = case.ROOT / 'evidence/s05/admission-cache-608c18b5'
 PRE_TTL_SHA = 'e9de4f7d4a3cfde22d96c15ff3383de76d346d3b27af030996363ef0c6451927'
-FOLDER = case.ROOT / 'evidence/s05/admission-cache-d91aae8d'
+PRE_EXPIRY = case.ROOT / 'evidence/s05/admission-cache-d91aae8d'
+PRE_EXPIRY_SHA = 'fb0cf2ea24b09820f6487ff97973f97b100069f2088cc47a27ca3ddd10eaff0c'
+FOLDER = case.ROOT / 'evidence/s05/admission-cache-a7330b6f'
 PREVIOUS_SHA = '4d7e7a7c7cf6913171b2cc02579717e2387ece488040b0579a0ecc0b0f5cbc88'
 ACCOUNTING_SHA = '6d971bb08a3c2780068df33cde9099f26cc3206d7c7eeb43fec8b258d7fc39f2'
 MATERIAL_SHA = 'd88fb4dce15f74de8827b8ad1c4a7bfe2ee6e7ae4917450753ccd51c544dedf0'
-GROUP_SHA = 'fb0cf2ea24b09820f6487ff97973f97b100069f2088cc47a27ca3ddd10eaff0c'
+GROUP_SHA = '4da3d8257bb3fe3c44c98d45cae59429c005a2dfb1ff68e2f2b471262c0fc652'
 
 
 def validate(report, *, current=True):
@@ -39,7 +41,8 @@ def verify():
             (PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA), (MATERIAL, MATERIAL_SHA),
             (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA),
             (PRE_RESOURCE, PRE_RESOURCE_SHA),
-            (PRE_TTL, PRE_TTL_SHA)):
+            (PRE_TTL, PRE_TTL_SHA),
+            (PRE_EXPIRY, PRE_EXPIRY_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 8,
