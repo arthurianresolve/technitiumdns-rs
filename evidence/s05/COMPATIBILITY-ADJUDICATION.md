@@ -143,7 +143,7 @@ ran serially.
 **The [three signed schedules](denial-corpus-8564f04e/README.md) exercised
 71 of 97 Q040 corpus IDs.** The [complementary handoff](denial-handoff/README.md)
 ran the other 26 questions in both orders with live authority, 52 fresh processes,
-142 replies and 444 physical peer exchanges. Four difference categories and eight
+142 resolver replies, 142 interleaved local authority replies and 444 physical peer exchanges. Four difference categories and eight
 scope gaps remain open, with no new accepted-ID credit. The DNAME redirection
 path returned SERVFAIL. The unsigned referral lacks an independent child-completion
 control. Truncated AD and the remaining variations still need disposition. The daemon at
@@ -159,11 +159,11 @@ profiles in both orders. Of 322 client replies, 184 matched on flags and
 all 192 Rust boundary replies matched the reporting-on schedule alongside
 192 local authority replies. These comparisons extend existing IDs.
 
-| Outside the three schedules | IDs | Remaining checks |
+| Complementary scope | IDs | Remaining checks |
 | --- | ---: | --- |
-| Denial proofs and wire behavior | 8 | DS at the child apex and mixed parent/child proofs, DNAME redirection and CNAME target denial, unsigned referral and opt-out synthesis, wire limits and client diagnostics. |
-| Signature and proof lifetimes | 1 | Clock and authority publication changes during validation. |
-| Isolation, budgets and lifecycle | 17 | Six isolation cases, six budget cases and five lifecycle cases, including cancellation, expiry during lookup and foreground progress. |
+| Denial proofs and wire behavior | 8 | Ordinary DS, alias, opt-out and metadata controls have observations. Resolve authenticated DNAME redirection, add an independent insecure-child completion control and review truncated AD and remaining proof variations. |
+| Signature and proof lifetimes | 1 | Strict expiry across publication has a live ordinary-path control. Retain the original comparison and remaining boundary variations for review. |
+| Isolation, budgets and lifecycle | 17 | Ordinary same-name views, roots, ECS, cancellation, timeout recovery and cache pressure have observations. Dynamic reconfiguration, soft iteration limits and aggressive-store budgets, transactions, indexes and concurrent cleanup remain open. |
 
 At exact signature expiration, the [earlier daemon](denial-corpus-8564f04e/bounds-before.json.gz)
 returned SERVFAIL with EDE 6 and retained the failure. After the

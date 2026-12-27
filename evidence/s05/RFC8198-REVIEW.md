@@ -18,7 +18,7 @@ the direct RRSIG refusal and two timeout profiles separately. The [corrected dae
 repeated the 59 and added six distinct cases. The [expiry and NSEC3 replay](denial-corpus-8564f04e/README.md)
 added six more, bringing ordinary daemon coverage to 71 of 97 IDs. The
 remaining 26 IDs now have [complementary ordinary-path observations](denial-handoff/README.md)
-in 52 fresh processes. These retain four difference categories and eight scope gaps,
+in 52 fresh processes with 142 interleaved local authority replies. These retain four difference categories and eight scope gaps,
 including DNAME redirection, the incomplete referral control and truncated AD.
 They grant no new accepted-ID credit. Family variations and independent review remain open.
 

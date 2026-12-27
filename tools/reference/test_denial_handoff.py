@@ -24,6 +24,7 @@ class DenialHandoffTests(unittest.TestCase):
         self.assertEqual((result['processes'], result['question_ids'], result['replies'], result['peers']),
                          (52, 26, 142, 444))
         self.assertEqual(result['accepted_new_ids'], 0)
+        self.assertEqual(result['local_authority_replies'], 142)
         self.assertEqual(result['differences'], DIFFERENCES)
         self.assertEqual(result['scope_gaps'], SCOPE_GAPS)
 
@@ -31,6 +32,20 @@ class DenialHandoffTests(unittest.TestCase):
         self.rejected('proof-expires-while-held',
                       lambda r: r['replies'][0].__setitem__('flags', r['replies'][0]['flags'] | 32),
                       'observed verdict changed')
+
+    def test_local_authority_is_queried_after_each_resolver_reply(self):
+        self.rejected('same-context', lambda r: r['replies'][1].pop('local_authority'),
+                      'authority observation is missing')
+
+    def test_local_authority_tracks_publication_after_expiry(self):
+        self.rejected('proof-expires-while-held',
+                      lambda r: r['replies'][0].__setitem__('local_authority', ['192.0.2.41', 60]),
+                      'authority generation')
+
+    def test_local_authority_cannot_consume_recursive_work(self):
+        self.rejected('same-context',
+                      lambda r: r['replies'][0]['local_after'].__setitem__('requests', 2),
+                      'local authority changed resolver counters')
 
     def test_expiry_timeline_requires_strict_boundary(self):
         def change(row):
@@ -105,6 +120,7 @@ class DenialHandoffTests(unittest.TestCase):
         def change(row):
             phase = row['replies'][-1]['phase']
             row['samples'][phase]['upstream_exchange_attempts'] -= 1
+            row['replies'][-1]['local_after']['upstream_exchange_attempts'] -= 1
         self.rejected('same-context', change, 'physical peer')
 
     def test_process_cannot_be_reused(self):

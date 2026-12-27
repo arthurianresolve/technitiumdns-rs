@@ -1,11 +1,13 @@
 # Complementary Q040 ordinary-path observations
 
-At `5471fc78fe8cebc2cc43664a9b87481003bf0db9`, two reversed schedules ran
+At `21fa642f93fe16681b98d427ca6355dd08d20545`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
 52 independently generated trust roots, 142 client replies and 444
-physical upstream exchanges. A separate local authority was present in
-every process. The [offline checker](../../../tools/reference/verify_denial_handoff.py)
+physical upstream exchanges and 142 interleaved local authority replies.
+Every resolver result was followed by an authoritative A query from the
+same client IP address. Before-and-after samples confirmed unchanged resolver
+counters and upstream attempts. Resource samples remain separately visible. The [offline checker](../../../tools/reference/verify_denial_handoff.py)
 reconciles source, build, case IDs, phases, client flags, signatures,
 peer traffic, cache charges, cancellation and strict expiry.
 
@@ -86,10 +88,13 @@ through the next second and independently brackets selection/publication.
 The signature-fanout pilot exceeded the negotiated UDP response size.
 It was excluded. The final schedule uses TCP upstream for that case and
 enforces the UDP capacity for every other response. Earlier full passes
-at `97d4ba83` and `729d8768` were superseded. The final pass challenges
-the identical name across views, trust roots and ECS scopes and retains
-the distinct-root witness. Only the two complete passes at the producing
-commit above supply archived rows.
+at `97d4ba83`, `729d8768` and `5471fc78` were superseded. The final pass challenges
+the identical name across views, trust roots and ECS scopes, retains the
+distinct-root witness and queries the local authority after every result. Only the two complete passes at the producing
+commit above supply archived rows. The first interleaved-control attempt
+at `943acac8` omitted six target-context authority probes. The completeness
+check rejected that report. The corrected producer requires a control and
+client identity for every result and covers those target contexts.
 
 Next work is authenticated DNAME support, an independent insecure-child
 completion control, adjudication of truncated AD, the remaining boundary

@@ -14,8 +14,8 @@ from runtime_source import objects
 
 
 REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
-REPORT_SHA = 'a3c8cb8fa6ad1410fb2b3ee8bb524e7b182422a0916527c83e1485efd4ca9d43'
-CAPTURE = '5471fc78fe8cebc2cc43664a9b87481003bf0db9'
+REPORT_SHA = 'e1ee494a97d68df953519d420cdf5a022d3cf3f5aee7e008c54f3a0b389dda40'
+CAPTURE = '21fa642f93fe16681b98d427ca6355dd08d20545'
 PHASES = {
     'child-apex-no-ds': ('cold', 'repeat'),
     'mixed-parent-child': ('cold', 'repeat'),
@@ -132,6 +132,16 @@ def check_trial(row, case):
             'Q040 state sample missing')
     for reply in row['replies']:
         phase = reply['phase']
+        require('local_authority' in reply and 'local_after' in reply and 'local_client' in reply,
+                'interleaved local authority observation is missing')
+        equal(reply['local_client'], '127.0.0.2' if phase == 'target-context' else '127.0.0.1',
+              'local authority control used the wrong client context')
+        last = 42 if suffix in EXPIRES or phase.startswith('new-authority') else 41
+        equal(reply['local_authority'], [f'192.0.2.{last}', 60],
+              'interleaved local authority generation or TTL differs')
+        equal({k: v for k, v in reply['local_after'].items() if k != 'budget'},
+              {k: v for k, v in row['samples'][phase].items() if k != 'budget'},
+              'local authority changed resolver counters or peer attempts')
         rcode, ad, ede = checked_result(suffix, phase)
         truncated = suffix == 'query-work-limit' or phase == 'udp-truncated'
         equal((reply['rcode'], bool(reply['flags'] & 0x20), reply['ede']), (rcode, ad, ede),
@@ -248,7 +258,7 @@ def validate(record, *, require_current=True):
             peers += len(row['peer'])
     require(len(processes) == len(set(processes)) == len(set(anchors)) == 52 and all(digest(p) for p in processes),
             'Q040 process or independently generated root reused')
-    return dict(processes=52, question_ids=26, replies=replies, peers=peers,
+    return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
                 differences=DIFFERENCES, scope_gaps=SCOPE_GAPS, accepted_new_ids=0)
 
 
