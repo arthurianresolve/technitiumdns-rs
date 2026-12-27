@@ -100,17 +100,23 @@ retain unsupported iterator/closure paths and missing observations explicitly.
 Functional pass counts do not supply MC/DC pairs, and no structural coverage
 credit is added by the dual-chain replay.
 
-### Transport and listener evidence at `06127c1f`
+### S03 transport and listener evidence at source `13a8b0b8`
 
-The [Linux inventory](../evidence/s03/current-refresh-06127c1f/README.md) reconciles 3,522 LLVM branch records to 3,209 occurrences and 313 named folds. The [mapping audit](../evidence/s03/current-refresh-06127c1f/mapping-dispositions.json) separated five zero-counter placeholders from the live mappings. Two symbols have duplicate counter blocks. The 122 functions without linked counters remain unmeasured.
+This cohort is pinned to source `13a8b0b8`. The later `647fc959` change in
+`vendor/hickory-net/src/dnssec/mod.rs` changed the full runtime, so the current
+source-bound check rejects this older build. The observations below remain
+valid only for their recorded source; they provide no current-runtime release
+coverage until the cohort is rebuilt and replayed.
 
-All 58 daemon profiles were reconstructed. The [earlier inventory](../evidence/s03/current-refresh-d08ea0f9/README.md) retains its own source coordinates and executable identity. The separate [UDP receive harness](../evidence/s03/receive-harness-1e53ee8f/README.md) reconstructed twelve profiles across two builds. The [egress and TLS harness](../evidence/s03/release-harness-06127c1f/README.md) reconstructed eight profiles across two builds. Their two and four candidate pairs respectively await independent review.
+The [Linux inventory](../evidence/s03/current-refresh-13a8b0b8/README.md) reconciles 3,531 LLVM file records, 3,216 compiled branch occurrences, 315 named folds and 2,436 spans with no unexplained residuals. It retains 25,092 source facts, 82 compiler inputs and 79 emitted project files. Five names have multiple mappings; 122 functions have no linked counter record and remain unmeasured.
+
+The [mapping disposition](../evidence/s03/current-refresh-13a8b0b8/mapping-dispositions.json) explains five duplicate mapping names and their placeholders. Two symbols still have duplicate physical counter blocks. The [earlier inventory](../evidence/s03/current-refresh-06127c1f/README.md) remains historical and keeps its original source coordinates and executable identity. The [UDP receive, egress/TLS and listener TLS harnesses](../evidence/s03/receive-harness-d91aae8d/README.md) were requalified after the DNSSEC lifetime change across 40 profiles; all ten candidate pairs await independent review. This does not refresh the five inventory, mapping, admission, listener-socket and HTTP checks bound to `13a8b0b8`.
 
 | Compiled decision | Candidate pairs | Evidence and limits |
 |---|---:|---|
-| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/current-refresh-06127c1f/client-admission-cli.json) in [`arguments`](../crates/tdnsd/src/main.rs#L413-L416) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
-| [`S03-LISTENER-SOCKET-001`](../evidence/s03/current-refresh-06127c1f/listener-socket.json) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L70) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. The [two-interface comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) is separate. Q045 awaits independent review. |
-| [`S03-HTTP-PHYSICAL-001`](../evidence/s03/current-refresh-06127c1f/http-physical.json) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L226) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls separate two compiled copies. Both show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
+| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/current-refresh-13a8b0b8/client-admission-cli.json) in [`arguments`](../crates/tdnsd/src/main.rs#L413-L416) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
+| [`S03-LISTENER-SOCKET-001`](../evidence/s03/current-refresh-13a8b0b8/listener-socket.json) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L70) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. The [two-interface comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) is separate. Q045 awaits independent review. |
+| [`S03-HTTP-PHYSICAL-001`](../evidence/s03/current-refresh-13a8b0b8/http-physical.json) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L226) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls reconstruct separately against the two physical copies. Both copies show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
 
 **Accepted pairs from these three campaigns remain zero.** Review the mappings, observed outcomes and proposed values of skipped operands independently. Ordinary controls supply application observations only. Runtime admission, connection ownership, cancellation and draining still require measured pairs. The critical denominator remains open.
 

@@ -1,0 +1,41 @@
+{
+  "binary_sha256": "374c5b92165dbe46ef0cf494018d0f41174b292f3ac8b6d5a16ce6dd08a78d9c",
+  "case_id": "S03-CURRENT-REFRESH-001",
+  "compiler": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+  "configuration": "Linux x86_64 default-feature optimized tdnsd; optional condition mapper; no pair or denominator credit",
+  "env": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0"
+  },
+  "flags": "-C instrument-coverage -Z coverage-options=condition",
+  "llvm_sha256": {
+    "llvm-cov": "a9c881eb1e41a2612159428059ecccabccfed30b0b153232a348293353df7ae2",
+    "llvm-profdata": "4e8da73598941086fa74f1fd6894e4bea6efddd243aac0e799f8f95b832670ca",
+    "llvm-readobj": "ed2e429130713a800a2524018fbd91acf66edc9ca2538927db9deb321bc893b6"
+  },
+  "lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "retained_sha256": {
+    "artifacts.jsonl": "df432e47dfab2e1797eeae574f7643417b7cf091edb7b12af6d46dac8f2a1307",
+    "build.log": "29b48a1e0e38a5e1ce1fb1f5131cee4ed8681f627f6a28b6d1373c10ddc16358",
+    "export.json": "6556bb80338a3b8389e44a992aee92b8e24c307709793db9c76be62dca26062e",
+    "inventory.profdata": "450f28a4d7347ac60ab42a36e91775bb2936cc5fec0442a6453fb2be3097436e",
+    "inventory.profraw": "2726cff16d5130a30f469a0f8506b1113de9dbd67e03cf63fbcc2d5cbe7ff9ea",
+    "startup.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startup.stdout": "a8f5607fbcd9d38264a9afec80c781171292f48f84866c9fcc65436bf3962481",
+    "target/release/tdnsd.d": "ece21a427d04671855d9af554ea989baca0ad48e85b2c59567c4d42c3649a7ee"
+  },
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "crates": "f86d098bb6185cf08253edd8e0c7e2c4aa758b30",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885",
+      "vendor": "9ad67dc6d1676f0e118a25b10fa84acee42ab905"
+    },
+    "schema": 1
+  },
+  "schema": 1,
+  "source_commit": "13a8b0b8f698c9a58c374a890787e612e8f5df36"
+}

@@ -27,7 +27,7 @@ class CurrentFeedTests(unittest.TestCase):
             validate_current(ROOT, report)
 
     def test_archived_daemon_cannot_supply_current_observations(self):
-        for name in ('decisions.json', 'decisions-06127c1f.json'):
+        for name in ('decisions.json', 'decisions-06127c1f.json', 'decisions-13a8b0b8.json'):
             with self.subTest(name=name):
                 report = json.loads((ROOT / 'evidence/s04/feed-status' / name).read_bytes())
                 with self.assertRaisesRegex(ValueError, 'feed daemon'):

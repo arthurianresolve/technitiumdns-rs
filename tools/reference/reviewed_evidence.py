@@ -204,6 +204,8 @@ def verify_s04_refresh(root, paths):
     validate_feed_decisions(archived_root(), json.loads(feed.read_bytes()))
     previous = root / 'evidence/s04/feed-status/decisions-06127c1f.json'
     verify_group(root, [previous], 'c8e9c7e818be9024f3a4fae211558b5a20bc006131271449ed45238c32c36ce3', 'S04 feed at 06127c1f')
+    previous = root / 'evidence/s04/feed-status/decisions-13a8b0b8.json'
+    verify_group(root, [previous], '811205a01797e4712e8658fd1ac7d0a273dfb8bf753b09de3ef688d541e91b8d', 'S04 feed at 13a8b0b8')
     current = root / 'evidence/s04/feed-status/decisions-d91aae8d.json'
     verify_group(root, [current], '51e8cf440ddcfe52616f3b35c5d39dfafe3af49d860d9b88b1c543d4824de364', 'S04 feed refresh')
     validate_current_feed(root, json.loads(current.read_bytes()))

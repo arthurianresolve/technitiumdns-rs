@@ -213,6 +213,8 @@ def verify():
     for folder, digest in (
             (ROOT/'evidence/s03/current-refresh-d08ea0f9',
              'd7e9476ef7f994d0d27f8ff45690ee76c8304a663d1848064ca90a17c5d5f36e'),
+            (ROOT/'evidence/s03/current-refresh-13a8b0b8',
+             '4d7755ca0b16eb29c27bec1f31994f436829d4dbb200c21e4abd6b64d07acd9c'),
             (ROOT/'evidence/s03/current-refresh-06127c1f',
              'd0bb54e2299d2c62a3fc58d5d190bbca6d20a18bc163c281cd9f2c46024064e1'),
             (ROOT/'evidence/s03/current-refresh-4ca5ab89',
