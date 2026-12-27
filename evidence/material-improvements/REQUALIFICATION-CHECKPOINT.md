@@ -29,8 +29,11 @@ roles, reused artifacts, missing observations and incorrect cache selections.
 The merged candidate `fb8e0476` includes remote `f2a3d5e6` and the new
 [pinned-original resource telemetry](original-resource-reporting/README.md).
 That remote changed evidence, tools and plans; its complete Rust runtime tree
-matches these current builds. Q046 candidate/original field mapping and
-independent review remain open.
+matches these current builds. The paired Q046 field mapping and both lifecycle
+comparisons are now recorded in
+[candidate-resource-comparison.json](candidate-resource-comparison.json).
+The scoped native repeat-query decision remains pending independent review;
+broader Q046 ownership checks and S01 acceptance remain open.
 
 The [latest registered verification record](campaign-verification-3b52ea51.json)
 at `3b52ea51` has **22 of 23 campaign checks passing**, including the new S04

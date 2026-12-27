@@ -11,7 +11,7 @@ Only synthetic loopback clients and peers were used.
 [`observations.json`](observations.json) contains the measured queue,
 lifecycle, connection, cache, statistics and process samples for each run.
 [`comparison.json`](comparison.json) binds the observations to the fixture,
-runner and source digests, records process-sample bounds and six rejected
+runner and source digests, records process-sample bounds and seven rejected
 negative controls. Raw captures, generated certificates and built
 assemblies remain under the ignored `.reference/` directory.
 
@@ -31,6 +31,10 @@ assemblies remain under the ignored `.reference/` directory.
   drain. The explicit DoT scenario observed no additional query. These are
   pinned-original observations; this capture does not decide whether the Rust
   candidate should match them.
+- In the separate 1,200 ms deadline schedule, the first TCP caller received
+  SERVFAIL with EDE 0. A UDP survivor joined after 600 ms, the later UDP rejoin
+  shared the same flight, and both received answers after one peer exchange.
+  No post-release peer query was observed.
 - The original lifetime query counter increased by one for the successful
   surviving response. Three request messages were sent in each lifecycle; the
   two disconnected requests did not increase that counter.
@@ -53,12 +57,14 @@ socket descriptors include listeners and clients, so they do not establish an
 upstream socket total. The loopback clients bypass QPM, so client admission was
 not inferred from these pool-pressure measurements.
 
-## Remaining Q046 work
+## Candidate comparison and review
 
-This closes the original-server capture prerequisite only. Candidate-to-original
-field mapping and lifecycle comparison, any intentional compatibility decision,
-and independent review remain open. Q046 and S01 remain open; this report does
-not accept S01 or grant decision-coverage credit.
+The paired Rust field mapping and both lifecycle schedules are recorded in the
+[candidate comparison](../candidate-resource-comparison.json). It records the
+candidate's no-repeat-query result as the pending
+`S01-RESOURCE-NATIVE-REPEAT` compatibility deviation. Independent review,
+broader Q046 ownership checks, and S01 acceptance remain open. These reports do
+not grant decision-coverage credit.
 
 Earlier observer iterations were excluded from the comparison: one waited for
 the lifetime counter to count disconnected requests, and another treated the

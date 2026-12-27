@@ -10,7 +10,7 @@ A green badge names the winner for one task and configuration. A documented feat
 
 **Verification.** The [current runtime qualification](../evidence/README.md#current-runtime-qualification) passed through S07 transfer checks after the signature-expiry correction. A passing replay can reproduce a known difference in replies, peer work or cache state. The [Q045 comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) and [91 pending S05 decisions](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) still require independent review. S01 and S03–S06 remain open.
 
-The [Q046 resource reports](Technitium-Material-Improvements.md#resource-reports) distinguish configured limits, sampled ownership and unavailable measurements. The daemon reports version 3, the native resolver version 4, and the explicit forwarder version 3 budgets. Two pinned-original telemetry runs are recorded in the [Q046 report](../evidence/material-improvements/original-resource-reporting/README.md); current candidate comparison and independent review remain open.
+The [Q046 resource reports](Technitium-Material-Improvements.md#resource-reports) distinguish configured limits, sampled ownership and unavailable measurements. The daemon reports version 3, the native resolver version 4, and the explicit forwarder version 3 budgets. Two pinned-original and two Rust candidate captures now have an 11-field mapping and both lifecycle schedules in the [Q046 comparison](../evidence/material-improvements/candidate-resource-comparison.json). The `S01-RESOURCE-NATIVE-REPEAT` compatibility deviation remains pending independent review; broader Q046 scope and S01 acceptance remain open.
 
 <details>
 <summary>Test results by build</summary>
