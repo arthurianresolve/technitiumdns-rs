@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "case": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral",
+  "rationale": [
+    "RFC5155-8.9",
+    "RFC5155-9.2",
+    "RFC5155-appendix-B.3"
+  ],
+  "corpus_sha256": "a9a94f7472f8cabcd3eae317de828e1306169965f957cf6b182a0be7b17f73ef",
+  "question": {
+    "name": "mc.c.example.",
+    "kind": "MX",
+    "rdclass": 1
+  },
+  "result": {
+    "owner": "mc.c.example.",
+    "preference": 10,
+    "exchange": "mail.c.example.",
+    "ttl": 60,
+    "ad": false
+  },
+  "roles": {
+    "root": "127.0.0.12",
+    "parent": "127.0.0.13",
+    "child": "127.0.0.14"
+  },
+  "source": "127.0.0.22",
+  "profiles": [
+    {
+      "id": "complete",
+      "proof": "complete-ds-cpe",
+      "checked": "NOERROR",
+      "checked_ede": []
+    },
+    {
+      "id": "missing-cpe",
+      "proof": "missing-cpe",
+      "checked": "SERVFAIL",
+      "checked_ede": [
+        6,
+        12
+      ]
+    },
+    {
+      "id": "no-optout",
+      "proof": "next-closer-not-optout",
+      "checked": "SERVFAIL",
+      "checked_ede": [
+        6,
+        12
+      ]
+    },
+    {
+      "id": "positive-ds",
+      "proof": null,
+      "checked": "SERVFAIL",
+      "checked_ede": [
+        6,
+        9,
+        10
+      ]
+    }
+  ],
+  "phases": [
+    "first",
+    "first-warm",
+    "alternate",
+    "alternate-warm",
+    "first-retained"
+  ],
+  "orders": [
+    {
+      "name": "checked-first",
+      "reverse": false,
+      "cd": [
+        false,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "unchecked-first",
+      "reverse": true,
+      "cd": [
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    }
+  ],
+  "limits": {
+    "workers": 1,
+    "queue": 0,
+    "waiters": 2,
+    "entries": 8,
+    "cache_bytes": 32768,
+    "client_ms": 2000,
+    "worker_ms": 5000,
+    "failure_secs": 1
+  },
+  "proofs": {
+    "complete-ds-cpe": [
+      {
+        "owner": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "kind": "NSEC3",
+        "ttl": 60,
+        "rdata_hex": "0101000c04aabbccdd14174eb2409fe28bcb4887a1836f957f0a8425e27b000722010000000290",
+        "rdata_sha256": "2f40c90a423ce118f521f7e150bfb13d7a6d8cf9ec7fc9fd5ce55277d932ea66"
+      },
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "ttl": 60,
+        "rdata_hex": "0101000c04aabbccdd14593d6419d08c5bc35dca0a4dcb7ed5c131be25250006200000000012",
+        "rdata_sha256": "f5e35b82e96564b7f659c18d64a059cda1d94bcb46838f4f8e968be6eb3d146c"
+      }
+    ],
+    "missing-cpe": [
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "ttl": 60,
+        "rdata_hex": "0101000c04aabbccdd14593d6419d08c5bc35dca0a4dcb7ed5c131be25250006200000000012",
+        "rdata_sha256": "f5e35b82e96564b7f659c18d64a059cda1d94bcb46838f4f8e968be6eb3d146c"
+      }
+    ],
+    "next-closer-not-optout": [
+      {
+        "owner": "0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.",
+        "kind": "NSEC3",
+        "ttl": 60,
+        "rdata_hex": "0101000c04aabbccdd14174eb2409fe28bcb4887a1836f957f0a8425e27b000722010000000290",
+        "rdata_sha256": "2f40c90a423ce118f521f7e150bfb13d7a6d8cf9ec7fc9fd5ce55277d932ea66"
+      },
+      {
+        "owner": "35mthgpgcu1qg68fab165klnsnk3dpvl.example.",
+        "kind": "NSEC3",
+        "ttl": 60,
+        "rdata_hex": "0100000c04aabbccdd14593d6419d08c5bc35dca0a4dcb7ed5c131be25250006200000000012",
+        "rdata_sha256": "a054df6e0a025bcc97336ae2c20baaef1fb44b14d337e89e4b8c7694a31f4aee"
+      }
+    ]
+  },
+  "local_authority": {
+    "owner": "www.local.example.net.",
+    "address": "192.0.2.41",
+    "ttl": 60
+  },
+  "qualification": "Ordinary iterative insecure-child completion, checked/CD cache separation and interleaved local authority only; no aggressive synthesis, performance or acceptance credit."
+}
