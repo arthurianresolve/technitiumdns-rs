@@ -13,7 +13,7 @@ still need the [common checks](#common-requirements-before-a-decision).
 
 **S05 remains open.** At `867d4f8b`, the [integrated verifier](../../tools/reference/verify_evidence.py)
 passed Q045 and the [forwarding replay](integrated-forwarder-d91aae8d/README.md),
-then stopped at the S03 transport inventory. A full rerun at `8299c2ca`
+then stopped at the S03 transport inventory. A full rerun at `07908f32`
 confirmed the same stopping point. The inventory's recorded runtime
 predates the [DNSSEC lifetime correction](denial-corpus-647fc959/README.md) at
 `647fc959`.
@@ -22,6 +22,15 @@ predates the [DNSSEC lifetime correction](denial-corpus-647fc959/README.md) at
 | --- | ---: | --- |
 | [Registered campaigns](../campaign-inputs.json) | 4 of 18 | Nine resolver and authority campaigns and five S03 inventory, mapping, admission, listener-socket and HTTP checks need fresh evidence. Thirteen failed runtime binding; client admission failed its source check. |
 | Later S05 checks | 3 of 33 | Thirty rejected earlier runtime evidence. The [ordinary denial and lifetime replays](denial-corpus-647fc959/README.md) and [original waiter continuations](original-waiter-lifecycle/README.md) passed. |
+
+At `07908f32`, `evidence_freshness.py --committed-only` reports 15 of 18
+campaigns requiring requalification and three with unchanged inputs. Seven
+checker files changed under the integrated-forwarder campaign's broad
+`tools/reference` input, so it receives a path-level freshness flag. Its
+[individual checker](../../tools/reference/verify_integrated_forwarder.py)
+passes at `07908f32`: 94 authority controls, 512 signed ECS replies, 256
+snapshots, 16 denial publications and 57 forwarding tests. The nine
+resolver/authority campaigns and five S03 checks still need fresh evidence.
 
 The [three transport harnesses](../s03/receive-harness-d91aae8d/README.md)
 replayed 40 profiles at `d91aae8d`. All ten candidate condition pairs await

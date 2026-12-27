@@ -41,7 +41,7 @@ binary.
 
 ## Reproduction checks
 
-Run these checks in a clean checkout at source `13a8b0b8`. The current `8299c2ca` runtime rejects this cohort because its full-runtime binding changed.
+Run these checks in a clean checkout at source `13a8b0b8`. The `07908f32` runtime rejects this cohort because its full-runtime binding changed.
 
 ```sh
 python3 tools/reference/verify_s03_refresh_inventory.py evidence/s03/current-refresh-13a8b0b8/inventory.json.gz --controls

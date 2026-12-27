@@ -33,7 +33,7 @@ fresh evidence: nine resolver/authority campaigns and five S03 inventory,
 mapping, admission, listener-socket and HTTP checks. Thirteen fail runtime
 binding; client admission reports a source mismatch. The integrated verifier
 passes Q045 and forwarding, then stops at the S03 transport inventory. The
-full verifier rerun at `8299c2ca` confirmed that stopping point.
+full verifier rerun at `07908f32` confirmed that stopping point.
 
 The five S03 inventory, mapping, admission, listener-socket and HTTP checks,
 and S04 feed evidence, were refreshed against `13a8b0b8`. The full verifier
@@ -42,9 +42,15 @@ passed 1,288 tests on the earlier `45e0ce2d` candidate. That runtime predates
 slice acceptance remain open.
 
 The VM108 replay at `608c18b5` also fails current full-runtime binding at
-`8299c2ca`. Its cache and resource observations remain valid for that build;
+`07908f32`. Its cache and resource observations remain valid for that build;
 the [current-source checker](../tools/reference/verify_vm108_cache.py) requires
 a new replay before current-source qualification.
+
+At `07908f32`, the campaign freshness report marks 15 of 18 campaigns for
+requalification and three unchanged. The integrated-forwarder campaign is
+flagged because its broad `tools/reference` input includes checker edits in
+this update; its individual checker passes at `07908f32`. The path report is a
+change signal and does not override the individual result.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
