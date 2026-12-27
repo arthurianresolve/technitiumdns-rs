@@ -95,6 +95,32 @@ class PqReplayExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'peer differs from current source'):
             verify_algorithm_record(path, checksum, commit, require_current=True)
 
+    def test_offline_algorithm_record_rechecks_run_and_workload_identity(self):
+        source = ROOT / 'evidence/s05/pq-dnssec-algorithms-a7330b6.json'
+        path = self.root / 'report.json'
+        for change in ('case', 'boolean-pid', 'negative-pid', 'digest', 'duplicate-workload'):
+            with self.subTest(change=change):
+                report = json.loads(source.read_bytes())
+                summary = report['summary']
+                first, second = report['runs']
+                if change == 'case':
+                    first['case'] = 'S05-PQ-DNSSEC-002'
+                elif change == 'boolean-pid':
+                    first['test_process'] = True
+                elif change == 'negative-pid':
+                    second['test_process'] = -1
+                elif change == 'digest':
+                    for row in (first, second, summary):
+                        row['daemon_binary_sha256'] = 'x' * 64
+                else:
+                    summary['cases'][1] = summary['cases'][0]
+                report['replay_summary_sha256'] = digest(
+                    json.dumps(summary, separators=(',', ':'), sort_keys=True).encode())
+                path.write_text(json.dumps(report))
+                with self.assertRaisesRegex(ValueError, 'run identity|distinct workloads|distinct test processes'):
+                    verify_algorithm_record(path, digest(path.read_bytes()),
+                                            summary['source_commit'], require_current=True)
+
     def test_summary_digest_binds_typed_summary(self):
         report = {
             'summary': self.summary,

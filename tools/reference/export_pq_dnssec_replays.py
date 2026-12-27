@@ -49,6 +49,19 @@ def verify_summary_digest(report):
             'PQ DNSSEC replay summary digest changed')
 
 
+def verify_algorithm_cases(summary):
+    cases = summary.get('cases')
+    require(isinstance(cases, list) and len(cases) == 42
+            and all(isinstance(row, dict) and isinstance(row.get('workload'), str) and row['workload']
+                    for row in cases)
+            and len({row['workload'] for row in cases}) == 42,
+            'algorithm replay must contain 42 distinct workloads')
+
+
+def valid_digest(value):
+    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+
+
 def verify_algorithm_record(path, digest, commit, *, require_current):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
@@ -59,27 +72,30 @@ def verify_algorithm_record(path, digest, commit, *, require_current):
         verify_summary_digest(report)
     elif require_current:
         raise ValueError('S05 current MTL DNSSEC replay summary digest is missing')
-    if (summary['case'] != 'S05-PQ-DNSSEC-001'
+    verify_algorithm_cases(summary)
+    runs = report['runs']
+    require(len(runs) == 2 and all(type(run.get('test_process')) is int
+                                   and run['test_process'] > 0 for run in runs)
+            and runs[0]['test_process'] != runs[1]['test_process'],
+            'PQ DNSSEC evidence requires two distinct test processes')
+    if (summary['case'] != ALGORITHM_CASE
             or summary['source_commit'] != commit
             or subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                              cwd=ROOT, check=False).returncode != 0
-            or len(summary['cases']) != 42
-            or len(report['runs']) != 2
-            or report['runs'][0]['test_process'] == report['runs'][1]['test_process']):
-        raise ValueError('S05 MTL DNSSEC source, independent runs or case count changed')
+                              cwd=ROOT, check=False).returncode != 0):
+        raise ValueError('S05 MTL DNSSEC case or source changed')
     if require_current or 'probe_source' in report:
         verify_probe_source(report.get('probe_source'), ROOT, commit, require_current=require_current)
     validate_runtime_source(report['runtime_source'], ROOT, commit,
                             require_current=require_current)
     lock_digest = hashlib.sha256(subprocess.check_output(
         ['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT)).hexdigest()
-    for run in report['runs']:
+    for run in runs:
         verify_loopback_namespace(run.get('network_namespace'))
-        if (run['source_commit'] != commit
+        if (run.get('case') != ALGORITHM_CASE or run['source_commit'] != commit
                 or not run['rustc'].startswith('rustc 1.99.1 ')
                 or run['cargo_lock_sha256'] != lock_digest
-                or any(run[key] != summary[key] for key in
-                       ('test_binary_sha256', 'daemon_binary_sha256', 'peer_binary_sha256'))):
+                or any(not valid_digest(run.get(key)) or run[key] != summary.get(key)
+                       for key in RUN_DIGESTS)):
             raise ValueError('S05 MTL DNSSEC run identity or isolation changed')
     return summary
 
@@ -116,8 +132,7 @@ def load_pair(run_dirs, case):
         require(isinstance(rustc, str) and rustc.startswith('rustc 1.99.1 '),
                 'PQ DNSSEC replay did not use Rust 1.99.1')
         current_digests = tuple(manifest.get(key) for key in RUN_DIGESTS)
-        require(all(isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value)
-                    for value in current_digests),
+        require(all(valid_digest(value) for value in current_digests),
                 'PQ DNSSEC executable digest is missing or malformed')
         require(first_digests is None or current_digests == first_digests,
                 'PQ DNSSEC repeated executable identities differ')
@@ -169,12 +184,7 @@ def build_record(root, run_dirs, case):
         return report
 
     require(case == ALGORITHM_CASE, 'unsupported PQ DNSSEC case')
-    cases = summary.get('cases')
-    require(isinstance(cases, list) and len(cases) == 42
-            and all(isinstance(row, dict) and isinstance(row.get('workload'), str)
-                    for row in cases)
-            and len({row['workload'] for row in cases}) == 42,
-            'algorithm replay must contain 42 distinct workloads')
+    verify_algorithm_cases(summary)
     for key in RUN_DIGESTS:
         summary[key] = runs[0][key]
     report = {
