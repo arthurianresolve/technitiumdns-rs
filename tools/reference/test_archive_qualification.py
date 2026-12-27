@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECKERS = (
     'verify_udp_checked_ecs_cache', 'verify_private_ecs_routes',
     'verify_iterative_cache_boundary', 'verify_encrypted_padding',
-    'verify_pinned_pq_positive', 'verify_vm108_cache', 'verify_s05_gap_evidence',
+    'verify_pinned_pq_positive', 'verify_vm108_cache', 'verify_denial_corpus', 'verify_s05_gap_evidence',
     'observe_multi_ede_cache', 'verify_zero_coexistence', 'verify_short_source_ecs',
     'verify_short_source_views', 'verify_absent_peer_ecs_views',
     'verify_checked_ecs_routes', 'verify_do_signature',
