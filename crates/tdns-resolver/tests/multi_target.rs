@@ -1196,3 +1196,70 @@ async fn simultaneous_successes_publish_only_the_selected_answer() {
         }
     }
 }
+
+#[tokio::test]
+async fn s01_resource_001_multi_peer_omissions_are_counted_once_in_route_report() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let monitor = first.resource_monitor();
+    let request = stale_query(48500);
+    let task = tokio::spawn({
+        let selected = vec![(first, namespace(1)), (second, namespace(2))];
+        let request = request.clone();
+        async move {
+            resolve_first_success(
+                selected,
+                &request,
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+
+    let mut buffer = [0; 4096];
+    let mut queries = Vec::new();
+    for peer in &peers {
+        let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        queries.push((buffer[..size].to_vec(), source));
+    }
+    for (index, peer) in peers.iter().enumerate() {
+        let mut failure =
+            Datagram::decode(&queries[index].0)
+                .unwrap()
+                .reply(ResponseCode::ServFail, true, 1232);
+        let mut diagnostic = vec![b'a' + index as u8; 40_002];
+        diagnostic[..2].copy_from_slice(&22u16.to_be_bytes());
+        failure.append_response_ede(&diagnostic).unwrap();
+        peer.send_to(&failure.encode_internal().unwrap(), queries[index].1)
+            .await
+            .unwrap();
+    }
+
+    let response = task.await.unwrap().unwrap();
+    assert_eq!(response.response_code(), ResponseCode::ServFail);
+    assert!(response.encode_internal().is_ok());
+    let snapshot = monitor.snapshot();
+    assert_eq!(snapshot.omitted_diagnostics, 2);
+    let mut report = Vec::new();
+    snapshot.write(&mut report).unwrap();
+    assert!(
+        String::from_utf8(report)
+            .unwrap()
+            .contains("response_diagnostics_omitted=2")
+    );
+}
