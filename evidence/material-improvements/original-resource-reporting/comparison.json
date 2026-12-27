@@ -1,0 +1,113 @@
+{
+  "case_id": "S01-RESOURCE-001",
+  "verdict": "two fresh original captures agree within declared process-sample bounds",
+  "source_commit": "39a9dd358c02bc9d1a66a7f7152582d98ceb634f",
+  "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7",
+  "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+  "dotnet_sdk": "10.0.405",
+  "input_sha256": "0d6d4fd5fa6f1c455fa9225469900e6192b39d8865dd46f0750d5e8af82d44e2",
+  "runner_dll_sha256": "15b594958ec76396fbf6c6f8ffbcb50ce9328cb25ed104ee7ad9b83129d06afe",
+  "capture_sha256": {
+    "a": "161d25f3c6715b083adda1e4426b55f9907d39f677722a8ea677986a4cfb107d",
+    "b": "3d7d3eb4ef6006a8b160c10a66bfa3b6c51986ab8f4eafbdfc102e550dce1ff9"
+  },
+  "network_namespaces": [
+    "net:[4026532658]",
+    "net:[4026532712]"
+  ],
+  "deterministic_assertions": [
+    "effective worker limit and queue allowance",
+    "bounded queue admission at capacity and complete drain",
+    "native and explicit DoT flight cleanup through caller disconnect and peer release",
+    "busy and idle DoT connection reservation, reuse, and source timer retirement",
+    "cache records and lifetime query counters",
+    "unavailable waiter, failure-cache, cache-charge, expiry and upstream-socket values stay unavailable",
+    "RSS is sampled with no configured budget"
+  ],
+  "process_sample_bounds": {
+    "rss_delta_bytes_max": 67108864,
+    "file_descriptor_delta_max": 16,
+    "socket_descriptor_delta_max": 8
+  },
+  "observed_process_sample_deltas": {
+    "explicit_dot/after_shutdown": {
+      "rss_delta_bytes": 348160,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/after_tls_retirement": {
+      "rss_delta_bytes": 442368,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/expired_idle_before_maintenance": {
+      "rss_delta_bytes": 438272,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/held_after_caller_disconnect": {
+      "rss_delta_bytes": 471040,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 475136,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/idle_after_reply": {
+      "rss_delta_bytes": 466944,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/idle_after_sampling_and_reuse": {
+      "rss_delta_bytes": 413696,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_dot/idle_before_connection": {
+      "rss_delta_bytes": 274432,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_peer_release": {
+      "rss_delta_bytes": 393216,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_shutdown": {
+      "rss_delta_bytes": 344064,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/held_after_caller_disconnect": {
+      "rss_delta_bytes": 430080,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 380928,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/idle": {
+      "rss_delta_bytes": 335872,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/idle_after_queue_drain": {
+      "rss_delta_bytes": 270336,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    }
+  },
+  "negative_controls_rejected": [
+    "changed queue admission",
+    "shared work ended after first caller",
+    "missing native post-release peer query",
+    "missing sample phase",
+    "duplicate sample phase",
+    "unavailable worker waiters encoded as zero"
+  ],
+  "independent_review": "pending"
+}
