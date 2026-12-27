@@ -212,7 +212,22 @@
         "tools/resolver-spike/Cargo.lock",
         "tools/resolver-spike/Cargo.toml",
         "tools/reference/capture_signed_ecs_builds.py",
-        "tools/reference/native_stock_build.py"
+        "tools/reference/native_stock_build.py",
+        "evidence/s05/integrated-forwarder-68dc24e0/build.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/cache.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/candidate-a.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/candidate-b.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/comparison.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/integrated-a.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/integrated-b.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/run-a.json",
+        "evidence/s05/integrated-forwarder-68dc24e0/run-b.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py"
     },
@@ -772,6 +787,30 @@
         "evidence/s03/current-refresh-68dc24e0"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py"
+    },
+    {
+      "id": "s05-followups",
+      "slice": "S05",
+      "cases": [
+        "S05-ECS-001",
+        "S05-SHARING-002",
+        "S05-VALIDATION-002"
+      ],
+      "baseline": "c15e7385ee992ae68be49f9bb1c52fc20cafa78b",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference",
+        "tools/decision-coverage",
+        "tools/resolver-spike",
+        "evidence/s05",
+        "evidence/s06/authority-handoff"
+      ],
+      "checker": "tools/reference/verify_s05_followups.py"
     }
   ]
 }

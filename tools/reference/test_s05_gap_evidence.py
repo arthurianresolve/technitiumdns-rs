@@ -4,7 +4,8 @@ from pathlib import Path
 import unittest
 
 from capture_s05_cache_evidence import validate_suite
-from verify_s05_gap_evidence import validate_integrated, validate_regression, validate_tc_regression
+from verify_s05_gap_evidence import (CURRENT, validate_default_build, validate_integrated,
+                                     validate_regression, validate_tc_regression)
 from replay_udp_port_reuse import validate as validate_udp_reuse
 
 
@@ -18,6 +19,22 @@ def observer(suite):
 
 
 class S05GapEvidenceTests(unittest.TestCase):
+    def test_default_capture_rejects_features_reused_artifacts_and_role_substitution(self):
+        build = json.loads((CURRENT / 'build.json').read_bytes())
+        binaries = {role: build[role]['binary_sha256'] for role in ('stock', 'observer')}
+        validate_default_build(build, binaries)
+        for mutate in (
+                lambda b: b['stock'].update(features=['tdns-resolver/fixture-roots']),
+                lambda b: b['observer'].update(profile='release'),
+                lambda b: b['observer']['project_artifacts'][0].update(fresh=True),
+                lambda b: b['stock']['project_artifacts'].pop(),
+                lambda b: b['observer'].update(binary_sha256=b['stock']['binary_sha256'])):
+            with self.subTest(mutation=mutate):
+                changed = copy.deepcopy(build)
+                mutate(changed)
+                with self.assertRaisesRegex(ValueError, 'compiled role or feature identity'):
+                    validate_default_build(changed, binaries)
+
     def test_missing_publication_is_rejected(self):
         rows, report = observer('view_atomic')
         rows.pop(0)
