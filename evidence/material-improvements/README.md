@@ -228,6 +228,20 @@ therefore remains open. Fresh captures, independent compatibility decisions,
 condition coverage and the remaining material recommendations are still
 required; this publication grants no slice acceptance.
 
+## Current egress and TLS harness refresh
+
+Two fresh optimized release-profile harness builds now bind the four frozen
+egress deadline and TLS-policy cases to runtime `8f28c25d`. Raw profile
+reconstruction passes for all eight executions, all seven negative controls
+are rejected, and the complete-runtime/source guards pass. Both builds record
+the same current `egress.rs` digest `07136d5d…`; their binaries, certificates
+and profiles are independent. The focused release-harness suite passes ten
+tests. This closes the current qualification for this isolated S03 harness
+only. Other runtime campaigns, including the receive harness, remain stale and
+the full evidence verifier still rejects the older integrated-forwarder
+receipt. No accepted MC/DC pair, complete denominator or independent review is
+claimed. See [the current harness record](../s03/release-harness-8f28c25d/README.md).
+
 
 ## Managed upstream connection ownership
 

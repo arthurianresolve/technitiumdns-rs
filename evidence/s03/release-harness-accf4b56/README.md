@@ -1,4 +1,4 @@
-# Current S03 release-profile harness observations
+# Historical S03 release-profile harness observations
 
 Two isolated release-profile builds bind the four deadline and TLS policy
 cases to runtime commit `accf4b562e41cd9dd345e4adbc6b61d879224b0d` and crate
@@ -19,7 +19,9 @@ private keys and build directories remain under ignored `.reference` storage.
 The separate harness establishes no `tdnsd` release coverage, accepted MC/DC
 credit or complete S03 denominator. Independent review remains pending.
 
-Run the current-source evidence check and its focused tests with:
+This group is retained for its recorded source scope. The current-source
+qualification is in [release-harness-8f28c25d](../release-harness-8f28c25d/README.md).
+Run the archived checks and focused tests with:
 
 ```sh
 python3 -B tools/reference/verify_s03_release_harness.py

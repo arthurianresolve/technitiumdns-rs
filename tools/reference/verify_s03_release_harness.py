@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_release_cases.py'
 ARCHIVE = ROOT / 'evidence/s03/release-harness-e2918637'
 ARCHIVE_GROUP_SHA = '8a8e8c715436778d143682d28f013c49da178db002418fcb1c7a010bd068342e'
-FOLDER = ROOT / 'evidence/s03/release-harness-accf4b56'
-GROUP_SHA = 'a9997f1aac041e2fcdaaec87e327db65c91247cdae3b67f4157bafd96fcc871d'
+FOLDER = ROOT / 'evidence/s03/release-harness-8f28c25d'
+GROUP_SHA = 'c3d17f2bf1a0c66a626c25bfa0b4c8dc86e16b5525d84b7419df090dd13c5483'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
