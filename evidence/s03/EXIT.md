@@ -46,12 +46,24 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
-The [4ca5ab89 refresh](current-refresh-4ca5ab89/README.md) replaces the stale
-source inventory and reruns the three campaigns below on matching builds.
-The 3,244 LLVM project branch records reconcile with zero unexplained
-residuals. All 58 profiles reconstructed and the corresponding 58 ordinary
-controls passed. All 16 multi-interface replies matched. The 11 candidate
-pairs, Q045 and the critical denominator await review.
+The [inventory at `a7330b6f`](current-refresh-a7330b6f/README.md) accounts
+for all 3,536 LLVM branch records across 2,442 spans. It identifies 3,221
+compiled occurrences and 315 named folds. The five additional occurrences
+since the [previous build](current-refresh-d91aae8d/README.md) came from
+the resolver reply code. Two symbols still have duplicate physical counter
+blocks, and 122 functions lack linked counters.
+
+All 58 daemon profiles and 58 ordinary controls passed, as did all 16
+multi-interface UDP replies. The [three transport harnesses](receive-harness-a7330b6f/README.md)
+reproduced 40 profiles on separate binaries. The [S04 feed replay](../s04/feed-status/README.md)
+also passed all 18 profiles. Eleven daemon pairs and ten harness pairs await
+independent review. Q045, the release denominator and MC/DC acceptance remain open.
+
+### Earlier structural evidence
+
+The [`4ca5ab89` inventory](current-refresh-4ca5ab89/README.md) accounted for
+3,244 LLVM project branch records. All 58 profiles, 58 ordinary controls
+and 16 multi-interface replies passed on that build.
 
 The [historical HTTP size campaign](http-physical-pairs/README.md) separates both
 physical records in 36 isolated raw profiles. Three candidate pairs have
@@ -64,7 +76,7 @@ uses the unique physical block for `socket_matches` to link four candidate
 pairs to twelve reconstructed profiles and twelve ordinary daemon controls.
 These shared S03/S04 observations leave Q045 and independent review open.
 
-The [fresh mapping dispositions](current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
+The [earlier mapping dispositions](current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
 explain four duplicate mapping names using the exact ELF records. Two symbols
 have one physical block and two have duplicate blocks still requiring per-copy
 attribution. Nine exported branch spans reconcile; the 120 counterless functions

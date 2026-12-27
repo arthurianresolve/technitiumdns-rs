@@ -37,3 +37,17 @@ any observations. The repeated capture used the new build and inventory.
 The [three transport harnesses](../receive-harness-a7330b6f/README.md)
 use separate binaries. All eleven pairs above await independent review.
 The release denominator and accepted coverage remain open.
+
+## Offline verification
+
+Run the five checks from the repository root with Git history available.
+The [harness checks](../receive-harness-a7330b6f/README.md) use separate reports.
+
+```sh
+dir=evidence/s03/current-refresh-a7330b6f
+python3 -B tools/reference/verify_s03_refresh_inventory.py "$dir/inventory.json.gz" --controls
+python3 -B tools/reference/s03_mapping_dispositions.py
+python3 -B tools/reference/verify_s03_client_admission_cli.py "$dir/client-admission-cli.json"
+python3 -B tools/reference/verify_s03_listener_socket.py
+python3 -B tools/reference/verify_s03_http_physical.py
+```
