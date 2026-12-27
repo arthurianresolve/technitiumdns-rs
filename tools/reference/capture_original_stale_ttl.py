@@ -10,14 +10,13 @@ import subprocess
 
 from compare_policy_lists import read_capture, require
 from compare_resolver_stale import compare, negative_controls
+from original_stale_ttl import PROFILES, REJECTION, settings, zero_trials
 from stale_ttl_cases import PINS, ROOT, original, sha
 
 
 RUNNER = 'tools/reference/ResolverReply'
 MANIFEST = 'evidence/s00/review-2026-12-15/reproduction.json'
 ASSEMBLIES = 'evidence/s04/core-wire-reference.json'
-PROFILES = ((0, 10), (7, 10), (7, 15), (300, 10), (301, 10), (86400, 10), (86401, 10))
-REJECTION = "System.ArgumentOutOfRangeException: Serve stale answer TTL cannot be higher than 5 minutes. Recommended value is 30 seconds. (Parameter 'ServeStaleAnswerTtl')"
 
 
 def committed(commit, name):
@@ -28,7 +27,7 @@ def inputs(commit):
     runner = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--', RUNNER],
                                      cwd=ROOT, text=True).splitlines()
     paths = [*runner, MANIFEST, ASSEMBLIES, *PINS,
-             *('tools/reference/' + name + '.py' for name in ('capture_original_stale_ttl', 'stale_ttl_cases',
+             *('tools/reference/' + name + '.py' for name in ('capture_original_stale_ttl', 'original_stale_ttl', 'stale_ttl_cases',
                'compare_resolver_stale', 'compare_policy_lists', 'policy_report_wire', 'replay_resolver_service'))]
     return {path: sha(committed(commit, path)) for path in paths}
 
@@ -48,6 +47,25 @@ def build(private, output, commit, files):
     for path in files:
         if path.startswith(RUNNER + '/'):
             (source / Path(path).name).write_bytes(committed(commit, path))
+    # Change only the disposable observation driver. The server and library stay pinned.
+    path = source / 'ResolverStale.cs'
+    code = path.read_text()
+    for before, after in (
+        ('expired = Observe(cacheQuery, true) ?? throw new InvalidDataException("Expired entry is missing during the stale window");',
+         'expired = Observe(cacheQuery, true); if ((expired is null) != (cache.ServeStaleAnswerTtl == 0)) throw new InvalidDataException("Stale eligibility differs");'),
+        ('                    next_peer_queries = 0,', '                    next_peer_queries = 0, peer_port = peerEndpoint.Port,'),
+    ):
+        require(code.count(before) == 1, 'original stale observer anchor changed')
+        code = code.replace(before, after)
+    path.write_text(code)
+    path = source / 'Program.cs'
+    code = path.read_text()
+    call = 'await ResolverStale.CaptureAsync(spec, args[4], assemblies, failure, staleZeroTtl);'
+    require(code.count(call) == 1, 'original stale call changed')
+    path.write_text(code.replace(call, 'try { ' + call + ' } catch (ArgumentOutOfRangeException e) '
+                                 'when (e.ParamName == "ServeStaleAnswerTtl") { '
+                                 'Console.Error.WriteLine(e.GetType().FullName + ": " + e.Message); '
+                                 'Environment.ExitCode = 64; }'))
     with (output / 'build.log').open('wb') as log:
         subprocess.run([dotnet, 'build', 'ResolverReply.csproj', '-c', 'Release', '-p:RestoreLockedMode=true',
                         '-p:Deterministic=true', '-p:EnableSourceLink=false', f'-p:PathMap={source}=/_/project',
@@ -70,7 +88,7 @@ def capture(private, output):
     outer = os.readlink('/proc/self/ns/net')
     rows = []
     for ttl, retry in PROFILES:
-        current = dict(spec, stale_answer_ttl=ttl, expiry_reset_ttl=retry)
+        current = settings(spec, ttl, retry)
         folder = output / f'{ttl}-{retry}'
         folder.mkdir()
         path = folder / 'inputs.json'
@@ -86,13 +104,22 @@ def capture(private, output):
             raw.write_bytes(result.stdout)
             (folder / (label + '.stderr')).write_bytes(result.stderr)
             if ttl > 300:
-                require(result.returncode != 0 and not result.stdout and REJECTION in result.stderr.decode(),
+                require(result.returncode == 64 and not result.stdout and result.stderr.decode().strip() == REJECTION,
                         'original TTL range rejection differs')
                 runs.append(dict(exit_code=result.returncode, rejection=REJECTION))
             else:
                 require(result.returncode == 0 and not result.stderr, 'original stale TTL capture failed')
                 runs.append(read_capture(raw))
-        if ttl <= 300:
+        if ttl == 0:
+            metadata = [{k: v for k, v in run[0].items() if k != 'process'} for run in runs]
+            require(metadata[0] == metadata[1], 'original zero TTL provenance changed')
+            left, right = [zero_trials(trials, current) for _, trials in runs]
+            require(left == right, 'zero TTL original repeat differs')
+            result = dict(provenance=metadata[0], trials=left, processes=[run[0]['process'] for run in runs])
+        elif ttl <= 300:
+            for _, trials in runs:
+                for trial in trials:
+                    trial.pop('peer_port')
             result = compare(*runs, current)
             negative_controls(*runs, current)
             result['processes'] = [metadata['process'] for metadata, _ in runs]
