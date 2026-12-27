@@ -1,0 +1,68 @@
+"""Mutation checks for the signed, source-bound reference and candidate comparisons."""
+
+from copy import deepcopy
+import unittest
+
+from denial_replay import pinned
+import verify_integrated_bounds as integrated
+import verify_signed_original as original
+import verify_signed_shapes as shapes
+
+
+class SignedComparisonTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reports = {m: pinned(m.REPORT, m.REPORT_SHA) for m in (integrated, original, shapes)}
+
+    def reject(self, module, index, change, error):
+        report = self.reports[module]
+        rows = list(report['rows'])
+        rows[index] = deepcopy(rows[index])
+        change(rows[index])
+        with self.assertRaisesRegex(ValueError, error):
+            module.validate(dict(report, rows=rows), require_current=False)
+
+    def test_complete_replays(self):
+        for module, replies in ((integrated, 192), (original, 626), (shapes, 64)):
+            with self.subTest(module=module.__name__):
+                self.assertEqual(module.validate(self.reports[module], require_current=False)['replies'], replies)
+
+    def test_dispatch_refusal_is_distinct_from_authenticated_nodata(self):
+        self.reject(original, 4, lambda r: r['replies'][2].update(flags=0x81a0), 'flags')
+        self.reject(original, 6, lambda r: r['replies'][0].update(ede=[]), 'diagnostic')
+
+    def test_wrong_signer_and_incomplete_denial(self):
+        def wrong_signer(row):
+            next(s for s in row['signatures'] if s['kind'] == 'NSEC')['signer'] = 'corpus.example.'
+        self.reject(original, 27, wrong_signer, 'signature provenance')
+        self.reject(original, 49, lambda r: r['replies'][0]['authority'].pop(), 'section count')
+
+    def test_missing_peer_counts_and_changed_failure(self):
+        self.reject(original, 75, lambda r: r['replies'][0]['peer'].pop(), 'peer count')
+        self.reject(original, 70, lambda r: r['replies'][1].update(ede=[]), 'diagnostic')
+
+    def test_original_lifetime_and_boundary(self):
+        self.reject(original, 114, lambda r: r['replies'][1]['answers'][1].update(ttl=60), 'TTL')
+        self.reject(original, 122, lambda r: r['replies'][4].update(after_ns=(r['generated'] + 5) * 10**9),
+                    'outage boundary')
+        self.reject(original, 124, lambda r: r['replies'][-1].update(authority=[]), 'section count')
+
+    def test_shape_eligibility_and_recovery(self):
+        self.reject(shapes, 0, lambda r: r['candidate']['replies'][2].update(answers=r['supplied']), 'answer')
+        self.reject(shapes, 1, lambda r: r['candidate']['replies'][-1].update(answers=r['supplied']), 'answer')
+        self.reject(shapes, 2, lambda r: r['replies'][2].update(ede=[]), 'diagnostic')
+        self.reject(shapes, 3, lambda r: r['fresh'][1].update(data='2001:db8::1'), 'data differs')
+
+    def test_integrated_authority_and_ttl(self):
+        self.reject(integrated, 0, lambda r: r['replies'][1].update(local_sha256='0'*64), 'local authority')
+        self.reject(integrated, 4, lambda r: r['replies'][2]['authority'][0].update(ttl=3), 'proof or TTL')
+        self.reject(integrated, 5, lambda r: r['replies'][1].update(peer=[]), 'physical peer work')
+
+    def test_order_and_identity(self):
+        self.reject(original, -1, lambda r: r.update(label='substitute'), 'profile differs')
+        self.reject(shapes, 0, lambda r: r['identity']['assemblies'][0].update(sha256='0'*64), 'trust context')
+        self.reject(integrated, 0, lambda r: r.update(exit_code=False), 'profile differs')
+
+
+if __name__ == '__main__':
+    unittest.main()

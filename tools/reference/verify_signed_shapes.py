@@ -1,0 +1,131 @@
+"""Confirm signed alias and MX expiry, stale eligibility and recovery on the same fixtures."""
+
+import ipaddress
+import subprocess
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_bound_cases import APEX, QUESTION
+from denial_corpus_cases import BUILD_SHA, FOLDER, ROOT, sha
+from denial_replay import pinned
+from native_stock_build import validate as validate_build
+from runtime_qualification import qualify_runtime_source
+from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, sources
+from verify_denial_bounds import SECOND
+from verify_denial_corpus import digest, request_digest
+from verify_signed_original import DRIVER_SHA, check_read
+from verify_validation_lifetimes import CHAIN, check_pair
+
+
+CAPTURE = '437e8df99d3b43ddc0a85d3203d5294d8094e7d4'
+REPORT = ROOT / 'evidence/s05/signed-original-90402015/shapes.json.gz'
+REPORT_SHA = "e4cc846f0f39dea9ec3544b3361ecf450fc366c4d6ff6bd0adda333d5b3171a0"
+SOURCE = 'tools/reference/capture_signed_shapes.py'
+
+
+def check_fixture(row, kind):
+    now = row['generated']
+    require(type(now) is int and now > 0, 'missing generation time')
+    checks = {s['signature_sha256']: s for s in row['signatures']}
+    require(len(checks) == len(row['signatures']) and set(row['chain']) == {n + '/' + k for n, k in CHAIN},
+            'duplicate signature or wrong chain')
+
+    def pair(records, owner, rrtype, ttl):
+        check_pair(records, owner, rrtype, (ttl, ttl), checks)
+        sig = checks.pop(records[1]['rdata_sha256'][0])
+        require(same_record([sig['inception'], sig['expiration'], sig['original_ttl']], [now - 60, now + 3600, ttl]),
+                'signature window or original TTL differs')
+
+    for owner, rrtype in CHAIN:
+        pair(row['chain'][owner + '/' + rrtype], owner, rrtype, 60)
+    for n, field, content, ttl in ((1, 'supplied', 'data', 1), (2, 'replacement', 'fresh', 20)):
+        target = f'target{n}.' + APEX
+        wire = b''.join(bytes([len(part)]) + part.encode('ascii') for part in target.split('.'))
+        name = QUESTION['name']
+        if kind == 'alias':
+            address = f'2001:db8::{n}'
+            expected = [(name, 'CNAME', target, wire), (target, 'AAAA', address, ipaddress.ip_address(address).packed)]
+        else:
+            expected = [(name, 'MX', '10 ' + target, b'\x00\x0a' + wire)]
+        require(len(row[field]) == len(expected) * 2 and len(row[content]) == len(expected),
+                'incomplete signed answer')
+        for i, (owner, rrtype, data, raw) in enumerate(expected):
+            pair(row[field][2*i:2*i+2], owner, rrtype, ttl)
+            require(same_record(row[content][i], dict(owner=owner, kind=rrtype, ttl=ttl, rdclass=1, data=data))
+                    and row[field][2*i]['rdata_sha256'] == [sha(raw)], 'signed answer data differs')
+    require(not checks, 'unbound witness')
+
+
+def candidate(row, index, offset, question, reply):
+    phase, second = PHASES[offset]
+    start, end = reply['before_ns'], reply['after_ns']
+    proc = row['candidate']
+    previous = proc['replies'][offset - 1]['after_ns'] if offset else proc['start_ns']
+    require(all(type(v) is int for v in (start, end, previous, reply['elapsed_ns']))
+            and 0 < reply['elapsed_ns'] <= end - start and start > previous
+            and (start - proc['start_ns']) // SECOND == (end - proc['start_ns']) // SECOND == second
+            and row['replies'][-1]['after_ns'] < start < (row['generated'] + 3600) * SECOND,
+            'candidate timing differs')
+    failed = second in (2, 3, 4)
+    ident = 50000 + 10 * index + offset
+    meta = dict(phase=phase, id=ident, flags=0x8182 if failed else 0x81a0, edns=0, ednsflags=0x8000,
+                payload=1232, query_sha256=request_digest(question, ident), ede=[22, 13] if failed else [],
+                answers=[] if failed else row['replacement' if second else 'supplied'], authority=[])
+    require(same_record({k: reply[k] for k in meta}, meta) and digest(reply['reply_sha256']),
+            'candidate answer or flags differ')
+    leaf = (question['name'], question['kind'])
+    work = {'prime': [leaf, *CHAIN], 'outage': [leaf], 'retry': [leaf], 'expiration': [leaf],
+            'recovery': [leaf, CHAIN[0]]}.get(phase, [])
+    require(len(reply['peer']) == len(work), 'candidate peer count differs')
+    for event, (name, rrtype) in zip(reply['peer'], work, strict=True):
+        expected = dict(name=name, kind=rrtype, rdclass=1, flags=0x130, edns=0, ednsflags=0x8000, payload=1232,
+                        options=[[5, '080a0d0e0f']], rcode='SERVFAIL' if failed else 'NOERROR', ad=False)
+        require(same_record({k: event[k] for k in expected}, expected)
+                and digest(event['query_sha256']) and digest(event['reply_sha256']), 'candidate peer differs')
+
+
+def validate(record, *, require_current=True):
+    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+            record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1')
+            and record['driver_sha256'] == DRIVER_SHA, 'shape collector differs')
+    build = pinned(FOLDER / 'build.json', BUILD_SHA)
+    require(same_record(record['build'], build), 'shape daemon build differs')
+    qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
+    validate_build(build, require_current=require_current)
+    expected = sources(CAPTURE, require_current)
+    expected[SOURCE] = sha(subprocess.check_output(['git', 'show', CAPTURE + ':' + SOURCE], cwd=ROOT))
+    require(record['sources'] == expected and (not require_current or sha((ROOT / SOURCE).read_bytes()) == expected[SOURCE]),
+            'shape inputs differ')
+    assemblies = pinned(ROOT / REFERENCE, REFERENCE_SHA)['provenance']['assemblies']
+    pids, anchors = set(), set()
+    replies = peers = 0
+    require(len(record['rows']) == 4, 'shape schedule incomplete')
+    for index, (kind, row) in enumerate(zip(('alias', 'mx', 'mx', 'alias'), record['rows'], strict=True)):
+        pid = row['identity']['pid']
+        require(row['group'] == 'outage' and row['label'] == kind and digest(row['anchor'])
+                and row['anchor'] not in anchors
+                and same_record(row['identity'], dict(pid=pid, runtime='10.0.16', assemblies=assemblies)),
+                'reference peer or trust context differs')
+        anchors.add(row['anchor'])
+        check_fixture(row, kind)
+        question = dict(QUESTION, kind='AAAA' if kind == 'alias' else 'MX')
+        for proc, identity in ((row, pid), (row['candidate'], row['candidate']['pid'])):
+            require(type(identity) is int and identity > 0 and identity not in pids and same_record(proc['exit_code'], 0)
+                    and len(proc['replies']) == len(PHASES), 'shape process or schedule differs')
+            pids.add(identity)
+            for offset, reply in enumerate(proc['replies']):
+                if proc is row:
+                    check_read(row, dict(kind=kind), index, offset, PHASES[offset][0], question, reply)
+                else:
+                    candidate(row, index, offset, question, reply)
+                replies += 1
+                peers += len(reply['peer'])
+    return dict(processes=len(pids), anchors=len(anchors), replies=replies, peers=peers)
+
+
+def verify(*, require_current=True):
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+
+
+if __name__ == '__main__':
+    print(verify())

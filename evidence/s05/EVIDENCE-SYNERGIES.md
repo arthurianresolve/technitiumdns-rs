@@ -9,19 +9,25 @@ before reusing a build.
 The [native replay](NATIVE-REPLAY-A7330B6F.md) cleared the S05-ECS-001
 zero-cap mismatch. The [DNSSEC replay](DNSSEC-REPLAY-A7330B6F.md) covers
 the algorithm 19 forks, ZSK and KSK transitions, BIND, PowerDNS and
-policy checks that precede the 37 additional comparisons.
+policy checks that precede the 40 additional comparisons.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
 result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
 uses the same checks, inputs and order as the integrated verifier. It
 continues after a source mismatch and exits nonzero if any check fails.
 
-All 37 checks passed at `fc1e1e4e`. The [background admission replay](background-87ce2fb2/README.md)
+All 40 checks passed at `ba9cdf55`. The [three signed comparisons](signed-original-90402015/README.md)
+shared the original validating server, independent signing fixtures, peer
+traces and authority controls. They supplied the remaining measurements
+for `S05-VALIDATION-TTL-CAP`, `S05-NSEC-SELF-RRSIG`, `S05-SIGNED-AAAA-STALE`
+and `S05-STALE-SIGNATURE-EXPIRY`. Of 91 pending rows, 44 need more
+case-specific evidence and 47 have no additional measurements listed.
+
+All 37 earlier checks passed at `fc1e1e4e`. The [background admission replay](background-87ce2fb2/README.md)
 combined Q025 queue pressure, Q026 sharing, Q027 stale fallback and all
 16 resolver counters with local authority controls. The 24 processes
 supplied the remaining case-specific evidence for `S05-BACKGROUND-RESERVATION`.
-Of 91 pending rows, 48 still need case-specific measurements and 43 have
-no further measurements listed.
+At that point 48 rows needed more evidence and 43 had no further measurements listed.
 
 At `faaa2a34` all 36 checks passed. The two [stale TTL checks](stale-ttl-d465cf5e/README.md)
 combined a configured Technitium comparison and native counters with a

@@ -22,6 +22,13 @@ in 52 fresh processes. These retain four difference categories and eight scope g
 including DNAME redirection, the incomplete referral control and truncated AD.
 They grant no new accepted-ID credit. Family variations and independent review remain open.
 
+The [original comparison](signed-original-90402015/README.md) covers
+the same 77 ordinary profiles in both orders. Review the 48 cold AD
+replies with EDE 12 separately from the subsequent SERVFAIL replies.
+All ten direct RRSIG requests were refused before any upstream work.
+The [co-hosted replay](signed-original-90402015/README.md#ttl-and-signature-boundaries)
+confirmed the 192 Rust denial lifetime results with reporting off.
+
 In the [outage replay](stale-ttl-d465cf5e/README.md#exact-signature-expiry),
 previously cached NSEC and NSEC3 denials became unusable at the exact
 signature expiration second. This extends an existing ordinary cache case.
