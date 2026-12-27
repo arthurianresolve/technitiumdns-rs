@@ -13,8 +13,8 @@ from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_listener_tls_current.py'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-06127c1'
-GROUP_SHA = None
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-22a45fd9'
+GROUP_SHA = 'dd152017e7422025b05c7eec12d0c56a17e80baf68d60240872cf3eec671790f'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',

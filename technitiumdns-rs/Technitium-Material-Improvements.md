@@ -1,4 +1,4 @@
-# Material improvements outside S03 and S05
+# Material improvements and implementation follow-through
 
 These sixteen recommendations began at `9a58c9bb`. The [architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) keeps S01 and S03–S06 open. Q046–Q049 cover resource reporting, feed edits, authority views and live approval. Earlier reviews apply to the builds they assessed.
 
@@ -6,9 +6,10 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 | Slice | Recommendation | Implementation in this increment | Remaining work |
 |---|---|---|---|
-| S00 | Identify campaigns affected by input changes | The [freshness report](../tools/reference/evidence_freshness.py) checks 17 registered campaigns for changes to committed and local inputs, missing paths and ignored Cargo configuration. | [Requalify affected captures](#campaign-freshness). Add historical and target-host performance campaigns and record build-environment identities. |
-| S01 | Consolidate resource budgets and shutdown reconciliation | [Version 2 reports](#resource-reports) sample native and explicit-peer work, cache charges, client admission and managed upstream ownership. | Q046 requires original telemetry and independent review. Default Hickory pooling, unbudgeted sockets and future application tasks remain unmeasured. |
+| S00 | Identify campaigns affected by input changes | The [freshness report](../tools/reference/evidence_freshness.py) checks 18 registered campaigns for changes to committed and local inputs, missing paths and ignored Cargo configuration. | [Requalify affected captures](#campaign-freshness). Add historical and target-host performance campaigns and record build-environment identities. |
+| S01 | Consolidate resource budgets and shutdown reconciliation | [Version 3 reports](#resource-reports) sample native and explicit-peer work, cache charges, client admission and managed upstream ownership. | Q046 requires original telemetry and independent review. Default Hickory pooling, unbudgeted sockets and future application tasks remain unmeasured. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
+| S03 | Close current-source DoT handshake replay mapping | The [current listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolates deadline expiry and handshake success as separate source conditions across five cases, two builds and twenty replayed profiles. | All four candidate pairs remain pending independent review; this harness carries no daemon release credit and does not close Q037 or the S03 denominator. |
 | S04 | Preserve edits during refresh | [Feed generations](#feed-configuration-and-resource-diagnostics) reject obsolete downloads after URL, parser or enabled-state changes, including A-to-B-to-A edits. | Review Q047. S09 must still publish group assignments and durable configuration atomically. |
 | S04 | Read-only policy simulation | Existing policy reports and impact fixtures retained | Full group/rule/CNAME simulation and the operator interface remain open for S08/S09 integration. |
 | S06 | Client-specific authoritative views | Immutable per-view zones, longest-prefix selection, IPv4/IPv6 clients, atomic persistence and per-view diff/removal review | Listener/key selection, current integrated compatibility comparison and independent review remain open. |
@@ -25,16 +26,17 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-The [input registry](../evidence/campaign-inputs.json) uses `30517c65` for the fifteen campaigns requalified together after the ECS fix. This identifies the checked runtime and verification tools. Each artifact retains its actual capture commit. The two standalone harnesses keep their own producer baselines. All 17 input sets matched when checked with `python3 -B tools/reference/evidence_freshness.py --require-unchanged`.
+The [input registry](../evidence/campaign-inputs.json) uses `30517c65` for fifteen campaigns requalified together after the ECS fix. Each artifact retains its actual capture commit; two standalone harnesses keep their own producer baselines. Those 17 input sets matched at `318d425a`. The registry now adds the current listener TLS campaign. At candidate `f7f8bb18`, freshness reports 17 campaigns requiring requalification after resource-report runtime changes and the listener TLS campaign unchanged. Its current-source verifier passes.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
-| Nine resolver and authority campaigns and one integrated forwarder | [Companion replays](../evidence/s05/RESOLVER-REPLAY-74d2b654.md) and [integrated forwarding](../evidence/s05/integrated-forwarder-06127c1f/README.md) | Review the recorded differences and repeat affected schedules after runtime changes. |
-| Five transport checks | [Inventory, mapping and three profile groups](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-06127c1f) | Review eleven proposed pairs, duplicate counter blocks and unmeasured functions. |
-| Egress and TLS harness | [Eight profiles at `06127c1f`](../evidence/s03/release-harness-06127c1f/README.md) | Independently review four candidate pairs. |
-| UDP receive harness | [Twelve profiles at `1e53ee8f`](../evidence/s03/receive-harness-1e53ee8f/README.md) | Independently review the receive and truncation pairs. |
+| Nine resolver and authority campaigns and one integrated forwarder | [Companion replays](../evidence/s05/RESOLVER-REPLAY-74d2b654.md) and [integrated forwarding](../evidence/s05/integrated-forwarder-06127c1f/README.md) | Review recorded differences and repeat the affected [integration schedules](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) after runtime changes. |
+| Five transport checks | [Inventory, mapping and three profile groups](Technitium-Rust-Decision-Coverage.md#transport-and-listener-evidence-at-06127c1f) | Requalify current-source inventory and listener evidence; review eleven proposed pairs, duplicate counter blocks and unmeasured functions. |
+| Egress and TLS harness | [Eight profiles at `06127c1f`](../evidence/s03/release-harness-06127c1f/README.md) | Requalify after resource-report changes, then independently review four candidate pairs. |
+| UDP receive harness | [Twelve profiles at `1e53ee8f`](../evidence/s03/receive-harness-1e53ee8f/README.md) | Requalify after resource-report changes, then independently review the receive and truncation pairs. |
+| Current listener TLS | [Twenty profiles at `22a45fd9`](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) | Four candidate pairs remain pending independent review; this campaign is current for its declared inputs only. |
 
-The registry detects changed paths. The [full verifier](../tools/reference/verify_evidence.py) checks recorded observations and source identities. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately.
+The [full verifier](../tools/reference/verify_evidence.py) currently stops at the integrated-forwarder current-source guard because that report predates the resource-report runtime. The listener TLS campaign is verified separately. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from registered replay campaigns.
 
 ## Authority views
 
@@ -90,15 +92,15 @@ Enable `--resource-report` for [Q046 and `S01-RESOURCE-001`](../evidence/materia
 
 | Record | What the sample establishes |
 |---|---|
-| [`resource_budget version=2`](../crates/tdnsd/src/main.rs#L1055-L1098) | Phase, per-listener and per-peer ingress limits, request size, encrypted-client limits and process RSS in bytes where available. Linux reads `/proc/self/status`. RSS has no configured hard budget. |
-| `client_admission` | Successful samples use the existing version 1 counters. A busy collector emits `unavailable=true reason=busy`. |
-| [`native_resource_budget version=2`](../crates/tdns-resolver/src/pool.rs#L608-L663) | Workers, foreground queue occupancy, waiters, flights, background, prefetch and refresh permits, cache charges, failure entries, expiry records and failure TTL. The queue uses a task-owned counter. The native failure byte limit is unconfigured. |
+| [`resource_budget version=3`](../crates/tdnsd/src/main.rs#L1055-L1105) | Phase, ingress limits, request size, encrypted-client limits and process RSS in bytes where available. Listener-specific ingress ownership is unavailable. Linux reads `/proc/self/status`. RSS has no configured hard budget. |
+| `client_admission` | Successful samples use the existing version 1 counters. Busy or poisoned registries emit `unavailable=true reason=busy_or_poisoned`. |
+| [`native_resource_budget version=3`](../crates/tdns-resolver/src/pool.rs#L608-L720) | Workers, configured foreground queue allowance, foreground flight ceiling and sampled acquisition waiters, flights, background, prefetch and refresh permits, cache charges, failure entries, expiry records and failure TTL. The native failure byte limit is unconfigured. Opt-in authenticated validation reuse reports configured per-route limits and sampled entries/charges. Hickory's internal resolver caches remain unavailable. |
 | [`forwarder_resource_budget version=2`](../crates/tdns-resolver/src/forwarder_resources.rs) | Active and queued work, waiters, single- and multi-target flights, answer and failure cache charges and expiry records. Clones across peers and views share one capacity domain. |
-| `resource_unmeasured version=1` | Process RSS, socket-buffer and file-descriptor budgets are unconfigured. Encrypted pool residency is unavailable. |
+| `resource_unmeasured version=2` | Process RSS, socket-buffer and file-descriptor budgets are unconfigured. Encrypted pool residency, Hickory internal validation cache use and non-QUIC retirement are unavailable. |
 
 Both resolver records use `sampling=best_effort`. A missing mode emits `unavailable=true`. Busy or poisoned collections report unavailable values. Cache byte charges measure admission accounting. A sampled cache may contain entries while the resolver is quiescent.
 
-[Managed upstream counters](../crates/tdns-transport/src/connection_pool/resources.rs) report aggregate and endpoint reservations, claims, waiters and retirement. A reservation can belong to a caller waiting for aggregate capacity. These independently sampled counters cannot establish a physical socket total. Monitors retain accounting state without retaining pools or changing reuse. Check for idle or draining connections, outstanding work and missing required samples when `quiescent=false`. A true value applies only to that resolver and its managed connections. Other upstream owners remain unavailable.
+[Managed upstream counters](../crates/tdns-transport/src/connection_pool/resources.rs) report aggregate and endpoint reservations, claims and waiters, plus specifically identified QUIC draining reservations. Other protocol retirement is unavailable; DoH driver teardown remains represented by its outstanding reservation and claim. A reservation can belong to a caller waiting for aggregate capacity. These independently sampled counters cannot establish a physical socket total. Monitors retain accounting state without retaining pools or changing reuse. Check for idle or draining connections, outstanding work and missing required samples when `quiescent=false`. A true value applies only to that resolver and its managed connections. Other upstream owners remain unavailable.
 
 ## Verification and acceptance
 

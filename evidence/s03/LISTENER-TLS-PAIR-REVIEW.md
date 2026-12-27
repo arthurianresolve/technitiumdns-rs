@@ -1,4 +1,11 @@
-# S03 listener TLS version decision
+# Historical S03 listener TLS version decision
+
+This record and `listener-tls-pairs-7ece6e7.json` bind to producer commit
+`e6cfebf86728e5a58f96876a944fe88bc646764f` and its crate tree
+`ba968930c81b0bd774746b319a18fdaa49c6ce12`. The offline checker validates
+those recorded hashes against that producer. This historical handshake mapping
+does not qualify the current listener source. See the current-source campaign
+below.
 
 At runtime crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`, the
 [development-only runner](../../tools/decision-coverage/s03_listener_tls_cases.rs)
@@ -40,3 +47,37 @@ denominator and percentage unmeasured.
 Reproduce with `python3 tools/decision-coverage/s03_listener_tls_cases.py`.
 Pass the printed directory to the same script with `--replay` to recompute the
 eight branch observations. The certificate, key and raw profiles stay ignored.
+
+## Current-source handshake qualification
+
+The [current reports](listener-tls-current-22a45fd9/) bind to runtime commit
+`22a45fd9` and its complete Rust source snapshot. Each of two independently
+built optimized nightly harnesses ran five cases twice. Both captured and
+replayed ten distinct LLVM profiles from their retained binaries. The combined
+audit confirmed two different binary hashes, two different synthetic
+certificate hashes and twenty unique profile hashes.
+
+| Case | QUIC operand | Hybrid-policy operand | Timeout condition | TLS-result condition | Peer observation |
+| --- | --- | --- | --- | --- | --- |
+| `S03-LISTENER-TLS-DOT-DEFAULT` | false, 0/1 | false, 0/1 | completed, 1/0 | success, 1/0 | TLS 1.2 `dot`; handler processed one frame |
+| `S03-LISTENER-TLS-DOQ-DEFAULT` | true, 1/0 | skipped, 0/0 | not called, 0/0 | not called, 0/0 | DoQ listener bound to loopback |
+| `S03-LISTENER-TLS-DOT-REQUIRED` | false, 0/1 | true, 1/0 | completed, 1/0 | TLS failure, 0/1 | TLS 1.2 rejected |
+| `S03-LISTENER-TLS-DOT-BAD-CLIENT` | false, 0/1 | false, 0/1 | completed, 1/0 | TLS failure, 0/1 | malformed TLS rejected |
+| `S03-LISTENER-TLS-DOT-TIMEOUT` | false, 0/1 | false, 0/1 | expired, 0/1 | not called, 0/0 | stalled handshake timed out |
+
+The timeout and result checks map separately at `tls.rs:147:21` and
+`tls.rs:151:21`. The default/timeout pair isolates the deadline result. The
+default/malformed-client pair isolates TLS completion after the same unexpired
+deadline. The existing QUIC and hybrid-policy pairs also replay against this
+runtime. These are four source-resolved candidate pairs; accepted pair credit
+is zero and independent review remains pending. They are harness-linked
+transport observations, not `tdnsd` release coverage, a full early-data test,
+or a closeout of Q037.
+
+Reproduce capture with `python3 -B
+tools/decision-coverage/s03_listener_tls_current.py`, then pass the two output
+directories to `python3 -B
+tools/reference/verify_s03_listener_tls_harness.py --audit RUN_A RUN_B`.
+The audit replays all twenty profiles. Raw profiles, binaries, synthetic
+certificate keys and coverage exports remain in ignored `.reference` storage;
+the committed reports retain normalized outcomes and integrity hashes.

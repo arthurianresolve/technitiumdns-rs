@@ -269,6 +269,7 @@ from verify_s03_listener_socket import verify as verify_s03_listener_socket
 from verify_s03_http_physical import verify as verify_s03_http_physical
 from verify_s03_release_harness import verify as verify_s03_release_harness
 from verify_s03_receive_harness import verify as verify_s03_receive_harness
+from verify_s03_listener_tls_harness import verify as verify_s03_listener_tls_harness
 from s03_mapping_dispositions import verify as verify_s03_mapping_dispositions
 from verify_forwarding_index import verify as verify_forwarding_index
 from verify_admission_cache_refresh import verify as verify_admission_cache_refresh
@@ -293,6 +294,7 @@ print(verify_s03_listener_socket(), 'listener socket candidate pairs verified. I
 print(verify_s03_http_physical(), 'HTTP physical candidates verified. POST upper bound and review remain open.')
 print(verify_s03_release_harness(), 'Current-source egress/TLS harness candidates verified; independent review remains open.')
 print(verify_s03_receive_harness(), 'Current-source UDP receive harness candidates verified; independent review remains open.')
+print(verify_s03_listener_tls_harness(), 'Current-source DoT handshake replay sites mapped; independent review remains open.')
 for checker in ('check_udp_reply_evidence.py', 'verify_udp_queue.py', 'verify_udp_adaptive.py', 'verify_udp_waitone.py'):
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport' / checker)], check=True)
 udp_folder = ROOT/'evidence/s03/multi-interface-udp'

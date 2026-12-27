@@ -191,14 +191,15 @@ compiled occurrences belong to the harness-linked transport library, not
 the measured `tdnsd` binary. The offline verifier checks source and binary
 identities, per-case profiles, application outcomes and pair attribution.
 
-A [listener TLS harness](LISTENER-TLS-PAIR-REVIEW.md) isolated both operands of
-the `TlsIdentity::server_config` version decision in DoT-default, DoQ-default,
-DoT-required and malformed-client cases. The TLS 1.2 peer accepted only the
-default DoT case, and the handler ran only after that completed handshake;
-eight raw profiles replayed to the same compiled occurrences. Two version
-operand pairs are canonically owned by `S03-TLS-POLICY` and shared with
-`S03-EARLY`; the handshake guard pair belongs to `S03-EARLY`. They do not prove
-the full early-data dispatch path or daemon release coverage.
+A [historical listener TLS harness](LISTENER-TLS-PAIR-REVIEW.md) retains its
+original version-selection observations at the recorded producer commit. The
+[current-source campaign](LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification)
+maps DoT handshake deadline and TLS-result conditions separately across two
+independent builds and twenty replayed profiles. The QUIC and hybrid-policy
+candidate pairs remain shared with `S03-EARLY` and canonically owned by
+`S03-TLS-POLICY`; the two handshake pairs belong to `S03-EARLY`. All four
+current pairs remain pending independent review. This harness grants no
+`tdnsd` release credit and does not prove the full early-data dispatch path.
 
 A [source-validation harness](EGRESS-SOURCE-PAIR-REVIEW.md) replayed 24 profiles
 for twelve `OutboundSources::new` inputs. Ten leaf condition sites had isolated
