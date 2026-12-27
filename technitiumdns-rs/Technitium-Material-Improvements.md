@@ -7,7 +7,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 | Slice | Recommendation | Implementation in this increment | Remaining work |
 |---|---|---|---|
 | S00 | Identify campaigns affected by input changes | The [freshness report](../tools/reference/evidence_freshness.py) checks 18 registered campaigns for changes to committed and local inputs, missing paths and ignored Cargo configuration. | [Requalify affected captures](#campaign-freshness). Add historical and target-host performance campaigns and record build-environment identities. |
-| S01 | Consolidate resource budgets and shutdown reconciliation | [Version 3 reports](#resource-reports) sample native and explicit-peer work, cache charges, client admission and managed upstream ownership. | Q046 requires original telemetry and independent review. Default Hickory pooling, unbudgeted sockets and future application tasks remain unmeasured. |
+| S01 | Consolidate resource budgets and shutdown reconciliation | [Version 4 reports](#resource-reports) sample native and explicit-peer work, cache charges, client admission, managed upstream ownership, native cache expiry reclamations and FIFO evictions, and omitted response diagnostics. | Q046 requires original telemetry and independent review. Default Hickory pooling, unbudgeted sockets and future application tasks remain unmeasured. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
 | S03 | Close current-source DoT handshake replay mapping | The [current listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolates deadline expiry and handshake success as separate source conditions across five cases, two builds and twenty replayed profiles. | All four candidate pairs remain pending independent review; this harness carries no daemon release credit and does not close Q037 or the S03 denominator. |
 | S04 | Preserve edits during refresh | [Feed generations](#feed-configuration-and-resource-diagnostics) reject obsolete downloads after URL, parser or enabled-state changes, including A-to-B-to-A edits. | Review Q047. S09 must still publish group assignments and durable configuration atomically. |
@@ -87,14 +87,14 @@ Control input and output are bounded and use read/write deadlines. The daemon jo
 
 ## Resource reports
 
-Enable `--resource-report` for Q046 and `S01-RESOURCE-001`. The [version 2 checks](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d) describe the earlier build. The [signed lifetime replay](../evidence/s05/denial-corpus-647fc959/README.md#paired-observations) records version 3 validation-cache charges. On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1005-L1016) appends a running report to the usual counters on standard error. After joining services the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1029-L1052) for monitored resolver work to settle, then reports shutdown state. Without this option neither report is emitted.
+Enable `--resource-report` for Q046 and `S01-RESOURCE-001`. The [version 2 checks](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d) and [version 3 signed lifetime replay](../evidence/s05/denial-corpus-647fc959/README.md#paired-observations) describe earlier builds. The current native version 4 and explicit-forwarder version 3 reports add cache expiry reclamations, FIFO evictions and omitted diagnostic counts. On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1005-L1016) appends a running report to the usual counters on standard error. After joining services the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1029-L1052) for monitored resolver work to settle, then reports shutdown state. Without this option neither report is emitted.
 
 | Record | What the sample establishes |
 |---|---|
 | [`resource_budget version=3`](../crates/tdnsd/src/main.rs#L1055-L1105) | Phase, ingress limits, request size, encrypted-client limits and process RSS in bytes where available. Listener-specific ingress ownership is unavailable. Linux reads `/proc/self/status`. RSS has no configured hard budget. |
 | `client_admission` | Successful samples use the existing version 1 counters. Busy or poisoned registries emit `unavailable=true reason=busy_or_poisoned`. |
-| [`native_resource_budget version=3`](../crates/tdns-resolver/src/pool.rs#L608-L720) | Workers, configured foreground queue allowance, foreground flight ceiling and sampled acquisition waiters, flights, background, prefetch and refresh permits, cache charges, failure entries, expiry records and failure TTL. The native failure byte limit is unconfigured. Opt-in authenticated validation reuse reports configured per-route limits and sampled entries/charges. Hickory's internal resolver caches remain unavailable. |
-| [`forwarder_resource_budget version=2`](../crates/tdns-resolver/src/forwarder_resources.rs) | Active and queued work, waiters, single- and multi-target flights, answer and failure cache charges and expiry records. Clones across peers and views share one capacity domain. |
+| [`native_resource_budget version=4`](../crates/tdns-resolver/src/pool.rs) | Workers, configured foreground queue allowance, foreground flight ceiling and sampled acquisition waiters, flights, background, prefetch and refresh permits, cache charges, expiry reclamations, FIFO evictions, failure entries, expiry records and failure TTL. The native failure byte limit is unconfigured. Opt-in authenticated validation reuse reports configured per-route limits and sampled entries/charges. Hickory's internal resolver caches remain unavailable. |
+| [`forwarder_resource_budget version=3`](../crates/tdns-resolver/src/forwarder_resources.rs) | Active and queued work, waiters, single- and multi-target flights, answer and failure cache charges and expiry records, plus a bounded count of omitted response diagnostics. Clones across peers and views share one capacity domain. No omitted diagnostic text is retained. |
 | `resource_unmeasured version=2` | Process RSS, socket-buffer and file-descriptor budgets are unconfigured. Encrypted pool residency, Hickory internal validation cache use and non-QUIC retirement are unavailable. |
 
 Both resolver records use `sampling=best_effort`. A missing mode emits `unavailable=true`. Busy or poisoned collections report unavailable values. Cache byte charges measure admission accounting. A sampled cache may contain entries while the resolver is quiescent.
@@ -105,9 +105,93 @@ Both resolver records use `sampling=best_effort`. A missing mode emits `unavaila
 
 The [implementation evidence](../evidence/material-improvements/README.md) records commands, observed results and failures. Candidate-only tests supply no new original-server observations. Intended extensions are pending entries in the compatibility register. Condition-level measurements and independent review remain open. The next production slice remains S07 after the required S05/S06 integrated review.
 
-The [live authority handoff](../evidence/s06/authority-handoff/README.md)
-checks resource reports, shared cancellation, view isolation, online approval,
+For this candidate increment based on `acd444a6`, `cargo +1.99.1 fmt --all -- --check`, `git diff --check`, and strict all-target Clippy for `tdns-resolver`, `tdns-wire` and `tdnsd` passed. The focused `tdns-wire` 65,534/65,535/over-limit regression and `tdns-resolver` two-completion-order regression each passed. The pinned-server comparison for those exact cases was not run; the existing reference records only the large-diagnostic overflow schedule. Treat that as a reproduction gap, not a measured zero or a compatibility verdict.
+
+## Exhaustive comparative-matrix recommendation ledger
+
+The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carry stable `MI-001` through `MI-072` identifiers. The matrix remains the source for each existing implementation, comparison evidence and exact next check; this ledger records owning cases and disposition so an implemented observation is not mistaken for completed acceptance.
+
+| ID | Owning case IDs | Matrix task | Disposition |
+|---|---|---|---|
+| `MI-001` | `Q048`, `S06-LOCAL-001`, `S06-LOCAL-002` | Serve different zones to different clients | Open: S06 integrated compatibility and publication review remain; see this matrix row for the exact check. |
+| `MI-002` | `S03-POOL-LIFECYCLE-001`, `S05-DOT-REUSE` | Tune idle DoT connection reuse | Open: S03 and S05 comparisons or independent review remain; use the specific replay and checks in this matrix row. |
+| `MI-003` | `S05-FORWARD-003` | Reuse explicit-peer DoH/2 connections | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-004` | `S05-FORWARD-005`, `S05-DOQ-SESSION-ISOLATION` | Reuse DoQ sessions across cold misses | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-005` | `S03-NATIVE-DOH-AGE`, `S05-FORWARD-002`, `S05-DOH-AGE` | Account for HTTP cache age in an explicit DoH answer | Open: S03 and S05 comparisons or independent review remain; use the specific replay and checks in this matrix row. |
+| `MI-006` | `S03-UDP-002` | Exercise UDP wire limits through the public encoder | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
+| `MI-007` | `S05-FAILURE-001`, `S05-FORWARD-002` | Confirm a failing forwarder is ready to receive traffic again | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-008` | `S03-CLIENT-FAIRNESS-001`, `S05-ADMISSION-001`, `S05-ADMISSION-002` | Keep one client from occupying waiting slots | Open: S03 and S05 comparisons or independent review remain; use the specific replay and checks in this matrix row. |
+| `MI-009` | `S05-WAITER-CAP`, `S05-ADMISSION-002`, `S05-SHARING-002` | Keep a shared lookup running when a caller leaves | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-010` | `S05-ECS-001` | Select the most specific eligible ECS scope | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-011` | `S05-ECS-EXACT` | Keep exact-source entries distinct from covering answers | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-012` | `S05-ECS-AD-REQUEST` | Honour a warm AD request with signatures suppressed | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-013` | `S05-ECS-001` | Reuse a live narrow answer after the broader ECS entry expires | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-014` | `S05-ECS-ZERO-COLLISION` | Handle explicit client ECS source `/0` under a nonzero cap | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-015` | `S05-NATIVE-ECS-CAP0` | Reuse a signed zero-cap answer for an explicit source-zero client | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-016` | `S05-ECS-001` | Keep private client identity out of upstream ECS | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-017` | `S05-ECS-VALIDATION-WORK` | Measure the cost of forwarding public ECS prefixes across views | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-018` | `S05-NATIVE-ECS-INFER-SPECIAL`, `S05-ECS-CAP-REPLY`, `S05-ECS-V6-CAP-REPLY` | Limit inferred ECS disclosure and preserve capped reply fields | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-019` | `S05-ECS-VALIDATION-WORK` | Limit repeated validation work across two views | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-020` | `S05-ECS-001`, `S05-NATIVE-ECS-CAP0` | Apply a zero source cap to native UDP forwarding | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-021` | `S05-ECS-001` | Keep unsolicited ECS answers out of the unscoped iterative cache | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-022` | `S05-NEG-MINIMIZED-001` | Preserve NXDOMAIN discovered during QNAME minimization | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-023` | `S05-FAILURE-001` | Reuse an answer from a plain retry after an EDNS timeout | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-024` | `S05-POS-EDE-ADMISSION` | Keep a valid A answer when one EDE is malformed | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-025` | `S03-EDE-OPTIONS-COMPACT-VALID` | Preserve a valid EDE after a malformed one | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
+| `MI-026` | `S05-FORWARD-002`, `S05-MULTI-EDE-BOUND` | Return a TCP error when combined diagnostics exceed the DNS message limit | Partial: EDE fitting reports omitted options without retaining text. Regressions cover both completed-failure orders and just-below, exact-limit and over-limit sizes. Pinned-server comparison and independent S05 review remain open. |
+| `MI-027` | `S05-STALE-001`, `S05-NEG-ADMISSION` | Admit a negative answer only with a covering SOA | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-028` | `S05-ECS-001` | Scale ECS lookup as scope counts grow | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-029` | `S05-CACHE-MAINTENANCE-001`, `S05-NATIVE-EXPIRED-EVICTION` | Keep a live answer within a two-entry cache limit | Partial: native expiry-reclamation and FIFO-eviction counters are implemented, with assertions inside and outside the 16-entry scan window. Scoped cleanup and stale behavior are covered by existing cases; publication-cost and memory checks plus independent review remain open. |
+| `MI-030` | `S05-CACHE-ADMISSION-001` | Keep hot answers cached during one-off query bursts | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-031` | `S05-STALE-REPLY-TTL` | Set client-facing stale TTL independently of refresh timing | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-032` | `S05-STALE-001`, `S05-STALE-002` | Preserve signature validity while serving stale data | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-033` | `S05-STALE-002` | Keep an eligible stale answer through an incomplete refresh | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-034` | `S05-STALE-002`, `S05-ECS-001`, `S05-STALE-ZERO-DENIAL` | Preserve a signed denial’s zero TTL over IPv6 DoT and DoH/2 | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-035` | `S05-NEGATIVE-SEMANTIC`, `S05-VALIDATION-002` | Reject a signed NSEC denial that contradicts the query | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-036` | `Q040`, `S05-VALIDATION-002` | Cap a fresh denial at signature expiration | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-037` | `Q040`, `S05-VALIDATION-002` | Reuse signed denial proofs across related questions | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-038` | `S05-VALIDATION-TTL-CAP`, `Q040` | Bound DNSSEC validation reuse by received and signature lifetime | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-039` | `S05-CACHE-ADMISSION-001` | Restore usable cache entries after restart | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-040` | `S05-PQ-DNSSEC-001`, `S05-PQ-DNSSEC-002` | Authenticate valid algorithm-18 and algorithm-19 answers | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-041` | `S05-PQ-DNSSEC-001`, `S10-RECOVERY-001` | Sign and serve an algorithm-18 zone | Open: S05 fixture comparison remains; online signing and presigned import are deferred to S10. |
+| `MI-042` | `S05-PQ-DNSSEC-001`, `S05-PQ-DNSSEC-002` | Validate algorithm-18 chains through independent peers | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-043` | `S05-PQ-DNSSEC-002` | Require a valid PQ path where an authenticated DS advertises it | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-044` | `S05-PQ-DNSSEC-001`, `S05-DNSKEY-REUSE` | Reduce upstream key lookups for authenticated denial | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-045` | `S05-PQ-DNSSEC-002` | Explain cached results after a parent DS change | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-046` | `S05-PQ-DNSSEC-002` | Forward compact algorithm-19 denial proofs that downstream resolvers can validate | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-047` | `S05-PQ-DNSSEC-002` | Validate algorithm-19 key rollover | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-048` | `S03-PQ-TLS-005` | Enforce and observe hybrid encrypted DNS | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
+| `MI-049` | `S05-FORWARD-004` | Pad explicit encrypted upstream DNS messages | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-050` | `S03-PQ-TLS-006` | Avoid an extra TLS handshake flight while retaining classical compatibility | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
+| `MI-051` | `S07-XFR-001` | Preserve Technitium private records | Deferred to S07: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-052` | `Q049`, `S06-PUBLISH-001`, `S06-PUBLISH-002` | Review and approve exact zone changes before publication | Open: S06 integrated compatibility and publication review remain; Q049 is not closed. |
+| `MI-053` | `S07-REFRESH-002` | Schedule secondary refresh near expiry | Deferred to S07: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-054` | `S09-API-005` | Edit individual record sets through an API | Deferred to S09: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-055` | `S10-RECOVERY-001` | Avoid retiring a signing key before its replacement is usable | Deferred to S10: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-056` | `S04-LISTS-001` | Keep filtering active after an empty or wholly invalid HTTP 200 | Open: S04 evidence/review or S09 transaction integration remains; see this matrix row for the exact check. |
+| `MI-057` | `S04-EXPLAIN-001`, `S04-EXPLAIN-002` | Explain which filtering rule applies to a client and query type | Open: S04 evidence/review or S09 transaction integration remains; see this matrix row for the exact check. |
+| `MI-058` | `S04-IMPACT-002`, `S08-ORIGIN-001` | Explain a complete dispatch path | Open: S04 feed evidence remains connected to future S08/S09 implementation and API integration. |
+| `MI-059` | `S14-PACKAGE-001` | Verify installed Linux service lifecycle | Deferred to S14: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-060` | `S08-ORIGIN-001`, `S08-ORIGIN-002` | Distinguish a local block from an upstream answer | Deferred to S08: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-061` | `S09-REVERT-002` | Normalise and apply partial configuration edits | Deferred to S09: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-062` | `S11-RESERVATION-002` | Reconcile DNS with DHCPv4 leases | Deferred to S11: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-063` | `Q047`, `S04-LISTS-001` | Preserve group and list edits during a feed refresh | Open: S04 evidence/review or S09 transaction integration remains; see this matrix row for the exact check. |
+| `MI-064` | `S08-ORIGIN-001`, `S08-ORIGIN-002` | Keep private query history within declared limits | Deferred to S08: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-065` | `S09-REVERT-001`, `S09-REVERT-002` | Explain why a setting cannot be edited or needs activation | Deferred to S09: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-066` | `Q045`, `S03-UDP-LINK-LOCAL` | Reply from the queried link-local IPv6 endpoint | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
+| `MI-067` | `S05-MULTI-CAP` | Select a forwarding rule from a large group | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-068` | `S15-IO-001` | Verify timed warm-cache reads | Deferred to S15: implementation and acceptance remain behind the current S05/S06 review gate. |
+| `MI-069` | `S05-CACHE-ADMISSION-001` | Bound the cost of giving hot entries a second chance | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-070` | `S05-FAILURE-001`, `S05-FORWARD-002` | Retry a peer that failed a question | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-071` | `S05-SHARING-001` | Share mixed-case unsigned A questions | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-072` | `S03-DOH-001`, `S03-DOH-NO-STORE`, `S03-DOH-002` | Prevent cross-view reuse of DoH replies | Open: S03 replay, matched comparison or independent review remains; see this matrix row for the exact check. |
+| `MI-073` | `Q046`, `S01-RESOURCE-001` | Consolidated resource budget reporting | Partial: native reports now distinguish expiry reclamations from FIFO evictions, and explicit forwarding reports omitted EDE option counts. Q046 remains open for pinned-original telemetry, full lifecycle reconciliation, locked MSRV workspace checks and independent review. |
+
+No recommendation row is accepted by this increment. Evidence-only rows remain open because their comparisons or reviews have not been performed here; future-slice rows remain deferred under the architecture gate. The source matrix retains the concrete observation and check details. The current candidate does not claim matrix-wide completion.
+
+The [pre-b272ca45 authority handoff](../evidence/s06/authority-handoff/README.md)
+records resource reports, shared cancellation, view isolation, online approval,
 catalogue publication and stale referral recovery across twelve native positions.
-It contains 212 fresh processes across two passes. The
-[Q040 complement](../evidence/s05/denial-handoff/README.md) adds 52 ordinary-path
-processes and keeps product findings, scope gaps and independent review open.
+The [Q040 complement](../evidence/s05/denial-handoff/README.md) retains its
+ordinary-path observations and open findings. The newer diagnostic runtime
+reopens source qualification for affected reports until their fresh replay.

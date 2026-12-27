@@ -9,6 +9,7 @@ use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use http::Uri;
@@ -300,6 +301,7 @@ pub struct PeerForwarder {
     edns_padding: bool,
     health: Option<Arc<health::Health>>,
     question_backoff: Option<Arc<health::QuestionBackoff>>,
+    omitted_diagnostics: Arc<AtomicU64>,
     sources: OutboundSources,
     limits: ForwarderLimits,
     stale: Option<StalePolicy>,
@@ -579,6 +581,9 @@ async fn resolve_multi_direct(
     route_cache_only: bool,
 ) -> Result<Datagram, ResolveError> {
     let udp_payload = candidates[0].0.limits.udp_payload;
+    // Attribute one route response to its coordinator. Candidate forwarders
+    // may have separate monitors when this public API is used directly.
+    let omitted_counter = Arc::clone(&candidates[0].0.omitted_diagnostics);
     let mut tasks = JoinSet::new();
     let winner = Arc::new(Mutex::new(false));
     let observations = health::observations(&candidates, request);
@@ -632,7 +637,7 @@ async fn resolve_multi_direct(
         }
     }
     if !failed_responses.is_empty() {
-        return all_failed_response(request, &failed_responses, udp_payload);
+        return all_failed_response(request, &failed_responses, udp_payload, &omitted_counter);
     }
     if deadline <= Instant::now() {
         return Err(ResolveError::TimedOut);
@@ -652,6 +657,7 @@ fn all_failed_response(
     request: &Datagram,
     failures: &[Datagram],
     udp_payload: u16,
+    omitted_counter: &AtomicU64,
 ) -> Result<Datagram, ResolveError> {
     let (name, class, kind) = request
         .single_question()
@@ -677,7 +683,12 @@ fn all_failed_response(
             result.append_response_ede(&data)?;
         }
     }
-    result.fit_response_ede()?;
+    let omitted = u64::try_from(result.fit_response_ede_count()?).unwrap_or(u64::MAX);
+    if omitted != 0 {
+        let _ = omitted_counter.try_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
+            Some(count.saturating_add(omitted))
+        });
+    }
     Ok(result)
 }
 
@@ -747,6 +758,7 @@ impl PeerForwarder {
             edns_padding: false,
             health: None,
             question_backoff: None,
+            omitted_diagnostics: Arc::default(),
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             queued: Arc::new(Semaphore::new(queued_capacity)),
@@ -2129,6 +2141,50 @@ async fn before_deadline<T>(
 #[cfg(test)]
 mod invalid_response_cache_tests {
     use super::*;
+
+    #[test]
+    fn s05_multi_ede_bound_counts_omissions_in_both_peer_completion_orders() {
+        use hickory_resolver::proto::{
+            op::{Edns, Message, MessageType, OpCode, Query},
+            rr::{Name, RecordType},
+        };
+
+        let mut query = Message::new(47001, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii("failures.example.").unwrap(),
+            RecordType::A,
+        ));
+        query.set_edns(Edns::new());
+        let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+        let mut failures = Vec::new();
+        for byte in *b"no" {
+            let mut failure = request.reply(ResponseCode::ServFail, true, 1232);
+            let mut diagnostic = 22u16.to_be_bytes().to_vec();
+            diagnostic.extend(std::iter::repeat_n(byte, 40_000));
+            failure.append_response_ede(&diagnostic).unwrap();
+            failures.push(failure);
+        }
+
+        for (completed, retained_byte) in [
+            (failures.clone(), b'o'),
+            (failures.iter().rev().cloned().collect(), b'n'),
+        ] {
+            let omitted = Arc::new(AtomicU64::default());
+            let reply = all_failed_response(&request, &completed, 1232, &omitted).unwrap();
+            let retained = reply.response_ede().collect::<Vec<_>>();
+            assert_eq!(retained.len(), 3);
+            assert!(retained.iter().any(|data| {
+                data.len() == 40_002 && data[2..].iter().all(|byte| *byte == retained_byte)
+            }));
+            assert_eq!(
+                omitted.load(Ordering::Relaxed),
+                2,
+                "diagnostics are omitted from the tail until the response is encodable"
+            );
+            assert!(reply.encode_internal().is_ok());
+        }
+    }
 
     #[test]
     fn invalid_response_suppression_is_bounded_and_expires() {

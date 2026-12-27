@@ -92,6 +92,8 @@ struct State {
     failures: HashMap<Key, Failed>,
     failure_order: VecDeque<Key>,
     bytes: usize,
+    cache_expiry_reclaims: u64,
+    cache_fifo_evictions: u64,
 }
 
 impl State {
@@ -263,7 +265,9 @@ impl State {
             return;
         }
         for old in &expired {
-            self.remove_cached(old);
+            if self.remove_cached(old) {
+                self.cache_expiry_reclaims = self.cache_expiry_reclaims.saturating_add(1);
+            }
         }
         // One global-order compaction for the entire bounded tuple batch.
         self.order.retain(|(old, _)| !expired.contains(old));
@@ -295,8 +299,8 @@ impl State {
         let mut candidates = 0..16;
         while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge {
             let mut victim = 0;
+            let now = Instant::now();
             if self.ordered_from > 0 && !candidates.is_empty() {
-                let now = Instant::now();
                 candidates.end = candidates.end.min(self.order.len());
                 if let Some(i) = candidates.find(|&i| self.order[i].1 <= now) {
                     victim = i;
@@ -305,13 +309,23 @@ impl State {
                     candidates.end -= 1;
                 }
             }
+            let expired = self
+                .order
+                .get(victim)
+                .is_some_and(|(_, until)| *until <= now);
             let Some((old, _)) = self.order.remove(victim) else {
                 break;
             };
             if victim < self.ordered_from {
                 self.ordered_from -= 1;
             }
-            self.remove_cached(&old);
+            if self.remove_cached(&old) {
+                if expired {
+                    self.cache_expiry_reclaims = self.cache_expiry_reclaims.saturating_add(1);
+                } else {
+                    self.cache_fifo_evictions = self.cache_fifo_evictions.saturating_add(1);
+                }
+            }
         }
     }
 
@@ -599,6 +613,8 @@ pub struct ResourceSnapshot {
     pub cache_entries: Option<usize>,
     pub cache_byte_limit: usize,
     pub cache_reserved_bytes: Option<usize>,
+    pub cache_expiry_reclaims: Option<u64>,
+    pub cache_fifo_evictions: Option<u64>,
     pub failure_entry_limit: usize,
     pub failure_entries: Option<usize>,
     pub failure_expiry_records: Option<usize>,
@@ -622,6 +638,8 @@ impl ResourceSnapshot {
             && self.refresh_in_use == 0
             && self.cache_entries.is_some()
             && self.cache_reserved_bytes.is_some()
+            && self.cache_expiry_reclaims.is_some()
+            && self.cache_fifo_evictions.is_some()
             && self.failure_entries.is_some()
             && self.failure_expiry_records.is_some()
             && self.validation_reuse_entries.is_some()
@@ -633,10 +651,13 @@ impl ResourceSnapshot {
         fn sampled(value: Option<usize>) -> String {
             value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
         }
+        fn sampled_u64(value: Option<u64>) -> String {
+            value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
+        }
 
         writeln!(
             out,
-            "native_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} hickory_validation_cache=unavailable other_upstream_connections=unavailable {}",
+            "native_resource_budget version=4 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} hickory_validation_cache=unavailable other_upstream_connections=unavailable {}",
             self.quiescent(),
             self.worker_limit,
             self.workers_in_use,
@@ -656,6 +677,8 @@ impl ResourceSnapshot {
             sampled(self.cache_entries),
             self.cache_byte_limit,
             sampled(self.cache_reserved_bytes),
+            sampled_u64(self.cache_expiry_reclaims),
+            sampled_u64(self.cache_fifo_evictions),
             self.failure_entry_limit,
             sampled(self.failure_entries),
             sampled(self.failure_expiry_records),
@@ -716,6 +739,8 @@ impl ResourceMonitor {
             cache_entries: state.as_ref().map(|state| state.cache.len()),
             cache_byte_limit: self.limits.cache_bytes,
             cache_reserved_bytes: state.as_ref().map(|state| state.bytes),
+            cache_expiry_reclaims: state.as_ref().map(|state| state.cache_expiry_reclaims),
+            cache_fifo_evictions: state.as_ref().map(|state| state.cache_fifo_evictions),
             failure_entry_limit: self.limits.entries.clamp(1, 1024),
             failure_entries: state.as_ref().map(|state| state.failures.len()),
             failure_expiry_records: state.as_ref().map(|state| state.failure_order.len()),

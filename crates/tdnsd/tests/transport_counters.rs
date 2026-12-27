@@ -163,7 +163,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
                 assert!(line.contains(&format!("phase={phase}")));
                 observed_phase = true;
             }
-            if line.starts_with("forwarder_resource_budget version=2 ") {
+            if line.starts_with("forwarder_resource_budget version=3 ") {
                 assert!(observed_phase);
                 break line;
             }
@@ -367,7 +367,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
             );
         }
         let native = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-        assert!(native.starts_with("native_resource_budget version=3 sampling=best_effort "));
+        assert!(native.starts_with("native_resource_budget version=4 sampling=best_effort "));
         assert!(native.contains("socket_scope=project_managed"));
         assert!(native.contains("managed_connection_limit=256"));
         assert!(native.contains("managed_upstreams_registered=0"));

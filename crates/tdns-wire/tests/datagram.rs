@@ -289,12 +289,64 @@ fn many_failure_diagnostics_keep_the_newest_reply_encodable() {
         reply.encode_internal(),
         Err(WireError::Oversized | WireError::CannotEncode)
     ));
-    reply.fit_response_ede().unwrap();
+    let omitted = reply.fit_response_ede_count().unwrap();
+    assert_eq!(omitted, 1);
     assert_eq!(
         reply.response_ede().collect::<Vec<_>>(),
         vec![newest.as_slice()]
     );
     assert!(reply.encode_internal().is_ok());
+}
+
+#[test]
+fn failure_diagnostic_fitting_preserves_just_below_and_at_message_limit() {
+    let mut query = Message::new(47002, MessageType::Query, OpCode::Query);
+    query.metadata.recursion_desired = true;
+    query.add_query(Query::query(
+        Name::from_ascii("boundary.example.").unwrap(),
+        RecordType::A,
+    ));
+    query.set_edns(Edns::new());
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    let reply_with_ede_len = |length: usize| {
+        let mut reply = request.reply(ResponseCode::ServFail, true, 1232);
+        let mut diagnostic = vec![b'x'; length];
+        diagnostic[..2].copy_from_slice(&22u16.to_be_bytes());
+        reply.append_response_ede(&diagnostic).unwrap();
+        reply
+    };
+
+    let mut low = 2;
+    let mut high = u16::MAX as usize;
+    while low < high {
+        let length = low + (high - low).div_ceil(2);
+        if reply_with_ede_len(length).encode_internal().is_ok() {
+            low = length;
+        } else {
+            high = length - 1;
+        }
+    }
+
+    let mut at_limit = reply_with_ede_len(low);
+    let at_wire = at_limit.encode_internal().unwrap();
+    assert_eq!(at_wire.len(), u16::MAX as usize);
+    assert_eq!(at_limit.fit_response_ede_count().unwrap(), 0);
+
+    let mut below_limit = reply_with_ede_len(low - 1);
+    let below_wire = below_limit.encode_internal().unwrap();
+    assert_eq!(below_wire.len() + 1, at_wire.len());
+    assert_eq!(below_limit.fit_response_ede_count().unwrap(), 0);
+
+    let mut above_limit = reply_with_ede_len(low);
+    above_limit
+        .append_response_ede(&22u16.to_be_bytes())
+        .unwrap();
+    assert!(matches!(
+        above_limit.encode_internal(),
+        Err(WireError::Oversized | WireError::CannotEncode)
+    ));
+    assert_eq!(above_limit.fit_response_ede_count().unwrap(), 1);
+    assert_eq!(above_limit.encode_internal().unwrap().len(), at_wire.len());
 }
 
 #[test]
