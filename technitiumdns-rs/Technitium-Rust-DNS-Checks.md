@@ -1,17 +1,17 @@
 # DNS policy and resolver verification
 
-**Revision 0.28 · Q021–Q028, Q043–Q045 and Q047** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.29 · Q021–Q028, Q043–Q045 and Q047** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. [Q047](#q047--feed-edits-during-refresh) shares `S04-LISTS-001` with Q022. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
 
-The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks the [integrated forwarder](../evidence/s05/integrated-forwarder-8c282fed/README.md) and [nine resolver and authority campaigns](../evidence/s05/RESOLVER-REPLAY-4fc0c7d8.md). Their inputs changed after the recorded runs. Repeat both deadline schedules with the current runtime. The original comparisons matched all 32 and 56 paired client replies while retaining ten and eighteen upstream DNSSEC OK differences respectively. The [Q027 referral replay](#q027--stale-answer-followed-by-recovery) covers two recovery orders separately.
+The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) links the [integrated forwarder](../evidence/s05/integrated-forwarder-d91aae8d/README.md) and [nine resolver and authority campaigns](../evidence/s05/RESOLVER-REPLAY-a0e0db54.md) after the DNSSEC lifetime correction. Review [caller deadlines](#q026--client-deadlines-on-a-shared-lookup) separately from [stale recovery](#q027--stale-answer-followed-by-recovery).
 
 The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](../evidence/s06/EXIT.md#single-edits) and [Q025](../evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
 For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DNSCrypt.md#verification-plan). Review [signed Q021 and Q033, Q031 source binding and overload results](../evidence/dnscrypt/REVIEW.md). Repeat the namespace controls on any change to source handling and retain a separate matched-load S15 run.
 
-The [`3c390ff5` cache-state baseline](../evidence/s05/cache-state-current/README.md) covers 13 nonvalidating schedules with direct snapshots. The [`d08ea0f9` serial replay](../evidence/s05/cache-state-d08ea0f9/report.json) repeated them in 52 trials with 72 daemons and 108 snapshots. The [earlier authority-integrated follow-up](../evidence/s05/cache-state/README.md) separately covers UDP port reuse and signed A/AAAA stale replay alongside local authority.
+The [`3c390ff5` cache-state baseline](../evidence/s05/cache-state-current/README.md) covers 13 nonvalidating schedules with direct snapshots. The [`d91aae8d` serial replay](../evidence/s05/cache-state-d91aae8d/report.json) repeated them in 52 trials with 72 daemons and 108 snapshots. The [earlier authority-integrated follow-up](../evidence/s05/cache-state/README.md) separately covers UDP port reuse and signed A/AAAA stale replay alongside local authority.
 
 ## How to run the cases
 
@@ -135,7 +135,7 @@ The [cache-maintenance replay](../evidence/s05/cache-maintenance-admission-refre
 
 For `S05-SHARING-001/002`, join an admitted prefetch or refresh for the same key at capacity. Check the waiter limits before joining. Cancel the last caller while the peer is held. The [worker](../crates/tdns-resolver/src/pool.rs) must retain its permits through publication and release them on completion or timeout. Verify a warm read after successful publication, no second worker start and no leaked permit. Distinguish cancellation of the [library waiter](../crates/tdns-resolver/src/pool/tests/background.rs) from a disconnected socket.
 
-The [accounting replay](../evidence/s05/ACCOUNTING-REFRESH.md) repeated both schedules with 32 and 56 matching paired hashes respectively. The default-worker run retained 18 upstream DO differences. Preserve the [missed attachment and late sends](../evidence/s05/ACCOUNTING-REFRESH.md#collection-limits) when assessing timing stability.
+In the [deadline replays](../evidence/s05/RESOLVER-REPLAY-a0e0db54.md), all 32 caller-deadline and 56 retry-deadline reply pairs matched byte for byte. The upstream DO flag differed in ten and 18 profiles respectively. Preserve the [missed attachment and late sends](../evidence/s05/ACCOUNTING-REFRESH.md#collection-limits) when assessing timing stability.
 
 The two earlier deadline schedules used 2,000 ms callers, all four UDP/TCP caller pairings and a controlled UDP peer. A later caller survived the first timeout and a warm read added no peer work.
 
@@ -152,7 +152,9 @@ Repeat with a disconnected TCP caller, additional expiry orders and representati
 
 ## Q027 · Stale answer followed by recovery
 
-**Default native UDP policy.** At `8c282fed` the [corrected observer](../evidence/s05/RESOLVER-STALE-REFERRAL.md#replay-at-8c282fed) matched two stock runs. After an NS-only refresh, [both reads](../evidence/s05/resolver-stale-referral-cache-8c282fe.json) returned the same stale A with EDE 3 and TTLs 10 then 9. Each run sent two peer queries and none after the first stale reply. [Fresh replacement](../evidence/s05/resolver-stale-referral-recovery-8c282fe.json) cleared retry in both deadline orders. The pinned original cached empty NOERROR. Keep `S05-STALE-REFERRAL` pending review.
+**Changed CNAME under load.** At `8c282fed` a [concurrent refresh](../evidence/s05/integrated-forwarder-8c282fed/README.md#timing-and-reproduction) served the old A answer. After [preparing the ECS configuration once per route](../evidence/material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), all four concurrent trials returned the zero-TTL CNAME and target A before recovery. The stale wait remained 200 ms. Keep that timing evidence separate from the serial cache replay.
+
+**Default native UDP policy.** At `8c282fed` the [corrected observer](../evidence/s05/RESOLVER-STALE-REFERRAL.md#replay-at-8c282fed) matched two stock runs. After an NS-only refresh, [both reads](../evidence/s05/resolver-stale-referral-cache-8c282fe.json) returned the same stale A with EDE 3 and TTLs 10 then 9. Each run sent two peer queries and none after the first stale reply. [Fresh replacement](../evidence/s05/resolver-stale-referral-recovery-8c282fe.json) cleared retry in both deadline orders. The pinned original cached empty NOERROR. The [later replay](../evidence/s05/RUNTIME-REPLAY-D91AAE8D.md#ecs-referrals-and-minimized-names) confirmed retention and recovery in both orders. Keep `S05-STALE-REFERRAL` pending review.
 
 **Changed CNAME during refresh.** In the [two-worker run](../evidence/s05/integrated-forwarder-8c282fed/README.md#timing-and-reproduction) all four changed-CNAME trials returned the stale A at TTL 30. Two complete serial runs passed with the same 200 ms stale wait and 450 ms peer delay. The [collector](../tools/reference/cache_state_refresh.py) now checks the producer revision and defaults to one worker. Repeat under concurrency and trace the selected generation, zero-TTL CNAME and terminal A, then the fresh replacement. The cause of the earlier difference remains unknown.
 
@@ -185,6 +187,8 @@ The [sequential plain-retry runs](../evidence/s05/plain-retry-cache/README.md) f
 **Controls.** Keep the first reply and discard the next read's refreshed answer. Separately preserve both wire replies and change the recorded generation, expiry, retry deadline, source or peer trace. Reject each mismatch. Check the [unsigned worker trials](../evidence/s05/RESOLVER-STALE.md) and [signed replay](../evidence/s05/RESOLVER-SIGNED-STALE.md) separately. Report each backend's attempts, including retries, alongside the reference counts.
 
 ## Q043 · ECS cache scope selection
+
+The [route and view replay](../evidence/s05/ECS-ROUTE-REPLAY-D91AAE8D.md) compared 30,720 paired replies across 12 schedules. Ten summaries matched the archive. Two differed only in TTL measurements. The [signed forwarding replay](../evidence/s05/integrated-forwarder-d91aae8d/README.md) separately checked 512 DoT and DoH/2 replies and 256 cache selections.
 
 For `S05-ECS-001`, record the client reply, upstream requests, retained entries and actual selection separately. Two warm reads can both add zero upstream requests and still return different answers. The 12 native positions combine default, conditional and named forwarding with UDP, TCP, DoT and HTTP/2 DoH. The original core tests use forwarder zones for the conditional and named counterparts. The group tests exercise Advanced Forwarding separately.
 

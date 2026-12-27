@@ -22,19 +22,11 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 | S12 | Versioned app contracts and isolation | Native hook ordering retained | Complete first-party contracts, quotas, cancellation and extension failure handling after prerequisites. |
 | S13 | Generation-based replication and recovery | Q030 scenarios retained | Implement shared/local field ownership, atomic checkpoints, idempotent retry, promotion and mixed-version trials. |
 | S14 | Installed-service recovery on both architectures | Existing disposable install-root tests retained | Verify booted x86-64/ARM64 systemd hosts, interrupted migration, resolver state, upgrade and rollback. |
-| S15 | Automated release qualification | CI emits the campaign freshness report and runs its mutation tests | Complete current-source replays, independent deviation decisions, measured condition coverage and target-host performance budgets. |
+| S15 | Automated release qualification | CI emits the campaign freshness report and runs its mutation tests | Recheck affected campaigns when inputs change. Complete independent deviation decisions, measured condition coverage and target-host performance budgets. |
 
 ## Campaign freshness
 
-At `9226f9a0`, all 18 [registered campaigns](../evidence/campaign-inputs.json)
-and all 33 later S05 checks passed separately. The integrated verifier
-passed through the S07 transfer checks, including 1,306 reference tests.
-The [resolver replay](../evidence/s05/RUNTIME-REPLAY-D91AAE8D.md),
-[ECS route matrix](../evidence/s05/ECS-ROUTE-REPLAY-D91AAE8D.md) and
-[VM108 pressure comparison](../evidence/s15/vm108-cache-d91aae8d/README.md)
-use the runtime after the DNSSEC lifetime correction.
-The [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-tracks remaining evidence and independent decisions.
+See the [runtime qualification summary](../evidence/README.md#current-runtime-qualification) for the verified revision, campaign totals and integrated result. The [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks earlier failures, remaining comparisons and independent decisions.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
@@ -43,13 +35,7 @@ tracks remaining evidence and independent decisions.
 | Three current transport harnesses | [40 profiles at `d91aae8d`](../evidence/s03/receive-harness-d91aae8d/README.md) | Independently review all ten candidate pairs. |
 | S04 feed observations outside the registry | [18 profiles](../evidence/s04/feed-status/README.md) | Review four proposed pairs. |
 
-The DNSCrypt input check runs separately from registered replay campaigns.
-The S05 ECS route/view, denial-corpus and VM108 checks also sit outside that
-registry. The [VM108 replay at `d91aae8d`](../evidence/s15/vm108-cache-d91aae8d/README.md)
-verified 557,056 replies. Hot refetches fell from 512 to zero. The candidate
-used more CPU and reached higher observed memory high-water marks in both
-runs. Median cycle p99 ranges overlapped. Q042 service limits, independent
-review and slice acceptance remain open.
+The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration), [ECS route matrix](../evidence/s05/ECS-ROUTE-REPLAY-D91AAE8D.md), [denial corpus](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) and [VM108 pressure trial](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration) sit outside the campaign registry.
 
 ## Authority views
 
@@ -101,7 +87,7 @@ Control input and output are bounded and use read/write deadlines. The daemon jo
 
 ## Resource reports
 
-Enable `--resource-report` for [Q046 and `S01-RESOURCE-001`](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d). On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1005-L1016) appends a running report to the usual counters on standard error. After joining services the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1029-L1052) for monitored resolver work to settle, then reports shutdown state. Without this option neither report is emitted.
+Enable `--resource-report` for Q046 and `S01-RESOURCE-001`. The [version 2 checks](../evidence/material-improvements/README.md#consolidated-resource-reporting-at-909a835d) describe the earlier build. The [signed lifetime replay](../evidence/s05/denial-corpus-647fc959/README.md#paired-observations) records version 3 validation-cache charges. On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1005-L1016) appends a running report to the usual counters on standard error. After joining services the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1029-L1052) for monitored resolver work to settle, then reports shutdown state. Without this option neither report is emitted.
 
 | Record | What the sample establishes |
 |---|---|
