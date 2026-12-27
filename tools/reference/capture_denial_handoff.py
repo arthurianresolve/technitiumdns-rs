@@ -178,7 +178,7 @@ def trial(binary, case, ordinal):
     if suffix == 'worker-times-out':
         limits.update(worker_ms=250)
     if suffix in EXPIRES:
-        limits['client_ms'] = 2900
+        limits.update(client_ms=4900, worker_ms=6000)
     replies, samples = [], {}
     with channel('127.0.0.12') as upstream, channel() as client, socket.socket() as listener:
         listener.bind(upstream.getsockname())
@@ -231,9 +231,11 @@ def trial(binary, case, ordinal):
                 send(client, query)
                 peer.hold()
                 evidence['held_at_ns'] = peer.held_at_ns
+                expiry = min(check['expiration'] for check in fixture.signature_checks)
+                require(peer.held_at_ns < expiry * 10**9,
+                        'proof expired before hold; exclude this capture')
                 samples['held'] = server.snapshot()
                 # Advance real wall time across the selected proof signature.
-                expiry = min(check['expiration'] for check in fixture.signature_checks)
                 time.sleep(max(0, expiry + 1.02 - time.time()))
                 server.publish(encode(dict(generation=2, zones=[zone(2, 42, 'local.example.net.')])), 2)
                 evidence['published_at_ns'] = time.time_ns()

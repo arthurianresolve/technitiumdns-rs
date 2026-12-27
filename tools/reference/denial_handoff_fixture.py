@@ -102,6 +102,6 @@ def generate(case, *, iterations=501):
             proof = nsec(zone, zone, 'NS SOA DNSKEY')
             if suffix in ('cleanup-and-foreground', 'eviction-and-expiry'):
                 proof.ttl = 1
-            authority.extend(sign(zone, proof, lifetime=1 if suffix in EXPIRES else 3600,
+            authority.extend(sign(zone, proof, lifetime=3 if suffix in EXPIRES else 3600,
                                   count=10 if suffix == 'query-work-limit' else 1))
     return Fixture(sets[dns.name.root][0].key, chain, answers, authority, now, checks, None)

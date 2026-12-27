@@ -121,7 +121,7 @@ def check_trial(row, case):
     if suffix == 'worker-times-out':
         limits['worker_ms'] = 250
     if suffix in EXPIRES:
-        limits['client_ms'] = 2900
+        limits.update(client_ms=4900, worker_ms=6000)
     equal(row['limits'], limits, 'declared resource and deadline budgets differ')
     fixture = row['fixture']
     anchor = check_signatures(fixture)

@@ -115,3 +115,10 @@ The one-entry eviction schedule observed FIFO counts 0, 1, 1 and 2;
 its expiry-reclaim counter stayed zero. These expectations were fixed from
 the implementation before replay. The recorded findings and scope gaps
 remain open; requalification grants no new accepted corpus IDs.
+
+A complete requalification attempt at `c6e0574f` was rejected because one
+one-second proof had already expired when held. It supplies no accepted
+rows. The collector now gives those proofs three seconds of life, extends
+the caller and worker deadlines to 4,900 and 6,000 ms, and rejects an
+expired-at-selection proof immediately. Strict expiry before publication
+remains mandatory. Fresh capture on this revised schedule is pending.

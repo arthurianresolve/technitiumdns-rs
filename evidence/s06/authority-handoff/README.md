@@ -1,7 +1,7 @@
 # Live S05/S06 handoff
 
 The stock daemon completed 212 fresh processes across two passes at
-`ddabd54e1701acb19b9195e8a13bb6499546f87d`. The
+`c6e0574f2beb7b3585e6dac37178bf4deaeeb381`. The
 [portable report](report.json.gz) contains typed synthetic observations.
 The [offline checker](../../../tools/reference/verify_authority_handoff.py)
 checks the full schedule, recorded source, executable build, counters,
@@ -96,7 +96,7 @@ comparisons and invalid 86,401 rejection are recorded in the
 
 The executable was frozen by
 [`native_stock_build.py`](../../../tools/reference/native_stock_build.py)
-at `10cb0fa1049e32ac1fed68ab6aa83ea46ef2324b` using Rust 1.99.1,
+at `c6e0574f2beb7b3585e6dac37178bf4deaeeb381` using Rust 1.99.1,
 locked offline dependencies and only the development fixture-root feature.
 Its full runtime snapshot matches the producing commit. Later changes
 through the capture commit affected documentation and development tools.
@@ -155,3 +155,8 @@ expiry uses generic removal and is outside the expiry-reclaim counter; a
 zero here does not mean no entries expired. The counter covers scoped
 pruning and admission-pressure reclamation.
 Both new maintenance counters were zero throughout this schedule.
+
+The full authority schedule was captured again at `c6e0574f` after the
+Q046 multi-peer regression at `68dc24e0`. All 212 processes passed the
+same source-bound checks. The rebuilt stock binary has the same SHA-256
+as the earlier schema-4 build; its full crate-tree binding is refreshed.
