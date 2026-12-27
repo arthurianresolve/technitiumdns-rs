@@ -12,22 +12,29 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
-**The last full pass predates the signature-expiry correction.** At
-`1a2fcc90`, the [input report](../../tools/reference/evidence_freshness.py)
-flagged all 18 registered campaigns for requalification. The integrated
-verifier initially stopped at the earlier forwarder build. After a
-[fresh forwarding replay](integrated-forwarder-a7330b6f/README.md), it passed
-both Q045 checks and forwarding, then stopped at the [S03 inventory](../s03/current-refresh-d91aae8d/README.md)
-because the recorded runtime differed. The [replacement inventory](../s03/current-refresh-a7330b6f/README.md)
-accounts for 3,536 branch records. All 58 daemon profiles and the 18
-dependent [feed profiles](../s04/feed-status/README.md) replayed. The [three signed denial schedules](#ordinary-dnssec-denial-validation)
-passed on the corrected runtime. The new [boundary check](../../tools/reference/verify_denial_bounds.py)
-brings the number of additional S05 checks to 34.
+**All 18 [registered campaigns](../campaign-inputs.json) passed separately
+at `7603beb4`. Integrated verification remains open.** The
+[integrated verifier](../../tools/reference/verify_evidence.py) passed the
+S03 inventory and daemon profiles, the [nine resolver and authority campaigns](RESOLVER-REPLAY-1024c3eb.md)
+and the [S04 feed checks](../s04/feed-status/README.md). It then stopped at
+`S05-ECS-001`. The [native zero-cap pair](resolver-ecs-cap-zero-native-d91aae8-pair.json)
+predates the [signature-expiry change](../../crates/tdns-resolver/src/reply.rs)
+and needs a fresh capture. The [input report](../../tools/reference/evidence_freshness.py)
+covers the registered campaigns only.
 
-The [separate transport harnesses](../s03/receive-harness-a7330b6f/README.md)
-replayed all 40 profiles. Ten proposed condition pairs await review.
+At `1a2fcc90`, all 18 campaigns needed requalification. A
+[fresh forwarding replay](integrated-forwarder-a7330b6f/README.md) cleared the
+first stop. The [previous S03 inventory](../s03/current-refresh-d91aae8d/README.md)
+then failed its runtime check. The [replacement](../s03/current-refresh-a7330b6f/README.md)
+accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
+[harness profiles](../s03/receive-harness-a7330b6f/README.md) and 18 dependent
+feed profiles replayed. Eleven daemon pairs and ten harness pairs await review.
+
 The [caller-deadline comparison](waiter-deadlines-a7330b6f/report.json)
 matched all 32 reply hashes and retained ten upstream DO differences.
+The [three signed denial schedules](#ordinary-dnssec-denial-validation)
+passed on the corrected runtime. The [boundary check](../../tools/reference/verify_denial_bounds.py)
+brings the number of additional S05 checks to 34.
 
 ### Last full verification
 

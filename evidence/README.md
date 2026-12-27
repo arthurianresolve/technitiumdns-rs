@@ -8,14 +8,18 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-The [signature-expiry correction](s05/denial-corpus-8564f04e/README.md)
-reopened runtime qualification. Three signed schedules exercised 71 of 97
-Q040 cases. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-tracks the remaining reruns. The [new S03 inventory](s03/current-refresh-a7330b6f/README.md)
-accounts for 3,536 branch records. All 58 daemon profiles, 40 separate
+At `7603beb4`, all 18 [registered campaigns](campaign-inputs.json) passed
+separately. The [S03 inventory](s03/current-refresh-a7330b6f/README.md)
+accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
 [harness profiles](s03/receive-harness-a7330b6f/README.md) and 18 dependent
-[feed profiles](s04/feed-status/README.md) replayed. The last full pass
-below predates this change.
+[feed profiles](s04/feed-status/README.md) replayed. Integrated verification
+passed those inventory and daemon checks and the
+[nine resolver and authority campaigns](s05/RESOLVER-REPLAY-1024c3eb.md).
+It stopped at the [S05 native zero-cap pair](s05/resolver-ecs-cap-zero-native-d91aae8-pair.json),
+which predates the [signature-expiry correction](s05/denial-corpus-8564f04e/README.md).
+Three signed schedules exercised 71 of 97 Q040 cases on the corrected runtime.
+
+### Last full verification
 
 At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)
 and all 33 later S05 checks passed separately. The integrated verifier
