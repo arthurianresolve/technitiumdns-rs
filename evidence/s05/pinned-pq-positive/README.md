@@ -1,6 +1,11 @@
 # Pinned-original positive DNSSEC algorithm comparison
 
-Q044, case `S05-PQ-DNSSEC-001`. Source `cfbf29980d44976a793e14b7f8c29bad6e726a5c`.
+The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 24 fresh
+stock and observer processes. The [comparison](comparison.json) against
+the retained Technitium observations was unchanged. The offline verifier
+checks the new Rust records by default and pins the historical reports.
+
+Q044, case `S05-PQ-DNSSEC-001`. The original capture used `cfbf2998`.
 This fills the original algorithm-support baseline for six positive chains.
 It does not approve any deviation or accept S05.
 
@@ -59,14 +64,15 @@ verifies algorithm 19. Root-key and every DS match are checked. Ordinary
 profiles have eight verified signatures and dual profiles have ten. The
 MTL-LDNS shared-library digest is pinned in [inputs](inputs.json).
 
-The peer build at `b7df76cd4401d30a462ecb566f15c07341e9eb4c` uses Rust/Cargo
+The earlier peer build at `b7df76cd4401d30a462ecb566f15c07341e9eb4c` uses Rust/Cargo
 1.99.1, the standalone locked manifest, offline validation features and
 both UDP and TCP. Its runtime/probe trees match the capture source; binary
 SHA-256 is `09700ba1efe55f22802d71e48516fa66101800a6ded6fb7488e93787ee5bcf3a`.
 The normalized [original](original.json), [stock](stock.json) and
 [observer](observer.json) records bind source, binaries, lockfiles, loaded
-assemblies, query/reply digests, namespaces and process identities. Measured
-Rust runtime sources remain unchanged from `68700e9`.
+assemblies, query/reply digests, namespaces and process identities. The
+Rust replay used the newly built validation peer `34aeb040…`. All 24
+new trials passed the independent raw signature and packet audit.
 
 The common Ed25519 control matches all six replies and 16 ordered peer
 observations from the frozen [original parent](../resolver-validation-reference.json),

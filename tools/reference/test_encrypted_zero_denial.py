@@ -59,6 +59,7 @@ class EncryptedZeroDenialEvidenceTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix(self):
         self.assertEqual(verify(require_current=False), 288)
+        self.assertEqual(verify(), 288)
 
     def test_build_source_profile_and_isolation_controls(self):
         changes = (

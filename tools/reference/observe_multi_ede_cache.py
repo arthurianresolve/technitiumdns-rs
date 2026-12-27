@@ -186,6 +186,11 @@ def verify(*, require_current=True):
     path = FOLDER / 'multi-ede-cache.json'
     require(sha(path) == '8e583384d03bf81d828f75d5ade1e3e7f8106648754258165fe46e0d85222b88',
             'multi-EDE cache evidence changed; review before replacing its digest')
+    require(type(require_current) is bool, 'multi-EDE qualification mode must be boolean')
+    if require_current:
+        path = FOLDER.parent / 'multi-ede-cache-608c18b5.json'
+        require(sha(path) == '00310e741f376329a01efbab03c55973df53d14de9d79362d6d9e2078d3c9a0d',
+                'current multi-EDE cache evidence changed')
     return validate(json.loads(path.read_bytes()), require_current=require_current)
 
 

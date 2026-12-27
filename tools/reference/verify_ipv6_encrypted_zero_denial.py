@@ -8,6 +8,7 @@ import json
 import ipv6_encrypted_zero_denial_case as case
 import verify_encrypted_zero_denial as shared
 from compare_resolver_validation import same_record
+from paired_rust_reports import candidates
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
 
@@ -77,8 +78,14 @@ def parents(controls, records):
     return dict(schema=1, schedule=case.load_spec()['schedule'], comparisons=result)
 
 
+def rust_reports(folder, *, require_current):
+    return candidates(folder, '12e1c0eb954187ec82dab253b4e973faa02b689a98fa8884e1c27729beeb1413',
+                      require_current=require_current, positions=case.load_spec()['positions'])
+
+
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'IPv6 encrypted signed-denial extension')
+    rust = rust_reports(folder, require_current=require_current)
     records, controls, ids, anchors, certificates = {}, {}, set(), set(), set()
     for position in case.load_spec()['positions']:
         control = json.loads((folder / f'control-{position}.json').read_bytes())
@@ -87,7 +94,8 @@ def verify(folder=FOLDER, *, require_current=True):
         ids.update(found); controls[position] = control
     for role in ('original', 'stock', 'observer'):
         for position in case.load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            record = (json.loads((folder / f'original-{position}.json').read_bytes())
+                      if role == 'original' else rust[f'{role}-{position}'])
             found = shared.validate(record, role, position, case, require_current=require_current)
             require(ids.isdisjoint(found), 'IPv6 denial process reused across builds or profiles')
             ids.update(found); records[role, position] = record

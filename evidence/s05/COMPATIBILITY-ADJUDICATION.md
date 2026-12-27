@@ -30,6 +30,7 @@ refresh. Later stages of the full run remain unverified.
 | [Signed cache](cache-signed-608c18b5/README.md) | Each pass covered 180 private-source and public-control routes. The separate iterative and signed UDP checks covered 48 daemon processes and 48 replies respectively. |
 | [ECS, referrals and DNSSEC](RUNTIME-REPLAY-608C18B5.md) | The 42 algorithm and 55 policy cases passed twice. A replacement cross-zone pair matched all 120 typed replies and peer work after the initial pair differed by one root NS query. |
 | [Encrypted padding](encrypted-padding/README.md) and [plain retry](plain-retry-cache/README.md) | Two ordinary daemon runs verified 16 replies without leaked padding. The retry comparison reproduced the DO=1 warm refetch difference in both Rust builds. |
+| [Cache and signed routes](RUNTIME-REPLAY-608C18B5.md#cache-and-signed-route-comparisons) | Six workloads across 760 Rust processes reproduced the recorded differences. Separate checks covered 48 signed-route daemons and four multi-EDE processes. |
 | [S03 UDP receive harness](../s03/receive-harness-70cfa3fb/README.md) | All 12 raw profiles replayed after moving the producer checkout. The two candidate condition pairs await independent review. |
 
 ### Earlier comparisons

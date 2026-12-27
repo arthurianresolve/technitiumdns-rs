@@ -12,6 +12,7 @@ from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from reviewed_evidence import verify_group
+from paired_rust_reports import candidates
 from verify_signed_zero_denial import digest, historical
 from verify_zero_coexistence import validate_build
 
@@ -212,12 +213,18 @@ def comparison(records):
                 rust_peer_queries=sum(row['replies'][-1]['peer_queries'] for row in stock), approval='pending independent review')
 
 
+def rust_reports(folder, *, require_current):
+    return candidates(folder, '6534c4a05405bd4372bd7e148cb860be500a75a60905c8c11823a0da480e4a54',
+                      require_current=require_current)
+
+
 def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', *[folder / f'{role}.json' for role in ('original', 'stock', 'observer')], folder / 'comparison.json']
     verify_group(ROOT, paths, GROUP_SHA, 'pinned positive DNSSEC algorithm comparison')
+    rust = rust_reports(folder, require_current=require_current)
     records, ids = {}, set()
     for role in ('original', 'stock', 'observer'):
-        record = json.loads((folder / f'{role}.json').read_bytes())
+        record = json.loads((folder / 'original.json').read_bytes()) if role == 'original' else rust[role]
         found = validate(record, role, require_current=require_current)
         require(ids.isdisjoint(found), 'positive process reused across captures')
         ids.update(found)

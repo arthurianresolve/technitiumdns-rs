@@ -15,7 +15,7 @@ from checked_ecs_routes_case import load_spec
 from checked_ecs_routes_fixture import signature_valid
 from independent_dnssec import ROOT as DNS_ROOT, ZONES, verify as verify_signature
 from replay_resolver_service import require
-from verify_checked_ecs_routes import FOLDER, query_wire, validate
+from verify_checked_ecs_routes import FOLDER, query_wire, rust_reports, validate
 
 
 def sha(path):
@@ -137,11 +137,13 @@ def audit_trial(row, folder, role):
 
 
 def audit(raw_root, folder=FOLDER):
+    rust = rust_reports(folder, require_current=True)
     count = 0
     for role, positions in (('original', ['legacy', *load_spec()['positions']]),
                             ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
         for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            record = (json.loads((folder / f'original-{position}.json').read_bytes())
+                      if role == 'original' else rust[f'{role}-{position}'])
             validate(record, role, position)
             root = raw_root / f'checked-routes-{role}-{position}'
             if position == 'legacy':

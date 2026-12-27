@@ -16,6 +16,7 @@ class ZeroCoexistenceEvidenceTests(unittest.TestCase):
 
     def test_complete_paired_matrix(self):
         self.assertEqual(verify(require_current=False), 128)
+        self.assertEqual(verify(), 128)
 
     def test_profile_and_control_coverage(self):
         def missing_repeat(record):

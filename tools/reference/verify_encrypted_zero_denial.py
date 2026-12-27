@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 from compare_resolver_validation import same_record
+from paired_rust_reports import candidates
 import encrypted_zero_denial_case as default_case
 from encrypted_zero_denial_case import ROOT, load_spec, route_index
 from observe_s05_cache import validate_snapshots
@@ -206,14 +207,21 @@ def verify_raw_trial(row, folder, role, expected_source='127.0.0.1'):
                 'encrypted zero-denial raw fallback control differs')
 
 
+def rust_reports(folder, *, require_current):
+    return candidates(folder, '205f74e900e312c4cea913d348e38ab1aa4ef3fc9c7651e1bcf78804ce84b624',
+                      require_current=require_current, positions=load_spec()['positions'])
+
+
 def verify(folder=FOLDER, raw_root=None, *, require_current=True):
     paths = [folder / 'inputs.json'] + [folder / f'{role}-{position}.json'
              for role in ('original', 'stock', 'observer') for position in load_spec()['positions']] + [folder / 'comparison.json']
     verify_group(ROOT, paths, '9a78147dec4d44d0c2d68b7663c372e41646f4aa3ad2c877187476df14ed74e0', 'encrypted signed-denial comparison')
+    rust = rust_reports(folder, require_current=require_current)
     records, ids = {}, set()
     for role in ('original', 'stock', 'observer'):
         for position in load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            record = (json.loads((folder / f'original-{position}.json').read_bytes())
+                      if role == 'original' else rust[f'{role}-{position}'])
             observed = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(observed), 'encrypted zero-denial process reused across profiles or binaries')
             ids.update(observed)

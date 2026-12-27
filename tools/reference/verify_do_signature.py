@@ -12,6 +12,7 @@ from compare_resolver_validation import same_record
 from replay_do_signature import SOURCES as NATIVE_SOURCES
 from replay_negative_integrated import SOURCES as NEGATIVE_SOURCES
 from replay_resolver_service import ROOT, require
+from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
@@ -138,7 +139,15 @@ def validate_native(record, *, require_current=True):
 
 def validate_build(record, *, require_current=True):
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    baseline = json.loads((ROOT / 'evidence/s05/pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
+    revision = '608c18b' if require_current else '68700e9'
+    path = ROOT / f'evidence/s05/pq-dnssec-policy-{revision}.json'
+    if require_current:
+        require(hashlib.sha256(path.read_bytes()).hexdigest() ==
+                '43f05d2636794bfba2255294bf6e34ae9b11e6021b653164a6c1bf7d389a59bd',
+                'signed replay build reference changed')
+        require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
+                    for path, digest in record['source_sha256'].items()), 'signed replay inputs changed')
+    baseline = json.loads(path.read_bytes())['runs'][0]
     require(record['daemon_sha256'] == baseline['daemon_binary_sha256'] and
             record['peer_sha256'] == baseline['peer_binary_sha256'] and
             record['feature'] == 'tdns-resolver/fixture-roots', 'signed replay build identity differs')
@@ -159,7 +168,8 @@ def validate_negative(record, *, require_current=True):
         for row, original in zip(rows, reference['trials'], strict=True):
             require(len(row['replies']) == 4, 'negative phase missing')
             for index, reply in enumerate(row['replies']):
-                expected = {key: copy.deepcopy(original['replies'][index][key]) for key in reply}
+                expected = copy.deepcopy(original['replies'][index])
+                expected.pop('peer_queries')
                 if family == 'semantic':
                     cd = index == 2
                     if not cd:
@@ -175,12 +185,25 @@ def validate_negative(record, *, require_current=True):
 
 
 def verify(folder=FOLDER, *, require_current=True):
+    require(type(require_current) is bool, 'signed replay qualification mode must be boolean')
+
+    def paths(suffix):
+        return [folder / f'{family}{suffix}-{repeat}.json'
+                for family in ('native', 'negative') for repeat in ('a', 'b')]
+
+    verify_group(ROOT, [folder / 'original.json', *paths('')],
+                 'd8253feca6edce80cfb7771f887442dad96482a085392bf90715a574029b0126',
+                 'historical signed-route comparison')
+    suffix = '-608c18b5' if require_current else ''
+    if require_current:
+        verify_group(ROOT, paths(suffix), '4b4e3429249af5c99edc585b945b8b0a154a717b94d6532cfc6fed3e03c42f6f',
+                     'current signed-route comparison')
     original = json.loads((folder / 'original.json').read_bytes())
     ids = validate_original(original)
     for family, validator in [('native', validate_native), ('negative', validate_negative)]:
         previous = None
         for repeat in ('a', 'b'):
-            record = json.loads((folder / (family + '-' + repeat + '.json')).read_bytes())
+            record = json.loads((folder / f'{family}{suffix}-{repeat}.json').read_bytes())
             observed = validator(record, require_current=require_current)
             require(ids.isdisjoint(observed), 'signed replay process reused across captures')
             ids.update(observed)

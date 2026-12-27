@@ -1,6 +1,6 @@
 # DO, signatures and signed-negative integration
 
-Fresh VM108 captures type the response DO bit omitted from the historical
+The VM108 captures record the response DO bit omitted from the historical
 iterative reports. The legacy packet checker remains unchanged: its caller
 already supplies the expected DO value. This closes an evidence-record gap.
 Every comparison below retains the original frozen answer fields and reports
@@ -31,12 +31,14 @@ For validating routes, valid data has AD, invalid data fails checked reads,
 and CD inspection preserves the independently recorded fields. All warm and
 CD reads make zero additional peer requests.
 
-The [Rust first run](native-a.json) and [repeat](native-b.json) each use 18
+The [Rust first run](native-608c18b5-a.json) and [repeat](native-608c18b5-b.json) each use 18
 fresh daemons with the fixture-root feature. Every process also answers a
 local authoritative A query and a no-EDNS control. Together they record 144
 DO replies, 36 no-EDNS replies and 36 authoritative controls. The executable
-and peer match the [locked `68700e9` build](../pq-dnssec-policy-68700e9.json);
-the complete committed runtime trees still match current `dev`.
+and peer match the [locked `608c18b5` test build](../pq-dnssec-policy-608c18b.json).
+The [earlier signed](native-a.json) and [negative](negative-a.json) runs
+and their repetitions retain their own source and digest checks. The new
+runs reproduce all typed replies and peer observations.
 
 Each encrypted process used one authenticated connection for its observed
 work. This is a fixed-schedule connection count, not disconnect, cancellation
@@ -52,7 +54,7 @@ validation setting explicit when reviewing these observations.
 
 ## Exact signed-negative schedules with local authority
 
-The [first negative replay](negative-a.json) and [repeat](negative-b.json)
+The [first negative replay](negative-608c18b5-a.json) and [repeat](negative-608c18b5-b.json)
 each run the four frozen signed-negative scenarios and both contradictory
 NSEC controls in six fresh daemons. Every daemon first answers a local
 authoritative query. The 48 resolver replies preserve the valid denial,
@@ -87,5 +89,5 @@ from runtime objects and executable identity.
 and Rust process identities, fixture fields, DO, signatures, peer work,
 authenticated connections, loaded assemblies and source/build bindings.
 `python3 -B -m unittest discover -s tools/reference -p test_do_signature.py`
-rejects 16 changes to missing observations or material results. Both checks
+rejects missing reply fields, archived build substitution and altered outcomes. Both checks
 are included in the full offline evidence verification.

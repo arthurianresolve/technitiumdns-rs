@@ -1,5 +1,10 @@
 # CD-to-checked ECS transitions across native routes
 
+The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 192 fresh
+stock and observer processes. The [comparison](comparison.json) against
+the retained Technitium observations was unchanged. The offline verifier
+checks the new Rust records by default and pins the historical reports.
+
 The frozen six-query schedule passes twice on the pinned original, stock
 Rust and the native cache observer across all 12 supported route positions:
 UDP, TCP, DoT and DoH/2, each with default, conditional and named forwarding.
@@ -83,7 +88,7 @@ to the three cache/validation contexts. Readiness-control sessions are
 separate. These counts do not measure throughput, latency, load impact or
 the separate explicit-peer connection-reuse opt-ins.
 
-All qualified records bind source `1f91ba09`, captured source files, exact
+The first campaign at `1f91ba09` bound captured source files, exact
 runner overlays and loaded assemblies. Rust runtime objects remain equal
 to the existing locked 1.99.1 fixture-root builds. The original uses SDK
 10.0.405 and records actual runtime 10.0.16. Both global and selected-route

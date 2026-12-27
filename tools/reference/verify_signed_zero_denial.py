@@ -10,6 +10,7 @@ import struct
 import subprocess
 
 from compare_resolver_validation import same_record
+from paired_rust_reports import candidates
 from observe_s05_cache import validate_snapshots
 from policy_report_wire import record_sections, read_name
 from replay_native_ecs_private import parse_ecs_option
@@ -346,13 +347,19 @@ def verify_raw_trial(row, folder, role):
                 row['snapshots'], 'signed zero-denial native raw snapshots differ')
 
 
+def rust_reports(folder, *, require_current):
+    return candidates(folder, 'acbca6205e1d8cba3d105bece44ff4210673257e9dfbac920058e5db9f916b2d',
+                      require_current=require_current)
+
+
 def verify(folder=FOLDER, raw_root=None, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'original.json', 'stock.json', 'observer.json', 'comparison.json')],
                  '9f7d447b61420536b340e39c2a6053f734eb9219da3c36ae99923d041b9501d7',
                  'signed scoped zero-denial comparison')
+    rust = rust_reports(folder, require_current=require_current)
     ids, records = set(), {}
     for role in ('original', 'stock', 'observer'):
-        record = json.loads((folder / (role + '.json')).read_bytes())
+        record = json.loads((folder / 'original.json').read_bytes()) if role == 'original' else rust[role]
         observed = validate(record, role, require_current=require_current)
         require(ids.isdisjoint(observed), 'signed zero-denial process reused across executables')
         ids.update(observed)

@@ -1,5 +1,10 @@
 # Native zero-cap coexistence and independent expiry
 
+The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 128 fresh
+stock and observer processes. The [comparison](comparison.json) against
+the retained Technitium observations was unchanged. The offline verifier
+checks the new Rust records by default and pins the historical reports.
+
 For `S05-ECS-001` / Q043, **128 Rust daemon processes** exercised unscoped
 and covering `/0` answers together in one native view. The stock and observer
 builds agreed on all 1,408 signed replies and their peer work. Every daemon
@@ -137,26 +142,18 @@ receives no compatibility credit.
 
 ## Build and evidence identity
 
-[Stock record](stock.json) · [Observer record](observer.json)
-
-The locked offline Rust 1.99.1 builds use `tdns-resolver/fixture-roots`, the
-development profile and `CARGO_PROFILE_DEV_DEBUG=0`. Each build has its own
-Cargo target directory. The reports retain compiler and Cargo versions,
-lockfile and build-log digests, arguments, full source commits and runtime
-object identities. The stock binary is
-`e025f0204824d32182c429634318e1eb12af596b00263436ebf66c13edbfa2b2`;
-the instrumented binary is
-`b9115851d2564d1afc3b9233472c66696218596dd0e3b26531c296833b676ea4`.
-They are separate builds from the older qualified binaries. Complete Rust
-runtime objects still match `68700e9` and current `dev`; the observer adds
-only the reviewed cache overlay. The initial ordinary-debug build was not
-used for these measurements.
+The locked offline Rust 1.99.1 builds used `tdns-resolver/fixture-roots`,
+the development profile and `CARGO_PROFILE_DEV_DEBUG=0`. Separate Cargo
+targets produced the stock daemon `35e9d69f…` and observer `6de5e03c…`.
+Only the observer applied the cache overlay. The compressed records retain
+the compiler, lockfile, build-log and executable digests, arguments and
+runtime objects. The [prior stock](stock.json) and [prior observer](observer.json)
+records bind their respective historical builds.
 
 The capture uses dnspython 2.9.2, cryptography 51.0.1 and h2 4.3.0. Reports
 bind the collector and fixture source, each process, its synthetic anchor
 and network isolation. Raw daemon logs, generated keys, certificates and
-configuration remain outside Git. The offline verifier pins the ordered
-digest of both reports and the frozen input.
+configuration remain outside Git. The offline verifier checks the frozen input and both report sets.
 
 The first offline check assumed the captured OPT contained only ECS. It
 rejected the valid algorithm-understood option on validating requests. The

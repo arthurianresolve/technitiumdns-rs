@@ -109,10 +109,12 @@ def audit_identity(record, capture):
 
 
 def audit(raw_root, folder=evidence.FOLDER):
+    rust = evidence.rust_reports(folder, require_current=True)
     count = 0
     for role in ('original', 'stock', 'observer'):
         for position in evidence.case.load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            record = (json.loads((folder / f'original-{position}.json').read_bytes())
+                      if role == 'original' else rust[f'{role}-{position}'])
             evidence.shared.validate(record, role, position, evidence.case)
             audit_identity(record, raw_root / f'ipv6-denial-{role}-{position}')
             for row in record['results']:

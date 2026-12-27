@@ -15,7 +15,7 @@ from capture_pinned_pq_positive import observed
 from independent_positive_dnssec import MtlVerifier, verify_fixture
 from pinned_pq_positive_case import ROOT, load_spec
 from replay_resolver_service import require
-from verify_pinned_pq_positive import FOLDER, validate
+from verify_pinned_pq_positive import FOLDER, rust_reports, validate
 
 
 def sha(path):
@@ -91,9 +91,10 @@ def audit_trial(row, folder, role, library):
 def audit(raw_root, library_path, folder=FOLDER):
     require(sha(library_path) == load_spec()['ldns_library_sha256'], 'positive independent LDNS binary differs')
     library = MtlVerifier(library_path)
+    rust = rust_reports(folder, require_current=True)
     count = 0
     for role in ('original', 'stock', 'observer'):
-        record = json.loads((folder / f'{role}.json').read_bytes())
+        record = json.loads((folder / 'original.json').read_bytes()) if role == 'original' else rust[role]
         validate(record, role)
         capture = raw_root / f'pinned-pq-{role}'
         if role == 'original':

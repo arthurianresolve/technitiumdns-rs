@@ -1,6 +1,11 @@
 # Signed scoped denial over native IPv6 encrypted sockets
 
-Cases `S05-STALE-002` and `S05-ECS-001`, Q027/Q043/Q044. Capture source
+The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 192 fresh
+stock and observer processes. The [comparison](comparison.json) against
+the retained Technitium observations was unchanged. The offline verifier
+checks the new Rust records by default and pins the historical reports.
+
+Cases `S05-STALE-002` and `S05-ECS-001`, Q027/Q043/Q044. The first capture used
 `d8b9569d`. This campaign repeats the frozen signed TTL-zero denial schedule
 on **native IPv6 DoT and HTTP/2 DoH upstream sockets**. It covers default,
 conditional and named routes, IPv4/IPv6 ECS options, validation off/on,

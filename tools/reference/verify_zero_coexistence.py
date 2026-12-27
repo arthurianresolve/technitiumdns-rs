@@ -8,6 +8,7 @@ import re
 import subprocess
 
 from compare_resolver_validation import same_record
+from paired_rust_reports import candidates
 from compare_resolver_validation_ecs import option_rows
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
 from replay_resolver_service import require
@@ -219,13 +220,19 @@ def validate(record, role, *, require_current=True):
     return ids
 
 
+def rust_reports(folder, *, require_current):
+    return candidates(folder, '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
+                      require_current=require_current)
+
+
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
                  '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
                  'native zero-cap coexistence observations')
+    rust = rust_reports(folder, require_current=require_current)
     ids, binaries, baseline = set(), set(), None
     for role in ('stock', 'observer'):
-        record = json.loads((folder / (role + '.json')).read_bytes())
+        record = rust[role]
         observed = validate(record, role, require_current=require_current)
         require(ids.isdisjoint(observed), 'zero-cap daemon reused across binaries')
         ids.update(observed)

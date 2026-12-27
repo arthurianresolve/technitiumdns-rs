@@ -35,5 +35,33 @@ repeated in separate concurrent loopback namespaces. The replacement pair
 passed the [unchanged checker](../../tools/reference/verify_cross_zone_dnssec.py).
 The discarded raw captures remain outside Git.
 
+## Cache and signed route comparisons
+
+The stock and observer builds used separate locked Rust 1.99.1 targets.
+The following six replays used the same two fixture-root binaries.
+All 760 fresh Rust processes reproduced the field comparisons against
+the retained original reports. Counts below exclude original processes.
+
+| Workload | Rust processes | Checks |
+| --- | ---: | --- |
+| [Zero-cap coexistence](native-zero-coexistence/README.md) | 128 | Independent expiry, source-zero selection, 1,408 signed replies and 704 observer snapshots. |
+| [Scoped UDP denial](signed-zero-denial/README.md) | 32 | TTL-zero NXDOMAIN and NODATA, covered refetch and warm disjoint reads. |
+| [Encrypted denial over IPv4](encrypted-zero-denial/README.md) | 192 | DoT and DoH/2, default, conditional and named routes. |
+| [Encrypted denial over IPv6](ipv6-encrypted-zero-denial/README.md) | 192 | Physical IPv6 sockets, signature verification, fallback and peer attribution. |
+| [CD and checked queries](checked-ecs-routes/README.md) | 192 | Valid and altered signatures, 12 route positions and direct cache state. |
+| [Positive DNSSEC](pinned-pq-positive/README.md) | 24 | Six chains twice per binary, including ML-DSA-44 and algorithm 19. |
+
+The [signed-route tests](do-signature/README.md) used the integration
+daemon instead. Forty-eight new Rust processes reproduced the DO and
+signed-negative outcomes. The [explicit-peer comparison](RESOLVER-MULTI-EDE-BOUND.md#direct-explicit-peer-cache-state)
+used two ordinary and two separately instrumented processes. All four
+returned a 41,136-byte SERVFAIL with EDE codes 23, 22 and 13.
+
+Each compressed file contains only the normalized Rust reports. The
+[loader](../../tools/reference/paired_rust_reports.py) checks the compressed
+digest before decoding. Keys identify stock or observer and, where applicable,
+the route position. Each verifier also checks the frozen original group,
+source and build identity, schedule, results and comparison summary.
+
 These focused checks leave independent review, Q040 denial coverage and
 integrated acceptance open.

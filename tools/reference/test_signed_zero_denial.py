@@ -19,6 +19,7 @@ class SignedZeroDenialTests(unittest.TestCase):
 
     def test_all_profiles_and_independent_processes(self):
         self.assertEqual(verify(require_current=False), 48)
+        self.assertEqual(verify(), 48)
 
     def test_client_and_peer_controls(self):
         baseline = next(row for row in self.records['stock']['results'] if row['validating'])

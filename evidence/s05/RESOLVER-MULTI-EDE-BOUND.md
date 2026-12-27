@@ -113,15 +113,17 @@ remain pending.
 
 ## Direct explicit-peer cache state
 
-The [source-bound follow-up](cache-state/multi-ede-cache.json) repeats the
+The [source-bound replay](multi-ede-cache-608c18b5.json) repeats the
 same frozen client query and peer packets in two stock and two observer
-processes at `381f7921`. All four return the same complete 41,136-byte
+processes at `608c18b5`. All four return the same complete 41,136-byte
 SERVFAIL with EDE codes 23, 22 and 13, one query to each peer, and no early
 client response or late peer work.
 
 The stock binary was rebuilt with locked Rust 1.99.1 and default features.
-Its SHA-256 is `1f9c3e96e0fb8663fa920382af181653f7a478745c8cee52f4df1f7a752ccb4c`,
-matching the earlier native cache follow-up. The observer uses a separate
+Its SHA-256 is `8afbb5e48fe1931bec3fe2dddfe0724e3684c2f077caaa7204049545d993e074`,
+matching the [default cache replay](cache-default-608c18b5/README.md).
+The [historical run](cache-state/multi-ede-cache.json) at `381f7921` retains
+its original executable identity. The observer uses a separate
 Cargo target and changes only the declared development overlay in
 `crates/tdns-resolver/src/lib.rs`. The complete runtime trees, lockfile,
 toolchain, build logs, overlay and executable digests are recorded.
@@ -151,7 +153,7 @@ the separate observer records supply the direct state.
 
 ```sh
 python3 -B tools/reference/observe_multi_ede_cache.py \
-  --verify evidence/s05/cache-state/multi-ede-cache.json
+  --verify evidence/s05/multi-ede-cache-608c18b5.json
 python3 -B -m unittest discover -s tools/reference -p test_multi_ede_cache.py
 ```
 

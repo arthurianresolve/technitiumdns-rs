@@ -17,6 +17,13 @@ class DoSignatureEvidenceTests(unittest.TestCase):
     def test_paired_evidence(self):
         self.assertEqual(verify(require_current=False), 84)
 
+    def test_current_evidence(self):
+        self.assertEqual(verify(), 84)
+        with self.assertRaises(ValueError):
+            validate_native(self.native)
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            verify(require_current=0)
+
     def test_original_controls(self):
         def missing_do(record):
             record['results'][1]['replies'][0].pop('dnssec_ok')
@@ -72,6 +79,9 @@ class DoSignatureEvidenceTests(unittest.TestCase):
                     validate_native(record, require_current=False)
 
     def test_negative_controls(self):
+        def omitted_ad(record):
+            record['trials']['ordinary'][0]['replies'][0].pop('ad')
+
         def accepted_invalid_denial(record):
             record['trials']['semantic'][0]['replies'][0].update(rcode=0, ad=True)
 
@@ -84,7 +94,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
         def missing_authority(record):
             record['local_authority_controls'] -= 1
 
-        for mutate in (accepted_invalid_denial, lost_cd_proof, wrong_ede, missing_authority):
+        for mutate in (omitted_ad, accepted_invalid_denial, lost_cd_proof, wrong_ede, missing_authority):
             with self.subTest(control=mutate.__name__):
                 record = copy.deepcopy(self.negative)
                 mutate(record)

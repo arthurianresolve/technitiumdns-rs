@@ -14,7 +14,7 @@ from policy_report_wire import record_sections, read_name
 from replay_native_ecs_private import parse_ecs_option
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
-from verify_zero_coexistence import CHAIN, expected_reads, validate as validate_native
+from verify_zero_coexistence import CHAIN, expected_reads, rust_reports, validate as validate_native
 from zero_coexist_case import INPUT, ROOT, load_spec, profiles
 from zero_coexist_original import runner_overlay, source_paths
 
@@ -272,10 +272,10 @@ def verify(folder=FOLDER, raw_root=None, *, require_current=True):
         for row in record['results']:
             name = f"{row['transport']}-v{row['family']}-{int(row['validating'])}-{row['first']}-{row['expires']}-{row['repeat']}"
             verify_raw_trial(row, raw_root / name)
-    native_ids = {row['process'] for role in ('stock', 'observer') for row in
-                  json.loads((folder / (role + '.json')).read_bytes())['results']}
-    require(ids.isdisjoint(native_ids), 'original zero-cap reused a Rust process identity')
-    stock = json.loads((folder / 'stock.json').read_bytes())
+    rust = rust_reports(folder, require_current=require_current)
+    native_ids = {row['process'] for report in rust.values() for row in report['results']}
+    require(ids.isdisjoint(native_ids), 'original zero-cap reused Rust process identity')
+    stock = rust['stock']
     validate_native(stock, 'stock', require_current=require_current)
     require(json.loads((folder / 'comparison.json').read_bytes()) == comparison(record, stock),
             'zero-cap original/Rust comparison summary differs')

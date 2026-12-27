@@ -21,6 +21,13 @@ class MultiEdeCacheTests(unittest.TestCase):
     def test_published_stock_observer_comparison(self):
         self.assertEqual(verify(require_current=False), 4)
 
+    def test_current_cache_build(self):
+        self.assertEqual(verify(), 4)
+        with self.assertRaises(ValueError):
+            validate(json.loads((FOLDER / 'multi-ede-cache.json').read_bytes()))
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            verify(require_current=0)
+
     def test_report_and_build_identity_controls(self):
         baseline = json.loads((FOLDER / 'multi-ede-cache.json').read_bytes())
         def missing_repeat(record):

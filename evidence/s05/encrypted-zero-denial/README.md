@@ -1,5 +1,10 @@
 # Signed scoped denial over DoT and DoH/2
 
+The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 192 fresh
+stock and observer processes. The [comparison](comparison.json) against
+the retained Technitium observations was unchanged. The offline verifier
+checks the new Rust records by default and pins the historical reports.
+
 This matrix extends the [signed UDP workload](../signed-zero-denial/README.md)
 to default, conditional and named native forwarders over DoT and DoH/2.
 All 288 original/stock/observer processes pass the declared response and
@@ -85,7 +90,7 @@ IPv6 upstream sockets, protocol failure races and production load remain separat
 
 ## Provenance and verification
 
-All records bind source `b5067f5d`, the independent parent workload, the
+The original campaign at `b5067f5d` bound the independent parent workload, the
 loaded reference assemblies, runner, native runtime trees, lockfile,
 fixture-root builds and executable identities. The original uses .NET SDK
 10.0.405 and records actual runtime 10.0.16 in every process. Rust uses the

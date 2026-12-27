@@ -9,6 +9,7 @@ import struct
 
 from checked_ecs_routes_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from compare_resolver_validation import same_record
+from paired_rust_reports import candidates
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
@@ -299,15 +300,22 @@ def comparison(records):
                 details=details, approval='pending independent review')
 
 
+def rust_reports(folder, *, require_current):
+    return candidates(folder, '5d3186a4c6ec5e7bd53bdb08d4496a1d77fc1c21136d5b16e550c27456c0a4fe',
+                      require_current=require_current, positions=load_spec()['positions'])
+
+
 def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'original-legacy.json'] + [folder / f'{role}-{position}.json'
              for role in ('original', 'stock', 'observer') for position in load_spec()['positions']] + [folder / 'comparison.json']
     verify_group(ROOT, paths, GROUP_SHA, 'CD/checked route comparison')
+    rust = rust_reports(folder, require_current=require_current)
     records, ids = {}, set()
     for role, positions in (('original', ['legacy', *load_spec()['positions']]),
                             ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
         for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            record = (json.loads((folder / f'original-{position}.json').read_bytes())
+                      if role == 'original' else rust[f'{role}-{position}'])
             observed = validate(record, role, position, require_current=require_current)
             require(ids.isdisjoint(observed), 'checked route process reused between captures')
             ids.update(observed)

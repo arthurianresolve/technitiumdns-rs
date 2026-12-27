@@ -1,5 +1,10 @@
 # Signed scoped TTL-zero denial
 
+The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 32 fresh
+stock and observer processes. The [comparison](comparison.json) against
+the retained Technitium observations was unchanged. The offline verifier
+checks the new Rust records by default and pins the historical reports.
+
 This comparison repeats the five-step [unsigned UDP schedule](../RESOLVER-STALE-ZERO-DENIAL.md)
 with signed NXDOMAIN and NODATA replies. It closes the signed-peer gaps for
 `S05-STALE-ZERO-DENIAL` and `S05-STALE-ZERO-DENIAL-DO`. Their compatibility
@@ -11,7 +16,7 @@ decisions and S05/S06 acceptance remain pending independent review.
 
 ## Workload and identity
 
-At source `36d35bec`, each executable ran 16 fresh processes: both client
+In the original campaign at `36d35bec`, each executable ran 16 fresh processes: both client
 ECS families, validation off/on, both denial types and two repetitions.
 Client and upstream sockets use IPv4 UDP; IPv6 here identifies the ECS
 option's address family. Each process first answered a local authoritative
