@@ -1,0 +1,58 @@
+"""Mutation checks for paired DS validation, denial proof TTLs and resource accounting."""
+
+import copy
+import gzip
+import json
+import unittest
+
+from validation_lifetime_cases import REPORT
+from verify_validation_lifetimes import validate, verify
+
+
+class ValidationLifetimeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads(gzip.decompress(REPORT.read_bytes()))
+
+    def test_paired_results(self):
+        expected = dict(processes=104, replies=392, peers=dict(before=446, after=448), anchors=52)
+        self.assertEqual(verify(), expected)
+        self.assertEqual(verify(require_current=False), expected)
+
+    def rejected(self, index, change):
+        report = copy.deepcopy(self.report)
+        change(report['rows'][index])
+        with self.assertRaises(ValueError):
+            validate(report, require_current=False)
+
+    def test_both_the_original_failure_and_the_correction_are_required(self):
+        for role, value in [(0, 14), (1, 59)]:
+            for index in (12, 13, 20, 22, 24):
+                def change(row):
+                    result = row['runs'][role]['replies'][2]
+                    (result['answers'] or result['authority'])[-1]['ttl'] = value
+                with self.subTest(role=role, profile=index):
+                    self.rejected(index, change)
+
+    def test_zero_lifetime_has_no_charge_and_requires_fresh_validation(self):
+        self.rejected(5, lambda row: row['runs'][1]['replies'][2]['snapshot'].update(
+            validation_reuse_reserved_bytes=2322))
+        self.rejected(11, lambda row: row['runs'][1]['replies'][0]['snapshot'].update(cache_entries=1))
+        self.rejected(10, lambda row: row['runs'][1]['replies'][1]['peer'].pop())
+        self.rejected(6, lambda row: row['runs'][1]['replies'][-1]['peer'].clear())
+
+    def test_signature_identity_expiry_and_ad(self):
+        self.rejected(4, lambda row: row['runs'][1]['replies'][2]['supplied'][1].update(ttl=0))
+        self.rejected(16, lambda row: row['runs'][1]['replies'][-1].update(flags=0x81a0))
+        self.rejected(18, lambda row: row['signatures'][-1].update(inception=row['generated']))
+        self.rejected(22, lambda row: row['authority'].pop())
+
+    def test_independent_processes_order_and_inputs(self):
+        self.rejected(0, lambda row: row['runs'].reverse())
+        self.rejected(1, lambda row: row['runs'][1].update(process=row['runs'][0]['process']))
+        self.rejected(1, lambda row: row.update(anchor=self.report['rows'][0]['anchor']))
+        self.rejected(0, lambda row: row['runs'][1]['replies'].pop())
+
+
+if __name__ == '__main__':
+    unittest.main()
