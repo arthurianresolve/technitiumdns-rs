@@ -1,0 +1,19 @@
+{
+  "case": "S01-RESOURCE-001",
+  "listener": "127.0.0.12:54180",
+  "tls_listener": "127.0.0.14:54181",
+  "native_peer": "192.0.2.13:53",
+  "tls_peer": "192.0.2.14:8855",
+  "tls_host": "resolver.resource.fixture",
+  "native_name": "native.resource.fixture.example.com",
+  "tls_name": "held.resource.fixture.example.com",
+  "answer": "192.0.2.46",
+  "udp_limit": 1232,
+  "first_id": 4600,
+  "max_concurrent_resolutions_per_core": 1,
+  "cache_maximum_entries": 32,
+  "client_timeout_ms": 10000,
+  "forwarder_timeout_ms": 6000,
+  "join_observation_ms": 100,
+  "cancel_observation_ms": 1750
+}
