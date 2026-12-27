@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import struct
 import sys
 
 
@@ -51,6 +52,60 @@ def samples(records: list[dict]) -> dict[tuple[str, str], dict]:
     return result
 
 
+# Freeze the synthetic response independently of either implementation.
+# The warm request follows a full 500 ms quiet window and a sample, so the
+# remaining lifetime is just below 59.5 seconds and rounds to 59.
+QUESTIONS = {
+    "native": ("native", 4602),
+    "explicit_udp": ("held-udp", 4606),
+    "explicit_dot": ("held", 4604),
+    "reuse": ("reuse", 4610),
+    "survivor": ("deadline", 4621),
+    "rejoin": ("deadline", 4622),
+}
+
+
+def reply_ttl(wire: str, scenario: str, *, warm: bool = False) -> int:
+    """Check ID, flags, sections, IN A question/answer and the empty EDNS OPT."""
+    label, identifier = QUESTIONS[scenario]
+    name = f"{label}.resource.fixture.example.com"
+    question = b"".join(bytes([len(part)]) + part.encode("ascii") for part in name.split("."))
+    header = struct.pack("!6H", identifier + int(warm), 0x8180, 1, 1, 0, 1)
+    prefix = header + question + bytes.fromhex("0000010001c00c00010001")
+    suffix = bytes.fromhex("0004c000022e00002904d0000000000000")
+    ttl = 59 if warm else 60
+    if wire != (prefix + struct.pack("!I", ttl) + suffix).hex():
+        fail(f"unexpected {scenario} {'warm' if warm else 'cold'} DNS reply")
+    return ttl
+
+
+def expect(row: dict, label: str, **fields: object) -> None:
+    """Missing values, booleans and integers are distinct observations."""
+    for key, value in fields.items():
+        if (key not in row or type(row[key]) is not type(value) or row[key] != value
+                or isinstance(value, list) and any(type(x) is not type(y) for x, y in zip(row[key], value))):
+            fail(f"{label}.{key}: expected {value!r}, got {row.get(key)!r}")
+
+
+def validate_lifecycle(route: str, row: dict, warm: dict | None) -> None:
+    iterative = route == "native"
+    dot = route == "explicit_dot"
+    expect(row, route, server=route, transport="dot" if dot else "udp",
+           client_timeout_ms=10000 if iterative else 1200, join_observation_ms=100,
+           cancel_observation_ms=1750, quiet_ms=500, tcp_callers_disconnected=True,
+           established_callers_while_held=2, established_callers_after_first_disconnect=1,
+           established_callers_after_all_disconnects=0, client_request_messages_sent=3,
+           client_query_count_delta=1, flight_key_after_first_disconnect=1,
+           flight_key_after_all_disconnects=1, flight_key_after_peer_release=0,
+           bootstrap_queries=1 if iterative else 0, peer_queries_before_release=2 if iterative else 1,
+           peer_queries=3 if iterative else 1, extra_peer_queries_after_release=0,
+           tls_accepts=1 if dot else None, cache_records_after_reply=2 if iterative else 1)
+    reply_ttl(row.get("surviving_udp_reply"), route)
+    if not iterative:
+        expect(warm or {}, f"{route}/warm", server=route, peer_queries=0)
+        reply_ttl(warm.get("reply"), route, warm=True)
+
+
 def validate(records: list[dict]) -> dict:
     metadata = one(records, "metadata")
     if metadata.get("case_id") != "S01-RESOURCE-001":
@@ -58,174 +113,106 @@ def validate(records: list[dict]) -> dict:
     if metadata.get("dns_server") != "9c16176002f17d88a255180d2668169411dc39e7" or \
             metadata.get("technitium_library") != "e977ca5c56e0eda080b17fcd6eb4291c108be7db":
         fail("reference source pin mismatch")
-    if metadata.get("processor_count") != 1 or metadata.get("parent_netns") == metadata.get("netns"):
+    expect(metadata, "reference", processor_count=1, runtime="10.0.16")
+    if not metadata.get("parent_netns") or not metadata.get("netns") or metadata["parent_netns"] == metadata["netns"]:
         fail("capture was not isolated to one CPU in a fresh network namespace")
 
     pool = metadata.get("configured", {})
-    if pool.get("effective_workers") != 1 or pool.get("resolver_queue_capacity") != 50:
-        fail("configured original resolver pool limits changed")
-    if pool.get("resolver_flight_limit", {}).get("state") != "unconfigured":
-        fail("original resolver flight limit was represented as configured")
+    expect(pool, "pool", effective_workers=1, resolver_queue_capacity=50, cache_maximum_entries=32)
+    expect(pool["resolver_flight_limit"], "flight limit", state="unconfigured", value=None)
+    expect(pool["client_admission"], "client admission", qpm_sample_available=False)
 
     pressure = one(records, "queue_pressure", **{"case": "native_resolver_task_pool"})
-    capacity = pressure.get("queue_capacity")
-    if capacity != 50 or pressure.get("accepted_while_held") != capacity or \
-            pressure.get("sampled_queue_occupancy") != capacity or \
-            pressure.get("rejected_after_full") is not True or \
-            pressure.get("completed_after_release") != capacity or \
-            pressure.get("sampled_queue_after_release") != 0:
-        fail("bounded original queue admission or drain did not match its observed capacity")
-    if pressure.get("client_admission_measured_separately") is not True or \
-            pressure.get("client_qpm_exercised") is not False:
-        fail("pool admission was conflated with client QPM limiting")
+    expect(pressure, "queue pressure", worker_held=True, queue_capacity=50, accepted_while_held=50,
+           sampled_queue_occupancy=50, rejected_after_full=True, completed_after_release=50,
+           sampled_queue_after_release=0, client_admission_measured_separately=True, client_qpm_exercised=False)
 
-    native = one(records, "lifecycle", server="native")
-    explicit = one(records, "lifecycle", server="explicit_dot")
-    for name, row in (("native", native), ("explicit DoT", explicit)):
-        if row.get("tcp_callers_disconnected") is not True or \
-                row.get("established_callers_while_held") != 2 or \
-                row.get("established_callers_after_first_disconnect") != 1 or \
-                row.get("established_callers_after_all_disconnects") != 0 or \
-                row.get("client_request_messages_sent") != 3 or \
-                not isinstance(row.get("client_query_count_delta"), int) or \
-                row["client_query_count_delta"] < 1 or \
-                not isinstance(row.get("extra_peer_queries_after_release"), int) or \
-                row["extra_peer_queries_after_release"] < 0 or \
-                row.get("flight_key_after_first_disconnect") != 1 or \
-                row.get("flight_key_after_all_disconnects") != 1 or \
-                row.get("flight_key_after_peer_release") != 0 or \
-                not isinstance(row.get("surviving_udp_reply"), str):
-            fail(f"{name} shared work did not survive both caller disconnects and settle after peer release")
-    if not isinstance(native.get("peer_queries"), int) or native["peer_queries"] < 1:
-        fail("native iterative peer did not observe a query")
-    if native.get("peer_queries") != 3 or native.get("extra_peer_queries_after_release") != 1:
-        fail("native lifecycle did not reproduce one post-release peer query in addition to the bootstrap and held query")
-    if explicit.get("peer_queries") != 1 or explicit.get("extra_peer_queries_after_release") != 0:
-        fail("explicit DoT lifecycle did not retain its single peer exchange")
+    routes = ("native", "explicit_udp", "explicit_dot")
+    lifecycle = {route: one(records, "lifecycle", server=route) for route in routes}
+    warm = {route: one(records, "warm", server=route) for route in routes[1:]}
+    for route, row in lifecycle.items():
+        validate_lifecycle(route, row, warm.get(route))
 
     deadline = one(records, "deadline_lifecycle", server="native")
-    if deadline.get("client_timeout_ms") != 1200 or \
-            deadline.get("survivor_start_delay_ms") != 600 or \
-            deadline.get("tcp_timeout_response_rcode") != 2 or \
-            deadline.get("tcp_timeout_ede_codes") != [0] or \
-            deadline.get("client_request_messages_sent") != 3 or \
-            deadline.get("client_query_count_delta") != 3 or \
-            deadline.get("resolver_flights_while_survivor_waited") != 1 or \
-            deadline.get("resolver_flights_after_rejoin") != 1 or \
-            deadline.get("flight_key_after_peer_release") != 0 or \
-            deadline.get("peer_queries") != 1 or \
-            deadline.get("extra_peer_queries_after_release") != 0 or \
-            deadline.get("survivor_replies") != 1 or deadline.get("rejoin_replies") != 1:
-        fail("native resolver-deadline/rejoin schedule did not preserve one shared peer exchange and both UDP replies")
-
+    expect(deadline, "deadline", client_timeout_ms=1200, survivor_start_delay_ms=600,
+           tcp_timeout_response_rcode=2, tcp_timeout_ede_codes=[0], client_request_messages_sent=3,
+           client_query_count_delta=3, resolver_flights_while_survivor_waited=1,
+           resolver_flights_after_rejoin=1, flight_key_after_peer_release=0, peer_queries=1,
+           extra_peer_queries_after_release=0, survivor_replies=1, rejoin_replies=1)
+    for key in ("survivor", "rejoin"):
+        reply_ttl(deadline.get(key + "_reply"), key)
     reused = one(records, "tls_reuse")
-    if reused.get("reuse_verified") is not True or reused.get("accepted_connections") != 1 or \
-            reused.get("accepted_queries") != 2:
-        fail("sampling and the second unique request did not retain the same DoT connection")
+    reply_ttl(reused.get("reply"), "reuse")
+    expect(reused, "DoT reuse", second_unique_query_completed=True, reuse_verified=True,
+           accepted_connections=1, accepted_queries=2)
     retirement = one(records, "tls_retirement")
-    if retirement.get("last_queried_age_ms_imposed") != 960000 or \
-            retirement.get("expired_entry_observed_before_maintenance") != 1 or \
-            retirement.get("entries_after_maintenance") != 0 or \
-            retirement.get("retirement_verified") is not True:
-        fail("source-bound TLS idle expiry did not remove the aged pooled entry")
+    expect(retirement, "DoT retirement", last_queried_age_ms_imposed=960000,
+           expired_entry_observed_before_maintenance=1, entries_after_maintenance=0, retirement_verified=True)
 
     observed = samples(records)
+    held_phases = ("two_callers", "held_after_first_caller_disconnect",
+                   "held_after_caller_disconnect", "after_rejoin")
     expected_phases = {
+        *((route, phase) for route in routes for phase in held_phases),
         ("native", "idle"),
         ("native", "idle_after_queue_drain"),
-        ("native", "held_after_first_caller_disconnect"),
-        ("native", "held_after_caller_disconnect"),
         ("native", "after_peer_release"),
         ("native", "deadline_survivor_waiting"),
         ("native", "deadline_after_rejoin"),
         ("native", "after_deadline_release"),
         ("native", "after_shutdown"),
+        ("explicit_udp", "idle_before_connection"),
+        ("explicit_udp", "after_peer_release"),
+        ("explicit_udp", "after_shutdown"),
         ("explicit_dot", "idle_before_connection"),
-        ("explicit_dot", "held_after_first_caller_disconnect"),
-        ("explicit_dot", "held_after_caller_disconnect"),
         ("explicit_dot", "idle_after_reply"),
         ("explicit_dot", "idle_after_sampling_and_reuse"),
         ("explicit_dot", "expired_idle_before_maintenance"),
         ("explicit_dot", "after_tls_retirement"),
         ("explicit_dot", "after_shutdown"),
     }
+    if len(records) != len(expected_phases) + 10:
+        fail("missing or unexpected original observation records")
     if set(observed) != expected_phases:
         fail(f"sample phase mismatch: missing={expected_phases - set(observed)} extra={set(observed) - expected_phases}")
 
-    for key, sample in observed.items():
-        resolver = sample.get("resolver_pool", {})
-        cache = sample.get("cache", {})
-        process = sample.get("process", {})
-        if resolver.get("configured_workers") != 1 or resolver.get("configured_queue_allowance") != 50:
-            fail(f"configured resolver pool changed in {key}")
-        if resolver.get("worker_acquisition_waiters", {}).get("state") != "unavailable" or \
-                resolver.get("worker_acquisition_waiters", {}).get("value") is not None:
-            fail(f"unobserved worker waiters were encoded as a measured value in {key}")
-        if resolver.get("flight_limit", {}).get("state") != "unconfigured":
-            fail(f"unconfigured resolver flight limit changed in {key}")
+    for (route, phase), sample in observed.items():
+        key = f"{route}/{phase}"
+        resolver, cache, process = sample["resolver_pool"], sample["cache"], sample["process"]
+        held = phase in held_phases or phase in ("deadline_survivor_waiting", "deadline_after_rejoin")
+        expect(resolver, key, configured_workers=1, configured_queue_allowance=50,
+               sampled_flight_keys=int(held), sampled_queue_occupancy=0)
+        expect(resolver["worker_acquisition_waiters"], key, state="unavailable", value=None)
+        expect(resolver["flight_limit"], key, state="unconfigured", value=None)
         for field in ("byte_charges", "failure_entries", "expiry_records"):
-            if cache.get(field, {}).get("state") != "unavailable" or cache.get(field, {}).get("value") is not None:
-                fail(f"unobserved cache field {field} was encoded as a measured value in {key}")
-        if process.get("rss_budget_bytes", {}).get("state") != "unconfigured" or \
-                process.get("rss_budget_bytes", {}).get("value") is not None:
-            fail(f"RSS was assigned an unconfigured budget in {key}")
-        if process.get("upstream_socket_ownership", {}).get("state") != "unavailable" or \
-                process.get("upstream_socket_ownership", {}).get("value") is not None:
-            fail(f"unattributed process sockets were reported as owned upstream sockets in {key}")
-        if not isinstance(process.get("rss_bytes"), int) or process["rss_bytes"] <= 0 or \
-                not isinstance(process.get("socket_file_descriptors"), int):
-            fail(f"process sample is missing RSS or socket descriptor observations in {key}")
+            expect(cache[field], f"{key}/{field}", state="unavailable", value=None)
+        expect(process["rss_budget_bytes"], key, state="unconfigured", value=None)
+        expect(process["upstream_socket_ownership"], key, state="unavailable", value=None)
+        for field in ("rss_bytes", "open_file_descriptors", "socket_file_descriptors"):
+            if type(process.get(field)) is not int or process[field] <= 0:
+                fail(f"missing process sample {key}/{field}")
+        admission = sample["client_admission"]
+        expect(admission["request_slots"], key, state="unavailable", value=None)
+        if admission.get("qpm_sample_present") is True:
+            if type(admission.get("qpm_sample_entries")) is not int or admission["qpm_sample_entries"] < 0:
+                fail(f"invalid QPM sample count in {key}")
+        else:
+            expect(admission, key, qpm_sample_present=False, qpm_sample_entries=None)
+        busy = route == "explicit_dot" and held
+        idle = route == "explicit_dot" and phase in (
+            "idle_after_reply", "idle_after_sampling_and_reuse", "expired_idle_before_maintenance")
+        expect(sample["encrypted_connections"], key, tls_pool_entries=int(busy or idle),
+               tls_busy_entries=int(busy), tls_idle_entries=int(idle),
+               tls_connected_entries=int(busy or idle), tls_transactions=int(busy))
+        if route != "native":
+            entries = 0 if held or phase == "idle_before_connection" else (
+                2 if route == "explicit_dot" and phase != "idle_after_reply" else 1)
+            expect(cache, key, sampled_total_records=entries)
+    expect(observed["native", "after_peer_release"]["cache"], "iterative", sampled_total_records=2)
+    expect(observed["native", "after_deadline_release"]["cache"], "deadline", sampled_total_records=3)
 
-    native_first_disconnect = observed[("native", "held_after_first_caller_disconnect")]
-    if native_first_disconnect["resolver_pool"]["sampled_flight_keys"] != 1 or \
-            native_first_disconnect["resolver_pool"]["sampled_queue_occupancy"] != 0:
-        fail("native shared work did not remain owned after the first caller disconnected")
-    for phase in ("deadline_survivor_waiting", "deadline_after_rejoin"):
-        sample = observed[("native", phase)]
-        if sample["resolver_pool"]["sampled_flight_keys"] != 1 or \
-                sample["resolver_pool"]["sampled_queue_occupancy"] != 0:
-            fail(f"native resolver-deadline lifecycle lost its one held flight in {phase}")
-    if observed[("native", "after_deadline_release")]["resolver_pool"]["sampled_flight_keys"] != 0:
-        fail("native resolver-deadline lifecycle did not release its flight")
-    native_held = observed[("native", "held_after_caller_disconnect")]
-    if native_held["resolver_pool"]["sampled_flight_keys"] != 1 or \
-            native_held["resolver_pool"]["sampled_queue_occupancy"] != 0:
-        fail("native held-worker sample did not separate one flight from zero queued tasks")
-    dot_first_disconnect = observed[("explicit_dot", "held_after_first_caller_disconnect")]
-    if dot_first_disconnect["resolver_pool"]["sampled_flight_keys"] != 1 or \
-            dot_first_disconnect["encrypted_connections"]["tls_pool_entries"] != 1 or \
-            dot_first_disconnect["encrypted_connections"]["tls_busy_entries"] != 1 or \
-            dot_first_disconnect["encrypted_connections"]["tls_transactions"] != 1:
-        fail("explicit DoT shared work did not remain owned after the first caller disconnected")
-    dot_held = observed[("explicit_dot", "held_after_caller_disconnect")]["encrypted_connections"]
-    if dot_held["tls_pool_entries"] != 1 or dot_held["tls_busy_entries"] != 1 or \
-            dot_held["tls_transactions"] != 1:
-        fail("DoT in-flight connection ownership was not sampled")
-    dot_idle = observed[("explicit_dot", "idle_after_reply")]["encrypted_connections"]
-    if dot_idle["tls_pool_entries"] != 1 or dot_idle["tls_idle_entries"] != 1 or \
-            dot_idle["tls_transactions"] != 0:
-        fail("idle pooled DoT connection was not sampled")
-    dot_retired = observed[("explicit_dot", "after_tls_retirement")]["encrypted_connections"]
-    if dot_retired["tls_pool_entries"] != 0:
-        fail("expired DoT pool ownership remained after maintenance")
-    dot_expired = observed[("explicit_dot", "expired_idle_before_maintenance")]["encrypted_connections"]
-    if dot_expired["tls_pool_entries"] != 1 or dot_expired["tls_idle_entries"] != 1 or \
-            retirement["expired_entry_observed_before_maintenance"] != 1:
-        fail("aged idle DoT ownership was not sampled before the cleanup timer")
-
-    for key in (("native", "after_peer_release"), ("native", "after_shutdown"),
-                ("explicit_dot", "after_peer_release"), ("explicit_dot", "after_shutdown")):
-        if key not in observed:
-            continue
-        if observed[key]["resolver_pool"]["sampled_flight_keys"] != 0 or \
-                observed[key]["resolver_pool"]["sampled_queue_occupancy"] != 0:
-            fail(f"resolver work did not settle in {key}")
-    for key in (("native", "after_shutdown"), ("explicit_dot", "after_shutdown")):
-        if observed[key]["resolver_pool"]["sampled_queue_occupancy"] != 0:
-            fail(f"shutdown queue did not drain in {key}")
-
-    return {"metadata": metadata, "pressure": pressure, "native": native,
-            "explicit_dot": explicit, "deadline": deadline,
+    return {"metadata": metadata, "pressure": pressure, **lifecycle, "warm": warm,
+            "deadline": deadline,
             "reuse": reused, "retirement": retirement,
             "samples": observed}
 
@@ -249,11 +236,28 @@ def exercise_controls(records: list[dict]) -> list[str]:
     deadline["rejoin_replies"] = 0
     controls.append(("deadline rejoin lost survivor response", lost_rejoin))
 
-    missing_retry = copy.deepcopy(records)
-    lifecycle = next(item for item in missing_retry if item.get("record") == "lifecycle" and
-                     item.get("server") == "native")
-    lifecycle["extra_peer_queries_after_release"] = 0
-    controls.append(("missing native post-release peer query", missing_retry))
+    missing_udp = copy.deepcopy(records)
+    missing_udp.remove(next(item for item in missing_udp if item.get("record") == "lifecycle" and
+                            item.get("server") == "explicit_udp"))
+    controls.append(("missing explicit UDP lifecycle", missing_udp))
+
+    late = copy.deepcopy(records)
+    one(late, "lifecycle", server="native").update(
+        peer_queries_before_release=1, extra_peer_queries_after_release=1)
+    controls.append(("queued UDP retry attributed to the post-release window", late))
+
+    for route in ("explicit_udp", "explicit_dot"):
+        repeated = copy.deepcopy(records)
+        one(repeated, "lifecycle", server=route).update(peer_queries=2, extra_peer_queries_after_release=1)
+        controls.append((f"unexpected {route} repeat", repeated))
+        corrupt = copy.deepcopy(records)
+        one(corrupt, "warm", server=route)["reply"] = ""
+        controls.append((f"missing {route} warm answer", corrupt))
+
+    lost_tls = copy.deepcopy(records)
+    one(lost_tls, "sample", server="explicit_dot", phase="after_rejoin")[
+        "encrypted_connections"]["tls_transactions"] = 0
+    controls.append(("lost held DoT transaction", lost_tls))
 
     missing = copy.deepcopy(records)
     missing.remove(next(item for item in missing if item.get("record") == "sample" and
@@ -296,6 +300,8 @@ def deterministic_projection(report: dict) -> dict:
         "configured": report["metadata"]["configured"],
         "pressure": report["pressure"],
         "native": report["native"],
+        "explicit_udp": report["explicit_udp"],
+        "warm": report["warm"],
         "explicit_dot": report["explicit_dot"],
         "deadline": report["deadline"],
         "reuse": report["reuse"],
@@ -348,6 +354,7 @@ def main() -> int:
 
     controls = exercise_controls(raw[0]) if args.controls else []
     result = {
+        "schema": "q046-original-comparison-v2",
         "case_id": "S01-RESOURCE-001",
         "verdict": "two fresh original captures agree within declared process-sample bounds",
         "source_commit": provenance["source_commit"],
@@ -362,8 +369,10 @@ def main() -> int:
             "effective worker limit and queue allowance",
             "bounded queue admission at capacity and complete drain",
             "native and explicit DoT flight cleanup through caller disconnect and peer release",
+            "explicit UDP forwarder flight cleanup through caller disconnect and peer release",
             "busy and idle DoT connection reservation, reuse, and source timer retirement",
-            "cache records and lifetime query counters",
+            "iterative root bootstrap and queued A retry separated from post-release traffic",
+            "correlated rejoin and warm DNS replies, cache records and lifetime query counters",
             "unavailable waiter, failure-cache, cache-charge, expiry and upstream-socket values stay unavailable",
             "RSS is sampled with no configured budget",
         ],
@@ -374,8 +383,8 @@ def main() -> int:
         "negative_controls_rejected": controls,
         "independent_review": "pending",
     }
-    (args.record / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
     observations = {
+        "schema": "q046-original-observations-v2",
         "case_id": "S01-RESOURCE-001",
         "capture_sha256": result["capture_sha256"],
         "source_commit": provenance["source_commit"],
@@ -393,22 +402,27 @@ def main() -> int:
         "negative_controls_rejected": controls,
         "interpretation": {
             "candidate_comparison": "See the paired candidate comparison; these rows retain only pinned-original observations.",
-            "client_query_counter": "Three messages were sent per lifecycle; the base native and explicit DoT runs counted one successful response, while the deadline run counted all three client queries.",
+            "client_query_counter": "Three messages were sent per lifecycle; the iterative, explicit UDP and DoT runs counted one successful response before warm lookup, while the deadline run counted all three client queries.",
             "deadline_lifecycle": "At a 1200 ms resolver deadline, the 600 ms survivor and later rejoin shared one flight and both received answers from one peer exchange.",
             "explicit_dot_repeat_query": "Neither original trial observed an extra DoT peer query after release.",
+            "explicit_udp_repeat_query": "Each explicit UDP run used one exchange with zero further requests after release or on warm lookup.",
             "independent_review": "Pending.",
-            "native_repeat_query": "Each original trial observed one extra native peer A query after release in the all-callers-disconnected/rejoin lifecycle; the deadline/rejoin lifecycle observed none.",
+            "native_repeat_query": "One root NS exchange and two A requests were received before release. The second A was already queued. Both post-release windows were quiet.",
         },
         "trials": {
             label: {
+                "capture_metadata": {key: value for key, value in report["metadata"].items()
+                                     if key not in ("configured", "runtime")},
                 "configured": report["metadata"]["configured"],
                 "reference_runtime": report["metadata"]["runtime"],
                 "queue_pressure": report["pressure"],
                 "lifecycle": {
                     "native": report["native"],
+                    "explicit_udp": report["explicit_udp"],
                     "explicit_dot": report["explicit_dot"],
                     "native_deadline": report["deadline"],
                 },
+                "warm": report["warm"],
                 "tls_reuse": report["reuse"],
                 "tls_retirement": report["retirement"],
                 "samples": [
@@ -420,6 +434,8 @@ def main() -> int:
         },
     }
     (args.record / "observations.json").write_text(json.dumps(observations, indent=2) + "\n")
+    result["observations_sha256"] = sha(args.record / "observations.json")
+    (args.record / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({"verdict": result["verdict"],
                       "assertions": len(result["deterministic_assertions"]),
                       "sample_phases": len(reports[0]["samples"]),
@@ -431,6 +447,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except EvidenceError as error:
+    except (EvidenceError, KeyError, TypeError) as error:
         print(f"original resource evidence: {error}", file=sys.stderr)
         raise SystemExit(1)

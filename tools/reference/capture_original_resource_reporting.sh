@@ -117,6 +117,7 @@ for capture in a b; do
         ip link set lo up
         ip address add 192.0.2.13/32 dev lo
         ip address add 192.0.2.14/32 dev lo
+        ip address add 192.0.2.15/32 dev lo
         exec taskset -c "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"
     ' original-resource-report "$cpu" "$dotnet" "$record/bin/OriginalResourceReporting.dll" \
         "$outer_ns" "$manifest" "$common" "$inputs" "$trial/config" \

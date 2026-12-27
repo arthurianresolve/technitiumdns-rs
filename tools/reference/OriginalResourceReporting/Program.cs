@@ -66,13 +66,17 @@ Directory.CreateDirectory(config);
 var endpoints = new
 {
     listener = IPEndPoint.Parse(input.GetProperty("listener").GetString()!),
+    udp_listener = IPEndPoint.Parse(input.GetProperty("udp_listener").GetString()!),
     tls_listener = IPEndPoint.Parse(input.GetProperty("tls_listener").GetString()!),
     native_peer = IPEndPoint.Parse(input.GetProperty("native_peer").GetString()!),
+    udp_peer = IPEndPoint.Parse(input.GetProperty("udp_peer").GetString()!),
     tls_peer = IPEndPoint.Parse(input.GetProperty("tls_peer").GetString()!),
 };
+string udpHost = input.GetProperty("udp_host").GetString()!;
 string tlsHost = input.GetProperty("tls_host").GetString()!;
 string nativeName = input.GetProperty("native_name").GetString()!;
 string nativeDeadlineName = input.GetProperty("native_deadline_name").GetString()!;
+string udpName = input.GetProperty("udp_name").GetString()!;
 string tlsName = input.GetProperty("tls_name").GetString()!;
 IPAddress answerAddress = IPAddress.Parse(input.GetProperty("answer").GetString()!);
 ushort udpLimit = input.GetProperty("udp_limit").GetUInt16();
@@ -92,6 +96,7 @@ File.WriteAllText(Path.Combine(Path.GetDirectoryName(typeof(DnsDatagram).Assembl
 await DnsClient.ReloadRootHintsAsync();
 
 using var nativePeer = new UdpClient(endpoints.native_peer);
+using var udpPeer = new UdpClient(endpoints.udp_peer);
 using var tlsListener = new TcpListener(endpoints.tls_peer);
 tlsListener.Start();
 using var peerStop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
@@ -99,17 +104,24 @@ var tlsPeer = new TlsPeer(tlsListener, serverCertificate, peerStop.Token);
 Task tlsPeerTask = tlsPeer.RunAsync();
 
 string nativeConfig = Path.Combine(config, "native");
+string udpConfig = Path.Combine(config, "explicit-udp");
 string tlsConfig = Path.Combine(config, "explicit-dot");
 Directory.CreateDirectory(nativeConfig);
+Directory.CreateDirectory(udpConfig);
 Directory.CreateDirectory(tlsConfig);
 await using var nativeLog = new LogManager(true, nativeConfig);
+await using var udpLog = new LogManager(true, udpConfig);
 await using var tlsLog = new LogManager(true, tlsConfig);
 await using var nativeServer = NewServer(nativeConfig, nativeLog, endpoints.listener);
+await using var udpServer = NewServer(udpConfig, udpLog, endpoints.udp_listener);
 await using var tlsServer = NewServer(tlsConfig, tlsLog, endpoints.tls_listener);
 nativeServer.Forwarders = [];
 nativeServer.QnameMinimization = false;
+udpServer.ClientTimeout = tlsServer.ClientTimeout = resolverDeadlineMs;
+udpServer.Forwarders = [new NameServerAddress(udpHost, endpoints.udp_peer, DnsTransportProtocol.Udp)];
 tlsServer.Forwarders = [new NameServerAddress(tlsHost, endpoints.tls_peer, DnsTransportProtocol.Tls)];
 await nativeServer.StartAsync(true);
+await udpServer.StartAsync(true);
 await tlsServer.StartAsync(true);
 
 Write(new
@@ -158,32 +170,13 @@ Write(new
     client_qpm_exercised = false
 });
 Write(Snapshot("native", "idle_after_queue_drain", nativeServer));
+Write(Snapshot("explicit_udp", "idle_before_connection", udpServer));
 Write(Snapshot("explicit_dot", "idle_before_connection", tlsServer));
 
-var nativeResult = await RunNativeScenarioAsync(nativeServer, nativePeer, endpoints.listener,
-    endpoints.native_peer.Address, nativeName, firstId, answerAddress, udpLimit, cancelObservationMs,
-    input.GetProperty("join_observation_ms").GetInt32(), timeout.Token);
-Write(new
-{
-    record = "lifecycle",
-    server = "native",
-    tcp_callers_disconnected = nativeResult.CallersDisconnected,
-    established_callers_while_held = nativeResult.EstablishedCallersWhileHeld,
-    established_callers_after_first_disconnect = nativeResult.EstablishedCallersAfterFirstDisconnect,
-    established_callers_after_all_disconnects = nativeResult.EstablishedCallersAfterAllDisconnects,
-    client_request_messages_sent = 3,
-    client_query_count_delta = nativeResult.ClientQueryCountDelta,
-    flight_key_after_first_disconnect = nativeResult.FlightsAfterFirstDisconnect,
-    flight_key_after_all_disconnects = nativeResult.FlightsAfterAllDisconnects,
-    flight_key_after_peer_release = nativeResult.FlightsAfterRelease,
-    peer_queries = nativeResult.PeerQueries,
-    extra_peer_queries_after_release = nativeResult.ExtraPeerQueries,
-    surviving_udp_reply = nativeResult.SurvivingUdpReply,
-    cache_records_after_reply = nativeServer.CacheZoneManager.TotalEntries
-});
-Write(nativeResult.AfterFirstDisconnectSnapshot);
-Write(nativeResult.HeldSnapshot);
-Write(Snapshot("native", "after_peer_release", nativeServer));
+await ObserveHeldAsync(nativeServer, endpoints.listener, nativeName, firstId,
+    udp: nativePeer, rootAddress: endpoints.native_peer.Address);
+await ObserveHeldAsync(udpServer, endpoints.udp_listener, udpName, checked((ushort)(firstId + 4)),
+    udp: udpPeer);
 
 var deadlineResult = await RunNativeDeadlineScenarioAsync(nativeServer, nativePeer,
     endpoints.listener, nativeDeadlineName, checked((ushort)(firstId + 20)), answerAddress,
@@ -206,53 +199,36 @@ Write(new
     peer_queries = deadlineResult.PeerQueries,
     extra_peer_queries_after_release = deadlineResult.ExtraPeerQueries,
     survivor_replies = deadlineResult.SurvivorReplies,
-    rejoin_replies = deadlineResult.RejoinReplies
+    rejoin_replies = deadlineResult.RejoinReplies,
+    survivor_reply = deadlineResult.SurvivorWire,
+    rejoin_reply = deadlineResult.RejoinWire
 });
 Write(deadlineResult.SurvivorSnapshot);
 Write(deadlineResult.RejoinSnapshot);
 Write(Snapshot("native", "after_deadline_release", nativeServer));
 
-var tlsResult = await RunTlsScenarioAsync(tlsServer, tlsPeer, endpoints.tls_listener,
-    tlsName, checked((ushort)(firstId + 2)), answerAddress, udpLimit, cancelObservationMs,
-    input.GetProperty("join_observation_ms").GetInt32(), timeout.Token);
-Write(new
-{
-    record = "lifecycle",
-    server = "explicit_dot",
-    tcp_callers_disconnected = tlsResult.CallersDisconnected,
-    established_callers_while_held = tlsResult.EstablishedCallersWhileHeld,
-    established_callers_after_first_disconnect = tlsResult.EstablishedCallersAfterFirstDisconnect,
-    established_callers_after_all_disconnects = tlsResult.EstablishedCallersAfterAllDisconnects,
-    client_request_messages_sent = 3,
-    client_query_count_delta = tlsResult.ClientQueryCountDelta,
-    flight_key_after_first_disconnect = tlsResult.FlightsAfterFirstDisconnect,
-    flight_key_after_all_disconnects = tlsResult.FlightsAfterAllDisconnects,
-    flight_key_after_peer_release = tlsResult.FlightsAfterRelease,
-    peer_queries = tlsResult.PeerQueries,
-    extra_peer_queries_after_release = tlsResult.ExtraPeerQueries,
-    tls_accepts = tlsPeer.AcceptedConnections,
-    surviving_udp_reply = tlsResult.SurvivingUdpReply
-});
-Write(tlsResult.AfterFirstDisconnectSnapshot);
-Write(tlsResult.HeldSnapshot);
-Write(Snapshot("explicit_dot", "idle_after_reply", tlsServer));
+await ObserveHeldAsync(tlsServer, endpoints.tls_listener, tlsName, checked((ushort)(firstId + 2)),
+    dot: tlsPeer);
 
-var reused = await QueryUniqueTlsNameAsync(tlsServer, tlsPeer,
+var reuseReply = await QueryUniqueTlsNameAsync(tlsServer, tlsPeer,
     endpoints.tls_listener,
     tlsName.Replace("held.", "reuse.", StringComparison.Ordinal), answerAddress,
     checked((ushort)(firstId + 10)), udpLimit, timeout.Token);
 Write(new
 {
     record = "tls_reuse",
-    second_unique_query_completed = reused,
+    second_unique_query_completed = true,
+    reply = reuseReply,
     accepted_connections = tlsPeer.AcceptedConnections,
     accepted_queries = tlsPeer.AcceptedQueries,
     reuse_verified = tlsPeer.AcceptedConnections == 1 && tlsPeer.AcceptedQueries == 2
 });
-await WaitUntilAsync(() => tlsServer.StatsManager.TotalQueries >= 2, timeout.Token)
+await WaitUntilAsync(() => tlsServer.StatsManager.TotalQueries >= 3, timeout.Token)
     .WaitAsync(TimeSpan.FromSeconds(5), timeout.Token);
 Write(Snapshot("explicit_dot", "idle_after_sampling_and_reuse", tlsServer));
 
+if (tlsListener.Pending() || tlsPeer.Failure != null || tlsPeer.AcceptedQueries != 2)
+    throw new InvalidDataException("Unexpected TLS connection, request or peer failure after reuse");
 var retirement = await ExpireTlsPoolEntryAsync(tlsServer, timeout.Token);
 Write(retirement.ExpiredSample);
 Write(new
@@ -266,8 +242,10 @@ Write(new
 Write(Snapshot("explicit_dot", "after_tls_retirement", tlsServer));
 
 await nativeServer.StopAsync();
+await udpServer.StopAsync();
 await tlsServer.StopAsync();
 Write(Snapshot("native", "after_shutdown", nativeServer));
+Write(Snapshot("explicit_udp", "after_shutdown", udpServer));
 Write(Snapshot("explicit_dot", "after_shutdown", tlsServer));
 
 peerStop.Cancel();
@@ -327,156 +305,139 @@ static async Task<(bool WorkerHeld, int QueueCapacity, int Accepted, bool Reject
     return (true, capacity, accepted, rejected, occupancy, Volatile.Read(ref completed), QueueOccupancy(server));
 }
 
-static async Task<ScenarioResult> RunNativeScenarioAsync(DnsServer server, UdpClient peer,
-    IPEndPoint listen, IPAddress rootAddress, string name, ushort firstId, IPAddress answer,
-    ushort udpLimit, int cancelDelay,
-    int joinObservationMs, CancellationToken token)
+// Use the same caller order and hold times for all routes. Only iterative DNS
+// can prime the root. Count queued UDP retries before answering any request.
+async Task ObserveHeldAsync(DnsServer server, IPEndPoint listener, string name, ushort id,
+    UdpClient? udp = null, IPAddress? rootAddress = null, TlsPeer? dot = null)
 {
-    using var first = new TcpClient();
-    using var second = new TcpClient();
-    long queriesBefore = server.StatsManager.TotalQueries;
-    await first.ConnectAsync(listen.Address, listen.Port, token);
-    await SendTcpQueryAsync(first.GetStream(), Query(firstId, name, udpLimit), token);
-    var request = await peer.ReceiveAsync(token);
-    DnsDatagram upstream = ReadPacket(request.Buffer);
-    int bootstrapQueries = 0;
-    if (upstream.Question.Count == 1 && upstream.Question[0].Name.Length == 0 &&
-        upstream.Question[0].Type == DnsResourceRecordType.NS)
-    {
-        bootstrapQueries++;
-        var rootAnswer = new DnsDatagram(upstream.Identifier, true, DnsOpcode.StandardQuery,
-            true, false, upstream.RecursionDesired, true, false, false, DnsResponseCode.NoError,
-            upstream.Question,
-            [new DnsResourceRecord("", DnsResourceRecordType.NS, DnsClass.IN, 3600,
-                new DnsNSRecordData("a.root.fixture"))],
-            additional: [new DnsResourceRecord("a.root.fixture", DnsResourceRecordType.A,
-                DnsClass.IN, 3600, new DnsARecordData(rootAddress))]);
-        await peer.SendAsync(Wire(rootAnswer), request.RemoteEndPoint, token);
-        request = await peer.ReceiveAsync(token);
-        upstream = ReadPacket(request.Buffer);
-    }
-    ValidateQuestion(upstream, name);
-    await second.ConnectAsync(listen.Address, listen.Port, token);
-    ushort secondId = checked((ushort)(firstId + 1));
-    await SendTcpQueryAsync(second.GetStream(), Query(secondId, name, udpLimit), token);
-    await WaitUntilAsync(() => EstablishedTcpConnectionsAtPort(listen.Port) == 2, token)
-        .WaitAsync(TimeSpan.FromSeconds(5), token);
-    int callersWhileHeld = EstablishedTcpConnectionsAtPort(listen.Port);
-    if (callersWhileHeld != 2)
-        throw new InvalidDataException("Native shared-work observation did not retain both TCP callers");
-    await Task.Delay(joinObservationMs, token);
-    first.Client.Shutdown(SocketShutdown.Both);
-    first.Close();
-    await Task.Delay(joinObservationMs, token);
-    int callersAfterFirstDisconnect = EstablishedTcpConnectionsAtPort(listen.Port);
-    if (callersAfterFirstDisconnect != 1)
-        throw new InvalidDataException("Native first caller disconnect did not leave exactly one established caller");
-    var afterFirstDisconnect = Snapshot("native", "held_after_first_caller_disconnect", server);
-    if (FlightCount(server) != 1)
-        throw new InvalidDataException("Native shared work ended after the first caller disconnected");
-    second.Client.Shutdown(SocketShutdown.Both);
-    second.Close();
-    await Task.Delay(cancelDelay, token);
-    int callersAfterAllDisconnect = EstablishedTcpConnectionsAtPort(listen.Port);
-    if (callersAfterAllDisconnect != 0)
-        throw new InvalidDataException("Native callers remained established after both disconnects");
-    var heldAfterCancel = Snapshot("native", "held_after_caller_disconnect", server);
-    if (FlightCount(server) != 1 || QueueOccupancy(server) != 0)
-        throw new InvalidDataException("Native held work did not remain owned after all callers disconnected");
-    using var survivor = NewUdpClient(listen);
-    ushort survivorId = checked((ushort)(firstId + 2));
-    await survivor.SendAsync(Wire(Query(survivorId, name, udpLimit)), token);
-    await Task.Delay(joinObservationMs, token);
-    var response = Answer(upstream, answer, udpLimit);
-    await peer.SendAsync(Wire(response), request.RemoteEndPoint, token);
-    var reply = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
-    DnsDatagram parsed = ReadPacket(reply.Buffer);
-    ValidateReply(parsed, survivorId, name);
-    int extraPeerQueries = await DrainNativePeerQueriesAsync(peer, name, answer, udpLimit, token);
-    await WaitUntilAsync(() => FlightCount(server) == 0, token).WaitAsync(TimeSpan.FromSeconds(5), token);
-    await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
-        .WaitAsync(TimeSpan.FromSeconds(5), token);
-    long clientQueryCountDelta = server.StatsManager.TotalQueries - queriesBefore;
-    if (clientQueryCountDelta < 1)
-        throw new InvalidDataException("Native successful reply was not reflected in original server statistics");
-    return new ScenarioResult(true, 1, 1, FlightCount(server), bootstrapQueries + 1 + extraPeerQueries,
-        extraPeerQueries,
-        callersWhileHeld, callersAfterFirstDisconnect, callersAfterAllDisconnect,
-        clientQueryCountDelta,
-        Hex(reply.Buffer), afterFirstDisconnect, heldAfterCancel);
-}
-
-static async Task<ScenarioResult> RunTlsScenarioAsync(DnsServer server, TlsPeer peer,
-    IPEndPoint listener, string name, ushort firstId, IPAddress answer, ushort udpLimit, int cancelDelay,
-    int joinObservationMs, CancellationToken token)
-{
+    var token = timeout.Token;
+    int joinMs = input.GetProperty("join_observation_ms").GetInt32();
+    string route = rootAddress != null ? "native" : dot != null ? "explicit_dot" : "explicit_udp";
     using var first = new TcpClient();
     using var second = new TcpClient();
     long queriesBefore = server.StatsManager.TotalQueries;
     await first.ConnectAsync(listener.Address, listener.Port, token);
-    await SendTcpQueryAsync(first.GetStream(), Query(firstId, name, udpLimit), token);
-    Task<DnsDatagram> firstReply = ReadTcpReplyAsync(first.GetStream(), token);
-    TlsPeer.PeerQuery request;
-    try
+    await SendTcpQueryAsync(first.GetStream(), Query(id, name, udpLimit), token);
+    var datagrams = new List<UdpReceiveResult>();
+    TlsPeer.PeerQuery? tlsRequest = null;
+    int bootstrapQueries = 0;
+    if (udp != null)
     {
-        request = await peer.ReadQueryAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+        var request = await udp.ReceiveAsync(token);
+        var upstream = ReadPacket(request.Buffer);
+        if (rootAddress != null && upstream.Question.Count == 1 && upstream.Question[0].Name.Length == 0 &&
+            upstream.Question[0].Type == DnsResourceRecordType.NS)
+        {
+            bootstrapQueries++;
+            var rootAnswer = new DnsDatagram(upstream.Identifier, true, DnsOpcode.StandardQuery,
+                true, false, upstream.RecursionDesired, true, false, false, DnsResponseCode.NoError,
+                upstream.Question,
+                [new DnsResourceRecord("", DnsResourceRecordType.NS, DnsClass.IN, 3600,
+                    new DnsNSRecordData("a.root.fixture"))],
+                additional: [new DnsResourceRecord("a.root.fixture", DnsResourceRecordType.A,
+                    DnsClass.IN, 3600, new DnsARecordData(rootAddress))]);
+            await udp.SendAsync(Wire(rootAnswer), request.RemoteEndPoint, token);
+            request = await udp.ReceiveAsync(token);
+            upstream = ReadPacket(request.Buffer);
+        }
+        ValidateQuestion(upstream, name);
+        datagrams.Add(request);
     }
-    catch (TimeoutException error)
+    else
     {
-        string clientReply = firstReply.IsCompletedSuccessfully
-            ? $"id={firstReply.Result.Identifier} rcode={firstReply.Result.RCODE} answers={firstReply.Result.Answer.Count}"
-            : firstReply.IsFaulted ? firstReply.Exception?.GetType().Name ?? "failed" : "pending";
-        var pool = TlsPoolSnapshot();
-        throw new InvalidDataException($"No DoT request reached the peer: accepts={peer.AcceptedConnections} queries={peer.AcceptedQueries} peer_error={peer.Failure ?? "none"} flight_keys={FlightCount(server)} pool_entries={pool.entries} pool_transactions={pool.transactions} stats={server.StatsManager.TotalQueries} client_reply={clientReply}", error);
+        tlsRequest = await dot!.ReadQueryAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+        ValidateQuestion(tlsRequest.Query, name);
     }
-    ValidateQuestion(request.Query, name);
+
+    int CheckHeld(int expectedClients, string phase)
+    {
+        int clients = EstablishedTcpConnectionsAtPort(listener.Port);
+        if (clients != expectedClients || FlightCount(server) != 1 || QueueOccupancy(server) != 0 ||
+            (dot != null && TlsPoolSnapshot().transactions != 1))
+            throw new InvalidDataException($"{route}/{phase}: unexpected clients, flight, queue or DoT transaction");
+        Write(Snapshot(route, phase, server));
+        return clients;
+    }
+
     await second.ConnectAsync(listener.Address, listener.Port, token);
-    ushort secondId = checked((ushort)(firstId + 1));
-    await SendTcpQueryAsync(second.GetStream(), Query(secondId, name, udpLimit), token);
+    await SendTcpQueryAsync(second.GetStream(), Query(checked((ushort)(id + 1)), name, udpLimit), token);
     await WaitUntilAsync(() => EstablishedTcpConnectionsAtPort(listener.Port) == 2, token)
         .WaitAsync(TimeSpan.FromSeconds(5), token);
-    int callersWhileHeld = EstablishedTcpConnectionsAtPort(listener.Port);
-    if (callersWhileHeld != 2)
-        throw new InvalidDataException("Explicit DoT shared-work observation did not retain both TCP callers");
-    await Task.Delay(joinObservationMs, token);
+    await Task.Delay(joinMs, token);
+    int both = CheckHeld(2, "two_callers");
     first.Client.Shutdown(SocketShutdown.Both);
     first.Close();
-    await Task.Delay(joinObservationMs, token);
-    int callersAfterFirstDisconnect = EstablishedTcpConnectionsAtPort(listener.Port);
-    if (callersAfterFirstDisconnect != 1)
-        throw new InvalidDataException("Explicit DoT first caller disconnect did not leave exactly one established caller");
-    var afterFirstDisconnect = Snapshot("explicit_dot", "held_after_first_caller_disconnect", server);
-    if (FlightCount(server) != 1 || TlsPoolSnapshot().transactions != 1)
-        throw new InvalidDataException("Explicit DoT work ended after the first caller disconnected");
+    await Task.Delay(joinMs, token);
+    int one = CheckHeld(1, "held_after_first_caller_disconnect");
     second.Client.Shutdown(SocketShutdown.Both);
     second.Close();
-    await Task.Delay(cancelDelay, token);
-    int callersAfterAllDisconnect = EstablishedTcpConnectionsAtPort(listener.Port);
-    if (callersAfterAllDisconnect != 0)
-        throw new InvalidDataException("Explicit DoT callers remained established after both disconnects");
-    var heldAfterCancel = Snapshot("explicit_dot", "held_after_caller_disconnect", server);
-    if (FlightCount(server) != 1 || TlsPoolSnapshot().transactions != 1)
-        throw new InvalidDataException("Explicit DoT work did not remain owned after all callers disconnected");
+    await Task.Delay(cancelObservationMs, token);
+    int none = CheckHeld(0, "held_after_caller_disconnect");
     using var survivor = NewUdpClient(listener);
-    ushort survivorId = checked((ushort)(firstId + 2));
+    ushort survivorId = checked((ushort)(id + 2));
     await survivor.SendAsync(Wire(Query(survivorId, name, udpLimit)), token);
-    await Task.Delay(joinObservationMs, token);
-    await peer.SendAnswerAsync(request, Answer(request.Query, answer, udpLimit), token);
+    await Task.Delay(joinMs, token);
+    CheckHeld(0, "after_rejoin");
+
+    int held;
+    if (udp != null)
+    {
+        // A retry can already be in the kernel receive queue at release.
+        while (udp.Available > 0)
+        {
+            var pending = await udp.ReceiveAsync(token);
+            ValidateQuestion(ReadPacket(pending.Buffer), name);
+            datagrams.Add(pending);
+        }
+        held = datagrams.Count;
+        foreach (var request in datagrams)
+            await udp.SendAsync(Wire(Answer(ReadPacket(request.Buffer), answerAddress, udpLimit)),
+                request.RemoteEndPoint, token);
+    }
+    else
+    {
+        held = dot!.AcceptedQueries;
+        await dot.SendAnswerAsync(tlsRequest!, Answer(tlsRequest!.Query, answerAddress, udpLimit), token);
+    }
+
+    async Task<int> DrainAsync() => udp != null
+        ? await DrainUdpPeerQueriesAsync(udp, name, answerAddress, udpLimit, token)
+        : await DrainTlsPeerQueriesAsync(dot!, name, answerAddress, udpLimit, token);
+
     var reply = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
-    ValidateReply(ReadPacket(reply.Buffer), survivorId, name);
-    int extraPeerQueries = await DrainTlsPeerQueriesAsync(peer, name, answer, udpLimit, token);
-    await WaitUntilAsync(() => FlightCount(server) == 0 && TlsPoolSnapshot().transactions == 0, token)
-        .WaitAsync(TimeSpan.FromSeconds(5), token);
-    await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 1, token)
-        .WaitAsync(TimeSpan.FromSeconds(5), token);
-    long clientQueryCountDelta = server.StatsManager.TotalQueries - queriesBefore;
-    if (clientQueryCountDelta < 1)
-        throw new InvalidDataException("Explicit DoT successful reply was not reflected in original server statistics");
-    return new ScenarioResult(true, 1, 1, FlightCount(server), 1 + extraPeerQueries,
-        extraPeerQueries,
-        callersWhileHeld, callersAfterFirstDisconnect, callersAfterAllDisconnect,
-        clientQueryCountDelta,
-        Hex(reply.Buffer), afterFirstDisconnect, heldAfterCancel);
+    ValidateReply(ReadPacket(reply.Buffer), survivorId, name, answerAddress);
+    int extra = await DrainAsync();
+    await WaitUntilAsync(() => FlightCount(server) == 0 && (dot == null || TlsPoolSnapshot().transactions == 0)
+        && server.StatsManager.TotalQueries >= queriesBefore + 1, token).WaitAsync(TimeSpan.FromSeconds(5), token);
+    Write(new
+    {
+        record = "lifecycle", server = route, transport = dot == null ? "udp" : "dot",
+        client_timeout_ms = server.ClientTimeout, join_observation_ms = joinMs, cancel_observation_ms = cancelObservationMs, quiet_ms = 500,
+        tcp_callers_disconnected = none == 0,
+        established_callers_while_held = both,
+        established_callers_after_first_disconnect = one,
+        established_callers_after_all_disconnects = none,
+        client_request_messages_sent = 3,
+        client_query_count_delta = server.StatsManager.TotalQueries - queriesBefore,
+        flight_key_after_first_disconnect = 1, flight_key_after_all_disconnects = 1,
+        flight_key_after_peer_release = FlightCount(server),
+        bootstrap_queries = bootstrapQueries, peer_queries_before_release = held,
+        peer_queries = bootstrapQueries + held + extra,
+        extra_peer_queries_after_release = extra, tls_accepts = dot?.AcceptedConnections,
+        surviving_udp_reply = Hex(reply.Buffer), cache_records_after_reply = server.CacheZoneManager.TotalEntries
+    });
+    Write(Snapshot(route, dot == null ? "after_peer_release" : "idle_after_reply", server));
+    if (rootAddress != null)
+        return;
+
+    ushort warmId = checked((ushort)(id + 3));
+    await survivor.SendAsync(Wire(Query(warmId, name, udpLimit)), token);
+    var warm = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+    ValidateReply(ReadPacket(warm.Buffer), warmId, name, answerAddress);
+    int warmQueries = await DrainAsync();
+    if (dot != null && (tlsListener.Pending() || dot.Failure != null))
+        throw new InvalidDataException("DoT listener has an unobserved connection or peer failure");
+    Write(new { record = "warm", server = route, reply = Hex(warm.Buffer), peer_queries = warmQueries });
 }
 
 static async Task<DeadlineResult> RunNativeDeadlineScenarioAsync(DnsServer server, UdpClient peer,
@@ -529,12 +490,14 @@ static async Task<DeadlineResult> RunNativeDeadlineScenarioAsync(DnsServer serve
     if (flightsAfterRejoin != 1)
         throw new InvalidDataException("Native rejoining client did not share the existing resolver flight");
 
+    if (peer.Available != 0)
+        throw new InvalidDataException("Unexpected deadline retry before release");
     await peer.SendAsync(Wire(Answer(upstreamQuery, answer, udpLimit)), upstream.RemoteEndPoint, token);
     var survivorPacket = await survivor.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
     var rejoinPacket = await rejoin.ReceiveAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
-    ValidateReply(ReadPacket(survivorPacket.Buffer), survivorId, name);
-    ValidateReply(ReadPacket(rejoinPacket.Buffer), rejoinId, name);
-    int extraPeerQueries = await DrainNativePeerQueriesAsync(peer, name, answer, udpLimit, token);
+    ValidateReply(ReadPacket(survivorPacket.Buffer), survivorId, name, answer);
+    ValidateReply(ReadPacket(rejoinPacket.Buffer), rejoinId, name, answer);
+    int extraPeerQueries = await DrainUdpPeerQueriesAsync(peer, name, answer, udpLimit, token);
     await WaitUntilAsync(() => FlightCount(server) == 0, token).WaitAsync(TimeSpan.FromSeconds(5), token);
     await WaitUntilAsync(() => server.StatsManager.TotalQueries >= queriesBefore + 3, token)
         .WaitAsync(TimeSpan.FromSeconds(5), token);
@@ -544,10 +507,10 @@ static async Task<DeadlineResult> RunNativeDeadlineScenarioAsync(DnsServer serve
 
     return new DeadlineResult((int)timeoutReply.RCODE, edeCodes, flightsWithSurvivor,
         flightsAfterRejoin, FlightCount(server), 1 + extraPeerQueries, extraPeerQueries,
-        queryDelta, 1, 1, survivorSnapshot, rejoinSnapshot);
+        queryDelta, 1, 1, Hex(survivorPacket.Buffer), Hex(rejoinPacket.Buffer), survivorSnapshot, rejoinSnapshot);
 }
 
-static async Task<bool> QueryUniqueTlsNameAsync(DnsServer server, TlsPeer peer,
+static async Task<string> QueryUniqueTlsNameAsync(DnsServer server, TlsPeer peer,
     IPEndPoint listen, string name, IPAddress answer, ushort id, ushort udpLimit, CancellationToken token)
 {
     using var client = NewUdpClient(listen);
@@ -556,9 +519,9 @@ static async Task<bool> QueryUniqueTlsNameAsync(DnsServer server, TlsPeer peer,
     ValidateQuestion(request.Query, name);
     await peer.SendAnswerAsync(request, Answer(request.Query, answer, udpLimit), token);
     var reply = await client.ReceiveAsync(token);
-    ValidateReply(ReadPacket(reply.Buffer), id, name);
+    ValidateReply(ReadPacket(reply.Buffer), id, name, answer);
     await WaitUntilAsync(() => FlightCount(server) == 0 && TlsPoolSnapshot().transactions == 0, token);
-    return true;
+    return Hex(reply.Buffer);
 }
 
 static async Task<(int LastQueriedAgeMs, int EntryBeforeMaintenance, int EntriesAfterMaintenance,
@@ -822,11 +785,15 @@ static void ValidateQuestion(DnsDatagram query, string name)
         throw new InvalidDataException($"Unexpected synthetic upstream question: response={query.IsResponse} questions={string.Join(',', query.Question.Select(item => item.Name + '/' + item.Type))} expected={name}/A");
 }
 
-static void ValidateReply(DnsDatagram reply, ushort id, string name)
+static void ValidateReply(DnsDatagram reply, ushort id, string name, IPAddress expected)
 {
     if (!reply.IsResponse || reply.Identifier != id || reply.Question.Count != 1 ||
         !reply.Question[0].Name.Equals(name, StringComparison.OrdinalIgnoreCase) ||
-        reply.RCODE != DnsResponseCode.NoError || reply.Answer.Count != 1)
+        reply.Question[0].Type != DnsResourceRecordType.A || reply.Question[0].Class != DnsClass.IN ||
+        reply.RCODE != DnsResponseCode.NoError || reply.Answer.Count != 1 ||
+        !reply.Answer[0].Name.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+        reply.Answer[0].Class != DnsClass.IN || reply.Answer[0].RDATA is not DnsARecordData a ||
+        !a.Address.Equals(expected))
         throw new InvalidDataException($"Unexpected or uncorrelated synthetic DNS reply: response={reply.IsResponse} id={reply.Identifier} expected_id={id} questions={string.Join(',', reply.Question.Select(item => item.Name + '/' + item.Type))} rcode={reply.RCODE} answers={reply.Answer.Count}");
 }
 
@@ -905,7 +872,7 @@ static int EstablishedTcpConnectionsAtPort(int port)
     return count;
 }
 
-static async Task<int> DrainNativePeerQueriesAsync(UdpClient peer, string name, IPAddress answer,
+static async Task<int> DrainUdpPeerQueriesAsync(UdpClient peer, string name, IPAddress answer,
     ushort udpLimit, CancellationToken token)
 {
     int answered = 0;
@@ -956,18 +923,12 @@ static string Hex(byte[] bytes) => Convert.ToHexStringLower(bytes);
 
 static void Write(object value) => Console.WriteLine(JsonSerializer.Serialize(value));
 
-record ScenarioResult(bool CallersDisconnected, int FlightsAfterFirstDisconnect,
-    int FlightsAfterAllDisconnects, int FlightsAfterRelease, int PeerQueries,
-    int ExtraPeerQueries,
-    int EstablishedCallersWhileHeld, int EstablishedCallersAfterFirstDisconnect,
-    int EstablishedCallersAfterAllDisconnects, long ClientQueryCountDelta,
-    string SurvivingUdpReply, object AfterFirstDisconnectSnapshot, object HeldSnapshot);
-
 record DeadlineResult(int TcpTimeoutRcode, int[] TcpTimeoutEdeCodes, int FlightsWithSurvivor,
     int FlightsAfterRejoin, int FlightsAfterRelease, int PeerQueries, int ExtraPeerQueries,
     long ClientQueryCountDelta, int SurvivorReplies, int RejoinReplies,
-    object SurvivorSnapshot, object RejoinSnapshot);
+    string SurvivorWire, string RejoinWire, object SurvivorSnapshot, object RejoinSnapshot);
 
+/// <summary>Expose each framed request before the test releases its correlated reply.</summary>
 sealed class TlsPeer(TcpListener listener, X509Certificate2 certificate, CancellationToken token)
 {
     readonly Channel<PeerQuery> _queries = Channel.CreateUnbounded<PeerQuery>();
