@@ -28,9 +28,21 @@ SOURCES = (
 
 
 def capture(args):
-    require(os.readlink('/proc/self/ns/net') != args.parent_netns and
-            [row.split(':', 1)[0].strip() for row in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
+    inner = os.readlink('/proc/self/ns/net')
+    interfaces = json.loads(subprocess.check_output(['ip', '-j', 'address', 'show'], text=True))
+    routes = {
+        'ipv4': json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'show', 'table', 'all'],
+                                                   text=True)),
+        'ipv6': json.loads(subprocess.check_output(['ip', '-j', '-6', 'route', 'show', 'table', 'all'],
+                                                   text=True)),
+    }
+    names = [row['ifname'] for row in interfaces]
+    require(inner != args.parent_netns and names == ['lo'] and
+            all(rows and all(row.get('dev') == 'lo' and row.get('dst') != 'default' and
+                             row.get('gateway') is None for row in rows) for rows in routes.values()),
             'signed-negative integration requires a fresh loopback-only namespace')
+    namespace = dict(inner_namespace=inner, outer_namespace=args.parent_netns,
+                     interfaces=interfaces, routes=routes)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     dnssec.daemon = integrated.integrated_daemon
     sys.argv = [sys.argv[0], str(args.daemon), str(args.peer), args.parent_netns]
@@ -44,7 +56,8 @@ def capture(args):
                   source_sha256={path: sha(ROOT / path) for path in SOURCES},
                   daemon_sha256=sha(args.daemon), peer_sha256=sha(args.peer),
                   feature='tdns-resolver/fixture-roots', processes=integrated.process_ids,
-                  local_authority_controls=len(integrated.process_ids), trials=trials,
+                  local_authority_controls=len(integrated.process_ids), network_namespace=namespace,
+                  trials=trials,
                   results=output.getvalue().splitlines())
     args.output.write_text(json.dumps(record, indent=2) + '\n')
     print(args.output)

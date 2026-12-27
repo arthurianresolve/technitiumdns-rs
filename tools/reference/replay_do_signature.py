@@ -55,10 +55,26 @@ def decode(exchange, query, index, spec, **options):
     return result
 
 
-def capture(args):
-    require(os.readlink('/proc/self/ns/net') != args.parent_netns and
-            [row.split(':', 1)[0].strip() for row in Path('/proc/net/dev').read_text().splitlines()[2:]] == ['lo'],
+def loopback_namespace(parent_netns):
+    inner = os.readlink('/proc/self/ns/net')
+    interfaces = json.loads(subprocess.check_output(['ip', '-j', 'address', 'show'], text=True))
+    routes = {
+        'ipv4': json.loads(subprocess.check_output(['ip', '-j', '-4', 'route', 'show', 'table', 'all'],
+                                                   text=True)),
+        'ipv6': json.loads(subprocess.check_output(['ip', '-j', '-6', 'route', 'show', 'table', 'all'],
+                                                   text=True)),
+    }
+    names = [row['ifname'] for row in interfaces]
+    require(inner != parent_netns and names == ['lo'] and
+            all(rows and all(row.get('dev') == 'lo' and row.get('dst') != 'default' and
+                             row.get('gateway') is None for row in rows) for rows in routes.values()),
             'native DO capture requires a fresh loopback-only namespace')
+    return dict(inner_namespace=inner, outer_namespace=parent_netns,
+                interfaces=interfaces, routes=routes)
+
+
+def capture(args):
+    namespace = loopback_namespace(args.parent_netns)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     dnssec.daemon = integrated.integrated_daemon
     signed.authority, signed.decode = tracked_authority, decode
@@ -74,7 +90,8 @@ def capture(args):
                   source_sha256={path: sha(ROOT / path) for path in SOURCES},
                   daemon_sha256=sha(args.daemon), peer_sha256=sha(args.peer),
                   feature='tdns-resolver/fixture-roots', local_authority_controls=18,
-                  plain_client_controls=18, results=results, transcript=output.getvalue().splitlines())
+                  plain_client_controls=18, network_namespace=namespace,
+                  results=results, transcript=output.getvalue().splitlines())
     args.output.write_text(json.dumps(record, indent=2) + '\n')
     print(args.output)
 
