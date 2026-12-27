@@ -1,0 +1,4514 @@
+{
+  "case": "S05-PQ-DNSSEC-002",
+  "source_commit": "d91aae8d28e465e4d20e400a8df135fea4fc4939",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "8979bb758b832c9998aece16236abe5884d185da",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "daemon_sha256": "9d40eaa4b6b16dc2a675d3b33ca09f2474723c4f5c8f1cabbb952b70578b89c6",
+  "named_sha256": "9e8f2d9387caf613b3a925a50e21450616741cb15f3d0d9f31b30e36b2ec97f5",
+  "named_version": "BIND 9.21.30-dev (Development Release) <id:015acf8>",
+  "named_build": [
+    "built by meson with -Dbuildtype=release -Dcmocka=disabled -Ddoc=disabled -Ddnstap=disabled -Ddoh=enabled -Dgeoip=disabled -Dgssapi=disabled -Didn=disabled -Dline=disabled -Dstats-json=disabled -Dstats-xml=disabled -Dtracing=disabled",
+    "linked to OpenSSL version: OpenSSL 3.5.10 1 Dec 2026",
+    "DNSSEC algorithms: RSASHA1 NSEC3RSASHA1 RSASHA256 RSASHA512 ECDSAP256SHA256 ECDSAP384SHA384 ED25519 ED448 MLDSA44 RSASHA256OID RSASHA512OID"
+  ],
+  "reference_tools_tree": "6918903ce5178461f9fdb73dfdc462a58c8402a5",
+  "fixtures": {
+    "manifest.json": "5e51f3ac86ca49de419b1abd40431d76502fc9dbfff4c26ef52efdc97cd0b790",
+    "root.zone": "f204f16c65a61046a10e41c5c2d11db793be2a8879c4a95600afb2eda4f53abb",
+    "test.zone": "ae490a09d6ee492d20327f74e0999f9b790f2a53e10fec5060cea01dc1ef1735",
+    "test-bad.zone": "ffb32b181a073b866396890da5dee2fdb43d029ea4f02f355f2c7640fb8a4766",
+    "test-mixed.zone": "1ee9ad93e1a77f24e4a2feca7e979d80391b98df3b3c73991d77c3967d04fae6",
+    "child.zone": "e15dbd7d859c10cc472fa6ad0dcbd041c03e615a13df809c46621b63c42ab50a",
+    "child-bad.zone": "4140a4501083ed6cb277d3450512139db0df8b3851fc49fb687bad84628c47c6",
+    "child-mixed.zone": "dc28948b3c3ae2347513c1ea8c39e29c3fc8664180154d3834465ccdf5239689",
+    "child-mixed-bad-pq.zone": "ea912b8985fde025f039adf74cd81fffe9c84214f4330631db3d02c74d2cdc19"
+  },
+  "trials": [
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3250861,
+      "daemon_pid": 3250867,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3250879,
+      "daemon_pid": 3250885,
+      "namespace": "net:[4026532694]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3250897,
+      "daemon_pid": 3250903,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3250915,
+      "daemon_pid": 3250923,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_ds",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3250960,
+      "daemon_pid": 3250978,
+      "namespace": "net:[4026532803]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_ds",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251046,
+      "daemon_pid": 3251072,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_ds",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251206,
+      "daemon_pid": 3251269,
+      "namespace": "net:[4026532803]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_ds",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251306,
+      "daemon_pid": 3251312,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_leaf",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251324,
+      "daemon_pid": 3251330,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_leaf",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251343,
+      "daemon_pid": 3251349,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_leaf",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251361,
+      "daemon_pid": 3251367,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "bad_leaf",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251379,
+      "daemon_pid": 3251385,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251397,
+      "daemon_pid": 3251403,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251415,
+      "daemon_pid": 3251421,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251433,
+      "daemon_pid": 3251439,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251451,
+      "daemon_pid": 3251457,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251469,
+      "daemon_pid": 3251475,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251488,
+      "daemon_pid": 3251494,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251506,
+      "daemon_pid": 3251512,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "mixed_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251524,
+      "daemon_pid": 3251530,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251542,
+      "daemon_pid": 3251548,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251560,
+      "daemon_pid": 3251566,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251578,
+      "daemon_pid": 3251584,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251596,
+      "daemon_pid": 3251602,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251614,
+      "daemon_pid": 3251620,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251632,
+      "daemon_pid": 3251638,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251650,
+      "daemon_pid": 3251656,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "pqonly_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251695,
+      "daemon_pid": 3251713,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": false,
+      "named_pid": 3251725,
+      "daemon_pid": 3251731,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": false,
+      "named_pid": 3251743,
+      "daemon_pid": 3251749,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": true,
+      "named_pid": 3251763,
+      "daemon_pid": 3251769,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [],
+      "connections": 0,
+      "listeners": [],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "cold_queries": [],
+      "warm_queries": []
+    },
+    {
+      "mode": "tls",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": true,
+      "named_pid": 3251781,
+      "daemon_pid": 3251787,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "dot",
+        "verification": "0 (ok)"
+      },
+      "sources": [],
+      "connections": 0,
+      "listeners": [],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "cold_queries": [],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251800,
+      "daemon_pid": 3251806,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251818,
+      "daemon_pid": 3251824,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251836,
+      "daemon_pid": 3251842,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251854,
+      "daemon_pid": 3251860,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_ds",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251872,
+      "daemon_pid": 3251879,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_ds",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251891,
+      "daemon_pid": 3251897,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_ds",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251910,
+      "daemon_pid": 3251916,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_ds",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251928,
+      "daemon_pid": 3251934,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_leaf",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251946,
+      "daemon_pid": 3251952,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_leaf",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251964,
+      "daemon_pid": 3251970,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_leaf",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3251982,
+      "daemon_pid": 3251988,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "bad_leaf",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252000,
+      "daemon_pid": 3252006,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252018,
+      "daemon_pid": 3252024,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252036,
+      "daemon_pid": 3252042,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252054,
+      "daemon_pid": 3252060,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252072,
+      "daemon_pid": 3252078,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252090,
+      "daemon_pid": 3252096,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252108,
+      "daemon_pid": 3252114,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252126,
+      "daemon_pid": 3252132,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "mixed_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252144,
+      "daemon_pid": 3252150,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252162,
+      "daemon_pid": 3252168,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_valid",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252180,
+      "daemon_pid": 3252186,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252198,
+      "daemon_pid": 3252204,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_valid",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252216,
+      "daemon_pid": 3252222,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252234,
+      "daemon_pid": 3252240,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_bad_pq",
+      "strict": false,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252252,
+      "daemon_pid": 3252258,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          15,
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252270,
+      "daemon_pid": 3252276,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "pqonly_bad_pq",
+      "strict": true,
+      "peer_group": "X25519MLKEM768",
+      "require_hybrid": true,
+      "named_pid": 3252288,
+      "daemon_pid": 3252297,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": [
+          6
+        ]
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": false,
+      "named_pid": 3252333,
+      "daemon_pid": 3252341,
+      "namespace": "net:[4026532748]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": false,
+      "named_pid": 3252379,
+      "daemon_pid": 3252392,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [
+        "2001:db8::22"
+      ],
+      "connections": 1,
+      "listeners": [
+        "::1#8854"
+      ],
+      "cold": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 0,
+        "ad": true,
+        "addresses": [
+          "192.0.2.81"
+        ],
+        "signatures": [
+          18
+        ],
+        "ede": []
+      },
+      "cold_queries": [
+        [
+          "www.example.test",
+          "A"
+        ],
+        [
+          "example.test",
+          "DNSKEY"
+        ],
+        [
+          "example.test",
+          "DS"
+        ],
+        [
+          "test",
+          "DNSKEY"
+        ],
+        [
+          "test",
+          "DS"
+        ],
+        [
+          ".",
+          "DNSKEY"
+        ]
+      ],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": true,
+      "named_pid": 3252441,
+      "daemon_pid": 3252456,
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [],
+      "connections": 0,
+      "listeners": [],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "cold_queries": [],
+      "warm_queries": []
+    },
+    {
+      "mode": "https",
+      "scenario": "valid",
+      "strict": false,
+      "peer_group": "X25519",
+      "require_hybrid": true,
+      "named_pid": 3252495,
+      "daemon_pid": 3252501,
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "tls_control": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "alpn": "h2",
+        "verification": "0 (ok)"
+      },
+      "sources": [],
+      "connections": 0,
+      "listeners": [],
+      "cold": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "warm": {
+        "rcode": 2,
+        "ad": false,
+        "addresses": [],
+        "signatures": [],
+        "ede": []
+      },
+      "cold_queries": [],
+      "warm_queries": []
+    }
+  ]
+}

@@ -29,11 +29,15 @@ def verify_cases(cases):
             rcode, ad, answers = expected(row['workload'], row['validate'], cd, do)
             require(type(item['rcode']) is int and item['rcode'] == rcode
                     and item['ad'] is ad and item['cd'] is cd
-                    and item['answers'] == answers and type(item['tcp']) is bool,
+                    and item['answers'] == answers and type(item['tcp']) is bool
+                    and isinstance(item['authority'], list)
+                    and all(type(kind) is int and 0 <= kind <= 65535
+                            for section in ('answers', 'authority') for kind in item[section]),
                     'iterative negative client outcome differs')
             if not answers and rcode != 2:
                 require(6 in item['authority'], 'iterative negative covering SOA missing')
-            require(type(item['peer_queries']) is int and item['peer_queries'] > 0,
+            require(type(item['peer_queries']) is int and item['peer_queries'] > 0
+                    and item['peer_queries'] >= previous,
                     'iterative negative peer observation missing')
             if phase in ('warm', 'checked-after-cd', 'no-do'):
                 require(item['peer_queries'] == previous, 'iterative negative warm peer work differs')

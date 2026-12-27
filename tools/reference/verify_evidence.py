@@ -1045,7 +1045,8 @@ for revision, digest, current in (
         ('f81a7e3', '2088f505e3e53632722609ce178d526db32e21797359d96b5a8d5e1761e401b2', False),
         ('68700e9', '0da253a6d24b7d7c5e35b5571f648d4c52269087c573ca8a1cb79f7a86716e24', False),
         ('06127c1', 'e97b4ca974b59f83b8f106eacae63796bd8b9427a2c595b4ba30f411bf185d80', False),
-        ('608c18b', 'f88a53eefb8a7a85585e47d371b5856f5908acdc9234150233efc6d20de8fd38', True)):
+        ('608c18b', 'f88a53eefb8a7a85585e47d371b5856f5908acdc9234150233efc6d20de8fd38', False),
+        ('d91aae8', 'fc8e1380c494cd4b740467b07e18698975763843fb23f22fb7f19d7b3f78b12c', True)):
     native_ecs_cap_zero_paths = [s05 / f'resolver-ecs-cap-zero-native-{revision}-{part}.json'
                                for part in ('a', 'b')]
     native_ecs_cap_zero_pair_path = s05 / f'resolver-ecs-cap-zero-native-{revision}-pair.json'
@@ -1665,7 +1666,8 @@ for revision, digest, current in (
         ('f81a7e3', '61313368556b444f3b1016de08dbcaff7170db6b790710567063fd3de00c1bce', False),
         ('68700e9', '2c0fe8a491eb3bcc5174d55f21e9f33c6417a68e0bcb7cc652e8a63562e59ce5', False),
         ('06127c1', '19e46cbad88b63d0230ea6961c39eb7783637312f5b57bf22f2961df41659037', False),
-        ('608c18b', 'e6840f5b5e5adc1e0768339719c66b829e68c8b8028d93ef8d58868b36512b98', True)):
+        ('608c18b', 'e6840f5b5e5adc1e0768339719c66b829e68c8b8028d93ef8d58868b36512b98', False),
+        ('d91aae8', '782626124915ad7f64ad85967fb822fdcee15b261cacd8643de8e51e81599fc5', True)):
     current_iterative_ecs_paths = [
         s05 / f'resolver-iterative-unsolicited-ecs-native-{revision}-a.json',
         s05 / f'resolver-iterative-unsolicited-ecs-native-{revision}-b.json',
@@ -1704,7 +1706,8 @@ for revision, digest, current in (
         ('f81a7e3', '81ac5fa536716be60a34383d138b84c8238a926220df8930912943bb5a14280b', False),
         ('68700e9', 'acdd80ef4e70dfffdb7713a745469e746e0ddb1df9a66d53f9888226ef0a4c55', False),
         ('06127c1', '8bbcc6f6983359cd6bf892bde12ef17bbc22bbc57b2325bece103ba6a0a19269', False),
-        ('608c18b', '1af42e79967bc2ac904d71c32279551f65ba4b44862b030cfbfaa4f4f661ef33', True)):
+        ('608c18b', '1af42e79967bc2ac904d71c32279551f65ba4b44862b030cfbfaa4f4f661ef33', False),
+        ('d91aae8', 'aa8ac48c4ff43679b9fe3ec7fde05edea5a6060439ede1e2aef7a1b72b152ae2', True)):
     iterative_negative_paths = [s05 / f'resolver-iterative-nxdomain-{revision}-{part}.json'
                                for part in ('a', 'b')]
     verify_group(ROOT, iterative_negative_paths,
@@ -1719,6 +1722,7 @@ for suffix, corrected, digest in (
         ('-peer-68700e9', '68700e9', '4906e754a494280b096158c38c548786a7f0c93d15b7bf57adf3bb1d7685762b'),
         ('-peer-06127c1', '06127c1', '51b139c4243a8889cfdbb65cab3a6a856de4b052991e4166e7f3c310d0349be2'),
         ('-peer-608c18b', '608c18b', '7c1c904a9e636462445f9e5a84e74571276b20b142c404bbb6f8c90bb8dadd17'),
+        ('-peer-d91aae8', 'd91aae8', '6894c484a2d10d84b5aa9ba8b3370740868861d0a6b92cd1fc9dc34ba0223f88'),
 ):
     before_path = s05 / f'resolver-iterative-nxdomain-before-eca6ffa{suffix}.json'
     verify_group(ROOT, [before_path], digest, 'S05 minimized NS negative pre-correction reproduction')
@@ -2336,7 +2340,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('1296462', '862b5773c00027e295c30f364d2c41b8acfe64331c5a7d3896e8aad712ae9eeb',
          'd34ca13e089a4ebdc595762a16855c2b65cd90280bb91a1d2428602ef0f3a207', False),
         ('13a8b0b', 'fabba3e324ec986a774bdcfc7360cb532a5fd9e6af9ec8e5e9ea2fe3cb53f430',
-         'f32489c771a7e30ed255d54eac3b8ed7931d5593bb8bf57a61741bc25cf8b5a2', True)):
+         'f32489c771a7e30ed255d54eac3b8ed7931d5593bb8bf57a61741bc25cf8b5a2', False),
+        ('c1940c7', '646f4d7fa0b9a7b4fa9a98af4dc80896683811bfbf233b40fe5870bf90583119',
+         '77733bd7f9d4801077eb93c1f9fb1844e5042f46fb7c9166a9f27cb4edb60c0a', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)
@@ -4014,7 +4020,8 @@ for revision, digest, current in (
         ('f81a7e3', 'a3205095a6b3edadf2eb0838f5e4b40454ea1d28b48f764444daf20f7f46327b', False),
         ('68700e9', '58b58eff1a0284067b7c7ea43ee1eba0e2f7a009dd008e07cbf2af6254702e80', False),
         ('06127c1', '7636f8f1b5861dcd27bc94310dec727eb4a67851481b4d095662f19e836ed6d3', False),
-        ('608c18b', '3f78509a6e6731c920c6194fc5a72feaad267dc038e7be3710d984789386c5e7', True)):
+        ('608c18b', '3f78509a6e6731c920c6194fc5a72feaad267dc038e7be3710d984789386c5e7', False),
+        ('d91aae8', '28ddb7e3152d6e07fbf960c5af01b5b8e38f8c20ca8382eeeeb7cf0aa442502b', True)):
     mtl_forks_current_path = s05 / f'pq-dnssec-mtl-forks-{revision}.json'
     verify_group(ROOT, [mtl_forks_current_path],
                  digest,
@@ -4065,7 +4072,8 @@ for revision, digest, current in (
         ('f81a7e3', '338736abf543b1709adc1d155881cef6ada9c76e6a5f06e3d2fb55cc9d510595', False),
         ('68700e9', '7ca3b210e5564ef0e3510feab27311dc246b416b1b4a3d1a36d9cbe9a93ce890', False),
         ('06127c1', '9b227470a84041b2037bfa003d3cecadfcdc3d25c58741d9768ca5a67c1f4af4', False),
-        ('608c18b', '295083da7e40fc57ac48dd5e338b58f5151ec6bb860513c22e75e5614fd70e34', True)):
+        ('608c18b', '295083da7e40fc57ac48dd5e338b58f5151ec6bb860513c22e75e5614fd70e34', False),
+        ('d91aae8', '7f8478b669b7e147e8f28655c8af9b4c43f6e2f2cca3c57fc6cb96dc23826166', True)):
     mtl_rollover_current_path = s05 / f'pq-dnssec-mtl-rollover-{revision}.json'
     verify_group(ROOT, [mtl_rollover_current_path],
                  digest,
@@ -4124,7 +4132,8 @@ for revision, digest, current in (
         ('f81a7e3', '010c61377dae384d192ae19eb29b98599d923e4f5311689b1527edbd66b78f3d', False),
         ('68700e9', '27d2640e2478adf18f0386a39638b400d7bb3ac0382a20510e7b1e05320d5b96', False),
         ('06127c1', '78285334b08b4bdfeabfe5126d857f18a2df75820fd0a3d02cdf4f7f75499cca', False),
-        ('608c18b', '0c1fad274d7be39c6107b802b53d582e6792ffe81548e936b457b8eb8277405e', True)):
+        ('608c18b', '0c1fad274d7be39c6107b802b53d582e6792ffe81548e936b457b8eb8277405e', False),
+        ('d91aae8', '325501a1eb9d126a1ff639760123c7e89855cc90180f20929df6339954a99471', True)):
     ksk_current_path = s05 / f'pq-dnssec-mtl-ksk-{revision}.json'
     verify_group(ROOT, [ksk_current_path],
                  digest,
@@ -4161,7 +4170,8 @@ for revision, digest, current in (
         ('f81a7e3', '7682f91947635218d9e1f30592ef1cacd143f7d2b1079717fe74e5715173fce3', False),
         ('68700e9', '1417651be7c523a06ce085d95ae9fee0c37647aa44eb9fa7a8c29cb3862a1ff0', False),
         ('06127c1', 'b4574c779c16856696c601fd1608efe02eb32d92460872f8b0acf28531e11f7c', False),
-        ('608c18b', 'e52f326d7e5e8ba5cab36f5715445a92846d1784002769cb424e9da85774e2a0', True)):
+        ('608c18b', 'e52f326d7e5e8ba5cab36f5715445a92846d1784002769cb424e9da85774e2a0', False),
+        ('d91aae8', '6eef3cb95c430e99cf5a1872c600fa18f2aec0081cbfc0fcf33737bf9fac8ab3', True)):
     pdns_current_path = s05 / f'pq-dnssec-powerdns-authority-{revision}.json'
     verify_group(ROOT, [pdns_current_path],
                  digest,
@@ -4182,7 +4192,8 @@ for revision, expected_digest, current in [
         ('f81a7e3', 'f00bab9c989b3e0877db07451252976bcf3df0f80a2b76bb19d4ca7a6d5e1e13', False),
         ('68700e9', '50f177646e62cc76ea6deb6036b40708dbfb99e70d65380ec54d79aa8ff878d2', False),
         ('06127c1', '0352cd461d560fa5aa7c381e8dc5edb82298eff80dd4970a7b2f0206c14b27f6', False),
-        ('608c18b', '5ce916a35ba556e37a2ea06331510a7288110d97b56230bfbd405aaa7947f1ee', True)]:
+        ('608c18b', '5ce916a35ba556e37a2ea06331510a7288110d97b56230bfbd405aaa7947f1ee', False),
+        ('d91aae8', '9d04c3c183f76ee0a313b814462c3da1af095736d48486493a51aebac986e541', True)]:
     recursor_path = s05 / f'pq-dnssec-powerdns-recursor-{revision}.json'
     verify_group(ROOT, [recursor_path], expected_digest,
                  f'S05 PowerDNS Recursor and Rust algorithm-18 comparison at {revision}')
@@ -4203,7 +4214,8 @@ for revision, expected_digest, current in [
         ('f81a7e3', '2424b1c04b4447d8e69be1103a3d220251d36f7620c5b69f60f0098bd7944146', False),
         ('68700e9', '12668d6ce67657514c25e85edceb15ae33c7d4e22167c528cfe7284d2a8dca93', False),
         ('06127c1', '73fba99486af1a4c5849e63b9d614e0a4d7b18c7aceab804fe929ab298a4befe', False),
-        ('608c18b', 'fba8937004052d48ac0584bd7f4ce99a72a040ff594054cd0380e13032abfcd1', True)]:
+        ('608c18b', 'fba8937004052d48ac0584bd7f4ce99a72a040ff594054cd0380e13032abfcd1', False),
+        ('d91aae8', 'ac90cb7cac46b4d6d8c28c12f541ea382e1eb9b187d8a0fd3b9c7fe167442054', True)]:
     bind_paths = [s05 / f'pq-dnssec-bind-{route}-{revision}.json' for route in ('ipv6', 'iterative')]
     verify_group(ROOT, bind_paths, expected_digest,
                  'S05 BIND encrypted IPv6 and iterative reruns')
@@ -4297,7 +4309,8 @@ for revision, digest, current in (
         ('f81a7e3', 'f6844b35863af2aed07457c8d69ebb1963c78749c7e739dc557356ee2d2e88c7', False),
         ('68700e9', 'efdc339167c6e4f6dc0b117ec9874a786e6f31d15823fcbcdbc68a77c6041ac5', False),
         ('06127c1', '50cbfb02491986a3308ca8d7be7de981eadea20c4bd49ab777b04fe7d92b34dd', False),
-        ('608c18b', '1083f012892bda85da4aec98ef82c53ce2f251435299635ae773e37ed21d01f2', True)):
+        ('608c18b', '1083f012892bda85da4aec98ef82c53ce2f251435299635ae773e37ed21d01f2', False),
+        ('d91aae8', '26d1008e1c9b4f46329bf166031f2a6003e1f56da660cc0867c5974afa50c2bb', True)):
     current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-{revision}-{run}.json' for run in ('a', 'b')]
     verify_group(ROOT, current_cross_zone_paths, digest,
                  'S05 source-bound PowerDNS and Rust cross-zone DNSSEC aliases')
@@ -4444,9 +4457,14 @@ previous_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-68700e
 pre_resource_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-06127c1.json',
     'd24f5f053b0ff59709ee40f7b14702a8709de2f54c4bf80c3eb0992625435c95',
     '06127c1f8ffc12301a0a99a2db8c25c86d6c2186', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+pre_lifetime_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-608c18b.json',
     '4980ed7b4d87c03e986b0e98826189dfc72a8dc8a497d84c2c83b75eaa11057e',
+    '608c18b52783ccaefe7a9df9995f0f2b38a7ff45', require_current=False)
+pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    '21b22d6737f8ab5c79cd48bb43fc1a774057a99f186b32f010018731abe79e3c',
     LATEST_PQ_REPLAY, require_current=True)
+if pre_lifetime_algorithms['cases'] != pq_mtl_latest['cases']:
+    raise ValueError('S05 validation lifetime correction changed algorithms replay outcomes')
 if pre_resource_algorithms['cases'] != pq_mtl_latest['cases']:
     raise ValueError('S05 resource reporting changed algorithm replay outcomes')
 if previous_algorithms['cases'] != pq_mtl_latest['cases']:
@@ -4531,8 +4549,12 @@ previous_ecs_policy = checked_policy('pq-dnssec-policy-68700e9.json',
     '063bc452a63627ecfed9e838249ca293cf2a7305101061fce17a0a46ea84e8c6', require_current=False)
 pre_resource_policy = checked_policy('pq-dnssec-policy-06127c1.json',
     '6d2571ee71a87104db7f5e1f7ba15d4b13db764e4c834c8c9720e89f13091cce', require_current=False)
+pre_lifetime_policy = checked_policy('pq-dnssec-policy-608c18b.json',
+    '43f05d2636794bfba2255294bf6e34ae9b11e6021b653164a6c1bf7d389a59bd', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    '43f05d2636794bfba2255294bf6e34ae9b11e6021b653164a6c1bf7d389a59bd', require_current=True)
+    '8d73c09dbb03f185fd43c3d794486974d5646a9643fe51af6a4a869ede803026', require_current=True)
+if pre_lifetime_policy['cases'] != latest_policy['cases']:
+    raise ValueError('S05 validation lifetime correction changed policy replay outcomes')
 if pre_resource_policy['cases'] != latest_policy['cases']:
     raise ValueError('S05 resource reporting changed advertised-PQ policy outcomes')
 if previous_ecs_policy['cases'] != latest_policy['cases']:

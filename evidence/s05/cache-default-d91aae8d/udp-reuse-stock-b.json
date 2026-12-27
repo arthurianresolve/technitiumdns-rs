@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "case": "S05-SHARING-002",
+  "case_ids": [
+    "S05-UDP-STALE-ID",
+    "S05-UDP-STALE-MALFORMED"
+  ],
+  "source_commit": "d91aae8d28e465e4d20e400a8df135fea4fc4939",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "8979bb758b832c9998aece16236abe5884d185da",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": "9d636abe9aeda648c233008d87617ccc946fb86447e7c04e3c26ad5446d8f4af",
+  "binary_sha256": "c7177d3335cff99f43a8e19d0d0e9aaaeee278e263621ef1b01f4da92b05e4c0",
+  "ephemeral_port_range": [
+    40000,
+    40001
+  ],
+  "trials": [
+    {
+      "kind": "complete",
+      "pid": 3328912,
+      "previous_transactions": 2,
+      "same_source_port": true,
+      "distinct_ids": true,
+      "old_transaction_completed": true,
+      "quiet_window_ms": 100,
+      "early_client_reply": false,
+      "extra_peer_queries": 0,
+      "address": "192.0.2.2",
+      "ttl": 60,
+      "warm_peer_queries": 0,
+      "injected_lengths": [
+        74
+      ],
+      "injected_sha256": [
+        "a8c8d1b4d263827644b076d7845eb3ef99ae10da4cbdc7e5d2ec55b355190fde"
+      ]
+    },
+    {
+      "kind": "malformed",
+      "pid": 3328970,
+      "previous_transactions": 1,
+      "same_source_port": true,
+      "distinct_ids": true,
+      "old_transaction_completed": true,
+      "quiet_window_ms": 100,
+      "early_client_reply": false,
+      "extra_peer_queries": 0,
+      "address": "192.0.2.2",
+      "ttl": 60,
+      "warm_peer_queries": 0,
+      "injected_lengths": [
+        3,
+        1
+      ],
+      "injected_sha256": [
+        "0cf24049ee37edb74eb88275705f1e35a0f00e553e80f2a6aab3e463e53c5a47",
+        "620bfdaa346b088fb49998d92f19a7eaf6bfc2fb0aee015753966da1028cb731"
+      ]
+    }
+  ],
+  "snapshots": []
+}
