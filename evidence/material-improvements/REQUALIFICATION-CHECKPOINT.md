@@ -46,7 +46,17 @@ and feed executable. [S04 reconciliation](../s04/policy-68dc24e0/README.md) now
 passes: a new CNAME MSRV/instrumented run, exact unchanged inputs for the other
 three policy reports, and 18 fresh feed cases tied to the current compiled
 inventory. Historical producer identities and rejected condition paths remain
-explicit. The full gate is being rerun after these source/executable repairs.
+explicit. The next complete-gate rerun advanced to a stale native ECS zero-cap pool-source
+binding. Two fresh current-source passes then matched the unchanged no-client
+and explicit-client routes in four distinct daemons; their new synthetic wire
+projections and pair metadata are separately pinned. Earlier observations keep
+their historical scope. The complete evidence gate has not yet passed.
+
+The full VM108 recapture is running from immutable baseline/candidate images in
+`.reference/current-vm108` after all four DNS ID-wrap controls passed. Its
+256-cycle baseline/candidate/candidate/baseline workload is unchanged. Pending
+samples grant no new pass or performance claim; the previously observed 33
+stale followups remain open until their own complete recaptures verify.
 
 This checkpoint does not close S05/S06 acceptance, independent review, pending
 deviations or complete decision coverage. RFC 8198 aggressive synthesis remains

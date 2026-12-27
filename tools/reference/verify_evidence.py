@@ -1026,7 +1026,8 @@ for revision, digest, current in (
         ('06127c1', 'e97b4ca974b59f83b8f106eacae63796bd8b9427a2c595b4ba30f411bf185d80', False),
         ('608c18b', 'f88a53eefb8a7a85585e47d371b5856f5908acdc9234150233efc6d20de8fd38', False),
         ('d91aae8', 'fc8e1380c494cd4b740467b07e18698975763843fb23f22fb7f19d7b3f78b12c', False),
-        ('a7330b6', '68871d6a35c70b6a9ce7df2a261c3fbba0abab5a84afd9432344503bff0c2101', True)):
+        ('a7330b6', '68871d6a35c70b6a9ce7df2a261c3fbba0abab5a84afd9432344503bff0c2101', False),
+        ('68dc24e', 'd4e15d842873bdd292244c71eb0aed9975b796215ef8377b57fc3a2b558252aa', True)):
     native_ecs_cap_zero_paths = [s05 / f'resolver-ecs-cap-zero-native-{revision}-{part}.json'
                                for part in ('a', 'b')]
     native_ecs_cap_zero_pair_path = s05 / f'resolver-ecs-cap-zero-native-{revision}-pair.json'
