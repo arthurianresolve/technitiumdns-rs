@@ -702,7 +702,7 @@ static DnsDatagram Query(ushort id, string name, ushort udpLimit) => new(id, fal
     [new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN)], udpPayloadSize: udpLimit);
 
 static DnsDatagram Answer(DnsDatagram query, IPAddress address, ushort udpLimit) => new(query.Identifier,
-    true, DnsOpcode.StandardQuery, false, false, query.RecursionDesired, true, false,
+    true, DnsOpcode.StandardQuery, true, false, query.RecursionDesired, true, false,
     query.CheckingDisabled, DnsResponseCode.NoError, query.Question,
     [new DnsResourceRecord(query.Question[0].Name, DnsResourceRecordType.A, DnsClass.IN, 60,
         new DnsARecordData(address))], udpPayloadSize: udpLimit);
