@@ -133,6 +133,10 @@ class Peer:
         return dict(phase=phase, id=msg.id, name=str(msg.question[0].name), flags=int(response.flags),
                     rcode=dns.rcode.to_text(response.rcode()), ednsflags=int(response.ednsflags),
                     query_flags=int(msg.flags), query_ednsflags=int(msg.ednsflags),
+                    query_ecs=[dict(address=o.address, source=o.srclen, scope=o.scopelen)
+                               for o in msg.options if o.otype == dns.edns.ECS],
+                    reply_ecs=[dict(address=o.address, source=o.srclen, scope=o.scopelen)
+                               for o in response.options if o.otype == dns.edns.ECS],
                     ede=[int(o.code) for o in response.options if o.otype == dns.edns.EDE],
                     options=[int(o.otype) for o in response.options],
                     answer=records(response.answer), authority=records(response.authority),
@@ -153,10 +157,11 @@ def fixture_record(fixture):
                        for (name, kind), value in fixture.chain.items()})
 
 
-def question(case, ident, *, name=None, cd=False, do=True, ad=False, payload=1232):
+def question(case, ident, *, name=None, cd=False, do=True, ad=False, payload=1232, ecs=None):
     q = case['query']
     query = query_for(dict(name=name or q['qname'], kind=q['qtype'], cd=cd, do=do, ad=ad), ident)
-    query.use_edns(edns=0, ednsflags=dns.flags.DO if do else 0, payload=payload)
+    options = [] if ecs is None else [dns.edns.ECSOption(ecs, 32, 0)]
+    query.use_edns(edns=0, ednsflags=dns.flags.DO if do else 0, payload=payload, options=options)
     return query
 
 
@@ -257,13 +262,14 @@ def trial(binary, case, ordinal):
                 exchange('current-metadata', name=case['query']['qname'].upper(), do=False, ad=True)
                 exchange('cd-inspection', cd=True, do=False)
             elif suffix in ('different-view-or-route', 'changed-trust-or-policy', 'ecs-outside-eligible-scope'):
-                exchange('source-context', name='absent.' + APEX)
+                scoped = suffix == 'ecs-outside-eligible-scope'
+                exchange('source-context', ecs='203.0.113.10' if scoped else None)
                 with channel('127.0.0.2') as other:
                     other.connect(server.addr)
-                    query = question(case, ident + 1)
+                    query = question(case, ident + 1, ecs='198.51.100.10' if scoped else None)
                     replies.append(peer.exchange(other, query, 'target-context'))
                     samples['target-context'] = server.snapshot()
-                exchange('source-warm', name='absent.' + APEX)
+                exchange('source-warm', ecs='203.0.113.10' if scoped else None)
             elif suffix == 'authority-publication-changed':
                 exchange('before-publication')
                 data = encode(dict(generation=2, zones=[zone(2, 42, 'local.example.net.'),
