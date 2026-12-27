@@ -1,7 +1,8 @@
 # S06 functional review
 
-**Current-source review remains open.** The [routing and referral replay](native-integration-74d2b654/report.json)
-covered 38 daemons in two passes on the [corrected ECS runtime](../s05/RESOLVER-REPLAY-74d2b654.md).
+**Current-source review remains open.** The [routing and referral replay](native-integration-a0e0db54/report.json)
+covered 38 daemons in two passes after the [DNSSEC lifetime correction](../s05/RESOLVER-REPLAY-a0e0db54.md).
+The [previous ECS replay](../s05/RESOLVER-REPLAY-74d2b654.md) retains its original scope.
 The [candidate tests](../material-improvements/README.md) cover client-prefix
 views and online publication. [Q048 and Q049](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#authority-view-and-online-publication-extensions)
 still require live integration and independent review.

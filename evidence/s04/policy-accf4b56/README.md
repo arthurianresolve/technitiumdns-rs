@@ -13,14 +13,15 @@ the original decision records.
 | [Forwarding](forwarding-decisions.json) | 8 | 4 |
 | [Report mode](report-mode-decisions.json) | 16 | 4 |
 
-The separate [feed replay](../feed-status/decisions-06127c1f.json) used
-the [instrumented daemon](../../s03/current-refresh-06127c1f/build.json)
-at `06127c1f`. Two passes of nine isolated loopback cases reproduced
-four candidate pairs. Raw replay checked the profile digests and recovered
-the same outcomes and branch counts. The verifier checks the five source
-spans against the compiled occurrence and branch indices. The [older
-feed report](../feed-status/decisions.json) retains its original source
-and executable checks in the pinned archive.
+The [feed replay](../feed-status/decisions-d91aae8d.json) used the
+[instrumented daemon](../../s03/current-refresh-d91aae8d/build.json) at
+`d91aae8d`. The [previous report](../feed-status/decisions-06127c1f.json)
+failed the executable identity check against this build. Two new passes
+of nine isolated loopback cases reproduced all outcomes and branch counts.
+Only the executable and profile digests changed. Raw replay checked all
+18 profiles against the five compiled conditions. The four proposed pairs
+still await independent review. The [original report](../feed-status/decisions.json)
+retains its source and executable checks in the pinned archive.
 
 Run `python3 -B tools/reference/verify_evidence.py` from the repository
 root. For a fresh feed capture, run the following with the instrumented

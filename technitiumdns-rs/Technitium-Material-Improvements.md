@@ -26,38 +26,20 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-The [validation lifetime correction](../evidence/s05/denial-corpus-647fc959/README.md)
-At `867d4f8b`, four of 18 registered campaigns passed current-source checks:
-the integrated forwarder and three transport harnesses. The other 14 need
-fresh evidence: nine resolver/authority campaigns and five S03 inventory,
-mapping, admission, listener-socket and HTTP checks. Thirteen fail runtime
-binding; client admission reports a source mismatch. The integrated verifier
-passes Q045 and forwarding, then stops at the S03 transport inventory. The
-full verifier rerun at `07908f32` confirmed that stopping point.
-
-The five S03 inventory, mapping, admission, listener-socket and HTTP checks,
-and S04 feed evidence, were refreshed against `13a8b0b8`. The full verifier
-passed 1,288 tests on the earlier `45e0ce2d` candidate. That runtime predates
-`647fc959`, so these reports are historical for current dev. Pair review and
-slice acceptance remain open.
-
-The VM108 replay at `608c18b5` also fails current full-runtime binding at
-`07908f32`. Its cache and resource observations remain valid for that build;
-the [current-source checker](../tools/reference/verify_vm108_cache.py) requires
-a new replay before current-source qualification.
-
-At `07908f32`, the campaign freshness report marks 15 of 18 campaigns for
-requalification and three unchanged. The integrated-forwarder campaign is
-flagged because its broad `tools/reference` input includes checker edits in
-this update; its individual checker passes at `07908f32`. The path report is a
-change signal and does not override the individual result.
+At `71da339c`, all 18 [registered campaigns](../evidence/campaign-inputs.json) passed
+separately after the [DNSSEC lifetime correction](../evidence/s05/denial-corpus-647fc959/README.md).
+The integrated verifier passed S03 and the [S04 feed replay](../evidence/s04/feed-status/README.md),
+then rejected the earlier [minimized NXDOMAIN replay](../evidence/s05/RUNTIME-REPLAY-608C18B5.md#ecs-referrals-and-minimized-names)
+for S05-NEG-MINIMIZED-001. Of 33 later S05 checks run separately, three
+passed and 30 rejected earlier runtime evidence. See the [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+for the remaining evidence and decisions.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
-| Integrated forwarder and nine resolver/authority campaigns | [Current forwarding replay](../evidence/s05/integrated-forwarder-d91aae8d/README.md) and [companion resolver replays](../evidence/s05/RESOLVER-REPLAY-57dc821a.md) | Re-run the nine resolver/authority campaigns and review the 32 forwarding signature differences independently. |
-| Five S03 inventory, mapping, admission, listener-socket and HTTP checks | [13a8b0b8 cohort](../evidence/s03/current-refresh-13a8b0b8/README.md) | Requalify the complete runtime; review proposed pairs, duplicate physical blocks, skipped evaluations and counterless functions. |
+| Integrated forwarding and nine companion campaigns | [Forwarding replay](../evidence/s05/integrated-forwarder-d91aae8d/README.md) and [companion replays](../evidence/s05/RESOLVER-REPLAY-a0e0db54.md) | Review the 32 signature differences per signed run and upstream DO differences. |
+| Five S03 transport checks | [Inventory, mapping and 58 profiles](../evidence/s03/current-refresh-d91aae8d/README.md) | Review eleven proposed pairs, duplicate physical blocks, skipped evaluations and counterless functions. |
 | Three current transport harnesses | [40 profiles at `d91aae8d`](../evidence/s03/receive-harness-d91aae8d/README.md) | Independently review all ten candidate pairs. |
-| S04 feed observations | [13a8b0b8 feed cohort](../evidence/s04/feed-status/README.md) | Re-run against the corrected full runtime; review four proposed pairs. |
+| S04 feed observations outside the registry | [18 profiles](../evidence/s04/feed-status/README.md) | Review four proposed pairs. |
 
 The DNSCrypt input check runs separately from registered replay campaigns.
 The S05 ECS route/view, denial-corpus and VM108 checks also sit outside that

@@ -8,39 +8,22 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-The [validation lifetime correction](s05/denial-corpus-647fc959/README.md)
-at `647fc959` reopened runtime qualification. At `867d4f8b`, four of 18
-registered campaigns passed: the [integrated forwarding replay](s05/integrated-forwarder-d91aae8d/README.md)
-and the [three transport harnesses](s03/receive-harness-d91aae8d/README.md).
-The full verifier at `07908f32` passed Q045 and forwarding, then stopped at
-the S03 transport inventory. Fourteen campaigns still need fresh evidence: the nine
-resolver/authority campaigns and five S03 inventory, mapping, admission,
-listener-socket and HTTP checks. Thirteen fail runtime binding; client
-admission fails its source check.
+At `71da339c`, all 18 [registered campaigns](campaign-inputs.json) passed
+separately after the [DNSSEC lifetime correction](s05/denial-corpus-647fc959/README.md).
+The integrated verifier passed S03 and the [S04 feed replay](s04/feed-status/README.md),
+then rejected the earlier [minimized NXDOMAIN replay](s05/RUNTIME-REPLAY-608C18B5.md#ecs-referrals-and-minimized-names)
+for S05-NEG-MINIMIZED-001. Of 33 later S05 checks run separately, three
+passed and 30 rejected earlier runtime evidence. See the [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+for the remaining evidence and decisions.
 
-Three of 33 later S05 checks passed separately on the corrected runtime: the
-[ordinary denial and lifetime replays](s05/denial-corpus-647fc959/README.md)
-and [original waiter continuations](s05/original-waiter-lifecycle/README.md).
-The remaining 30 reject earlier runtime evidence.
-
-The five S03 checks and S04 feed evidence were refreshed against source
-`13a8b0b8`; focused checks and the 1,288-test full verifier passed on the
-`45e0ce2d` candidate. The `647fc959` runtime change made those reports
-historical. The current full verifier fails at the old S03 inventory's runtime
-binding. The S03 cohort retains zero pair credit and an unset
-critical denominator.
-
-The VM108 mixed-TTL replay at `608c18b5` is also historical. The
-[current-source checker](../tools/reference/verify_vm108_cache.py) rejects its
-recorded full-runtime binding at `07908f32`; the cache and resource results
-remain specific to the recorded build pending a current-runtime replay.
-
-At `07908f32`, the campaign freshness report marks 15 of 18 campaigns for
-requalification and three unchanged. The extra path-level flag is the
-integrated-forwarder campaign: seven changed checker files are under its broad
-`tools/reference` input. Its [individual checker](../tools/reference/verify_integrated_forwarder.py)
-passes at `07908f32`; the freshness report tracks changed inputs and does not
-replace that result.
+The 18 campaigns cover [integrated forwarding](s05/integrated-forwarder-d91aae8d/README.md),
+[nine resolver and authority comparisons](s05/RESOLVER-REPLAY-a0e0db54.md),
+[five transport checks](s03/current-refresh-d91aae8d/README.md) and
+[three transport harnesses](s03/receive-harness-d91aae8d/README.md).
+The [older transport inventory](s03/current-refresh-13a8b0b8/README.md)
+and [feed report](s04/feed-status/decisions-13a8b0b8.json) passed on the
+`45e0ce2d` candidate. Those reports and the [VM108 cache replay](s15/vm108-cache-608c18b5/README.md)
+retain their earlier runtime identities.
 
 ## Requalification after the ECS fix
 
@@ -98,10 +81,10 @@ describe earlier builds.
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. Original telemetry and independent review remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [13a8b0b8 source cohort](s03/current-refresh-13a8b0b8/README.md) | Open. The five refreshed checks are historical after the `647fc959` runtime change; current freshness checks reject that older runtime. Pair credit remains zero, independent review and Q045 remain open, and the release MC/DC denominator is unset. |
-| S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [13a8b0b8 feed cohort](s04/feed-status/README.md) | Open. The feed cohort is historical after the `647fc959` runtime change; current freshness checks reject its older binding. Q047 and the internal per-feed clock remain open. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-57dc821a.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-57dc821a/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-d91aae8d/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
+| S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-a0e0db54.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-a0e0db54/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-608c18b5/README.md) | The VM108 report is historical and fails current full-runtime binding. Re-run before current-source qualification; Q042 and release qualification remain open. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Separate feature configuration. Independent review remains open. |
