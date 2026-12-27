@@ -20,7 +20,10 @@ from ecs_route_reports import validated_routes
 
 FOLDER = ROOT / 'evidence/s05/broad-expiry-routes'
 POSITIONS = ('default', 'conditional', 'native')
-RUST_SHA = 'bf3f93a7d451368873e8d437c0bfc153b4da6d6aaf2ca04a9d42463d8076793e'
+RUST_SHA = {
+    '608c18b5': 'bf3f93a7d451368873e8d437c0bfc153b4da6d6aaf2ca04a9d42463d8076793e',
+    'd91aae8d': 'a95b21a1fc77a11ab805882386e568abe8585d917647d55170b27c6593b124d7',
+}
 GROUP_SHA = '9b5dfd3c92a7b8e70efd3419bf41816dca9cc87e88281cb2abd56abd3e6cd4bb'
 
 

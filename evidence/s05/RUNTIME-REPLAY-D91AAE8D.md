@@ -50,3 +50,40 @@ The [default-feature capture](cache-default-d91aae8d/README.md) and
 [signed capture](cache-signed-d91aae8d/README.md) use distinct binaries.
 Each records both stock behavior and direct cache observations. Both
 retain the original comparison criteria.
+
+## Cache and signed route comparisons
+
+Six schedules used the same stock and observer fixture-root binaries at
+`d91aae8d`. The 760 new Rust processes reproduced the field differences
+against the pinned Technitium controls. Each reply count compares the
+stock daemon with Technitium once. Observer runs check cache state separately.
+
+| Workload | Rust processes | Paired replies | Evidence |
+| --- | ---: | ---: | --- |
+| Zero-cap coexistence | 128 | 704 | [Reports](native-zero-coexistence/rust-d91aae8d.json.gz) · [Comparison](native-zero-coexistence/comparison.json) |
+| Signed UDP denial | 32 | 96 | [Reports](signed-zero-denial/rust-d91aae8d.json.gz) · [Comparison](signed-zero-denial/comparison.json) |
+| Encrypted denial over IPv4 | 192 | 576 | [Reports](encrypted-zero-denial/rust-d91aae8d.json.gz) · [Comparison](encrypted-zero-denial/comparison.json) |
+| Encrypted denial over IPv6 | 192 | 576 | [Reports](ipv6-encrypted-zero-denial/rust-d91aae8d.json.gz) · [Comparison](ipv6-encrypted-zero-denial/comparison.json) |
+| CD and checked queries | 192 | 576 | [Reports](checked-ecs-routes/rust-d91aae8d.json.gz) · [Comparison](checked-ecs-routes/comparison.json) |
+| Positive DNSSEC chains | 24 | 36 | [Reports](pinned-pq-positive/rust-d91aae8d.json.gz) · [Comparison](pinned-pq-positive/comparison.json) |
+
+The first IPv4 encrypted denial capture stopped on timeouts and unexpected
+diagnostics during concurrent builds. The cause remains unconfirmed. Both
+encrypted schedules completed with the original deadlines and comparison
+rules. The [offline reader](../../tools/reference/paired_rust_reports.py)
+checks the compressed digests for both generations before decoding the new
+reports. The original controls remain unchanged.
+
+The [signed-route comparison](do-signature/README.md) used the daemon and
+peer from the [policy replay](pq-dnssec-policy-d91aae8.json). Two native
+runs ([A](do-signature/native-d91aae8d-a.json), [B](do-signature/native-d91aae8d-b.json))
+and two negative runs ([A](do-signature/negative-d91aae8d-a.json), [B](do-signature/negative-d91aae8d-b.json))
+covered 48 Rust processes. The initial runs used a different fixture-root
+binary and were excluded. The replacement pair reproduced their typed
+observations. The [multi-EDE replay](multi-ede-cache-d91aae8d.json)
+recorded a 41,136-byte SERVFAIL in each of four processes.
+
+The [VM108 pressure replay](../s15/vm108-cache-d91aae8d/README.md) used
+ordinary release binaries. All 557,056 replies passed. The candidate avoided
+512 hot refetches while using more CPU and reaching a higher observed
+memory high-water mark in both runs. Median cycle p99 ranges overlapped.

@@ -21,7 +21,10 @@ from verify_signed_zero_denial import digest
 FOLDER = ROOT / 'evidence/s05/source-zero-routes'
 
 POSITIONS = ('default', 'conditional', 'native')
-RUST_SHA = '26c9533c3fed75668f7477ea16e35215ba0f185af01d95e85141dff061655408'
+RUST_SHA = {
+    '608c18b5': '26c9533c3fed75668f7477ea16e35215ba0f185af01d95e85141dff061655408',
+    'd91aae8d': 'e0fdeb29df704486dbde2d9b482f62c7c3c22021f24f0d730b825df929c809c6',
+}
 GROUP_SHA = '912c413305fba303da05ea3272429b495e4959c03e0b55c76cb43a32d02a3a68'
 
 

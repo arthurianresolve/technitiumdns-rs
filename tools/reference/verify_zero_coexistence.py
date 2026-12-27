@@ -221,8 +221,10 @@ def validate(record, role, *, require_current=True):
 
 
 def rust_reports(folder, *, require_current):
-    return candidates(folder, '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
-                      require_current=require_current)
+    return candidates(folder, {
+        '608c18b5': '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
+        'd91aae8d': 'c724917e318728a415a9ae5578ca29d255edb2b3faadf7ac32c9d63324b57188',
+    }, require_current=require_current)
 
 
 def verify(folder=FOLDER, *, require_current=True):

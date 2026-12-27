@@ -11,8 +11,14 @@ import verify_short_source_views as views
 
 
 FOLDER = ROOT / 'evidence/s05/absent-peer-ecs-views'
-RUST_SHA = '2d48a2a386d38adfc08e9d9ccd6075362c046ca0b59144acfcb60ef14b5c11bc'
-COMPARISON_SHA = '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f'
+RUST_SHA = {
+    '608c18b5': '2d48a2a386d38adfc08e9d9ccd6075362c046ca0b59144acfcb60ef14b5c11bc',
+    'd91aae8d': '19aa3e690e0edeb13947e1cd1548af70b09f47c32d4ab066225e2697d6d061f8',
+}
+COMPARISON_SHA = {
+    '608c18b5': '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f',
+    'd91aae8d': '22410ff90e7420a4365d87e19148829a00c01c2f398bf2186518aa983398c666',
+}
 GROUP_SHA = '56e8e021651eddbd3699c90b5d3f7f0966e1dfccdef0d481c9bfe476cc937b94'
 
 

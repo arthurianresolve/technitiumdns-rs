@@ -22,7 +22,10 @@ from verify_zero_coexistence import validate_build
 
 
 FOLDER = ROOT / 'evidence/s05/short-source-routes'
-RUST_SHA = 'd95bcb7fce18577a87fde67266db153d390b8d4bde36dc3ef33af471545ed1fe'
+RUST_SHA = {
+    '608c18b5': 'd95bcb7fce18577a87fde67266db153d390b8d4bde36dc3ef33af471545ed1fe',
+    'd91aae8d': 'c08cb54200b653fef17de3d84a12a705ba2e4082592a87a87697f252164f075f',
+}
 GROUP_SHA = '3738800a0e9aaf111d160db52affc15bbb4455fe078f1f8fa55ea8e13f6d1d02'
 
 

@@ -22,8 +22,14 @@ from verify_short_source_views import validate_replies as validate_parent_replie
 
 
 FOLDER = ROOT / 'evidence/s05/overlap-views'
-RUST_SHA = '8a3f07ed1a26c4135854f065fda256f3d40f8533ef1a471b94d9844f6c59e8e4'
-WITNESS_SHA = 'e6f4250df2050586b7153a9465ce9d655cbfb2514d9be38be585b5f7edc54c20'
+RUST_SHA = {
+    '608c18b5': '8a3f07ed1a26c4135854f065fda256f3d40f8533ef1a471b94d9844f6c59e8e4',
+    'd91aae8d': 'f54d3024bfba502a932251e7b1230ad2d94396ebef6266aef2d0ebb67956a331',
+}
+WITNESS_SHA = {
+    '608c18b5': 'e6f4250df2050586b7153a9465ce9d655cbfb2514d9be38be585b5f7edc54c20',
+    'd91aae8d': '3c090dd9201aa1bf0a19865570117af38d949eaad56f362e8844716426009ae7',
+}
 GROUP_SHA = '504e52d0935f7253ea8277df71651f5f00d6e2b4ec1f1d2c6888ad47c39fd375'
 
 

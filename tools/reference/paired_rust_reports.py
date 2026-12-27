@@ -7,7 +7,29 @@ import json
 from replay_resolver_service import require
 
 
-def candidates(folder, digest, *, require_current, positions=None):
+PREVIOUS = '608c18b5'
+CURRENT = 'd91aae8d'
+
+
+def pinned_replay(folder, stem, digests, label):
+    """Check both generations before decoding the current capture. Never fall back."""
+    require(type(digests) is dict and set(digests) == {PREVIOUS, CURRENT},
+            f'{label} revisions differ')
+    extension = 'json' if stem == 'comparison' else 'json.gz'
+
+    def checked_bytes(revision):
+        path = folder / f'{stem}-{revision}.{extension}'
+        data = path.read_bytes()
+        require(hashlib.sha256(data).hexdigest() == digests[revision],
+                f'{folder.name} {label} digest differs at {revision}')
+        return data
+
+    checked_bytes(PREVIOUS)
+    data = checked_bytes(CURRENT)
+    return json.loads(data if extension == 'json' else gzip.decompress(data))
+
+
+def candidates(folder, digests, *, require_current, positions=None):
     """The calling verifier pins the legacy group and checks each selected record."""
     require(type(require_current) is bool, 'Rust qualification mode must be boolean')
     suffixes = [''] if positions is None else ['-' + position for position in positions]
@@ -15,9 +37,7 @@ def candidates(folder, digest, *, require_current, positions=None):
     if not require_current:
         return {key: json.loads((folder / f'{key}.json').read_bytes()) for key in keys}
 
-    data = (folder / 'rust-608c18b5.json.gz').read_bytes()
-    require(hashlib.sha256(data).hexdigest() == digest, f'{folder.name} Rust replay digest differs')
-    records = json.loads(gzip.decompress(data))
+    records = pinned_replay(folder, 'rust', digests, 'Rust replay')
     require(type(records) is dict and set(records) == set(keys), 'Rust replay roles or positions differ')
     for role in ('stock', 'observer'):
         build = records[role + suffixes[0]]['build']

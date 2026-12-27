@@ -21,7 +21,10 @@ from verify_short_source_ecs import validate_controls, validate_identity, valida
 from verify_signed_zero_denial import digest
 
 FOLDER = ROOT / 'evidence/s05/special-source-cap-routes'
-RUST_SHA = '34ccd696fe125a61d3665168bf4fa28027c78ff3b75293ef48c7d3d1b239b356'
+RUST_SHA = {
+    '608c18b5': '34ccd696fe125a61d3665168bf4fa28027c78ff3b75293ef48c7d3d1b239b356',
+    'd91aae8d': '18e7001daff38b7f3a118529376c647b03a92b0eaec13f18bfff3615b33af987',
+}
 GROUP_SHA = 'db523f4223f2c25dbf8553a5ee8e20313863cbb7330aa7dbd0f2c7dbb7afaee8'
 
 

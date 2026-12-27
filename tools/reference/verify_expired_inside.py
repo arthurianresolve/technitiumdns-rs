@@ -20,7 +20,10 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/expired-inside-source'
-RUST_SHA = 'a4dc52727c7534fe9f6a043ff9781eeb7c3df8766144ca9cbde9453e0cd6f534'
+RUST_SHA = {
+    '608c18b5': 'a4dc52727c7534fe9f6a043ff9781eeb7c3df8766144ca9cbde9453e0cd6f534',
+    'd91aae8d': '075f8d38c5dcd34cd0cd8f90ccdc2641bc84052bd00650a95cac92506ce4b405',
+}
 GROUP_SHA = '94734db215524d40a900f3de7e54e665ea4c6f1b6c5a492136f039ff4e9743e4'
 
 

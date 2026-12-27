@@ -79,8 +79,10 @@ def parents(controls, records):
 
 
 def rust_reports(folder, *, require_current):
-    return candidates(folder, '12e1c0eb954187ec82dab253b4e973faa02b689a98fa8884e1c27729beeb1413',
-                      require_current=require_current, positions=case.load_spec()['positions'])
+    return candidates(folder, {
+        '608c18b5': '12e1c0eb954187ec82dab253b4e973faa02b689a98fa8884e1c27729beeb1413',
+        'd91aae8d': '2d0cd6ce0eebd59d154fadd08d807601feccdbebd7b07dbf0501eaf9fd335c9a',
+    }, require_current=require_current, positions=case.load_spec()['positions'])
 
 
 def verify(folder=FOLDER, *, require_current=True):

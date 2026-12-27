@@ -21,8 +21,14 @@ from verify_signed_zero_denial import digest
 
 ROOT = case.ROOT
 FOLDER = ROOT / 'evidence/s05/source-zero-views'
-RUST_SHA = '6053d1a9ec523aae384dce1fad9768895763987c3ffa5fc9495387173d9553c4'
-WITNESS_SHA = '85b261df7b40b48cb98c24557c0e2b075d1beac884bd82a40fc4c4822dc2295c'
+RUST_SHA = {
+    '608c18b5': '6053d1a9ec523aae384dce1fad9768895763987c3ffa5fc9495387173d9553c4',
+    'd91aae8d': '576b2367a16d1017c90b0199d2a21aada82ebd4b6008c55a2c5ca8df470c158a',
+}
+WITNESS_SHA = {
+    '608c18b5': '85b261df7b40b48cb98c24557c0e2b075d1beac884bd82a40fc4c4822dc2295c',
+    'd91aae8d': '2dedf49379267c39928547498340c4db8164f73cedcbd09dabf778803c5fbe1d',
+}
 GROUP_SHA = '0f3b07a2a9d96b8388cb7301f21a54af6a5dfcd1c2b408fbc02194fa355c7d4c'
 
 

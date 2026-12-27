@@ -208,8 +208,10 @@ def verify_raw_trial(row, folder, role, expected_source='127.0.0.1'):
 
 
 def rust_reports(folder, *, require_current):
-    return candidates(folder, '205f74e900e312c4cea913d348e38ab1aa4ef3fc9c7651e1bcf78804ce84b624',
-                      require_current=require_current, positions=load_spec()['positions'])
+    return candidates(folder, {
+        '608c18b5': '205f74e900e312c4cea913d348e38ab1aa4ef3fc9c7651e1bcf78804ce84b624',
+        'd91aae8d': 'b1e0a0c81ed575ad9a795dcfd688e3bd6d61a6dc445f695861128911640bcdea',
+    }, require_current=require_current, positions=load_spec()['positions'])
 
 
 def verify(folder=FOLDER, raw_root=None, *, require_current=True):

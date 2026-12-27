@@ -20,7 +20,10 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/exact-overlap-routes'
-RUST_SHA = '6fffddb4f9047bba24ee421a4816d82fab4ed6af0c6746342abada55eb139026'
+RUST_SHA = {
+    '608c18b5': '6fffddb4f9047bba24ee421a4816d82fab4ed6af0c6746342abada55eb139026',
+    'd91aae8d': 'b7180baa9023b6e61a0d26bddee0f5145913d5b62a9a5dc917f7ef660c7c4ba4',
+}
 GROUP_SHA = 'a9cd51e628e8329014cb0417f0a18c6c6fcd09b0228d383b30d71ce2763774b3'
 
 

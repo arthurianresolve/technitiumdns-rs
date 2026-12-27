@@ -19,8 +19,14 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/broad-first-routes'
-RUST_SHA = 'f42027d2ef736556f32e8268a9c762cb19a541db666e0295def49c1c8487b746'
-WITNESS_SHA = 'c0eaf3e8c38e42b7a6ef1a53aacba7d5cb7da17e19eec9c9b1831875dd648e58'
+RUST_SHA = {
+    '608c18b5': 'f42027d2ef736556f32e8268a9c762cb19a541db666e0295def49c1c8487b746',
+    'd91aae8d': 'b1ffb2732866410659f1d0b476688c068abd24d35c3e38e4c54b1d2450d36aaa',
+}
+WITNESS_SHA = {
+    '608c18b5': 'c0eaf3e8c38e42b7a6ef1a53aacba7d5cb7da17e19eec9c9b1831875dd648e58',
+    'd91aae8d': 'f90702948a24e14dfc2ed4b19bcea4dd5723178231879562ac84f981459a1cf2',
+}
 GROUP_SHA = '97399733f3a39b9d432b491ae1cf48c2850dd50c89ee427329224a6aad4e3e09'
 
 

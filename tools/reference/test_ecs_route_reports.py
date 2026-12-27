@@ -17,16 +17,21 @@ class RouteReplayTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.folder = Path(work.name)
         self.path = self.folder / 'publication-order.json'
-        self.rust_path = self.folder / 'witnesses-608c18b5.json.gz'
+        self.rust_path = self.folder / 'witnesses-d91aae8d.json.gz'
         self.rows = [dict(role=role, position='default', source_commit='archive', witness={'process': index})
                      for index, role in enumerate(('original', 'stock', 'observer'), 1)]
         self.path.write_text(json.dumps({'orders': self.rows}))
         self.new = [dict(row, source_commit='new') for row in self.rows[1:]]
 
+    def write_pair(self, path, data):
+        archive = path.with_name(path.name.replace('d91aae8d', '608c18b5'))
+        archive.write_bytes(b'{}' if path.suffix == '.json' else gzip.compress(b'{}', mtime=0))
+        path.write_bytes(data)
+        return {'608c18b5': hashlib.sha256(archive.read_bytes()).hexdigest(),
+                'd91aae8d': hashlib.sha256(data).hexdigest()}
+
     def write(self, rows):
-        data = gzip.compress(json.dumps(rows).encode(), mtime=0)
-        self.rust_path.write_bytes(data)
-        return hashlib.sha256(data).hexdigest()
+        return self.write_pair(self.rust_path, gzip.compress(json.dumps(rows).encode(), mtime=0))
 
     def test_only_rust_witnesses_are_replaced(self):
         self.assertEqual(paired_witnesses(self.path, 'orders', '', require_current=False)['orders'], self.rows)
@@ -46,9 +51,8 @@ class RouteReplayTests(unittest.TestCase):
 
     def test_ttl_comparison_is_pinned_separately(self):
         (self.folder / 'comparison.json').write_text('{"ttl": 168}')
-        path = self.folder / 'comparison-608c18b5.json'
-        path.write_text('{"ttl": 192}')
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        path = self.folder / 'comparison-d91aae8d.json'
+        digest = self.write_pair(path, b'{"ttl": 192}')
         self.assertEqual(paired_comparison(self.folder, digest, require_current=False), {'ttl': 168})
         self.assertEqual(paired_comparison(self.folder, digest, require_current=True), {'ttl': 192})
         path.write_text('{"ttl": 168}')
@@ -64,8 +68,8 @@ class RouteReplayTests(unittest.TestCase):
 
         def load(controls=()):
             data = gzip.compress(json.dumps(reports).encode(), mtime=0)
-            (self.folder / 'rust-608c18b5.json.gz').write_bytes(data)
-            return validated_routes(self.folder, hashlib.sha256(data).hexdigest(),
+            digests = self.write_pair(self.folder / 'rust-d91aae8d.json.gz', data)
+            return validated_routes(self.folder, digests,
                                     lambda record, *args, **kwargs: {record['pid']},
                                     legacy=False, require_current=True, controls=controls)
 

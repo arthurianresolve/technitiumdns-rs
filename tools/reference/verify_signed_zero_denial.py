@@ -348,8 +348,10 @@ def verify_raw_trial(row, folder, role):
 
 
 def rust_reports(folder, *, require_current):
-    return candidates(folder, 'acbca6205e1d8cba3d105bece44ff4210673257e9dfbac920058e5db9f916b2d',
-                      require_current=require_current)
+    return candidates(folder, {
+        '608c18b5': 'acbca6205e1d8cba3d105bece44ff4210673257e9dfbac920058e5db9f916b2d',
+        'd91aae8d': 'ed484d96764477f2d32221b944a21d815809a46c5530b507c3809c3cf32a6921',
+    }, require_current=require_current)
 
 
 def verify(folder=FOLDER, raw_root=None, *, require_current=True):
