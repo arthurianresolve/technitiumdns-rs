@@ -15,8 +15,10 @@ ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_listener_tls_current.py'
 PRE_TTL = ROOT / 'evidence/s03/listener-tls-current-22a45fd9'
 PRE_TTL_SHA = 'dd152017e7422025b05c7eec12d0c56a17e80baf68d60240872cf3eec671790f'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-d91aae8d'
-GROUP_SHA = '098b6a3763084303051c28e68e9730155f829b0168f21bef0544d9d322b6da4d'
+PRE_EXPIRY = ROOT / 'evidence/s03/listener-tls-current-d91aae8d'
+PRE_EXPIRY_SHA = '098b6a3763084303051c28e68e9730155f829b0168f21bef0544d9d322b6da4d'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-a7330b6f'
+GROUP_SHA = '3eaba994b0443e7305bc0d69e315be6d84981952de325a2b9d93679d42cbd814'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',
@@ -193,9 +195,10 @@ def validate_repetition(reports, *, current=True):
 def verify():
     require(GROUP_SHA is not None, 'current listener TLS capture is not pinned')
     from reviewed_evidence import verify_group
-    archived = [PRE_TTL / name for name in ('a.json', 'b.json')]
-    verify_group(ROOT, archived, PRE_TTL_SHA, 'archived listener TLS harness')
-    validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
+    for folder, digest in ((PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA)):
+        archived = [folder / name for name in ('a.json', 'b.json')]
+        verify_group(ROOT, archived, digest, f'archived {folder.name}')
+        validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
     paths = [FOLDER / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, paths, GROUP_SHA, 'current listener TLS harness')
     return validate_repetition([json.loads(path.read_bytes()) for path in paths])

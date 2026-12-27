@@ -20,8 +20,10 @@ PRIOR = ROOT / 'evidence/s03/release-harness-8f28c25d'
 PRIOR_SHA = 'c3d17f2bf1a0c66a626c25bfa0b4c8dc86e16b5525d84b7419df090dd13c5483'
 PRE_TTL = ROOT / 'evidence/s03/release-harness-current-30cd01f2'
 PRE_TTL_SHA = '7bc407d1b6ccad7a0c65c22b26f71e7dc0534abf64e28c73f2c09b4dff7ee83d'
-FOLDER = ROOT / 'evidence/s03/release-harness-current-d91aae8d'
-GROUP_SHA = 'd05e648792343b8565975808deb98ca119bf3ba50d24e12d7472e185e40e51ca'
+PRE_EXPIRY = ROOT / 'evidence/s03/release-harness-current-d91aae8d'
+PRE_EXPIRY_SHA = 'd05e648792343b8565975808deb98ca119bf3ba50d24e12d7472e185e40e51ca'
+FOLDER = ROOT / 'evidence/s03/release-harness-current-a7330b6f'
+GROUP_SHA = '91d59e9671a398fee1c07cca779d38f24953bae363ea6fdaa2178baac21958bb'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
@@ -145,7 +147,7 @@ def validate_repetition(reports, *, current=True):
 def verify():
     require(GROUP_SHA is not None, 'release-harness campaign is not qualified')
     from reviewed_evidence import verify_group
-    for folder, digest in ((ARCHIVE, ARCHIVE_GROUP_SHA), (PRIOR, PRIOR_SHA), (PRE_TTL, PRE_TTL_SHA)):
+    for folder, digest in ((ARCHIVE, ARCHIVE_GROUP_SHA), (PRIOR, PRIOR_SHA), (PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, folder.name)
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
