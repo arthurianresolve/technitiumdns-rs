@@ -7,13 +7,16 @@ import json
 from replay_resolver_service import require
 
 
-PREVIOUS = '608c18b5'
-CURRENT = 'd91aae8d'
+ARCHIVES = ('608c18b5', 'd91aae8d')
+CURRENT = 'a7330b6f'
+# These schedules were repeated with nonblocking daemon shutdown.
+VIEW_REPLAYS = {'overlap-views': '946a9264', 'source-zero-views': '946a9264'}
 
 
 def pinned_replay(folder, stem, digests, label):
-    """Check both generations before decoding the current capture. Never fall back."""
-    require(type(digests) is dict and set(digests) == {PREVIOUS, CURRENT},
+    """Check every archived digest before decoding the current capture."""
+    current = VIEW_REPLAYS.get(folder.name, CURRENT)
+    require(type(digests) is dict and set(digests) == {*ARCHIVES, current},
             f'{label} revisions differ')
     extension = 'json' if stem == 'comparison' else 'json.gz'
 
@@ -24,8 +27,9 @@ def pinned_replay(folder, stem, digests, label):
                 f'{folder.name} {label} digest differs at {revision}')
         return data
 
-    checked_bytes(PREVIOUS)
-    data = checked_bytes(CURRENT)
+    for revision in ARCHIVES:
+        checked_bytes(revision)
+    data = checked_bytes(current)
     return json.loads(data if extension == 'json' else gzip.decompress(data))
 
 

@@ -224,6 +224,7 @@ def rust_reports(folder, *, require_current):
     return candidates(folder, {
         '608c18b5': '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
         'd91aae8d': 'c724917e318728a415a9ae5578ca29d255edb2b3faadf7ac32c9d63324b57188',
+        'a7330b6f': '1a50029a33d8a07b7955758828c10ed668c50fbf429fbe91519591d14f2fd3e2',
     }, require_current=require_current)
 
 

@@ -6,6 +6,8 @@ import hashlib
 from importlib import import_module
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 from compare_resolver_validation import same_record
 from ecs_route_reports import POSITIONS
@@ -93,6 +95,30 @@ def export(path, data):
     print(hashlib.sha256(compressed).hexdigest(), path.name)
 
 
+def capture_routes(campaign, raw_root, executables, observer_source):
+    """Run one role and position at a time, keeping the declared trial parallelism."""
+    require(campaign in CAMPAIGNS, 'unknown ECS route campaign')
+    collector = Path(__file__).with_name(f'capture_{campaign}.py')
+    require(collector.is_file() and observer_source.is_dir(), 'ECS collector or observer source missing')
+    require(set(executables) == {'stock', 'observer'}, 'expected stock and observer executables')
+    for binary in executables.values():
+        require(binary.is_file() and binary.with_name('build.json').is_file(),
+                'ECS daemon or adjacent build record missing')
+    require(not executables['stock'].samefile(executables['observer']), 'ECS observer substituted for stock')
+    raw_root.mkdir(mode=0o700, parents=True)
+    for position in POSITIONS:
+        for role in ('stock', 'observer'):
+            binary = executables[role].absolute()
+            output = raw_root / f'{campaign}-{role}-{position}'
+            command = [sys.executable, '-B', str(collector), 'capture', '--role', role,
+                       '--position', position, '--output', str(output.absolute()), '--daemon', str(binary),
+                       '--build-info', str(binary.with_name('build.json'))]
+            if role == 'observer':
+                command.extend(['--observer-source', str(observer_source.absolute())])
+            with output.with_suffix('.log').open('xb') as log:
+                subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('campaign', choices=CAMPAIGNS)
@@ -100,8 +126,14 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--stock', type=Path, required=True)
     parser.add_argument('--observer', type=Path, required=True)
+    parser.add_argument('--capture', type=Path, metavar='OBSERVER_SOURCE',
+                        help='collect six isolated runs serially into a new private raw root before auditing')
     args = parser.parse_args()
-    reports, witnesses = audit_records(args.campaign, args.raw_root, dict(stock=args.stock, observer=args.observer))
+    executables = dict(stock=args.stock, observer=args.observer)
+    if args.capture is not None:
+        require(not args.output.exists(), 'ECS export destination already exists')
+        capture_routes(args.campaign, args.raw_root, executables, args.capture)
+    reports, witnesses = audit_records(args.campaign, args.raw_root, executables)
     revision = reports['stock-default']['source_commit'][:8]
     count = sum(len(report['results']) for report in reports.values())
     require(len(witnesses) == (count if args.campaign in WITNESS_CAMPAIGNS else 0),

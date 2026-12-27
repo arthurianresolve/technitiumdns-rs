@@ -24,6 +24,7 @@ FOLDER = ROOT / 'evidence/s05/special-source-cap-routes'
 RUST_SHA = {
     '608c18b5': '34ccd696fe125a61d3665168bf4fa28027c78ff3b75293ef48c7d3d1b239b356',
     'd91aae8d': '18e7001daff38b7f3a118529376c647b03a92b0eaec13f18bfff3615b33af987',
+    'a7330b6f': '0d265ddac670b3502cf79535356856b8a13be7d1f98cd533329d1c0e7d565e12',
 }
 GROUP_SHA = 'db523f4223f2c25dbf8553a5ee8e20313863cbb7330aa7dbd0f2c7dbb7afaee8'
 

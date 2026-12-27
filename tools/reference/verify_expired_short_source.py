@@ -22,6 +22,7 @@ FOLDER = ROOT / 'evidence/s05/expired-short-source'
 RUST_SHA = {
     '608c18b5': '3c803dec8b52e5a000c333347f114a982a2d3e7ecc53954fb68a75edda7f6438',
     'd91aae8d': 'bd2d843251f9272f6abae1f2803c1f5479d6f16d260f325b099792ef9db35a56',
+    'a7330b6f': 'a198c20da12393e98e56db641e9eecc1b1d468e863fbfd6116b9158b7f8fcdf1',
 }
 GROUP_SHA = 'c0e157372391cf3e63276e08f707a41a3656eb759ba318aabd5d24d83f0369ef'
 

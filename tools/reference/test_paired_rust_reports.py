@@ -17,7 +17,9 @@ class CandidateReportTests(unittest.TestCase):
         self.folder = Path(work.name)
         self.archive = self.folder / 'rust-608c18b5.json.gz'
         self.archive.write_bytes(gzip.compress(b'{}', mtime=0))
-        self.path = self.folder / 'rust-d91aae8d.json.gz'
+        self.previous = self.folder / 'rust-d91aae8d.json.gz'
+        self.previous.write_bytes(gzip.compress(b'{"archive": 2}', mtime=0))
+        self.path = self.folder / 'rust-a7330b6f.json.gz'
         self.reports = {f'{role}-{pos}': {'build': {'role': role}} for role in ('stock', 'observer')
                         for pos in ('default', 'native')}
 
@@ -25,10 +27,26 @@ class CandidateReportTests(unittest.TestCase):
         data = gzip.compress(json.dumps(self.reports).encode(), mtime=0)
         self.path.write_bytes(data)
         return {'608c18b5': hashlib.sha256(self.archive.read_bytes()).hexdigest(),
-                'd91aae8d': hashlib.sha256(data).hexdigest()}
+                'd91aae8d': hashlib.sha256(self.previous.read_bytes()).hexdigest(),
+                'a7330b6f': hashlib.sha256(data).hexdigest()}
 
     def load(self, digests, current=True):
         return candidates(self.folder, digests, require_current=current, positions=['default', 'native'])
+
+    def test_repeated_view_schedules_require_the_corrected_collector(self):
+        for name in ('overlap-views', 'source-zero-views'):
+            with self.subTest(name=name):
+                folder = self.folder / name
+                folder.mkdir()
+                digests = self.write()
+                with self.assertRaisesRegex(ValueError, 'revisions differ'):
+                    candidates(folder, digests, require_current=True)
+                for path in (self.archive, self.previous):
+                    (folder / path.name).write_bytes(path.read_bytes())
+                (folder / 'rust-946a9264.json.gz').write_bytes(self.path.read_bytes())
+                digests['946a9264'] = digests.pop('a7330b6f')
+                self.assertEqual(candidates(folder, digests, require_current=True,
+                                            positions=['default', 'native']), self.reports)
 
     def test_digest_precedes_decompression(self):
         digest = self.write()
@@ -57,12 +75,21 @@ class CandidateReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'digest differs at 608c18b5'):
             self.load(digests)
 
+    def test_second_archive_cannot_be_ignored_or_replaced(self):
+        digests = self.write()
+        self.previous.write_bytes(self.archive.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'digest differs at d91aae8d'):
+            self.load(digests)
+        del digests['d91aae8d']
+        with self.assertRaisesRegex(ValueError, 'revisions differ'):
+            self.load(digests)
+
     def test_current_capture_cannot_fall_back_to_archive(self):
         digests = self.write()
         self.path.unlink()
         with self.assertRaises(FileNotFoundError):
             self.load(digests)
-        del digests['d91aae8d']
+        del digests['a7330b6f']
         with self.assertRaisesRegex(ValueError, 'revisions differ'):
             self.load(digests)
 

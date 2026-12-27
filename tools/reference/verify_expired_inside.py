@@ -23,6 +23,7 @@ FOLDER = ROOT / 'evidence/s05/expired-inside-source'
 RUST_SHA = {
     '608c18b5': 'a4dc52727c7534fe9f6a043ff9781eeb7c3df8766144ca9cbde9453e0cd6f534',
     'd91aae8d': '075f8d38c5dcd34cd0cd8f90ccdc2641bc84052bd00650a95cac92506ce4b405',
+    'a7330b6f': 'b677a91cb66aa83717b1cb878fe129f4932e7e5295016761a81140351ab99d4c',
 }
 GROUP_SHA = '94734db215524d40a900f3de7e54e665ea4c6f1b6c5a492136f039ff4e9743e4'
 
