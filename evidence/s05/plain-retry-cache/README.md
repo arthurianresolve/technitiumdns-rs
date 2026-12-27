@@ -25,6 +25,13 @@ controls also pass the existing frozen original comparator, establishing
 that the disposable runner extension preserves the earlier schedule.
 The shared C# runner and legacy checker remain unchanged.
 
+At `d91aae8d`, the [stock](stock-d91aae8d.json) and
+[observer](observer-d91aae8d.json) runs used the [default cache builds](../cache-default-d91aae8d/README.md).
+Both reproduced the table above. The eight Rust processes ran in separate
+loopback namespaces against the same fixture as the four retained original
+processes. The [checker](../../../tools/reference/verify_plain_retry.py)
+requires identical client outcomes and peer work across the two Rust builds.
+
 The [stock](stock-608c18b5.json) and [observer](observer-608c18b5.json)
 runs at `608c18b5` used the [default-feature cache builds](../cache-default-608c18b5/README.md).
 Both executables produced identical client and peer outcomes in isolated

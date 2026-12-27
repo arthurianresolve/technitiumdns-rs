@@ -8,13 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `71da339c`, all 18 [registered campaigns](campaign-inputs.json) passed
-separately after the [DNSSEC lifetime correction](s05/denial-corpus-647fc959/README.md).
-The integrated verifier passed S03 and the [S04 feed replay](s04/feed-status/README.md),
-then rejected the earlier [minimized NXDOMAIN replay](s05/RUNTIME-REPLAY-608C18B5.md#ecs-referrals-and-minimized-names)
-for S05-NEG-MINIMIZED-001. Of 33 later S05 checks run separately, three
-passed and 30 rejected earlier runtime evidence. See the [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-for the remaining evidence and decisions.
+At `711d286d`, all 18 [registered campaigns](campaign-inputs.json) and
+eleven of the 33 later S05 checks passed separately. The integrated verifier
+passed the [refreshed resolver checks](s05/RUNTIME-REPLAY-D91AAE8D.md)
+and stopped at the [VM108 pressure comparison](s15/vm108-cache-608c18b5/README.md).
+That comparison and 21 other checks still use earlier runtime evidence.
+The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+tracks remaining evidence and independent decisions.
 
 The 18 campaigns cover [integrated forwarding](s05/integrated-forwarder-d91aae8d/README.md),
 [nine resolver and authority comparisons](s05/RESOLVER-REPLAY-a0e0db54.md),

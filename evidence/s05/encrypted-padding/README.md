@@ -22,6 +22,12 @@ question, A data, flags, padding, TTL, selected route and cache records. Raw
 packets, TLS credentials and logs remain outside Git. Existing fixtures leave
 the new capture options disabled.
 
+The [replay at `bda7b2f8`](rust-regression-bda7b2f8.json) used the same
+ordinary daemon as the [default cache checks](../cache-default-d91aae8d/README.md).
+Both isolated runs passed. Across 16 replies, padding stayed on the
+encrypted upstream hop and warm reads required no additional peer queries.
+The collector reconstructed the report from the retained build and trial logs.
+
 At `7e69d01d` the [ordinary Rust daemon regression](rust-regression-7e69d01d.json)
 passed twice with the [default-feature cache](../cache-default-608c18b5/README.md)
 daemon hash `8afbb5e4…`. The [earlier run](rust-regression.json) retains
@@ -47,6 +53,6 @@ loopback namespaces. Add `--audit WORK/report.json` to reconstruct the
 report from the retained binaries and logs without rebuilding.
 
 The [offline checker](../../../tools/reference/verify_encrypted_padding.py)
-and rejection tests verify the original and both Rust reports without .NET. The listed functional
+and rejection tests verify the original and the Rust reports without .NET. The listed functional
 gap is closed. Query-padding opt-in policy, structural coverage and independent
 compatibility approval remain separate decisions and acceptance work.
