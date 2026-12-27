@@ -13,11 +13,11 @@ evidence; historical reports remain immutable within their recorded scope.
 
 | Work group | Requirement | Existing capability and required work | Status |
 | --- | --- | --- | --- |
-| S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | Native implementation and held-peer regressions added; full qualification open |
+| S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | [All 16 counters checked in 72 native processes](stale-ttl-d465cf5e/README.md#cache-state-and-counters). Broader qualification open |
 | S05-A / P0 | Foreground capacity protection | Native prefetch currently shares the full worker budget. Add configurable foreground reservation and independent prefetch/refresh limits, keeping sharing, cancellation and ownership intact. | Native implementation and held-peer regressions added; full qualification open |
 | S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Opt-in bounded native DS/DNSKEY reuse added; signed and UDP regressions pass; review/comparison open |
 | S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Opt-in adaptive explicit-forwarder scheduling and physical peer regressions added; review/comparison open |
-| S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native optional control and TTL regressions added; comparison/review open |
+| S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | [Configured comparison and signed expiry replay](stale-ttl-d465cf5e/README.md) complete. Independent review open |
 | S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. Independent DNSSEC review precedes proof admission and synthesis. | The [three signed schedules](denial-corpus-8564f04e/README.md) exercised 71 of 97 IDs. The other 26, remaining variations and George Dietrichsbruckner’s review are open. Aggressive synthesis remains disabled. |
 | S05-E / P2 | Indexed ECS cache selection | Preserve exact-source fallback, scope-zero distinctions, expiry/accounting and per-view isolation. Compare a prefix-index candidate against the current scanner in representative daemon workloads. | Measurement required before adoption |
 | S05-E / P2 | Optional persistent positive cache | Evaluate cold-start benefit and I/O/memory cost. A candidate must enforce expiration, clock rollback handling, trust/configuration generation, isolation and admission budgets. | Measurement required before adoption |
@@ -99,6 +99,14 @@ comparisons for these intentional differences remain pending.
 prior retry-derived TTL or 30 seconds. It never changes `stale_secs`,
 `stale_retry_secs` or `stale_wait_ms`. Existing rendering caps secure stale TTLs
 at the remaining signature lifetime and refuses expired signatures.
+
+In the [Q027 comparison](stale-ttl-d465cf5e/README.md), Technitium waited
+for refresh at zero and advertised the reset interval after failure at 7.
+Rust served stale at zero and retained 7 across both retry settings. The
+[16 counters](stale-ttl-d465cf5e/README.md#cache-state-and-counters) reconciled
+240 requests, including 100 stale responses, with 152 peer exchanges.
+At [exact expiry](stale-ttl-d465cf5e/README.md#exact-signature-expiry) the
+daemon withheld stale addresses and cached denials in all 20 processes.
 
 `Service::counters()` returns a shared read-only handle. SIGUSR1 prints
 `resolver_counters version=1 mode=native` after the S03 transport snapshot.

@@ -27,8 +27,9 @@ The [resolver](../../../crates/tdns-resolver/src/reply.rs) uses one
 wall-clock reading for signature eligibility and outgoing TTLs. Cached
 and stale replies still require time strictly before expiration. The
 serial-number regression covers both ordinary and wrapping intervals.
-The daemon checks cover immediate refetch. The stale reuse rule has
-separate Rust coverage.
+These daemon checks cover immediate refetch. The [later outage replay](../stale-ttl-d465cf5e/README.md#exact-signature-expiry)
+also verified that the daemon withheld cached denials and stale addresses
+at equality. It extends an existing ID.
 
 ## Observations
 

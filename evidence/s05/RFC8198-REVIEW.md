@@ -19,6 +19,11 @@ repeated the 59 and added six distinct cases. The [expiry and NSEC3 replay](deni
 added six more, bringing ordinary daemon coverage to 71 of 97 IDs. The
 remaining 26 IDs, family variations and independent review remain open.
 
+In the [outage replay](stale-ttl-d465cf5e/README.md#exact-signature-expiry),
+previously cached NSEC and NSEC3 denials became unusable at the exact
+signature expiration second. This extends an existing ordinary cache case.
+It gives no credit for proof reuse across questions.
+
 Scope: RFC 8198 NSEC and NSEC3 denial-proof reuse for S05-VALIDATION-002 / Q040.
 Review against [RFC 8198](https://www.rfc-editor.org/rfc/rfc8198), RFC 4035,
 RFC 5155, RFC 6840, RFC 8020 and RFC 9276. These references identify the required

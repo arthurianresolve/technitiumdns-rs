@@ -8,12 +8,16 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `541f39b2`, the [integrated verifier](../tools/reference/verify_evidence.py)
-passed through S07 transfer checks, including **1,338 reference tests**.
-All 18 [registered campaigns](campaign-inputs.json) and all 34
+At `faaa2a34`, the [integrated verifier](../tools/reference/verify_evidence.py)
+passed through S07 transfer checks, including **1,349 reference tests**.
+All 18 [registered campaigns](campaign-inputs.json) and all 36
 [additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 also passed separately. The [input check](../tools/reference/evidence_freshness.py)
 reported no changed or missing campaign inputs after requalification.
+
+The first run exhausted temporary space while copying an S03 supplement.
+The isolated test and the complete verifier then passed with a private,
+disk-backed `TMPDIR`. All assertions and fixture digests stayed unchanged.
 
 The [S03 inventory](s03/current-refresh-a7330b6f/README.md) accounts for
 all 3,536 branch records. All 58 daemon profiles, 40 separate
@@ -33,7 +37,9 @@ verified 557,056 replies and avoided 512 hot refetches.
 
 These checks include recorded differences. The [S05 queue](s05/COMPATIBILITY-ADJUDICATION.md)
 keeps the remaining case-specific evidence and independent decisions open.
-Three signed schedules exercised 71 of 97 Q040 denial cases.
+Three signed schedules exercised 71 of 97 Q040 denial cases. The
+[stale TTL and outage checks](s05/stale-ttl-d465cf5e/README.md) extend
+the exact-expiration case and record 36 differences in 108 paired replies.
 
 The [zero-cap](s05/native-zero-coexistence/README.md) and
 [signed UDP denial](s05/signed-zero-denial/README.md) schedules also have

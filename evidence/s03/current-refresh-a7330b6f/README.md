@@ -40,6 +40,12 @@ The release denominator and accepted coverage remain open.
 
 ## Offline verification
 
+At `faaa2a34`, the [registered checks](../../campaign-inputs.json) repeated
+the five checks below and all three harness checks against the same runtime.
+The inventory again accounted for all 3,536 records with zero unresolved.
+All 15 inventory and 13 mapping rejection controls passed. The 122 functions
+without linked counters remain visible for coverage review.
+
 Run the five checks from the repository root with Git history available.
 The [harness checks](../receive-harness-a7330b6f/README.md) use separate reports.
 

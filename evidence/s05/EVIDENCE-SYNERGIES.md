@@ -9,14 +9,20 @@ before reusing a build.
 The [native replay](NATIVE-REPLAY-A7330B6F.md) cleared the S05-ECS-001
 zero-cap mismatch. The [DNSSEC replay](DNSSEC-REPLAY-A7330B6F.md) covers
 the algorithm 19 forks, ZSK and KSK transitions, BIND, PowerDNS and
-policy checks that precede the 34 additional comparisons.
+policy checks that precede the 36 additional comparisons.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
 result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
 uses the same checks, inputs and order as the integrated verifier. It
 continues after a source mismatch and exits nonzero if any check fails.
 
-All 34 checks passed at `541f39b2`. The [three Q040 schedules](denial-corpus-8564f04e/README.md)
+All 36 checks passed at `faaa2a34`. The two [stale TTL checks](stale-ttl-d465cf5e/README.md)
+combine the configured Technitium comparison and native counters with a
+signed outage replay. Only `S05-STALE-REPLY-TTL` moved to decision only.
+Of 91 pending rows, 49 need further case-specific evidence and 42 await
+decisions without additional measurements listed.
+
+The earlier 34 checks passed at `541f39b2`. The [three Q040 schedules](denial-corpus-8564f04e/README.md)
 and [original waiter lifecycle](original-waiter-lifecycle/README.md)
 passed first. The [default cache](cache-default-48af38e9/README.md),
 [plain retry](plain-retry-cache/README.md), [padding](encrypted-padding/README.md)
@@ -25,7 +31,7 @@ the total to 12 at `fa53ed8f`. The [VM108 pressure trial](../s15/vm108-cache-a73
 and [signed-route and multi-EDE comparisons](do-signature/README.md#replay-after-the-signature-expiry-correction)
 brought it to 15 at `98ea28b8`.
 
-The primary captures for the final 19 checks shared two daemon images. The [last two view schedules](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
+The primary captures for 19 of those checks shared two daemon images. The [last two view schedules](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
 used a corrected collector and separate builds with matching executable
 digests. Run the [six role and position captures](ECS-ROUTE-REPLAY-A7330B6F.md#repeating-the-six-captures)
 serially on memory-constrained hosts. Complete the captures before
