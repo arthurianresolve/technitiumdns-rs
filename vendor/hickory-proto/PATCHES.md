@@ -38,3 +38,12 @@ VeriSign runtime code is linked.
 Hickory retains its upstream MIT/Apache-2.0 licensing. The `ml-dsa` crate is
 Apache-2.0 OR MIT. See the upstream licenses and the workspace dependency lock
 for exact package versions and checksums.
+
+## S05-DNAME-REDIRECTION
+
+Represent DNAME as typed name RDATA for RFC 6672 validation. Its target is
+emitted without name compression and lowercased only for DNSSEC canonical
+encoding; the ordinary wire spelling is preserved. Binary and text parsing,
+record-type identity, display and serialization use the same representation.
+The wire/canonical regression is in `src/rr/rdata/name.rs`; signed alias
+validation is exercised by `crates/tdns-resolver/tests/dname_resolution.rs`.

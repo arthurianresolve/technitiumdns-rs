@@ -95,18 +95,53 @@ macro_rules! name_rdata {
 }
 
 name_rdata!(CNAME, RDataEncoding::StandardRecord);
+name_rdata!(DNAME, RDataEncoding::Canonical);
 name_rdata!(NS, RDataEncoding::StandardRecord);
 name_rdata!(PTR, RDataEncoding::StandardRecord);
 name_rdata!(ANAME, RDataEncoding::Other);
 
 #[cfg(test)]
 mod tests {
-    use alloc::string::ToString;
+    use alloc::{string::ToString, vec::Vec};
 
     use super::*;
 
     #[test]
     fn test_it_to_string_should_not_stack_overflow() {
         assert_eq!(PTR("abc.com".parse().unwrap()).to_string(), "abc.com");
+    }
+
+    #[test]
+    fn dname_target_is_uncompressed_and_dnssec_canonicalizes_its_case() {
+        let target = Name::from_ascii("TaRgEt.ExAmPlE.").unwrap();
+        let data = DNAME(target.clone());
+        let mut bytes = Vec::new();
+        let start = {
+            let mut encoder = BinEncoder::new(&mut bytes);
+            target.emit(&mut encoder).unwrap();
+            let start = encoder.len();
+            data.emit(&mut encoder).unwrap();
+            start
+        };
+        assert_eq!(&bytes[start..], target.to_bytes().unwrap());
+        assert_eq!(
+            DNAME::read(&mut BinDecoder::new(&bytes[start..])).unwrap(),
+            data
+        );
+        let mut canonical = Vec::new();
+        let mut encoder = BinEncoder::new(&mut canonical);
+        encoder.set_canonical_form(true);
+        data.emit(&mut encoder).unwrap();
+        assert_eq!(
+            canonical,
+            Name::from_ascii("target.example.")
+                .unwrap()
+                .to_bytes()
+                .unwrap()
+        );
+        assert_eq!(
+            RData::try_from_str(RecordType::DNAME, "TaRgEt.ExAmPlE.").unwrap(),
+            data.into_rdata()
+        );
     }
 }

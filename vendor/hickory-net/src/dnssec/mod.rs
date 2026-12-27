@@ -93,6 +93,7 @@ fn pq_path_required(rrset: &RecordSet) -> ProofError {
 }
 
 mod authenticated_cache;
+mod dname;
 pub use authenticated_cache::{AuthenticatedCache, AuthenticatedCacheMonitor};
 
 /// Performs DNSSEC validation of all DNS responses from the wrapped DnsHandle
@@ -339,7 +340,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 options,
                 current_time,
                 &proofs,
-                inspect_ds_signal,
+                RrsetSection::Answer { inspect_ds_signal },
             )
             .await;
         // A proven explicit CNAME cannot coexist with DS at its owner. A
@@ -356,10 +357,10 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             return Ok(message);
         }
         let authorities = self
-            .verify_rrsets(&query, authorities, options, current_time, &proofs, false)
+            .verify_rrsets(&query, authorities, options, current_time, &proofs, RrsetSection::Other)
             .await;
         let additionals = self
-            .verify_rrsets(&query, additionals, options, current_time, &proofs, false)
+            .verify_rrsets(&query, additionals, options, current_time, &proofs, RrsetSection::Other)
             .await;
 
         // If we have any wildcard records, they must be validated with covering
@@ -546,8 +547,13 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         options: DnsRequestOptions,
         current_time: u32,
         response: &ResponseProofs,
-        inspect_ds_signal: bool,
+        section: RrsetSection,
     ) -> Vec<Record> {
+        let aliases = if matches!(section, RrsetSection::Answer { .. }) {
+            dname::unsigned_alias_owners(&records)
+        } else {
+            Vec::new()
+        };
         // In order of first appearance: the records are rebuilt in this order, and a
         // hash order would shuffle a CNAME chain the recursor has already ordered.
         let mut rrset_types: Vec<(Name, RecordType)> = Vec::new();
@@ -568,7 +574,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                                 | RecordType::NSEC3
                                 | RecordType::SOA
                         )
-                        || (inspect_ds_signal
+                        || (matches!(section, RrsetSection::Answer { inspect_ds_signal: true })
                             && kind == RecordType::CNAME
                             && rr.name == query.name))
             })
@@ -610,6 +616,17 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
             let mut rrset = RecordSet::new(name.clone(), record_type, 0);
             rrset.set_records(current_rrset);
             rrset.set_rrsigs(current_rrsigs);
+
+            if record_type == RecordType::CNAME && aliases.contains(&name) {
+                // Synthesized CNAMEs have no RRSIG. Defer their proof until the
+                // DNAME has been checked, regardless of record order. Until
+                // then they must not inherit any caller-supplied proof status.
+                for mut record in rrset.into_parts().records {
+                    record.proof = Proof::Bogus;
+                    return_records.push(record);
+                }
+                continue;
+            }
 
             debug!(
                 "verifying: {name} record_type: {record_type}, rrsigs: {rrsig_len}",
@@ -730,6 +747,7 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
         // Add back all the RRSIGs and any records that were not verified
         return_records.extend(rrsigs);
         return_records.extend(records);
+        dname::authenticate_aliases(&mut return_records, &aliases);
         return_records
     }
 
@@ -2259,6 +2277,12 @@ impl ValidationCache {
             .lock()
             .insert(key, (Instant::now() + ttl.clamp(min, max), proof));
     }
+}
+
+#[derive(Clone, Copy)]
+enum RrsetSection {
+    Answer { inspect_ds_signal: bool },
+    Other,
 }
 
 struct ResponseProofs {
