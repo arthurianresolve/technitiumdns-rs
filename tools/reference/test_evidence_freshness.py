@@ -144,3 +144,50 @@ class TransportHarnessInputs(unittest.TestCase):
                      'transport-listener-tls-current'):
             with self.subTest(campaign=name):
                 self.assertFalse(set(SOURCE_PATHS).difference(inputs[name]))
+
+class CampaignManifestInputs(unittest.TestCase):
+    def test_registered_inputs_cover_submitted_build_manifests(self):
+        import cache_maintenance_evidence
+        import doq_views_evidence
+        import native_integration_evidence
+        import verify_admission_cache_refresh
+        import verify_cache_state_refresh
+        import verify_forwarder_trials
+        import verify_forwarding_index
+        import verify_native_waiter_lifecycle
+        import verify_waiter_deadlines
+        import verify_waiter_retry_deadlines
+        from s03_cohort import CURRENT
+
+        campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
+        inputs = {row['id']: row['inputs'] for row in campaigns}
+
+        def check(name, paths):
+            with self.subTest(campaign=name):
+                self.assertTrue(paths)
+                missing = [path for path in paths if not any(
+                    path == item or path.startswith(item + '/') for item in inputs[name])]
+                self.assertEqual(missing, [])
+
+        for name, checker in (
+            ('native-lifecycle', verify_native_waiter_lifecycle),
+            ('native-admission', verify_admission_cache_refresh),
+            ('authority-routing', native_integration_evidence),
+            ('caller-deadlines', verify_waiter_deadlines),
+            ('forwarding-index', verify_forwarding_index),
+            ('waiter-retry', verify_waiter_retry_deadlines),
+            ('doq-views', doq_views_evidence),
+            ('cache-maintenance', cache_maintenance_evidence),
+            ('cache-state', verify_cache_state_refresh),
+        ):
+            report = json.loads((checker.FOLDER / 'report.json').read_bytes())
+            check(name, report['build']['source_sha256'])
+        forward = json.loads((verify_forwarder_trials.FOLDER / 'build.json').read_bytes())
+        check('integrated-forwarder', forward['inputs_sha256'])
+        for name, report, field in (
+            ('transport-mapping', 'mapping-dispositions.json', 'tool_sha256'),
+            ('transport-admission-options', 'client-admission-cli.json', 'helper_sha256'),
+            ('transport-listener', 'listener-socket.json', 'helper_sha256'),
+            ('transport-http', 'http-physical.json', 'sources'),
+        ):
+            check(name, json.loads((CURRENT / report).read_bytes())[field])

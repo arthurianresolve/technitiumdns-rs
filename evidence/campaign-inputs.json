@@ -19,7 +19,8 @@
         "tools/reference/runtime_source.py",
         "tools/reference/verify_native_waiter_lifecycle.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "evidence/s05/native-waiter-lifecycle/inputs.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -41,7 +42,12 @@
         "tools/reference/runtime_source.py",
         "tools/reference/verify_admission_cache_refresh.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "evidence/s05/resolver-negative-malformed-inputs.json",
+        "evidence/s05/resolver-negative-malformed-reference.json",
+        "evidence/s05/resolver-positive-ede-inputs.json",
+        "evidence/s05/resolver-positive-ede-native-inputs.json",
+        "evidence/s05/resolver-positive-ede-reference.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -63,7 +69,11 @@
         "tools/reference/runtime_source.py",
         "tools/reference/native_integration_evidence.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "evidence/s05/waiter-deadlines-encrypted-refresh/report.json",
+        "evidence/s06/native-routes-reference.json",
+        "evidence/s06/referral-reference.json",
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -85,7 +95,16 @@
         "tools/reference/runtime_source.py",
         "tools/reference/verify_waiter_deadlines.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "evidence/s05/waiter-deadlines/inputs.json",
+        "evidence/s05/original-waiter-lifecycle/inputs.json",
+        "evidence/s00/review-2026-12-15/reproduction.json",
+        "evidence/s04/core-wire-reference.json",
+        "evidence/s05/resolver-waiter-cap-inputs.json",
+        "evidence/s05/resolver-waiter-cap-reference.json",
+        "evidence/s05/resolver-waiter-cap-native-inputs.json",
+        "evidence/s05/original-waiter-lifecycle/report.json",
+        "evidence/s05/native-waiter-lifecycle/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -106,7 +125,20 @@
         "tools/reference/runtime_source.py",
         "tools/reference/verify_forwarding_index.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "evidence/s05/forwarding-index-current/inputs.json",
+        "evidence/s06/native-routes-reference.json",
+        "evidence/s00/review-2026-12-15/reproduction.json",
+        "evidence/s04/core-wire-reference.json",
+        "evidence/s04/forwarding-reference.json",
+        "evidence/s04/forwarding-inputs.json",
+        "evidence/s04/forwarding-single-label-inputs.json",
+        "evidence/s04/forwarding-single-label-reference.json",
+        "evidence/s04/forwarding-route-decisions-inputs.json",
+        "evidence/s04/forwarding-route-decisions-reference.json",
+        "evidence/s04/forwarding-multi-pattern-inputs.json",
+        "evidence/s04/forwarding-multi-pattern-reference.json",
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py"
     },
@@ -221,7 +253,8 @@
         ".cargo",
         "tools/reference/runtime_source.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "tools/transport/multi_interface_udp.py"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py"
     },
@@ -241,7 +274,8 @@
         ".cargo",
         "tools/reference/runtime_source.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "tools/transport/multi_interface_udp.py"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py"
     },
@@ -261,7 +295,9 @@
         ".cargo",
         "tools/reference/runtime_source.py",
         "tools/reference",
-        "tools/decision-coverage"
+        "tools/decision-coverage",
+        "tools/transport/multi_interface_udp.py",
+        "evidence/s03/release-occurrences-8c8778e.json"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py"
     },
@@ -313,7 +349,8 @@
         "evidence/s05/original-waiter-lifecycle/report.json",
         "evidence/s05/native-waiter-lifecycle/report.json",
         "evidence/s05/waiter-deadlines-counter-refresh/report.json",
-        "evidence/s05/waiter-deadlines-accounting-refresh/report.json"
+        "evidence/s05/waiter-deadlines-accounting-refresh/report.json",
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
@@ -355,7 +392,8 @@
         "tools/perf/profile_forwarding_tls.py",
         "evidence/s05/doq-views-admission-refresh/inputs.json",
         "tools/reference/evidence_parent.py",
-        "evidence/s05/waiter-deadlines-accounting-refresh/report.json"
+        "evidence/s05/waiter-deadlines-accounting-refresh/report.json",
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
@@ -398,7 +436,9 @@
         "evidence/s05/cache-maintenance-admission-refresh/inputs.json",
         "tools/reference/evidence_parent.py",
         "evidence/s05/waiter-deadlines-accounting-refresh/report.json",
-        "evidence/s05/native-waiter-lifecycle-accounting-refresh/report.json"
+        "evidence/s05/native-waiter-lifecycle-accounting-refresh/report.json",
+        "evidence/s05/waiter-deadlines-d91aae8d/report.json",
+        "evidence/s05/native-waiter-lifecycle-d91aae8d/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py"
     },

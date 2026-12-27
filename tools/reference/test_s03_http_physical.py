@@ -22,6 +22,12 @@ class PhysicalCounterTests(unittest.TestCase):
         self.assertEqual(verifier.verify(), 3)
         self.assertEqual(verifier.verify(require_current=False), 3)
 
+    def test_unknown_executable_cannot_reuse_a_counter_layout(self):
+        metadata = copy.deepcopy(self.metadata)
+        metadata['binary_sha256']['instrumented'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'unregistered HTTP counter layout'):
+            verifier.record_ids(metadata)
+
     def test_default_rejects_another_runtime(self):
         actual = runtime_source.objects
 
