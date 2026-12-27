@@ -6,27 +6,27 @@ links each ID to the case, pinned Technitium observation or gap, intended Rust
 behavior, implementation, regressions and review status.
 
 **50 entries** list additional evidence gaps. The **41 entries** marked with
-an em dash have no further row-specific measurement listed. The
-[common requirements](#common-requirements-before-a-decision) still apply to
-both groups. An em dash says nothing about measured activity or readiness
-for approval.
+an em dash have no further row-specific measurement listed. Both groups
+still need the [common checks](#common-requirements-before-a-decision).
 
 ## Current-source freshness
 
-**Integrated acceptance remains open.** At `67eba983` the
-[full verifier](../../tools/reference/verify_evidence.py) passed the Q045
-comparisons and integrated forwarder, then stopped at the
-[S03 inventory](../s03/current-refresh-06127c1f/README.md). Its runtime
-predates the resource reporting changes at `0dc9aa56`. The [campaign registry](../campaign-inputs.json)
-tracks 18 campaigns. Thirteen passed individual checks, including all ten
-resolver and authority campaigns. Five transport checks still need a
-refresh. The full run did not reach the later checks.
+**Integrated acceptance remains open.** At `671d2fc8`, the
+[full verifier](../../tools/reference/verify_evidence.py) passed Q045 and
+integrated forwarding, then stopped at the
+[S03 inventory](../s03/current-refresh-06127c1f/README.md). That inventory
+predates the resource reporting changes at `0dc9aa56`. Of the
+[18 registered campaigns](../campaign-inputs.json), 13 passed individually.
+The inventory, mapping, listener and HTTP checks rejected the runtime.
+The [client-admission report](../s03/current-refresh-06127c1f/client-admission-cli.json)
+also needs a refresh because its source hash differs from
+[`tdnsd` main](../../crates/tdnsd/src/main.rs).
 
-Running the later cache checks separately identified **13 stale report
-groups**. The [VM108 mixed-TTL run](../s15/vm108-cache-qualification/README.md)
-and [12 ECS groups](#ecs-reports-awaiting-replay) failed their runtime
-source checks. These are shared replay requirements. They are counted
-separately from the 50 case-specific evidence gaps.
+The full verifier did not reach the later S05 checks. **30 of 31** passed
+when run separately, including all [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md).
+The [VM108 mixed-TTL report](../s15/vm108-cache-qualification/README.md)
+still failed its runtime check. This shared replay requirement is separate
+from the 50 case-specific gaps.
 
 | Verified scope | Result |
 | --- | --- |
@@ -37,6 +37,7 @@ separately from the 50 case-specific evidence gaps.
 | [ECS, referrals and DNSSEC](RUNTIME-REPLAY-608C18B5.md) | The 42 algorithm and 55 policy cases passed twice. A replacement cross-zone pair matched all 120 typed replies and peer work after the initial pair differed by one root NS query. |
 | [Encrypted padding](encrypted-padding/README.md) and [plain retry](plain-retry-cache/README.md) | Two ordinary daemon runs verified 16 replies without leaked padding. The retry comparison reproduced the DO=1 warm refetch difference in both Rust builds. |
 | [Cache and signed routes](RUNTIME-REPLAY-608C18B5.md#cache-and-signed-route-comparisons) | Six workloads across 760 Rust processes reproduced the recorded differences. Separate checks covered 48 signed-route daemons and four multi-EDE processes. |
+| [ECS routes and views](ECS-ROUTE-REPLAY-608C18B5.md) | 8,832 fresh Rust processes covered 30,720 paired replies. Ten summaries matched the archive. Two changed only in TTL measurements, with warm differences of at most one second. |
 | [S03 UDP receive harness](../s03/receive-harness-70cfa3fb/README.md) | All 12 raw profiles replayed after moving the producer checkout. The two candidate condition pairs await independent review. |
 
 ### Earlier comparisons
@@ -134,8 +135,9 @@ Integrated S05/S06 acceptance remains open.
   The [CD/checked route matrix](checked-ecs-routes/README.md) repeats the six-query
   valid/altered-signature schedule across all 12 supported positions in both
   ECS families, with direct cache state and separate original parent controls.
-  The [remaining ECS reports](#ecs-reports-awaiting-replay) describe
-  earlier runtimes.
+  The [route and view replay](ECS-ROUTE-REPLAY-608C18B5.md) checks shorter
+  sources, expiry, source zero, capped echoes and overlapping scopes
+  against frozen Technitium controls.
 - **Q044, DNSSEC.** The [42-workload algorithm suite](pq-dnssec-algorithms-608c18b.json)
   and [55-scenario policy suite](pq-dnssec-policy-608c18b.json) each passed twice.
   The [positive original comparison](pinned-pq-positive/README.md) adds 36
@@ -154,21 +156,6 @@ and repeated semantic denials alongside a live authority. The later
 52 trials across 72 daemons with 108 snapshots. The [port-reuse](cache-default-608c18b5/README.md#literal-udp-source-port-reuse)
 and [signed authority](integrated-forwarder-608c18b5/README.md) checks passed separately.
 
-### ECS reports awaiting replay
-
-At `67eba983` the following checks rejected the recorded runtime. Their
-observations still describe earlier builds. Each group needs a fresh
-comparison against its frozen controls before it can support integrated
-acceptance.
-
-| Scope | Historical reports | What to verify again |
-| --- | --- | --- |
-| Shorter sources | [Live](short-source-routes/README.md), [outside expiry](expired-short-source/README.md), [inside expiry](expired-inside-source/README.md) | Check narrow entry selection, stale delivery and refresh for covered and uncovered clients. |
-| View boundaries | [Shorter sources](short-source-views/README.md), [absent peer ECS](absent-peer-ecs-views/README.md) | Check private selection, public disclosure and refresh isolation. |
-| Source zero | [Routes](source-zero-routes/README.md), [views](source-zero-views/README.md) | Distinguish unscoped and covering entries. Check independent expiry and release of index and byte charges. |
-| Scope and source limits | [Broad expiry](broad-expiry-routes/README.md), [special sources and caps](special-source-cap-routes/README.md) | Check live narrow selection after broad expiry, source inference and capped echoes. |
-| Overlap | [Exact sources](exact-overlap-routes/README.md), [broad-first publication](broad-first-routes/README.md), [two views](overlap-views/README.md) | Check answer selection, publication order, DO and AD preferences, both socket families and view isolation. |
-
 ## Common requirements before a decision
 
 The [material-improvement ledger](OPERATIONAL-IMPROVEMENTS.md) tracks S05-A
@@ -178,7 +165,7 @@ observations and review.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Integrated comparisons | Refresh the remaining stale reports, verify their build inputs and finish the integrated run. Preserve historical results and failed attempts. |
+| Integrated comparisons | Refresh the five S03 checks and VM108 mixed-TTL report, verify their build inputs and finish the integrated run. Preserve historical results and failed attempts. |
 | Operational qualification | Agree on Q042 service limits and a representative workload before assessing sustained load, lock and admission costs, or session capacity. |
 | Structural coverage | Measure condition occurrences on the current build and review the proposed MC/DC pairs against the complete set of critical decisions. |
 | Independent review and acceptance | Record the reviewer, candidate commit, original and Rust observations or explicit reference gap, field-level decision and applicable passing integrated rerun. Link a reviewed slice acceptance record before accepting S05. |

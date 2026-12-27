@@ -8,7 +8,7 @@ which reports still apply to the checked-out runtime.
 
 ## Resource reporting changes at `0dc9aa56`
 
-At `67eba983`, 13 of the 18 [registered campaigns](campaign-inputs.json)
+At `671d2fc8`, 13 of the 18 [registered campaigns](campaign-inputs.json)
 passed their individual checks. These cover the [integrated forwarder](s05/integrated-forwarder-608c18b5/README.md),
 [nine resolver and authority campaigns](s05/RESOLVER-REPLAY-57dc821a.md)
 and the [UDP receive](s03/receive-harness-70cfa3fb/README.md),
@@ -21,8 +21,10 @@ forwarding, then stopped at the S03 inventory's runtime check.
 The [default-feature cache](s05/cache-default-608c18b5/README.md),
 [signed UDP](s05/cache-signed-608c18b5/README.md) and
 [ECS, stale referral and DNSSEC replays](s05/RUNTIME-REPLAY-608C18B5.md)
-passed separately. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-lists the 13 later report groups that rejected the current runtime.
+passed separately. The [12 ECS route and view replays](s05/ECS-ROUTE-REPLAY-608C18B5.md)
+also passed. In the [later S05 checks](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness),
+only the [VM108 mixed-TTL report](s15/vm108-cache-qualification/README.md)
+still rejected the runtime.
 Earlier results below apply to their recorded revisions.
 
 ## Requalification after the ECS fix
