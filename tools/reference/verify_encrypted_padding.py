@@ -8,6 +8,7 @@ import subprocess
 
 from compare_resolver_views import expected_assemblies
 from replay_resolver_service import require
+from reviewed_evidence import verify_group
 from verify_s05_gap_evidence import default_cache_binary
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
@@ -77,6 +78,7 @@ def validate_rust(record, *, require_current=True):
                 hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), 'padding capture source differs')
         trials = record['trials']
         require(len({trial['pid'] for trial in trials}) == 2 and
+                len({trial['log_sha256'] for trial in trials}) == 2 and
                 all(type(trial['pid']) is int and trial['pid'] > 0 and
                     trial['child'] != trial['parent'] and
                     all(re.fullmatch(r'net:\[[0-9]+\]', trial[key]) for key in ('parent', 'child'))
@@ -88,18 +90,29 @@ def validate_rust(record, *, require_current=True):
             'padding Rust build identity differs')
     require(record['features'] == 'default' and record['passed'] == 2 and
             record['protocols'] == ['dot', 'doh2'] and record['query_padding'] == [False, True] and
+            all(type(value) is bool for value in record['query_padding']) and
             record['peer_padding_bytes'] == 31 and record['verified_replies'] == 16 and
-            record['warm_peer_queries'] == 0, 'padding Rust regression failed or coverage differs')
+            type(record['warm_peer_queries']) is int and record['warm_peer_queries'] == 0, 'padding Rust regression failed or coverage differs')
     require([trial['repeat'] for trial in record['trials']] == ['a', 'b'] and
-            all(trial['exit_code'] == 0 and trial['passed'] == 1 and
+            all(type(trial['exit_code']) is int and trial['exit_code'] == 0 and
+                type(trial['passed']) is int and trial['passed'] == 1 and
                 re.fullmatch('[a-f0-9]{64}', trial['log_sha256']) for trial in record['trials']),
             'padding Rust regression failed or coverage differs')
 
 
 def verify(folder=FOLDER, *, require_current=True):
+    require(type(require_current) is bool, 'padding qualification mode must be boolean')
+    verify_group(ROOT, [folder / 'original.json', folder / 'rust-regression.json'],
+                 '59a5d3fe505d836c0e9ffd6402a31e4a8ec0a46b949f64d387eec5f044a97c76',
+                 'historical encrypted padding comparison')
     original = json.loads((folder / 'original.json').read_bytes())
     validate_original(original)
-    validate_rust(json.loads((folder / 'rust-regression.json').read_bytes()), require_current=require_current)
+    validate_rust(json.loads((folder / 'rust-regression.json').read_bytes()), require_current=False)
+    if require_current:
+        path = folder / 'rust-regression-7e69d01d.json'
+        verify_group(ROOT, [path], '78dcb60d38f64cf9d0981bbca0c67d7110263cf882b165aecde5407bb91ad39d',
+                     'current encrypted padding regression')
+        validate_rust(json.loads(path.read_bytes()))
     return sum(len(row['replies']) for row in original['results'])
 
 

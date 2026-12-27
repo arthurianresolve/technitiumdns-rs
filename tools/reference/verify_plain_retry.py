@@ -6,6 +6,8 @@ import json
 import re
 import subprocess
 
+from reviewed_evidence import verify_group
+from verify_s05_gap_evidence import default_cache_binary
 from capture_plain_retry import ROOT, SOURCES, runner_source
 from compare_resolver_validation import same_record
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
@@ -71,8 +73,10 @@ def validate_original(record):
 def validate_native(record, variant, *, require_current=True):
     ids = identity(record)
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    baseline = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())
-    binary = next(row['binary_sha256'] for row in baseline['runs'] if row['variant'] == variant)
+    if require_current:
+        require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == record['source_sha256'][path]
+                    for path in SOURCES), 'plain-retry current capture inputs changed')
+    binary = default_cache_binary(variant, current=require_current)
     require(record['variant'] == variant and record['daemon_sha256'] == binary,
             'plain-retry stock/observer build differs')
     if variant == 'observer':
@@ -112,10 +116,19 @@ def validate_native(record, variant, *, require_current=True):
 
 
 def verify(folder=FOLDER, *, require_current=True):
+    require(type(require_current) is bool, 'plain-retry qualification mode must be boolean')
+    verify_group(ROOT, [folder / name for name in ('original.json', 'stock.json', 'observer.json')],
+                 '58028a9a6f8555d723d8a91b6ea59d502825710d03cfa6b472a11d3027e44bf6',
+                 'historical plain-retry comparison')
+    suffix = '-608c18b5' if require_current else ''
+    if require_current:
+        verify_group(ROOT, [folder / f'{role}{suffix}.json' for role in ('stock', 'observer')],
+                     '20b6c99a30480159c5a2e84efab62507a7ab209f93bbeba5400ae760ca2925d8',
+                     'current plain-retry comparison')
     ids = validate_original(json.loads((folder / 'original.json').read_bytes()))
     outcomes = None
     for variant in ('stock', 'observer'):
-        record = json.loads((folder / (variant + '.json')).read_bytes())
+        record = json.loads((folder / f'{variant}{suffix}.json').read_bytes())
         observed = validate_native(record, variant, require_current=require_current)
         require(ids.isdisjoint(observed), 'plain-retry process reused across binaries')
         ids.update(observed)

@@ -12,6 +12,27 @@ class EncryptedPaddingTests(unittest.TestCase):
     def test_paired_observations(self):
         self.assertEqual(verify(require_current=False), 16)
 
+    def test_current_regression(self):
+        self.assertEqual(verify(), 16)
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            verify(require_current=0)
+
+    def test_current_regression_controls(self):
+        for key, value in (('exit_code', False), ('passed', True), ('pid', 0),
+                           ('pid', None), ('log_sha256', None), ('child', None)):
+            with self.subTest(key=key, value=value):
+                data = json.loads((FOLDER / 'rust-regression-7e69d01d.json').read_bytes())
+                first, second = data['trials']
+                if value is None:
+                    value = second['parent'] if key == 'child' else first[key]
+                second[key] = value
+                with self.assertRaises(ValueError):
+                    validate_rust(data)
+
+    def test_archived_regression_is_not_current(self):
+        with self.assertRaisesRegex(ValueError, 'Rust case differs'):
+            validate_rust(json.loads((FOLDER / 'rust-regression.json').read_bytes()))
+
     def test_missing_peer_padding_control(self):
         data = original()
         data['results'][1]['peer_padding_bytes'] = None

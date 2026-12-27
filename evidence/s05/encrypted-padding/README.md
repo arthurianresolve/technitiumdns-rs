@@ -22,8 +22,10 @@ question, A data, flags, padding, TTL, selected route and cache records. Raw
 packets, TLS credentials and logs remain outside Git. Existing fixtures leave
 the new capture options disabled.
 
-The [ordinary Rust daemon regression](rust-regression.json) passed twice
-with the exact stock daemon hash `1f9c3e96…`. Each run checks eight DoT/HTTP/2
+At `7e69d01d` the [ordinary Rust daemon regression](rust-regression-7e69d01d.json)
+passed twice with the [default-feature cache](../cache-default-608c18b5/README.md)
+daemon hash `8afbb5e4…`. The [earlier run](rust-regression.json) retains
+its separate `1f9c3e96…` build identity. Each run checks eight DoT/HTTP/2
 client replies, query padding off/on, 56/128-byte peer queries, no delivered
 reply padding and zero warm peer requests. The enabled case supplies the
 same 31-octet peer padding. These executions total 16 verified Rust replies.
@@ -38,15 +40,13 @@ then passed twice, with the daemon hash checked before and after each run.
 The separately isolated admission rebuild reproduced its earlier hash too.
 Always keep stock and observer worktrees in separate Cargo targets.
 
-To reproduce, compile the `forwarding_config` test with Rust 1.99.1,
-`--locked --offline --no-run --message-format=json` in a fresh target and
-retain the reported test executable. Then build ordinary `tdnsd` in that
-target. In fresh loopback-only namespaces, invoke the retained executable
-with `--exact s05_forward_004_padding_stays_on_the_encrypted_upstream_hop
---nocapture`. Both builds used `CARGO_PROFILE_DEV_DEBUG=0` and
-`CARGO_INCREMENTAL=0`.
+Run `python3 -B tools/reference/capture_padding_regression.py WORK`
+with a new work directory. The collector builds the integration test and
+ordinary daemon in order, then executes the exact test twice in separate
+loopback namespaces. Add `--audit WORK/report.json` to reconstruct the
+report from the retained binaries and logs without rebuilding.
 
 The [offline checker](../../../tools/reference/verify_encrypted_padding.py)
-and rejection tests verify both reports without .NET. The listed functional
+and rejection tests verify the original and both Rust reports without .NET. The listed functional
 gap is closed. Query-padding opt-in policy, structural coverage and independent
 compatibility approval remain separate decisions and acceptance work.

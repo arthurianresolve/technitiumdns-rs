@@ -1,8 +1,9 @@
 # Sequential plain retry: DO and cache capability
 
-Twelve fresh VM108 processes repeat the frozen `S05-FAILURE-001` schedule:
+The comparison uses four retained Technitium processes and eight fresh
+Rust processes on VM108. They follow the frozen `S05-FAILURE-001` schedule:
 drop the first EDNS query, answer the plain retry with A `192.0.2.29` at
-TTL 60, then repeat the client query. Each profile runs twice on pinned
+TTL 60, then repeat the client query. Each profile ran twice on pinned
 Technitium, the ordinary Rust daemon and a disposable cache observer.
 Only client DO changes between profiles. The signing algorithms are not
 involved; the peer returns an unsigned A record.
@@ -24,11 +25,11 @@ controls also pass the existing frozen original comparator, establishing
 that the disposable runner extension preserves the earlier schedule.
 The shared C# runner and legacy checker remain unchanged.
 
-[Stock observations](stock.json) and [observer observations](observer.json)
-use the qualified default-feature binaries from the
-[direct-cache replay](../cache-state/README.md). Their complete runtime
-objects match current `dev`. Both executables produce identical client
-and peer outcomes. Every trial runs in a fresh loopback-only namespace.
+The [stock](stock-608c18b5.json) and [observer](observer-608c18b5.json)
+runs at `608c18b5` used the [default-feature cache builds](../cache-default-608c18b5/README.md).
+Both executables produced identical client and peer outcomes in isolated
+loopback namespaces. The earlier [stock](stock.json) and [observer](observer.json)
+reports retain their original source and binary checks.
 
 Eight direct cache snapshots show one unscoped, unvalidated, live entry at
 TTL 60 with both `need_signatures` and `signatures_requested` false.
@@ -46,9 +47,9 @@ also requires its disposable checkout via `--observer-source`. Use a new
 output directory for every invocation. Raw packets, generated configuration
 and reference build output remain outside Git.
 
-`python3 -B tools/reference/verify_plain_retry.py` checks the three reports.
+`python3 -B tools/reference/verify_plain_retry.py` checks the pinned reports.
 `python3 -B -m unittest discover -s tools/reference -p test_plain_retry.py`
-checks the exact client flag change and rejects ten altered observations,
+checks the exact client flag change and rejects altered observations,
 including an invented warm DO=1 hit or cached proof capability. Both run
 in the full offline evidence check. Independent review, wider cache
 schedules and integrated S05/S06 acceptance remain open.

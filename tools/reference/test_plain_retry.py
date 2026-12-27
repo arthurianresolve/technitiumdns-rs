@@ -14,6 +14,20 @@ class PlainRetryEvidenceTests(unittest.TestCase):
     def test_paired_evidence(self):
         self.assertEqual(verify(require_current=False), 12)
 
+    def test_current_comparison(self):
+        self.assertEqual(verify(), 12)
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            verify(require_current=1)
+
+    def test_current_binary_identity(self):
+        stock = json.loads((FOLDER / 'stock-608c18b5.json').read_bytes())
+        observer = json.loads((FOLDER / 'observer-608c18b5.json').read_bytes())
+        stock['daemon_sha256'] = observer['daemon_sha256']
+        with self.assertRaisesRegex(ValueError, 'stock/observer build differs'):
+            validate_native(stock, 'stock')
+        with self.assertRaises(ValueError):
+            validate_native(json.loads((FOLDER / 'stock.json').read_bytes()), 'stock')
+
     def test_client_do_changes_only_opt_flags(self):
         spec, _ = fixture()
         plain, signed = (query(spec, 0, enabled) for enabled in (False, True))
