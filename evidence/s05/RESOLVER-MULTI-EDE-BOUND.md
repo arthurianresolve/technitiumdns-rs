@@ -84,26 +84,27 @@ The pair report SHA-256 is
 Raw client and peer wire, daemon stderr and build logs remain ignored in
 `.reference/native-multi-ede-bound-runs/capture.h8Nx3t` and its two child
 run directories. The generated Cargo target was cleaned after the normalized
-reports were copied and validated. The [current first](resolver-multi-ede-bound-native-a.json),
+reports were copied and validated. The [archived first run](resolver-multi-ede-bound-native-a.json),
 [second](resolver-multi-ede-bound-native-b.json) and
 [pair](resolver-multi-ede-bound-native-pair.json) pin source
 `5252a9ae24dbe55fe48fcc114b765e3d2c41620f`, executable SHA-256
 `1830f9591bbc414b4ca6d007cd22260684d1e24854561093ccd5402a4a6786de`,
 and distinct daemon PIDs `334232` and `334366`. They retained the same
-typed bounded response and rejected six controls. The current pair SHA-256 is
+typed bounded response and rejected six controls. The pair SHA-256 is
 `aced822465e65a20cbdc4c4a86e5b5f1c32b055a5db62e82de522b0e537242d3`;
 raw observations are ignored under `.reference/native-multi-ede-bound-runs/run.vioaf7ew/`
 and `run.5muochx1/`. These earlier reports contain no direct Rust cache
 metadata; the later comparison below supplies it.
 
+Check the archived wire reports against their recorded sources. The
+[integrated verifier](../../tools/reference/verify_evidence.py) also checks
+the paired outcomes. Use the cache replay below for current qualification.
+
 ```sh
-bash tools/reference/capture_native_multi_ede_bound.sh
 python3 -B tools/reference/replay_native_multi_ede_bound.py \
-  --report evidence/s05/resolver-multi-ede-bound-native-a.json
+  --historical-report evidence/s05/resolver-multi-ede-bound-native-a.json
 python3 -B tools/reference/replay_native_multi_ede_bound.py \
-  --compare evidence/s05/resolver-multi-ede-bound-native-a.json \
-  evidence/s05/resolver-multi-ede-bound-native-b.json
-python3 -B tools/reference/verify_evidence.py
+  --historical-report evidence/s05/resolver-multi-ede-bound-native-b.json
 ```
 
 The [wire regression](../../crates/tdns-wire/tests/datagram.rs) exercises the

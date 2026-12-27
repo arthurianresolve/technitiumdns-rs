@@ -8,7 +8,7 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `98ea28b8`, all 18 [registered campaigns](campaign-inputs.json) passed
+At `51b5e338`, all 18 [registered campaigns](campaign-inputs.json) passed
 separately. The [S03 inventory](s03/current-refresh-a7330b6f/README.md)
 accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
 [harness profiles](s03/receive-harness-a7330b6f/README.md) and 18 dependent
@@ -119,7 +119,7 @@ describe earlier builds.
 | S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-1024c3eb.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1024c3eb/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-d91aae8d/README.md) | At `d91aae8d`, all 557,056 replies passed. The runtime has since changed. The candidate avoided 512 hot refetches at higher observed CPU and memory cost. Q042 and release qualification remain open. |
+| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md) | At `a7330b6f`, all 557,056 replies passed. The candidate avoided 512 hot refetches and used more CPU and memory in these runs. Q042 and release qualification remain open. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-bfa32aea) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and

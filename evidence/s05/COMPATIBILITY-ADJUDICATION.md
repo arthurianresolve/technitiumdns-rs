@@ -13,7 +13,7 @@ behavior, implementation, regressions and review status.
 ## Current-source freshness
 
 **All 18 [registered campaigns](../campaign-inputs.json) passed separately
-at `98ea28b8`. Integrated verification remains open.** Of the
+at `51b5e338`. Integrated verification remains open.** Of the
 [34 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay),
 15 passed separately and 19 rejected earlier runtime evidence. These
 checks fall outside the [registered inputs](../../tools/reference/evidence_freshness.py).
