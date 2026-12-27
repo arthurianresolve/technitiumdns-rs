@@ -10,6 +10,7 @@ from encrypted_zero_denial_case import route_index
 from expired_short_source_case import ROOT, INPUT, load_spec, parent, profiles, runner_source, source_paths, workload
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import validated_routes
 from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import CHAIN, connections
 from verify_short_source_ecs import query_wire, validate as validate_live
@@ -18,6 +19,7 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/expired-short-source'
+RUST_SHA = '3c803dec8b52e5a000c333347f114a982a2d3e7ecc53954fb68a75edda7f6438'
 GROUP_SHA = 'c0e157372391cf3e63276e08f707a41a3656eb759ba318aabd5d24d83f0369ef'
 
 
@@ -206,15 +208,7 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, paths, GROUP_SHA, 'expired shorter-source comparison')
     live = json.loads((folder / 'live-parent-controls.json').read_bytes())
     ids = validate_live(live, 'original', 'legacy')
-    records = {}
-    for role, positions in (('original', ['legacy', *load_spec()['positions']]),
-                            ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'expired process reused between captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current, controls=ids)
     for position in load_spec()['positions']:
         stock, observer = [records[role, position] for role in ('stock', 'observer')]
         require(stock['daemon_sha256'] != observer['daemon_sha256'], 'expired observer substituted stock executable')

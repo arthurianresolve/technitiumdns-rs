@@ -29,6 +29,7 @@ class ExactOverlapTests(unittest.TestCase):
 
     def test_complete_matrix_and_both_independent_original_parents(self):
         self.assertEqual(verify(require_current=False), 1170)
+        self.assertEqual(verify(), 1170)
         result = compare_parents(self.legacy)
         self.assertEqual(result['exact_typed_replies'], 80)
         self.assertEqual(result['overlap_wire_replies'], 6)

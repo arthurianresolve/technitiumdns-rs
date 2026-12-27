@@ -31,6 +31,7 @@ class OverlapViewTests(unittest.TestCase):
 
     def test_complete_matrix_and_independent_common_original(self):
         self.assertEqual(verify(require_current=False), 2320)
+        self.assertEqual(verify(), 2320)
         self.assertEqual(compare_parents(self.legacy)['compared_client_replies'], 40)
 
     def test_original_first_scope_bounds_include_measured_nonvalidating_marker(self):

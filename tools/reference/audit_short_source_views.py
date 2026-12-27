@@ -8,7 +8,8 @@ from audit_short_source_ecs import audit_capture, audit_trial as audit_shared_tr
 from replay_resolver_service import require
 from short_source_views_case import app_identity, load_spec, workload
 from verify_short_source_ecs import validate as validate_parent
-from verify_short_source_views import FOLDER, validate, validate_events
+from ecs_route_reports import route_reports
+from verify_short_source_views import FOLDER, RUST_SHA, validate, validate_events
 
 
 def audit_trial(row, folder, role, position, *, spec=None):
@@ -37,14 +38,13 @@ def audit_trial(row, folder, role, position, *, spec=None):
 
 
 def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA, legacy=False)
     parent = json.loads((folder / 'original-parent.json').read_bytes())
     validate_parent(parent, 'original', 'legacy')
     count = audit_capture(parent, raw_root / 'short-view-original-parent')
-    for role in ('original', 'stock', 'observer'):
-        for position in load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(record, role, position)
-            count += audit_capture(record, raw_root / f'short-view-{role}-{position}', audit_trial)
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        count += audit_capture(record, raw_root / f'short-view-{role}-{position}', audit_trial)
     return count
 
 

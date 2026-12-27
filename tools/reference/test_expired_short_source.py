@@ -23,6 +23,7 @@ class ExpiredSocketTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_refactor_controls(self):
         self.assertEqual(verify(require_current=False), 298)
+        self.assertEqual(verify(), 298)
 
     def test_missing_observation_is_not_a_measured_zero(self):
         changes = (

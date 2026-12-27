@@ -17,7 +17,8 @@ from checked_ecs_routes_fixture import signature_valid
 from independent_dnssec import ROOT as DNS_ROOT, ZONES, verify as verify_signature
 from replay_resolver_service import require
 from source_zero_routes_case import load_spec, workload
-from verify_source_zero_routes import FOLDER, POSITIONS, query_wire, validate
+from ecs_route_reports import route_reports
+from verify_source_zero_routes import FOLDER, RUST_SHA, query_wire, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -170,12 +171,11 @@ def audit_trial(row, folder, role, position):
 
 
 def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA)
     count = 0
-    for role, positions in (('original', ['legacy', *POSITIONS]), ('stock', POSITIONS), ('observer', POSITIONS)):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(record, role, position)
-            count += audit_capture(record, raw_root / f'sourcezero-{role}-{position}', audit_trial)
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        count += audit_capture(record, raw_root / f'sourcezero-{role}-{position}', audit_trial)
     return count
 
 

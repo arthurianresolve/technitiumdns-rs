@@ -9,6 +9,7 @@ from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import paired_comparison, validated_routes
 from reviewed_evidence import verify_group
 from short_source_views_case import ROOT, INPUT, app_identity, load_spec, profiles, runner_source, source_paths, workload
 from verify_checked_ecs_routes import CHAIN, connections
@@ -18,6 +19,8 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/short-source-views'
+RUST_SHA = '23b3896518720740f882390d16de52025111ba802e1453edd027e12070471cc8'
+COMPARISON_SHA = '19c6bb8cdb46d6109d66b24417db55b0a8af6674775828378eaa0db70de1e7f3'
 GROUP_SHA = '92acd96b36fd2632c595044786b9ec12acc5b79d79d0e3faf727c18b9d93160c'
 
 
@@ -291,15 +294,10 @@ def verify(folder=FOLDER, *, require_current=True):
     paths.append(folder / 'comparison.json')
     verify_group(ROOT, paths, GROUP_SHA, 'shorter-source cross-view comparison')
     ids = validate_parent(json.loads((folder / 'original-parent.json').read_bytes()), 'original', 'legacy')
-    records = {}
-    for role in ('original', 'stock', 'observer'):
-        for position in load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'view process reused across captures')
-            ids.update(found)
-            records[role, position] = record
-    require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'view comparison differs')
+    records, ids = validated_routes(folder, RUST_SHA, validate,
+                                    require_current=require_current, legacy=False, controls=ids)
+    expected = paired_comparison(folder, COMPARISON_SHA, require_current=require_current)
+    require(comparison(records) == expected, 'view comparison differs')
     return len(ids)
 
 

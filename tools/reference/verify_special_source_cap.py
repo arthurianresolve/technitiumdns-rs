@@ -10,6 +10,7 @@ from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import validated_routes
 from reviewed_evidence import verify_group
 from special_source_cap_case import (
     ROOT, INPUT, POSITIONS, load_spec, profiles, query_wire, runner_source,
@@ -20,6 +21,7 @@ from verify_short_source_ecs import validate_controls, validate_identity, valida
 from verify_signed_zero_denial import digest
 
 FOLDER = ROOT / 'evidence/s05/special-source-cap-routes'
+RUST_SHA = '34ccd696fe125a61d3665168bf4fa28027c78ff3b75293ef48c7d3d1b239b356'
 GROUP_SHA = 'db523f4223f2c25dbf8553a5ee8e20313863cbb7330aa7dbd0f2c7dbb7afaee8'
 
 
@@ -233,17 +235,13 @@ def evidence_paths(folder=FOLDER):
 
 
 def verify(folder=FOLDER, *, require_current=True):
-    verify_group(ROOT,evidence_paths(folder),GROUP_SHA,'combined source-classification and capped-echo route campaign')
-    records={};ids=set()
-    for role,positions in (('original',['legacy',*POSITIONS]),('stock',POSITIONS),('observer',POSITIONS)):
-        for position in positions:
-            record=json.loads((folder/f'{role}-{position}.json').read_bytes())
-            found=validate(record,role,position, require_current=require_current)
-            require(ids.isdisjoint(found),'source/cap process reused across captures');ids.update(found);records[role,position]=record
-    require(compare_parents(records['original','legacy']) == json.loads((folder/'parent-comparison.json').read_bytes()),'source/cap common controls differ')
-    require(comparison(records) == json.loads((folder/'comparison.json').read_bytes()),'source/cap comparison differs')
+    verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'combined source-classification and capped-echo route campaign')
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
+    require(compare_parents(records['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
+            'source/cap common controls differ')
+    require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'source/cap comparison differs')
     return len(ids)
 
 
 if __name__ == '__main__':
-    print(verify(),'combined source/cap route trials and independent parent controls verified.')
+    print(verify(), 'combined source/cap route trials and independent parent controls verified.')

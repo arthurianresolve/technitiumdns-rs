@@ -1,5 +1,11 @@
 # Shorter-source reads across private views
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 384 new processes.
+The [new comparison](comparison-608c18b5.json) records 192 TTL differences
+across 960 replies. The archived comparison below recorded 168. All
+other field-difference counts were unchanged. The original capture details follow.
+
 This `S05-ECS-001` comparison adds static policy views to the [live
 socket](../short-source-routes/README.md) and [covered-client expiry](../expired-inside-source/README.md)
 schedules. It covers all 12 supported native positions: UDP, TCP, DoT and

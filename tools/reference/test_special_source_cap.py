@@ -24,6 +24,7 @@ class SpecialSourceCapTests(unittest.TestCase):
 
     def test_complete_combined_matrix_and_both_independent_original_parents(self):
         self.assertEqual(verify(require_current=False),4036)
+        self.assertEqual(verify(), 4036)
         self.assertEqual(compare_parents(self.legacy)['compared_client_replies'],10)
 
     def test_legacy_client_bytes_and_disjoint_cache_records_are_not_regenerated(self):

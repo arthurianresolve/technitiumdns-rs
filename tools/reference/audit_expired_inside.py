@@ -8,7 +8,8 @@ from audit_short_source_ecs import audit_capture, audit_trial as audit_shared_tr
 from audit_expired_short_source import audit_trial as audit_outside_trial
 from expired_inside_case import load_spec, parent, workload
 from replay_resolver_service import require
-from verify_expired_inside import FOLDER, validate, validate_hold_events
+from ecs_route_reports import route_reports
+from verify_expired_inside import FOLDER, RUST_SHA, validate, validate_hold_events
 from verify_short_source_ecs import validate as validate_live
 
 
@@ -30,15 +31,13 @@ def audit_trial(row, folder, role, position):
 
 
 def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA)
     live = json.loads((folder / 'live-parent-controls.json').read_bytes())
     validate_live(live, 'original', 'legacy')
     count = audit_capture(live, raw_root / 'inside-copy-original-live')
-    for role, positions in (('original', ['legacy', *load_spec()['positions']]),
-                            ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(record, role, position)
-            count += audit_capture(record, raw_root / f'inside-source-{role}-{position}', audit_trial)
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        count += audit_capture(record, raw_root / f'inside-source-{role}-{position}', audit_trial)
     return count
 
 

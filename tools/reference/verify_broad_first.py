@@ -10,6 +10,7 @@ from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import paired_witnesses, validated_routes
 from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import connections
 from verify_exact_overlap import network, validate_original_cache, validate_queries
@@ -18,6 +19,8 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/broad-first-routes'
+RUST_SHA = 'f42027d2ef736556f32e8268a9c762cb19a541db666e0295def49c1c8487b746'
+WITNESS_SHA = 'c0eaf3e8c38e42b7a6ef1a53aacba7d5cb7da17e19eec9c9b1831875dd648e58'
 GROUP_SHA = '97399733f3a39b9d432b491ae1cf48c2850dd50c89ee427329224a6aad4e3e09'
 
 
@@ -170,19 +173,13 @@ def evidence_paths(folder=FOLDER):
 
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'held broad-first route campaign')
-    records, ids = {}, set()
-    for role, positions in (('original', ['legacy', *load_spec()['positions']]),
-                            ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'broad-first process reused across captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
     require(compare_parents(records['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
             'broad-first common comparison differs')
     require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'broad-first comparison differs')
-    validate_orders(json.loads((folder / 'publication-order.json').read_bytes()), records)
+    witnesses = paired_witnesses(folder / 'publication-order.json', 'orders', WITNESS_SHA,
+                                 require_current=require_current)
+    validate_orders(witnesses, records)
     return len(ids)
 
 

@@ -1,5 +1,11 @@
 # Absent peer ECS across private views
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 384 new processes.
+The [new comparison](comparison-608c18b5.json) records 192 TTL differences
+across 960 replies. The archived comparison below recorded 167. All
+other field-difference counts were unchanged. The original capture details follow.
+
 This `S05-ECS-001` matrix repeats the [alternating-view schedules](../short-source-views/README.md)
 with **no ECS option in any peer response**. It covers all 12 supported
 native default, conditional and named UDP/TCP/DoT/DoH2 positions, both

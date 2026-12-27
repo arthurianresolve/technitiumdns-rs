@@ -12,6 +12,7 @@ from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import validated_routes
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from short_source_ecs_case import ROOT, INPUT, load_spec, parent_for, profiles, runner_source, source_paths, workload
@@ -21,6 +22,7 @@ from verify_zero_coexistence import validate_build
 
 
 FOLDER = ROOT / 'evidence/s05/short-source-routes'
+RUST_SHA = 'd95bcb7fce18577a87fde67266db153d390b8d4bde36dc3ef33af471545ed1fe'
 GROUP_SHA = '3738800a0e9aaf111d160db52affc15bbb4455fe078f1f8fa55ea8e13f6d1d02'
 
 
@@ -269,15 +271,7 @@ def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'original-legacy.json'] + [folder / f'{role}-{position}.json'
              for role in ('original', 'stock', 'observer') for position in load_spec()['positions']] + [folder / 'comparison.json']
     verify_group(ROOT, paths, GROUP_SHA, 'short-source ECS route comparison')
-    records, ids = {}, set()
-    for role, positions in (('original', ['legacy', *load_spec()['positions']]),
-                            ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'short-source process reused between captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
     for position in load_spec()['positions']:
         stock, observer = [records[role, position] for role in ('stock', 'observer')]
         require(stock['daemon_sha256'] != observer['daemon_sha256'], 'short-source observer substituted stock executable')

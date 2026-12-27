@@ -1,0 +1,92 @@
+"""Rejection controls for paired ECS reports, raw exports and lifecycle witnesses."""
+
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from ecs_route_reports import POSITIONS, paired_comparison, paired_witnesses, validated_routes
+from export_ecs_route_replay import audit_records, export, validate_export_fields
+
+
+class RouteReplayTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.folder = Path(work.name)
+        self.path = self.folder / 'publication-order.json'
+        self.rust_path = self.folder / 'witnesses-608c18b5.json.gz'
+        self.rows = [dict(role=role, position='default', source_commit='archive', witness={'process': index})
+                     for index, role in enumerate(('original', 'stock', 'observer'), 1)]
+        self.path.write_text(json.dumps({'orders': self.rows}))
+        self.new = [dict(row, source_commit='new') for row in self.rows[1:]]
+
+    def write(self, rows):
+        data = gzip.compress(json.dumps(rows).encode(), mtime=0)
+        self.rust_path.write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
+
+    def test_only_rust_witnesses_are_replaced(self):
+        self.assertEqual(paired_witnesses(self.path, 'orders', '', require_current=False)['orders'], self.rows)
+        digest = self.write(self.new)
+        self.assertEqual(paired_witnesses(self.path, 'orders', digest)['orders'], [self.rows[0], *self.new])
+        self.rust_path.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'witness digest'):
+            paired_witnesses(self.path, 'orders', digest)
+        with self.assertRaisesRegex(ValueError, 'boolean'):
+            paired_witnesses(self.path, 'orders', digest, require_current=0)
+
+    def test_witness_coverage_and_roles_are_strict(self):
+        for rows in (self.new[:1], self.new[::-1], [self.rows[0], self.new[1]],
+                     [dict(self.new[0], position='native'), self.new[1]]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                paired_witnesses(self.path, 'orders', self.write(rows))
+
+    def test_ttl_comparison_is_pinned_separately(self):
+        (self.folder / 'comparison.json').write_text('{"ttl": 168}')
+        path = self.folder / 'comparison-608c18b5.json'
+        path.write_text('{"ttl": 192}')
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.assertEqual(paired_comparison(self.folder, digest, require_current=False), {'ttl': 168})
+        self.assertEqual(paired_comparison(self.folder, digest, require_current=True), {'ttl': 192})
+        path.write_text('{"ttl": 168}')
+        with self.assertRaisesRegex(ValueError, 'comparison digest'):
+            paired_comparison(self.folder, digest, require_current=True)
+
+    def test_current_reports_cannot_reuse_parent_process_or_mix_producers(self):
+        for index, position in enumerate(POSITIONS):
+            (self.folder / f'original-{position}.json').write_text(json.dumps({'pid': index + 1}))
+        reports = {f'{role}-{pos}': dict(pid=start + index, daemon_sha256=role, source_commit='new',
+                                         build={'source_commit': 'new'})
+                   for role, start in [('stock', 4), ('observer', 7)] for index, pos in enumerate(POSITIONS)}
+
+        def load(controls=()):
+            data = gzip.compress(json.dumps(reports).encode(), mtime=0)
+            (self.folder / 'rust-608c18b5.json.gz').write_bytes(data)
+            return validated_routes(self.folder, hashlib.sha256(data).hexdigest(),
+                                    lambda record, *args, **kwargs: {record['pid']},
+                                    legacy=False, require_current=True, controls=controls)
+
+        self.assertEqual(load()[1], set(range(1, 10)))
+        with self.assertRaisesRegex(ValueError, 'process reused'):
+            load([4])
+        reports['observer-native']['pid'] = 1
+        with self.assertRaisesRegex(ValueError, 'process reused'):
+            load()
+        reports['observer-native'].update(pid=9, source_commit='old')
+        with self.assertRaisesRegex(ValueError, 'producer differs'):
+            load()
+
+    def test_export_fails_closed_before_writing(self):
+        with self.assertRaisesRegex(ValueError, 'stock and observer'):
+            audit_records('short_source_views', self.folder, {})
+        with self.assertRaisesRegex(ValueError, 'unexpected ECS capture fields'):
+            validate_export_fields({'unreviewed': True}, 'short_source_views', 'stock')
+        with self.assertRaisesRegex(ValueError, 'private data'):
+            export(self.rust_path, {'file': '/tmp/ephemeral'})
+        self.assertFalse(self.rust_path.exists())
+        self.write(self.new)
+        with self.assertRaises(FileExistsError):
+            export(self.rust_path, self.new)

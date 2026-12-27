@@ -23,6 +23,7 @@ class ExpiredInsideTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_parent_controls(self):
         self.assertEqual(verify(require_current=False), 298)
+        self.assertEqual(verify(), 298)
 
     def test_held_arrival_is_not_a_completed_exchange(self):
         for validating in (False, True):

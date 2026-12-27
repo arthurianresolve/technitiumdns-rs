@@ -13,7 +13,8 @@ from audit_route_settings import audit_route_settings
 from audit_short_source_ecs import audit_capture, audit_trial as audit_shared
 from overlap_views_case import app_identity, load_spec, query_wire, workload
 from replay_resolver_service import require
-from verify_overlap_views import FOLDER, validate
+from ecs_route_reports import paired_witnesses, route_reports
+from verify_overlap_views import FOLDER, RUST_SHA, WITNESS_SHA, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -57,21 +58,26 @@ def audit_trial(row, folder, role, position):
                 inputs_sha256=hashlib.sha256((folder/('inputs.json' if role=='original' else 'resolver.json')).read_bytes()).hexdigest())
 
 
-def collect_endpoints(raw_root,folder=FOLDER):
-    count=0;observations=[]
-    for role,positions in (('original',['legacy',*load_spec()['positions']]),('stock',load_spec()['positions']),('observer',load_spec()['positions'])):
-        for position in positions:
-            record=json.loads((folder/f'{role}-{position}.json').read_bytes());validate(record,role,position)
-            def trial(row,path,selected_role,selected_position):
-                observations.append(dict(role=role,position=position,source_commit=record['source_commit'],
-                                         witness=audit_trial(row,path,selected_role,selected_position)))
-            count+=audit_capture(record,raw_root/f'overlap-views-{role}-{position}',trial)
-    return count,dict(schema=1,case=load_spec()['case'],schedule=load_spec()['schedule'],observations=observations)
+def collect_endpoints(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA)
+    count = 0
+    observations = []
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+
+        def trial(row, path, selected_role, selected_position):
+            witness = audit_trial(row, path, selected_role, selected_position)
+            observations.append(dict(role=selected_role, position=selected_position,
+                                     source_commit=record['source_commit'], witness=witness))
+
+        count += audit_capture(record, raw_root / f'overlap-views-{role}-{position}', trial)
+    return count, dict(schema=1, case=load_spec()['case'], schedule=load_spec()['schedule'], observations=observations)
 
 
-def audit(raw_root,folder=FOLDER):
-    count,record=collect_endpoints(raw_root,folder)
-    require(record==json.loads((folder/'upstream-sockets.json').read_bytes()),'overlap-view upstream socket export differs')
+def audit(raw_root, folder=FOLDER):
+    count, record = collect_endpoints(raw_root, folder)
+    expected = paired_witnesses(folder / 'upstream-sockets.json', 'observations', WITNESS_SHA)
+    require(record == expected, 'overlap-view upstream socket export differs')
     return count
 
 

@@ -1,0 +1,117 @@
+"""Audit six isolated Rust route captures and export only their normalized reports."""
+
+import argparse
+import gzip
+import hashlib
+from importlib import import_module
+import json
+from pathlib import Path
+
+from compare_resolver_validation import same_record
+from ecs_route_reports import POSITIONS
+from replay_resolver_service import require
+
+
+CAMPAIGNS = (
+    'short_source_ecs', 'expired_short_source', 'expired_inside', 'short_source_views',
+    'absent_peer_ecs_views', 'source_zero_routes', 'broad_expiry_routes', 'special_source_cap',
+    'exact_overlap', 'broad_first', 'overlap_views', 'source_zero_views',
+)
+WITNESS_CAMPAIGNS = {'broad_first', 'overlap_views', 'source_zero_views'}
+
+
+def validate_export_fields(report, campaign, role):
+    fields = {'schema', 'case', 'schedule', 'role', 'position', 'source_commit', 'source_sha256',
+              'tools', 'results', 'runtime_source', 'daemon_sha256', 'build'}
+    if role == 'observer':
+        fields.add('overlay_sha256')
+    if campaign == 'source_zero_views':
+        fields.add('capture_execution')
+    require(set(report) == fields, 'unexpected ECS capture fields')
+    trial_fields = {'transport', 'family', 'validating', 'kind', 'repeat', 'process', 'authority',
+                    'replies', 'queries', 'retained', 'snapshots', 'route_controls', 'fallback_queries',
+                    'fallback_connections', 'fallback_exchanges', 'fallback_snapshots', 'connections',
+                    'encrypted_exchanges', 'fixture_chain_verified', 'anchor_sha256', 'certificate_sha256',
+                    'namespace', 'outer_namespace', 'interfaces', 'raw_capture_sha256', 'loaded_assemblies',
+                    'runtime', 'framework'}
+    require(all(set(row) == trial_fields for row in report['results']), 'unexpected ECS trial fields')
+
+
+def audit_records(campaign, raw_root, executables):
+    require(campaign in CAMPAIGNS, 'unknown ECS route campaign')
+    require(set(executables) == {'stock', 'observer'}, 'expected stock and observer executables')
+    from audit_short_source_ecs import audit_capture
+
+    verifier = import_module('verify_' + campaign)
+    audit = import_module('audit_' + campaign)
+    reports, witnesses, ids, sources = {}, [], set(), set()
+    for role in ('stock', 'observer'):
+        binary = executables[role]
+        binary_digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        build = None
+        for position in POSITIONS:
+            key = f'{role}-{position}'
+            path = raw_root / f'{campaign}-{key}'
+            report = json.loads((path / 'report.json').read_bytes())
+            validate_export_fields(report, campaign, role)
+            found = verifier.validate(report, role, position)
+            require(ids.isdisjoint(found), 'ECS route capture reused a process')
+            ids.update(found)
+            require(report['source_commit'] == report['build']['source_commit'], 'ECS build producer differs')
+            sources.add(report['source_commit'])
+            require(binary_digest == report['daemon_sha256'], 'ECS route executable differs')
+            if build is None:
+                build = report['build']
+            require(same_record(build, report['build']), 'ECS route build changed between positions')
+
+            def check_trial(row, folder, trial_role, trial_position):
+                require(same_record(row, json.loads((folder / 'report.json').read_bytes())),
+                        'ECS trial differs from capture report')
+                witness = audit.audit_trial(row, folder, trial_role, trial_position)
+                require((witness is not None) == (campaign in WITNESS_CAMPAIGNS),
+                        'ECS trial witness missing or unexpected')
+                if witness is not None:
+                    witnesses.append(dict(role=trial_role, position=trial_position,
+                                          source_commit=report['source_commit'], witness=witness))
+
+            audit_capture(report, path, check_trial)
+            reports[key] = report
+    require(len(sources) == 1, 'ECS route capture mixed producer commits')
+    require(reports['stock-default']['daemon_sha256'] != reports['observer-default']['daemon_sha256'],
+            'ECS route observer substituted for stock')
+    return reports, witnesses
+
+
+def export(path, data):
+    encoded = (json.dumps(data, separators=(',', ':')) + '\n').encode()
+    require(not any(marker in encoded for marker in (b'/home/', b'/tmp/', b'/dev/shm/', b'PRIVATE KEY',
+                                                     b'password', b'Authorization:')),
+            'unexpected local path or private data in ECS replay')
+    compressed = gzip.compress(encoded, mtime=0)
+    with path.open('xb') as stream:
+        stream.write(compressed)
+    print(hashlib.sha256(compressed).hexdigest(), path.name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('campaign', choices=CAMPAIGNS)
+    parser.add_argument('raw_root', type=Path)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--stock', type=Path, required=True)
+    parser.add_argument('--observer', type=Path, required=True)
+    args = parser.parse_args()
+    reports, witnesses = audit_records(args.campaign, args.raw_root, dict(stock=args.stock, observer=args.observer))
+    revision = reports['stock-default']['source_commit'][:8]
+    count = sum(len(report['results']) for report in reports.values())
+    require(len(witnesses) == (count if args.campaign in WITNESS_CAMPAIGNS else 0),
+            'ECS replay includes only partial trial witnesses')
+    args.output.mkdir()
+    export(args.output / f'rust-{revision}.json.gz', reports)
+    if witnesses:
+        export(args.output / f'witnesses-{revision}.json.gz', witnesses)
+    print(count, 'Rust route trials passed raw audit')
+
+
+if __name__ == '__main__':
+    main()

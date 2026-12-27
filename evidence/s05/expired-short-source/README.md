@@ -1,5 +1,10 @@
 # Expired narrow scopes and outside socket clients
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 192 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 This matrix extends the frozen IPv6 UDP control to both client/ECS families,
 both validation settings and all 12 supported native route positions:
 UDP, TCP, DoT and DoH/2 with default, conditional and named forwarding.

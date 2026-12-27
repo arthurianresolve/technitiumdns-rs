@@ -6,10 +6,11 @@ from pathlib import Path
 
 from audit_route_settings import audit_route_settings
 from audit_short_source_ecs import audit_capture, audit_trial as audit_shared
-from broad_first_case import ROOT, load_spec, parent_for, query_wire, workload
+from broad_first_case import load_spec, parent_for, query_wire, workload
 from broad_first_order import observe, validate_orders
 from replay_resolver_service import require
-from verify_broad_first import FOLDER, validate
+from ecs_route_reports import paired_witnesses, route_reports
+from verify_broad_first import FOLDER, RUST_SHA, WITNESS_SHA, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -42,28 +43,28 @@ def audit_trial(row, folder, role, position):
 
 
 def collect_orders(raw_root, folder=FOLDER):
-    captures = {}
+    reports = route_reports(folder, RUST_SHA)
     orders = []
     count = 0
-    positions = load_spec()['positions']
-    for role, selected in (('original', ['legacy', *positions]), ('stock', positions), ('observer', positions)):
-        for position in selected:
-            capture = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(capture, role, position)
-            captures[role, position] = capture
-            name = 'broad-first-original-legacy-fixed' if position == 'legacy' else f'broad-first-{role}-{position}'
-            def trial(row, path, selected_role, selected_position):
-                witness = audit_trial(row, path, selected_role, selected_position)
-                orders.append(dict(role=role, position=position, source_commit=capture['source_commit'], witness=witness))
-            count += audit_capture(capture, raw_root / name, trial)
+    for (role, position), capture in reports.items():
+        validate(capture, role, position)
+        name = 'broad-first-original-legacy-fixed' if position == 'legacy' else f'broad-first-{role}-{position}'
+
+        def trial(row, path, selected_role, selected_position):
+            witness = audit_trial(row, path, selected_role, selected_position)
+            orders.append(dict(role=selected_role, position=selected_position,
+                               source_commit=capture['source_commit'], witness=witness))
+
+        count += audit_capture(capture, raw_root / name, trial)
     record = dict(schema=1, case=load_spec()['case'], schedule=load_spec()['schedule'], orders=orders)
-    validate_orders(record, captures)
+    validate_orders(record, reports)
     return count, record
 
 
 def audit(raw_root, folder=FOLDER):
     count, record = collect_orders(raw_root, folder)
-    require(record == json.loads((folder / 'publication-order.json').read_bytes()), 'broad-first raw order export differs')
+    expected = paired_witnesses(folder / 'publication-order.json', 'orders', WITNESS_SHA)
+    require(record == expected, 'broad-first raw order export differs')
     return count
 
 

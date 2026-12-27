@@ -30,6 +30,7 @@ class BroadFirstTests(unittest.TestCase):
 
     def test_complete_matrix_parent_packets_and_all_publication_witnesses(self):
         self.assertEqual(verify(require_current=False), 580)
+        self.assertEqual(verify(), 580)
         result = compare_parents(self.legacy)
         self.assertEqual(result['compared_client_replies'], 12)
         self.assertEqual(result['compared_peer_exchanges'], 8)

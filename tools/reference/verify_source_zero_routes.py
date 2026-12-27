@@ -7,6 +7,7 @@ import struct
 import json
 
 from replay_resolver_service import require
+from ecs_route_reports import validated_routes
 from source_zero_routes_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths, workload
 from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
@@ -20,6 +21,7 @@ from verify_signed_zero_denial import digest
 FOLDER = ROOT / 'evidence/s05/source-zero-routes'
 
 POSITIONS = ('default', 'conditional', 'native')
+RUST_SHA = '26c9533c3fed75668f7477ea16e35215ba0f185af01d95e85141dff061655408'
 GROUP_SHA = '912c413305fba303da05ea3272429b495e4959c03e0b55c76cb43a32d02a3a68'
 
 
@@ -231,14 +233,7 @@ def evidence_paths(folder=FOLDER):
 
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'source-zero ECS route chronology')
-    records, ids = {}, set()
-    for role, positions in (('original', ['legacy', *POSITIONS]), ('stock', POSITIONS), ('observer', POSITIONS)):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'source-zero process reused across captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
     require(compare_parent(records['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
             'source-zero common original comparison differs')
     require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'source-zero comparison differs')

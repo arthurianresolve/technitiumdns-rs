@@ -12,6 +12,7 @@ from encrypted_zero_denial_case import route_index
 from exact_overlap_case import INPUT, ROOT, load_spec, profiles, query_wire, runner_source, source_paths, workload
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import validated_routes
 from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import CHAIN, connections
 from verify_short_source_ecs import validate_controls, validate_identity, validate_row_identity
@@ -19,6 +20,7 @@ from verify_signed_zero_denial import digest
 
 
 FOLDER = ROOT / 'evidence/s05/exact-overlap-routes'
+RUST_SHA = '6fffddb4f9047bba24ee421a4816d82fab4ed6af0c6746342abada55eb139026'
 GROUP_SHA = 'a9cd51e628e8329014cb0417f0a18c6c6fcd09b0228d383b30d71ce2763774b3'
 
 
@@ -275,15 +277,7 @@ def evidence_paths(folder=FOLDER):
 
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'exact/overlap query-form route campaign')
-    records, ids = {}, set()
-    for role, positions in (('original', ['legacy', *load_spec()['positions']]),
-                            ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'exact/overlap process reused across captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
     require(compare_parents(records['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
             'exact/overlap common comparison differs')
     require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'exact/overlap comparison differs')

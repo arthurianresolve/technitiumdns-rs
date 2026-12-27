@@ -26,6 +26,7 @@ class SourceZeroRoutesTests(unittest.TestCase):
 
     def test_complete_source_bound_route_matrix_and_parent_controls(self):
         self.assertEqual(verify(require_current=False), 290)
+        self.assertEqual(verify(), 290)
         self.assertEqual(compare_parent(self.legacy)['compared_replies'], 8)
 
     def test_parent_cache_enumeration_is_unordered_but_multiplicity_is_preserved(self):

@@ -1,5 +1,10 @@
 # Expired narrow scopes and covered socket clients
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 192 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 This `S05-ECS-001` matrix complements the [outside-client expiry
 comparison](../expired-short-source/README.md). It covers all 12 supported
 native route positions: UDP, TCP, DoT and DoH/2 with default, conditional

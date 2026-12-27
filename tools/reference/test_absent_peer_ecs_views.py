@@ -26,6 +26,7 @@ class AbsentPeerEcsViewTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_common_original_inputs(self):
         self.assertEqual(verify(require_current=False), 576)
+        self.assertEqual(verify(), 576)
         self.assertEqual(compare_parent(self.originals)['compared_replies'], 960)
 
     def test_reported_zero_cannot_be_substituted_for_absent_provenance(self):

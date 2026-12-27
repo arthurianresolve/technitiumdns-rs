@@ -10,6 +10,7 @@ import struct
 from compare_resolver_validation import same_record
 from overlap_views_case import INPUT, ROOT, app_identity, load_spec, profiles, query_wire, runner_source, source_paths, workload
 from replay_resolver_service import require
+from ecs_route_reports import paired_witnesses, validated_routes
 from observe_s05_cache import validate_snapshots
 from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import CHAIN
@@ -21,6 +22,8 @@ from verify_short_source_views import validate_replies as validate_parent_replie
 
 
 FOLDER = ROOT / 'evidence/s05/overlap-views'
+RUST_SHA = '8a3f07ed1a26c4135854f065fda256f3d40f8533ef1a471b94d9844f6c59e8e4'
+WITNESS_SHA = 'e6f4250df2050586b7153a9465ce9d655cbfb2514d9be38be585b5f7edc54c20'
 GROUP_SHA = '504e52d0935f7253ea8277df71651f5f00d6e2b4ec1f1d2c6888ad47c39fd375'
 
 
@@ -313,19 +316,21 @@ def evidence_paths(folder=FOLDER):
 
 def verify(folder=FOLDER, *, require_current=True):
     from verify_short_source_ecs import validate as validate_core
-    verify_group(ROOT,evidence_paths(folder),GROUP_SHA,'two-group/public-overlap view campaign')
-    captures={};ids=set()
-    for role,positions in (('original',['legacy',*load_spec()['positions']]),('stock',load_spec()['positions']),('observer',load_spec()['positions'])):
-        for position in positions:
-            capture=json.loads((folder/f'{role}-{position}.json').read_bytes());found=validate(capture,role,position, require_current=require_current)
-            require(ids.isdisjoint(found),'overlap-view process reused across captures');ids.update(found);captures[role,position]=capture
-    core=json.loads((folder/'shared-core-controls.json').read_bytes());found=validate_core(core,'original','legacy')
-    require(ids.isdisjoint(found),'overlap-view core control process reused');ids.update(found)
-    require(compare_parents(captures['original','legacy'])==json.loads((folder/'parent-comparison.json').read_bytes()),'overlap-view independent parent comparison differs')
-    require(comparison(captures)==json.loads((folder/'comparison.json').read_bytes()),'overlap-view field comparison differs')
-    validate_sockets(json.loads((folder/'upstream-sockets.json').read_bytes()),captures)
+    verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'two-group/public-overlap view campaign')
+    captures, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
+    core = json.loads((folder / 'shared-core-controls.json').read_bytes())
+    found = validate_core(core, 'original', 'legacy')
+    require(ids.isdisjoint(found), 'overlap-view core control process reused')
+    ids.update(found)
+    require(compare_parents(captures['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
+            'overlap-view independent parent comparison differs')
+    require(comparison(captures) == json.loads((folder / 'comparison.json').read_bytes()),
+            'overlap-view field comparison differs')
+    sockets = paired_witnesses(folder / 'upstream-sockets.json', 'observations', WITNESS_SHA,
+                               require_current=require_current)
+    validate_sockets(sockets, captures)
     return len(ids)
 
 
-if __name__=='__main__':
-    print(verify(),'two-group/view overlap, upstream-family and original common trials verified.')
+if __name__ == '__main__':
+    print(verify(), 'two-group/view overlap, upstream-family and original common trials verified.')

@@ -16,7 +16,8 @@ from checked_ecs_routes_fixture import signature_valid
 from independent_dnssec import ROOT as DNS_ROOT, ZONES, verify as verify_signature
 from replay_resolver_service import require
 from short_source_ecs_case import load_spec, parent_for, workload
-from verify_short_source_ecs import FOLDER, query_wire, validate
+from ecs_route_reports import route_reports
+from verify_short_source_ecs import FOLDER, RUST_SHA, query_wire, validate
 
 
 def sha(path):
@@ -180,14 +181,12 @@ def audit_capture(record, root, trial_auditor=audit_trial):
 
 
 def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA)
     count = 0
-    for role, positions in (('original', ['legacy', *load_spec()['positions']]),
-                            ('stock', load_spec()['positions']), ('observer', load_spec()['positions'])):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(record, role, position)
-            root = raw_root / (f'short-source-{role}-{position}' if position != 'legacy' else 'short-source-original-legacy-final')
-            count += audit_capture(record, root)
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        root = raw_root / (f'short-source-{role}-{position}' if position != 'legacy' else 'short-source-original-legacy-final')
+        count += audit_capture(record, root)
     return count
 
 

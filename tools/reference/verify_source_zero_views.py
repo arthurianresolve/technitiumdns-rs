@@ -11,6 +11,7 @@ import source_zero_views_case as case
 from compare_resolver_validation import same_record
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_route_reports import paired_witnesses, validated_routes
 from reviewed_evidence import verify_group
 from short_source_views_case import app_identity
 from verify_checked_ecs_routes import CHAIN
@@ -20,6 +21,8 @@ from verify_signed_zero_denial import digest
 
 ROOT = case.ROOT
 FOLDER = ROOT / 'evidence/s05/source-zero-views'
+RUST_SHA = '6053d1a9ec523aae384dce1fad9768895763987c3ffa5fc9495387173d9553c4'
+WITNESS_SHA = '85b261df7b40b48cb98c24557c0e2b075d1beac884bd82a40fc4c4822dc2295c'
 GROUP_SHA = '0f3b07a2a9d96b8388cb7301f21a54af6a5dfcd1c2b408fbc02194fa355c7d4c'
 
 
@@ -334,28 +337,32 @@ def verify(folder=FOLDER, *, require_current=True):
     from verify_overlap_views import validate as validate_view_parent
     from verify_source_zero_routes import validate as validate_core_parent
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'source-zero view lifecycle comparison')
-    ids = set(); captures = {}; controls = {}; anchors = set(); certificates = set()
+    ids = set()
+    controls = {}
+    anchors = set()
+    certificates = set()
     for label, position, checker in (('view', 'legacy', validate_view_parent), ('core', 'default', validate_core_parent)):
         record = json.loads((folder / f'control-{label}.json').read_bytes())
         found = checker(record, 'original', position)
         require(ids.isdisjoint(found), 'source-zero view common original process reused')
-        ids.update(found); controls[label] = record
-    for role in ('original', 'stock', 'observer'):
-        for position in case.load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes()); found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'source-zero view process reused across builds or profiles')
-            ids.update(found); captures[role, position] = record
-            for row in record['results']:
-                require(row['anchor_sha256'] not in anchors, 'source-zero view independent anchor reused')
-                anchors.add(row['anchor_sha256'])
-                if row['certificate_sha256'] is not None:
-                    require(row['certificate_sha256'] not in certificates, 'source-zero view certificate reused')
-                    certificates.add(row['certificate_sha256'])
+        ids.update(found)
+        controls[label] = record
+    captures, ids = validated_routes(folder, RUST_SHA, validate,
+                                     require_current=require_current, legacy=False, controls=ids)
+    for record in captures.values():
+        for row in record['results']:
+            require(row['anchor_sha256'] not in anchors, 'source-zero view independent anchor reused')
+            anchors.add(row['anchor_sha256'])
+            if row['certificate_sha256'] is not None:
+                require(row['certificate_sha256'] not in certificates, 'source-zero view certificate reused')
+                certificates.add(row['certificate_sha256'])
     require(parent_comparison(controls) == json.loads((folder / 'parent-comparison.json').read_bytes()),
             'source-zero view independent common original comparison differs')
     require(comparison(captures) == json.loads((folder / 'comparison.json').read_bytes()),
             'source-zero view field comparison differs')
-    validate_witness(json.loads((folder / 'lifecycle-witness.json').read_bytes()), captures)
+    witnesses = paired_witnesses(folder / 'lifecycle-witness.json', 'observations', WITNESS_SHA,
+                                 require_current=require_current)
+    validate_witness(witnesses, captures)
     return len(ids)
 
 

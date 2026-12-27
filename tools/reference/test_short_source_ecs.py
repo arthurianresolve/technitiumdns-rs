@@ -18,6 +18,7 @@ class ShortSourceEcsTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix(self):
         self.assertEqual(verify(require_current=False), 584)
+        self.assertEqual(verify(), 584)
 
     def test_original_listener_and_client_use_the_same_family(self):
         source = (ROOT / 'tools/reference/ResolverValidation/Program.cs').read_text()

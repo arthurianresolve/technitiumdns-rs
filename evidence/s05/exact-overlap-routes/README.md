@@ -1,5 +1,10 @@
 # Exact-source, overlap and DO/AD query forms
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 768 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 Case `S05-ECS-001`, Q043/Q044. Capture source `106ac0e4`. The campaign covers
 all 12 native positions: default, conditional and named routes over
 UDP/TCP/DoT/HTTP2-DoH. Both client/ECS families, validation off/on, DO-set and

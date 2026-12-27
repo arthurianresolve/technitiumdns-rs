@@ -25,6 +25,7 @@ class BroadExpiryRoutesTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_exact_common_original_packets(self):
         self.assertEqual(verify(require_current=False), 290)
+        self.assertEqual(verify(), 290)
         self.assertEqual(compare_parent(self.legacy)['compared_replies'], 6)
 
     def test_parent_bytes_and_expired_metadata_are_independent_controls(self):

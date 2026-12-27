@@ -7,7 +7,8 @@ from pathlib import Path
 from audit_short_source_ecs import audit_capture, audit_trial as audit_shared
 from special_source_cap_case import ROOT, load_spec, query_wire, workload
 from replay_resolver_service import require
-from verify_special_source_cap import FOLDER, POSITIONS, validate
+from ecs_route_reports import route_reports
+from verify_special_source_cap import FOLDER, RUST_SHA, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -52,12 +53,12 @@ def audit_trial(row, folder, role, position):
                          view['rules'][0]['target']==view['default'],'source/cap actual named binding differs')
 
 
-def audit(raw_root,folder=FOLDER):
-    count=0
-    for role,positions in (('original',['legacy',*POSITIONS]),('stock',POSITIONS),('observer',POSITIONS)):
-        for position in positions:
-            record=json.loads((folder/f'{role}-{position}.json').read_bytes());validate(record,role,position)
-            count+=audit_capture(record,raw_root/f'special-source-cap-{role}-{position}',audit_trial)
+def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA)
+    count = 0
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        count += audit_capture(record, raw_root / f'special-source-cap-{role}-{position}', audit_trial)
     return count
 
 

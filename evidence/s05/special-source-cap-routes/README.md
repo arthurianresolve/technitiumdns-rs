@@ -1,5 +1,10 @@
 # Combined ECS source classification and capped replies
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 2,688 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 Case `S05-ECS-001`, Q043. Source `bf0cdbd5`. One campaign combines 26 inferred
 source classes and IPv4/IPv6 capped-echo profiles across all 12 native
 positions: default, conditional and named routes over UDP/TCP/DoT/HTTP2-DoH,

@@ -1,5 +1,11 @@
 # Source-zero coexistence and independent expiry across two views
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 1,536 new processes
+and [matching trial observations](witnesses-608c18b5.json.gz).
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 Case `S05-ECS-001`, Q043/Q044. Capture source `a7eb70ea`. The matrix covers
 the 12 declared default, conditional and named UDP/TCP/DoT/HTTP2-DoH positions,
 both client/ECS families, both physical upstream families, validation off/on

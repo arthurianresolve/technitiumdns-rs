@@ -26,6 +26,7 @@ class ShortSourceViewTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_plain_core_controls(self):
         self.assertEqual(verify(require_current=False), 584)
+        self.assertEqual(verify(), 584)
 
     def test_right_global_answer_cannot_replace_the_left_narrow_answer(self):
         for kind in ('live', 'expired'):

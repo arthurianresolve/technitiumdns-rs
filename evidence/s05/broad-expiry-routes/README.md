@@ -1,5 +1,10 @@
 # Live narrow entry after broad-scope expiry
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 192 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 Q043, case `S05-ECS-001`; main and legacy source `be3a6e07`. This closes the
 stated broad-expiry route evidence gap for `S05-ECS-EXPIRED`. It does not
 approve the compatibility difference or accept S05.

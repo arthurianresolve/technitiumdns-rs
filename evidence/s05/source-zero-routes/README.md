@@ -1,5 +1,10 @@
 # Source-zero ECS route chronology
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 192 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 Case `S05-ECS-001`, Q043. The matrix closes the stated source-zero peer
 and warm-echo route gaps; compatibility decisions remain pending. It covers
 all 12 native default, conditional and named UDP/TCP/DoT/HTTP2-DoH positions,

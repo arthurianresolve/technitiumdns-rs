@@ -5,11 +5,14 @@ import json
 
 from absent_peer_ecs_views_case import ROOT, INPUT, load_spec, source_paths
 from replay_resolver_service import require
+from ecs_route_reports import paired_comparison, validated_routes
 from reviewed_evidence import verify_group
 import verify_short_source_views as views
 
 
 FOLDER = ROOT / 'evidence/s05/absent-peer-ecs-views'
+RUST_SHA = '2d48a2a386d38adfc08e9d9ccd6075362c046ca0b59144acfcb60ef14b5c11bc'
+COMPARISON_SHA = '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f'
 GROUP_SHA = '56e8e021651eddbd3699c90b5d3f7f0966e1dfccdef0d481c9bfe476cc937b94'
 
 
@@ -63,17 +66,11 @@ def verify(folder=FOLDER, *, require_current=True):
         for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]
     paths.append(folder / 'comparison.json')
     verify_group(ROOT, paths, GROUP_SHA, 'absent-peer-ECS view comparison')
-    ids, records = set(), {}
-    for role in ('original', 'stock', 'observer'):
-        for position in load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'absent-peer-ECS process reused across captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current, legacy=False)
     parent = compare_parent({position: records['original', position] for position in load_spec()['positions']})
     require(parent == json.loads((folder / 'parent-comparison.json').read_bytes()), 'absent-ECS original parent comparison differs')
-    require(views.comparison(records, spec=load_spec()) == json.loads((folder / 'comparison.json').read_bytes()),
+    expected = paired_comparison(folder, COMPARISON_SHA, require_current=require_current)
+    require(views.comparison(records, spec=load_spec()) == expected,
             'absent-peer-ECS comparison differs')
     return len(ids)
 

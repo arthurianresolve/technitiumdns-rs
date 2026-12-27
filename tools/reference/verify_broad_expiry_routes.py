@@ -16,9 +16,11 @@ from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import CHAIN, connections
 from verify_short_source_ecs import validate_controls, validate_identity, validate_row_identity
 from replay_resolver_service import require
+from ecs_route_reports import validated_routes
 
 FOLDER = ROOT / 'evidence/s05/broad-expiry-routes'
 POSITIONS = ('default', 'conditional', 'native')
+RUST_SHA = 'bf3f93a7d451368873e8d437c0bfc153b4da6d6aaf2ca04a9d42463d8076793e'
 GROUP_SHA = '9b5dfd3c92a7b8e70efd3419bf41816dca9cc87e88281cb2abd56abd3e6cd4bb'
 
 
@@ -243,14 +245,7 @@ def evidence_paths(folder=FOLDER):
 
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'live narrow after broad expiry')
-    records, ids = {}, set()
-    for role, positions in (('original', ['legacy', *POSITIONS]), ('stock', POSITIONS), ('observer', POSITIONS)):
-        for position in positions:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), 'broad-expiry process reused across captures')
-            ids.update(found)
-            records[role, position] = record
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
     require(compare_parent(records['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
             'broad-expiry common original comparison differs')
     require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'broad-expiry comparison differs')

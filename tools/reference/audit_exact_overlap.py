@@ -12,7 +12,8 @@ from audit_short_source_ecs import audit_capture, audit_trial as audit_shared
 from audit_route_settings import audit_route_settings
 from exact_overlap_case import ROOT, load_spec, query_wire, workload
 from replay_resolver_service import require
-from verify_exact_overlap import FOLDER, cold_indices, validate
+from ecs_route_reports import route_reports
+from verify_exact_overlap import FOLDER, RUST_SHA, cold_indices, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -49,13 +50,11 @@ def audit_trial(row, folder, role, position):
 
 
 def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA)
     count = 0
-    positions = load_spec()['positions']
-    for role, selected in (('original', ['legacy', *positions]), ('stock', positions), ('observer', positions)):
-        for position in selected:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(record, role, position)
-            count += audit_capture(record, raw_root / f'exact-overlap-{role}-{position}', audit_trial)
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        count += audit_capture(record, raw_root / f'exact-overlap-{role}-{position}', audit_trial)
     return count
 
 

@@ -14,6 +14,7 @@ from audit_short_source_ecs import audit_capture, audit_trial as audit_shared
 from replay_resolver_service import require
 from short_source_views_case import app_identity
 import verify_source_zero_views as evidence
+from ecs_route_reports import paired_witnesses, route_reports
 
 
 def audit_trial(row, folder, role, position):
@@ -79,10 +80,11 @@ def audit_trial(row, folder, role, position):
 
 
 def collect(raw_root, roles=('original', 'stock', 'observer'), folder=evidence.FOLDER):
+    reports = route_reports(folder, evidence.RUST_SHA, legacy=False)
     observations = []
     for role in roles:
         for position in evidence.case.load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
+            record = reports[role, position]
             evidence.validate(record, role, position)
             def audit(row, path, selected_role, selected_position):
                 observations.append(dict(role=role, position=position, source_commit=record['source_commit'],
@@ -96,6 +98,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('raw_root', type=Path)
     result = collect(parser.parse_args().raw_root)
-    require(result == json.loads((evidence.FOLDER / 'lifecycle-witness.json').read_bytes()),
+    require(result == paired_witnesses(evidence.FOLDER / 'lifecycle-witness.json', 'observations', evidence.WITNESS_SHA),
             'source-zero view lifecycle export differs from raw observations')
     print(len(result['observations']), 'source-zero view full raw/proof/socket/expiry trials audited.')

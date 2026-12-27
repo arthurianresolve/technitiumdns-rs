@@ -16,7 +16,8 @@ from audit_short_source_ecs import audit_capture
 from audit_short_source_ecs import sha
 from audit_short_source_views import audit_trial as audit_view_trial
 from replay_resolver_service import require
-from verify_absent_peer_ecs_views import FOLDER, validate
+from ecs_route_reports import route_reports
+from verify_absent_peer_ecs_views import FOLDER, RUST_SHA, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -30,17 +31,16 @@ def audit_trial(row, folder, role, position):
 
 
 def audit(raw_root, folder=FOLDER):
+    reports = route_reports(folder, RUST_SHA, legacy=False)
     count = 0
-    for role in ('original', 'stock', 'observer'):
-        for position in load_spec()['positions']:
-            record = json.loads((folder / f'{role}-{position}.json').read_bytes())
-            validate(record, role, position)
-            count += audit_capture(record, raw_root / f'absent-view-{role}-{position}', audit_trial)
+    for (role, position), record in reports.items():
+        validate(record, role, position)
+        count += audit_capture(record, raw_root / f'absent-view-{role}-{position}', audit_trial)
     return count
 
 
 def controls(raw_root, folder=FOLDER):
-    record = json.loads((folder / 'stock-default.json').read_bytes())
+    record = route_reports(folder, RUST_SHA, legacy=False)['stock', 'default']
     row = copy.deepcopy(next(row for row in record['results'] if row['transport'] == 'udp' and
                              row['family'] == 4 and not row['validating'] and row['kind'] == 'live' and row['repeat'] == 'a'))
     source = raw_root / 'absent-view-stock-default/udp-v4-0-live-a'

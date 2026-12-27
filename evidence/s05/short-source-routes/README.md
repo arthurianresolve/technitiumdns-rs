@@ -1,5 +1,10 @@
 # Shorter ECS sources and actual socket clients
 
+The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
+[stock and observer reports](rust-608c18b5.json.gz) from 384 new processes.
+The verifier reproduced the [field comparison](comparison.json) against
+the same Technitium controls. The original capture details follow.
+
 This matrix repeats the frozen covered-socket schedules over all 12 supported
 native route positions: UDP, TCP, DoT and DoH/2, each with default, conditional
 and named forwarding. IPv4 and IPv6 clients bind their actual synthetic
