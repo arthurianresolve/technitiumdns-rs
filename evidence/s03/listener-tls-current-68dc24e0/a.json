@@ -1,0 +1,577 @@
+{
+  "schema": "technitiumdns-rs.s03-listener-tls-current.v1",
+  "runtime_commit": "c6e0574f2beb7b3585e6dac37178bf4deaeeb381",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "0f2b237894587bec784e9281f190fa7c0cff0fc9",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "inputs_sha256": {
+    "crates/tdns-transport/src/tls.rs": "2d364e46d34b18fa1aed71c8a7734439a60d5848f34c96b27467e020640ef393",
+    "tools/decision-coverage/s03_listener_tls_cases.rs": "3d21cc1d965387ef41f50fd71c10d64e2027502c55a52fb00f7f7cf1efff356b",
+    "tools/decision-coverage/s03_listener_tls_current.py": "4b27b30f0edbba66082aae262f83b352fa162582121a7f292ccde59384b14f5b",
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1"
+  },
+  "crate_tree": "0f2b237894587bec784e9281f190fa7c0cff0fc9",
+  "source_sha256": "2d364e46d34b18fa1aed71c8a7734439a60d5848f34c96b27467e020640ef393",
+  "harness_sha256": "3d21cc1d965387ef41f50fd71c10d64e2027502c55a52fb00f7f7cf1efff356b",
+  "collector_sha256": "4b27b30f0edbba66082aae262f83b352fa162582121a7f292ccde59384b14f5b",
+  "profile": "nightly optimized release harness",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "cargo": "cargo 1.102.0-nightly (c07ac2c4d 2026-11-06)",
+    "flags": "-C instrument-coverage -Z coverage-options=condition",
+    "cargo_args": [
+      "cargo",
+      "+nightly-2026-11-09",
+      "build",
+      "--offline",
+      "--locked",
+      "--release",
+      "--manifest-path",
+      "/home/developer/tdns-s05-s06-coverage-20261227/.reference/s03-listener-tls-current.w6ff9jjt/Cargo.toml",
+      "--message-format=json"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "profile": "release",
+    "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+    "build_log_sha256": "970e3ee422a1e605788a15fd2fc49ff0063d5938578d31e178834486f5966f06",
+    "lock_sha256": "7a92b918382e19af796724a694f752ad3e7cd2e877b2fca21548dae11cf15aef",
+    "manifest_sha256": "90d33f40d5988d0d2d72e31c2f65ce58de937faeb60de777174076e306301cdc",
+    "certificate_sha256": "2d3a75c412099ecd2a5cc6bffc9b427c31e2f7d8f453fae3d533732b184b27e6",
+    "fresh_harness": true,
+    "environment": {
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_RELEASE_DEBUG": "0",
+      "CARGO_BUILD_JOBS": "2"
+    }
+  },
+  "condition_sites": {
+    "quic": {
+      "line": 79,
+      "column": 33
+    },
+    "policy": {
+      "line": 79,
+      "column": 41
+    }
+  },
+  "handshake_start_line": 146,
+  "handshake_mapping_status": "mapped",
+  "repetitions": [
+    [
+      {
+        "case": "S03-LISTENER-TLS-DOT-DEFAULT",
+        "application": "pass",
+        "peer_verdict": "accepted TLSv1.2 dot",
+        "stdout": "ready dot-default\nstopped dot-default handled 1",
+        "stdout_sha256": "dc55a7bc62b16a7d93bb2fdbddb9b2f3a3bfea6094fb9600334278a8955e0388",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "50fd8f252ae7c1a7f32a1d308c6b4bc216aa8bd55c33520df1c6cc53df4f5f3f",
+        "export_sha256": "b1d528f8e4e7cab405611b66ff6fa52459eee5e0a0ada0098b998f1ef5f25c14",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOQ-DEFAULT",
+        "application": "pass",
+        "peer_verdict": "bound QUIC listener",
+        "stdout": "doq-default bound 127.0.0.1:50858",
+        "stdout_sha256": "7642de4ece82e977ad07fa4cc71c5d642450665b6bc4e1c0ad4e803205d81d51",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "92c8766b41eedb8c3850093db21de4c86c1a9b61590435c7624a85b0f22835dd",
+        "export_sha256": "cb5fc832053f16bb15442434b738a9634d5c4c5441b10017828d9a7f49c02001",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOT-REQUIRED",
+        "application": "pass",
+        "peer_verdict": "rejected TLSv1.2",
+        "stdout": "ready dot-required\nstopped dot-required handled 0",
+        "stdout_sha256": "aa680dd46ce65d419165e64e5cd79da3b9480a5837022b84f079f96c702f250a",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "1f38b4e52e5242cebd68c00f5eeba32364df2130fca658022b749d90efb3bf9e",
+        "export_sha256": "9f271a7c53553ae238fc4cd98b6404114efad9d2af0f1ec1726f2708598b2950",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOT-BAD-CLIENT",
+        "application": "pass",
+        "peer_verdict": "rejected malformed client",
+        "stdout": "ready dot-bad-client\nstopped dot-bad-client handled 0",
+        "stdout_sha256": "f91589b7315cbfa086148929b4952a97c5502381e7068343e5a870e9f565368d",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "17a23c2da378c2e37b700a64ed55d3240c40fa0fb494d53c60f8051876186ec9",
+        "export_sha256": "b93e3a16186d855f57356911fd2d1c724542f0f0164c90a69c4f43619cacb162",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOT-TIMEOUT",
+        "application": "pass",
+        "peer_verdict": "timed out waiting for TLS handshake",
+        "stdout": "ready dot-timeout\nstopped dot-timeout handled 0",
+        "stdout_sha256": "881734c3b3fe90c065d67ea1bec57f7f78ecbf9a60c7a0f2963b1f4f8b74f64b",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "fc440897d9cb6bde7d2d445bc7abf06b06fa55ef53c868cebe1d912dc19c93cd",
+        "export_sha256": "bc7742e7f4719ddbfdd6004f83299ff6edf167ea9e46e2a1f7436c3c66d26aa4",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "case": "S03-LISTENER-TLS-DOT-DEFAULT",
+        "application": "pass",
+        "peer_verdict": "accepted TLSv1.2 dot",
+        "stdout": "ready dot-default\nstopped dot-default handled 1",
+        "stdout_sha256": "dc55a7bc62b16a7d93bb2fdbddb9b2f3a3bfea6094fb9600334278a8955e0388",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "5aeccb41690456a8b22790a6087049d77c85d4b5c80dccb73232a750358db46f",
+        "export_sha256": "5a115de35d4d6de6b87ce0d87a6fbdccb24350404310c2da4df15ade6000fa73",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOQ-DEFAULT",
+        "application": "pass",
+        "peer_verdict": "bound QUIC listener",
+        "stdout": "doq-default bound 127.0.0.1:51173",
+        "stdout_sha256": "93a7ff153ac4acc410e243db8171ffb18f0a428f6171e2e6aef8d5ca4b7b1c8a",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "1eaf2149a117e98864d8c9a2deb959e92b955071cd5291a112088ad03acf8b34",
+        "export_sha256": "cb5fc832053f16bb15442434b738a9634d5c4c5441b10017828d9a7f49c02001",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 0,
+            "true_count": 0,
+            "false_count": 0
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOT-REQUIRED",
+        "application": "pass",
+        "peer_verdict": "rejected TLSv1.2",
+        "stdout": "ready dot-required\nstopped dot-required handled 0",
+        "stdout_sha256": "aa680dd46ce65d419165e64e5cd79da3b9480a5837022b84f079f96c702f250a",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "9a0e1db0f148caa1e0ecc7941f121aa05b3c4cb3b8479909d5151c2c14159a32",
+        "export_sha256": "9f271a7c53553ae238fc4cd98b6404114efad9d2af0f1ec1726f2708598b2950",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOT-BAD-CLIENT",
+        "application": "pass",
+        "peer_verdict": "rejected malformed client",
+        "stdout": "ready dot-bad-client\nstopped dot-bad-client handled 0",
+        "stdout_sha256": "f91589b7315cbfa086148929b4952a97c5502381e7068343e5a870e9f565368d",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "62eaf80e6c64e87696f545fb9550a50ec202c3e46b8497efd13eacea8c490b45",
+        "export_sha256": "362f1600a3006c7ff5654597da9422cde1685b8c3c3d6459b92190de709e77d4",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        ]
+      },
+      {
+        "case": "S03-LISTENER-TLS-DOT-TIMEOUT",
+        "application": "pass",
+        "peer_verdict": "timed out waiting for TLS handshake",
+        "stdout": "ready dot-timeout\nstopped dot-timeout handled 0",
+        "stdout_sha256": "881734c3b3fe90c065d67ea1bec57f7f78ecbf9a60c7a0f2963b1f4f8b74f64b",
+        "binary_sha256": "a4aae19dcdcbacb196f4ddb7dde2c14ad6b0a5119c5f0ad45533cad7460a4056",
+        "profile_sha256": "32936eee7e3cd53cda1029c846bd38af18e38634268d95ca65a0f58e70fd4aaa",
+        "export_sha256": "01d5fcd357daf93415ae1778e029f31f1139cd8bc4de15232bd3ac337c001676",
+        "sites": {
+          "quic": {
+            "line": 79,
+            "column": 33,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          "policy": {
+            "line": 79,
+            "column": 41,
+            "compiled_occurrence": "_RNvMNtCskfYzGNphNES_14tdns_transport3tlsNtB2_11TlsIdentity13server_config",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "handshake_branches": [
+          {
+            "line": 147,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          },
+          {
+            "line": 151,
+            "column": 21,
+            "compiled_occurrence": "_RNCNCNCINvNtCskfYzGNphNES_14tdns_transport3tls24serve_dot_with_admissionNCNCNvCs9QeVaqXR6m3_24s03_listener_tls_current4main00NCNCB1a_00NtNtNtCsc7FLm7rSohR_5tokio4time5sleep5SleepE000B1e_",
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 0
+          }
+        ]
+      }
+    ]
+  ],
+  "pairs": [
+    {
+      "site": "S03-TLS-LISTENER.quic.C1",
+      "cases": [
+        "S03-LISTENER-TLS-DOT-DEFAULT",
+        "S03-LISTENER-TLS-DOQ-DEFAULT"
+      ]
+    },
+    {
+      "site": "S03-TLS-LISTENER.policy.C2",
+      "cases": [
+        "S03-LISTENER-TLS-DOT-DEFAULT",
+        "S03-LISTENER-TLS-DOT-REQUIRED"
+      ]
+    },
+    {
+      "site": "S03-EARLY.handshake-deadline.C1",
+      "cases": [
+        "S03-LISTENER-TLS-DOT-DEFAULT",
+        "S03-LISTENER-TLS-DOT-TIMEOUT"
+      ]
+    },
+    {
+      "site": "S03-EARLY.handshake-result.C1",
+      "cases": [
+        "S03-LISTENER-TLS-DOT-DEFAULT",
+        "S03-LISTENER-TLS-DOT-BAD-CLIENT"
+      ]
+    }
+  ],
+  "daemon_release_credit": false,
+  "accepted_pair_credit": 0,
+  "review_status": "pending independent review"
+}

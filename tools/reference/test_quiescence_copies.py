@@ -1,0 +1,64 @@
+"""Reject attribution changes that could transfer coverage between copies."""
+
+import copy
+import json
+import unittest
+
+from verify_quiescence_copies import REPORT, validate, verify
+
+
+class QuiescenceCopiesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads(REPORT.read_bytes())
+
+    def reject(self, mutate):
+        """Apply one evidence corruption without changing the pinned original."""
+        report = copy.deepcopy(self.report)
+        mutate(report)
+        with self.assertRaises((ValueError, KeyError)):
+            validate(report)
+
+    def test_pinned_archive(self):
+        result = verify()
+        self.assertEqual(result['processes'], 48)
+        self.assertEqual(result['accepted_pairs'], 0)
+        self.assertFalse(result['complete_predicate_coverage'])
+
+    def test_swapped_blocks(self):
+        self.reject(lambda r: r['rows'][1]['copies'].reverse())
+
+    def test_missing_process(self):
+        self.reject(lambda r: r['rows'].pop())
+
+    def test_borrowed_process(self):
+        self.reject(lambda r: r['rows'][1].update(process=r['rows'][0]['process']))
+
+    def test_ordinary_counter_claim(self):
+        self.reject(lambda r: r['rows'][0].update(copies=r['rows'][1]['copies']))
+
+    def test_wrong_image(self):
+        self.reject(lambda r: r['binary_sha256'].update(instrumented='0' * 64))
+
+    def test_wrong_source(self):
+        self.reject(lambda r: r['sources'].update({'tools/reference/quiescence_copies.py': '0' * 64}))
+
+    def test_missing_mode_measurement(self):
+        def mutate(r):
+            row = next(x for x in r['rows'] if x['mode'] == 'native' and x['reporting'])
+            row['observations']['frames'][0]['native'] = None
+        self.reject(mutate)
+
+    def test_merged_counters(self):
+        def mutate(r):
+            row = next(x for x in r['rows'] if x['mode'] == 'native' and x['reporting'] and x['role'] == 'instrumented')
+            row['copies'][0]['counters'] = row['copies'][1]['counters'][:]
+            row['copies'][0]['branches'] = copy.deepcopy(row['copies'][1]['branches'])
+        self.reject(mutate)
+
+    def test_unmeasured_zero(self):
+        self.reject(lambda r: r['rows'][0].update(peer_queries=None))
+
+
+if __name__ == '__main__':
+    unittest.main()

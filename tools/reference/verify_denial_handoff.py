@@ -1,0 +1,278 @@
+"""Reconcile complementary Q040 observations and keep differences and scope gaps explicit."""
+
+import json
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_corpus_cases import ROOT, sha
+from denial_handoff_fixture import EXPIRES, schedule
+from denial_replay import pinned
+from handoff_cases import orders, sources
+from native_stock_build import validate as validate_build
+from runtime_qualification import qualify_runtime_source
+from runtime_source import objects
+
+
+REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
+REPORT_SHA = '33c45d979d50bb6a8cb3b734bc12bbbb1ae3b6b742e44e63d6ad05424059cf6d'
+CAPTURE = 'e36353e1c9f300a4dd250f4f13b44201e7571fed'
+PHASES = {
+    'child-apex-no-ds': ('cold', 'repeat'),
+    'mixed-parent-child': ('cold', 'repeat'),
+    'descendant-redirection': ('cold', 'repeat'),
+    'cname-terminal-negative': ('cold', 'repeat'),
+    'complete-unsigned-referral': ('cold', 'repeat'),
+    'covering-optout-synthesis': ('prime', 'new-name', 'repeat'),
+    'clock-and-publication-transition': ('expired', 'failure-repeat'),
+    'same-context': ('prime', 'new-name', 'repeat'),
+    'different-view-or-route': ('source-context', 'target-context', 'source-warm'),
+    'changed-trust-or-policy': ('source-context', 'target-context', 'source-warm'),
+    'ecs-outside-eligible-scope': ('source-context', 'target-context', 'source-warm'),
+    'authority-publication-changed': ('before-publication', 'new-authority', 'new-authority-repeat'),
+    'cd-bypass': ('unchecked', 'checked', 'checked-warm'),
+    'within-budgets': ('prime', 'new-name', 'repeat'),
+    'entry-or-byte-or-zone-limit': ('prime', 'new-name', 'repeat'),
+    'query-work-limit': ('prime', 'new-name', 'repeat'),
+    'iteration-policy-limit': ('cold', 'repeat'),
+    'eviction-and-expiry': ('prime', 'second-name', 'expired-foreground', 'warm'),
+    'partial-admission': ('prime', 'new-name', 'repeat'),
+    'two-new-names': ('prime', 'first-name', 'second-name'),
+    'one-caller-cancels': ('cancelled', 'survivor', 'warm'),
+    'proof-expires-while-held': ('expired', 'failure-repeat'),
+    'worker-times-out': ('timeout', 'backoff', 'foreground'),
+    'cleanup-and-foreground': ('prime', 'second-name', 'expired-foreground', 'warm'),
+    'wire-limit': ('udp-truncated', 'tcp-retry'),
+    'client-metadata-and-diagnostic': ('cold', 'current-metadata', 'cd-inspection'),
+}
+# These are observations needing product or policy investigation. They grant
+# no deviation approval or acceptance credit.
+DIFFERENCES = {
+    'descendant-redirection': 'authenticated DNAME redirection returns SERVFAIL',
+    'complete-unsigned-referral': 'referral returns SERVFAIL without an independent child completion control',
+    'wire-limit': 'truncated UDP reply retains AD under the proposed conservative profile',
+    'query-work-limit': 'signature fanout produces truncated client replies retaining AD',
+}
+SCOPE_GAPS = {
+    'different-view-or-route': 'static views only, dynamic route replacement untested',
+    'changed-trust-or-policy': 'static distinct anchors only, same-context trust reconfiguration untested',
+    'entry-or-byte-or-zone-limit': 'ordinary entry/byte admission only, no aggressive store or per-zone budget',
+    'query-work-limit': 'ordinary signature fanout only, no aggressive synthesis scan/hash budget',
+    'iteration-policy-limit': 'hard limit 501 only, soft boundary and full variations remain open',
+    'eviction-and-expiry': 'ordinary entry cache only, no aggressive-store index lifecycle',
+    'partial-admission': 'ordinary response admission only, no aggressive proof-store transaction',
+    'cleanup-and-foreground': 'ordinary expiry only, no independently held proof-store cleanup work',
+}
+
+
+def equal(actual, expected, message):
+    require(same_record(actual, expected), message)
+
+
+def digest(value):
+    return type(value) is str and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
+
+
+def checked_result(suffix, phase):
+    failure = suffix in ('child-apex-no-ds', 'mixed-parent-child', 'descendant-redirection',
+                          'complete-unsigned-referral', 'iteration-policy-limit', *EXPIRES)
+    failure |= suffix == 'changed-trust-or-policy' and phase == 'target-context'
+    cancelled = phase == 'cancelled'
+    timed_out = suffix == 'worker-times-out' and phase in ('timeout', 'backoff')
+    if failure or cancelled or timed_out:
+        return 'SERVFAIL', False, [0] if cancelled else [22, 13] if timed_out else [6]
+    if phase.startswith('new-authority'):
+        return 'NOERROR', False, []
+    ad = suffix != 'covering-optout-synthesis' and phase not in ('unchecked', 'cd-inspection')
+    return 'NXDOMAIN', ad, []
+
+
+def check_signatures(fixture):
+    require(digest(fixture['anchor_sha256']) and type(fixture['generated']) is int, 'fixture root or time missing')
+    checks = fixture['signature_checks']
+    require(checks and len({c['signature_sha256'] for c in checks}) == len(checks), 'signature witnesses missing')
+    for check in checks:
+        require(digest(check['signature_sha256']) and check['inception'] <= fixture['generated'] < check['expiration']
+                and check['owner'].endswith('.') and check['signer'].endswith('.'),
+                'independent signature witness differs')
+    return fixture['anchor_sha256']
+
+
+def check_quiescent(sample, *, byte_limit, fifo_evictions=0):
+    equal({k: sample[k] for k in ('workers_in_use', 'flights', 'waiters_in_use', 'worker_acquisition_waiters', 'quiescent')},
+          dict(workers_in_use=0, flights=0, waiters_in_use=0, worker_acquisition_waiters=0, quiescent='true'),
+          'denial work or caller ownership remains at shutdown')
+    equal((sample['version'], sample['cache_expiry_reclaims'], sample['cache_fifo_evictions']),
+          (4, 0, fifo_evictions), 'denial cache-maintenance counters or native report version differ')
+    require(type(sample['cache_entries']) is int and sample['cache_entries'] >= 0 and
+            type(sample['cache_reserved_bytes']) is int and 0 <= sample['cache_reserved_bytes'] <= byte_limit and
+            (sample['cache_entries'] == 0) == (sample['cache_reserved_bytes'] == 0),
+            'response cache charge differs from admission')
+
+
+def check_trial(row, case):
+    equal(row['case'], case['case_id'], 'Q040 question identity differs')
+    suffix = case['case_suffix']
+    limits = dict(workers=1, queue=0, waiters=2, entries=8, cache_bytes=32768,
+                  client_ms=1200, worker_ms=5000, failure_secs=1)
+    if suffix in ('entry-or-byte-or-zone-limit', 'partial-admission'):
+        limits.update(entries=1, cache_bytes=1024)
+    if suffix == 'eviction-and-expiry':
+        limits['entries'] = 1
+    if suffix == 'worker-times-out':
+        limits['worker_ms'] = 250
+    if suffix in EXPIRES:
+        limits['client_ms'] = 2900
+    equal(row['limits'], limits, 'declared resource and deadline budgets differ')
+    fixture = row['fixture']
+    anchor = check_signatures(fixture)
+    if suffix == 'changed-trust-or-policy':
+        require(digest(fixture['other_anchor_sha256']) and fixture['other_anchor_sha256'] != anchor,
+                'alternate trust root is missing or equals the source root')
+    equal([r['phase'] for r in row['replies']], list(PHASES[suffix]), 'Q040 phase coverage differs')
+    require(set(row['samples']) == {r['phase'] for r in row['replies']} |
+            ({'held'} if suffix in EXPIRES else {'shared'} if suffix == 'one-caller-cancels' else set()),
+            'Q040 state sample missing')
+    for reply in row['replies']:
+        phase = reply['phase']
+        fifo = {'prime': 0, 'second-name': 1, 'expired-foreground': 1, 'warm': 2}.get(phase, 0) if (
+            suffix == 'eviction-and-expiry') else 0
+        sample = row['samples'][phase]['budget']
+        equal((sample['version'], sample['cache_expiry_reclaims'], sample['cache_fifo_evictions']),
+              (4, 0, fifo), 'denial cache-maintenance counters or native report version differ')
+        require('local_authority' in reply and 'local_after' in reply and 'local_client' in reply,
+                'interleaved local authority observation is missing')
+        equal(reply['local_client'], '127.0.0.2' if phase == 'target-context' else '127.0.0.1',
+              'local authority control used the wrong client context')
+        last = 42 if suffix in EXPIRES or phase.startswith('new-authority') else 41
+        equal(reply['local_authority'], [f'192.0.2.{last}', 60],
+              'interleaved local authority generation or TTL differs')
+        equal({k: v for k, v in reply['local_after'].items() if k != 'budget'},
+              {k: v for k, v in row['samples'][phase].items() if k != 'budget'},
+              'local authority changed resolver counters or peer attempts')
+        rcode, ad, ede = checked_result(suffix, phase)
+        truncated = suffix == 'query-work-limit' or phase == 'udp-truncated'
+        equal((reply['rcode'], bool(reply['flags'] & 0x20), reply['ede']), (rcode, ad, ede),
+              f'{suffix}/{phase} observed verdict changed, review before changing the disposition')
+        require(type(reply['flags']) is int and reply['flags'] & 0x8180 == 0x8180 and
+                bool(reply['flags'] & 0x10) == bool(reply['query_flags'] & 0x10) and
+                reply['ednsflags'] == (0 if truncated or phase.startswith('new-authority')
+                                       else reply['query_ednsflags']) and
+                reply['rcode'] == {0: 'NOERROR', 1: 'FORMERR', 2: 'SERVFAIL', 3: 'NXDOMAIN'}.get(reply['flags'] & 15),
+                'client envelope, CD, DO or response code differs')
+        equal(bool(reply['flags'] & 0x400), phase.startswith('new-authority'), 'authority flag differs')
+        equal(bool(reply['flags'] & 0x200), truncated, 'wire truncation differs')
+        if truncated:
+            require(not reply['answer'] and not reply['authority'] and reply['wire_bytes'] <= 1232,
+                    'truncated reply leaked partial proof records')
+        require(type(reply['id']) is int and 0 <= reply['id'] <= 65535 and reply['name'].endswith('.') and
+                digest(reply['query_sha256']) and digest(reply['response_sha256']) and
+                type(reply['start_ns']) is int and type(reply['finish_ns']) is int and
+                reply['start_ns'] < reply['finish_ns'], 'client wire identity or time missing')
+        if rcode == 'SERVFAIL':
+            equal((reply['answer'], reply['authority']), ([], []), 'failure leaked authenticated records')
+        if suffix == 'client-metadata-and-diagnostic':
+            require(not reply['additional'] and 15 not in reply['ede'], 'unrelated peer metadata escaped')
+    peers = row['peer']
+    require(peers and len(peers) <= 64 and all(e['transport'] == (
+                'tcp' if suffix == 'query-work-limit' else 'udp') for e in peers), 'peer transport or work differs')
+    for event in peers:
+        require(digest(event['query_sha256']) and digest(event['response_sha256']) and
+                event['name'].endswith('.') and event['ednsflags'] & 0x8000, 'controlled peer envelope differs')
+    final = row['shutdown']
+    check_quiescent(final, byte_limit=row['limits']['cache_bytes'],
+                    fifo_evictions=2 if suffix == 'eviction-and-expiry' else 0)
+    require(final['cache_entries'] <= limits['entries'], 'response cache exceeds its entry limit')
+    counters = row['samples'][row['replies'][-1]['phase']]
+    requests = len(row['replies']) - (2 if suffix == 'authority-publication-changed' else 0)
+    equal(counters['requests'], requests, 'resolver requests differ from recursive client reads')
+    equal(counters['cache_hits'] + counters['cache_misses'], requests, 'client hit/miss accounting differs')
+    if suffix == 'query-work-limit':
+        require(counters['upstream_exchange_attempts'] >= len(peers),
+                'TCP exchange attempts omit physical peer work')
+    else:
+        equal(counters['upstream_exchange_attempts'], len(peers), 'UDP counters differ from physical peer work')
+    for event in peers:
+        for rrset in event['answer'] + event['authority']:
+            if rrset['kind'] == 'RRSIG':
+                require(set(rrset['rdata_sha256']) <= {c['signature_sha256'] for c in fixture['signature_checks']},
+                        'served signature has no independent validation witness')
+    if suffix in ('entry-or-byte-or-zone-limit', 'partial-admission', *EXPIRES,
+                  'child-apex-no-ds', 'mixed-parent-child', 'descendant-redirection', 'complete-unsigned-referral'):
+        equal((final['cache_entries'], final['cache_reserved_bytes']), (0, 0), 'failed or oversized proof retained')
+    if suffix in EXPIRES:
+        expiry = min(c['expiration'] for c in fixture['signature_checks']) * 10**9
+        require(fixture['held_at_ns'] < expiry and fixture['published_at_ns'] >= expiry + 10**9,
+                'held proof did not cross strict expiry before authority publication')
+    if suffix == 'one-caller-cancels':
+        for phase, waiters in (('shared', 2), ('cancelled', 1)):
+            budget = row['samples'][phase]['budget']
+            equal((budget['workers_in_use'], budget['flights'], budget['waiters_in_use']), (1, 1, waiters),
+                  'signed shared work lost its survivor or retained the cancelled slot')
+        equal(row['samples']['warm']['shared_lookups'], 1, 'signed callers did not share the held fill')
+    if suffix == 'wire-limit':
+        udp, tcp = row['replies']
+        require(udp['wire_bytes'] <= 512 and tcp['wire_bytes'] > 512 and
+                not tcp['peer'] and any(r['kind'] == 'NSEC' for r in tcp['authority']),
+                'TCP recovery did not return the complete cached denial')
+    if suffix == 'client-metadata-and-diagnostic':
+        require(row['replies'][1]['name'] == case['query']['qname'].upper() and
+                not row['replies'][1]['peer'] and not row['replies'][2]['peer'],
+                'warm client identity or diagnostic isolation differs')
+    if suffix in ('different-view-or-route', 'changed-trust-or-policy', 'ecs-outside-eligible-scope'):
+        require(all(r['name'] == case['query']['qname'] for r in row['replies']) and
+                not row['replies'][-1]['peer'] and
+                sum(e['kind'] == 'A' for e in row['replies'][1]['peer']) == 1,
+                'same-name target context reused the source proof or destroyed its warm entry')
+    if suffix == 'ecs-outside-eligible-scope':
+        for reply, address in zip(row['replies'], ('203.0.113.10', '198.51.100.10', '203.0.113.10'), strict=True):
+            equal(reply['query_ecs'], [dict(address=address, source=32, scope=0)], 'client ECS input differs')
+            equal(reply['reply_ecs'], [dict(address=address, source=32, scope=24)], 'client ECS partition echo differs')
+            for event in reply['peer']:
+                ecs = [value for code, value in event['options'] if code == 8]
+                if event['kind'] == 'A':
+                    expected = '00011800' + ''.join(f'{int(x):02x}' for x in address.split('.')[:3])
+                    equal(ecs, [expected], 'upstream ECS source cap or partition differs')
+                else:
+                    equal(ecs, [], 'client ECS reached trust-chain work')
+    if suffix == 'authority-publication-changed':
+        for reply in row['replies'][1:]:
+            require(not reply['peer'] and len(reply['answer']) == 1 and
+                    reply['answer'][0]['kind'] == 'A' and reply['answer'][0]['ttl'] == 60 and
+                    reply['answer'][0]['rdata_sha256'] == [sha(bytes((192,0,2,48)))],
+                    'new authority did not supersede cached proof selection')
+    return anchor
+
+
+def validate(record, *, require_current=True):
+    equal((record['schema'], record['role'], record['source_commit']), (1, 'denial', CAPTURE),
+          'Q040 capture identity differs')
+    build = record['build']
+    qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    validate_build(build, require_current=require_current)
+    equal(build['runtime_source']['objects'], objects(ROOT, CAPTURE), 'Q040 capture and executable differ')
+    equal(record['sources'], sources('denial', CAPTURE, current=require_current), 'Q040 harness or corpus differs')
+    equal(record['versions'], dict(dnspython='2.9.2', cryptography='51.0.1'), 'Q040 fixture dependencies differ')
+    cases = schedule()
+    require(len(record['passes']) == 2, 'missing Q040 capture pass')
+    processes, anchors = [], []
+    replies = peers = 0
+    for current, (order, questions) in zip(record['passes'], orders(cases), strict=True):
+        equal(current['order'], order, 'Q040 pass order differs')
+        require(len(current['rows']) == len(questions), 'missing Q040 question')
+        for row, case in zip(current['rows'], questions, strict=True):
+            anchors.append(check_trial(row, case))
+            processes.append(row['process'])
+            replies += len(row['replies'])
+            peers += len(row['peer'])
+    require(len(processes) == len(set(processes)) == len(set(anchors)) == 52 and all(digest(p) for p in processes),
+            'Q040 process or independently generated root reused')
+    return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
+                differences=DIFFERENCES, scope_gaps=SCOPE_GAPS, accepted_new_ids=0)
+
+
+def verify(*, require_current=True):
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+
+
+if __name__ == '__main__':
+    print(json.dumps(verify(), indent=2))

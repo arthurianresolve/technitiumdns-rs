@@ -3,6 +3,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PREVIOUS = ROOT/'evidence/s03/current-refresh-875966b3'
-CURRENT = ROOT/'evidence/s03/current-refresh-a7330b6f'
+CURRENT = ROOT/'evidence/s03/current-refresh-68dc24e0'
 INVENTORY = CURRENT/'inventory.json.gz'
 ORDINARY = CURRENT/'multi-interface-udp.json'

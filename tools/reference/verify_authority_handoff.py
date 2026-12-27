@@ -1,0 +1,206 @@
+"""Offline reconciliation of live authority and native resolver handoff observations."""
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_corpus_cases import ROOT, sha
+from denial_replay import pinned
+from handoff_cases import ROUTES, orders, sources
+from native_stock_build import validate as validate_build
+from runtime_qualification import qualify_runtime_source
+from runtime_source import objects
+
+
+REPORT = ROOT / 'evidence/s06/authority-handoff/report.json.gz'
+REPORT_SHA = 'cacdf2971a7368e6a89cff0a2d2ec4b74e6c69e353fae901af2156b0393748b2'
+CAPTURE = 'c6e0574f2beb7b3585e6dac37178bf4deaeeb381'
+SECOND = 10**9
+ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
+        'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
+
+
+def equal(actual, expected, message):
+    require(same_record(actual, expected), message)
+
+
+def budget(sample, worker=0, waiters=0, entries=1, charge=None):
+    equal({k: v for k, v in sample.items() if k != 'cache_reserved_bytes'},
+          dict(version=4, workers_in_use=worker, flights=worker, waiters_in_use=waiters, cache_entries=entries,
+               cache_expiry_reclaims=0, cache_fifo_evictions=0,
+               failure_entries=0, worker_acquisition_waiters=0, quiescent=str(not worker).lower()),
+          'resource ownership, retirement or failure accounting differs')
+    value = sample['cache_reserved_bytes']
+    require(type(value) is int and (value > 0 if entries else value == 0),
+            'positive cache charge missing or empty cache still charged')
+    if charge is not None:
+        equal(value, charge, 'cache charge changed across refill')
+
+
+def check_lifecycle(row):
+    enabled = row['report']
+    require(type(enabled) is bool, 'resource report flag differs')
+    expected = (
+        ('idle', 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        ('shared', 2, 0, 0, 1, 1, 1, 1, 2, 0),
+        ('cancel', 2, 0, 1, 1, 1, 1, 1, 1, 0),
+        ('rejoin', 3, 0, 1, 2, 1, 1, 1, 2, 0),
+        ('cached', 4, 1, 3, 2, 1, 1, 0, 0, 1),
+        ('retired', 5, 1, 3, 2, 2, 2, 1, 1, 0),
+        ('replaced', 6, 2, 4, 2, 2, 2, 0, 0, 1),
+    )
+    equal(sorted(row['samples']), sorted(r[0] for r in expected), 'lifecycle phase coverage differs')
+    charge = None
+    for phase, requests, hits, misses, joins, jobs, attempts, worker, waiters, entries in expected:
+        sample = row['samples'][phase]
+        counters = dict(requests=requests, cache_hits=hits, cache_misses=misses, shared_lookups=joins,
+                        foreground_started=jobs, upstream_exchange_attempts=attempts, tcp_timeout=0,
+                        **{k: 0 for k in ZERO})
+        equal({k: v for k, v in sample.items() if k != 'budget'}, counters,
+              f'{phase} caller/worker/counter reconciliation differs')
+        equal('budget' in sample, enabled, 'resource report flag ignored')
+        if enabled:
+            budget(sample['budget'], worker, waiters, entries, charge if entries else None)
+            if entries:
+                charge = sample['budget']['cache_reserved_bytes']
+    answers = row['answers']
+    require(len(answers) == 7, 'missing lifecycle answers')
+    equal(answers[:2], [['192.0.2.12', 60], [49001, 2, [0]]], 'publication or cancelled caller differs')
+    for answer, address, maximum in zip(answers[2:], ['192.0.2.81'] * 3 + ['192.0.2.82'] * 2,
+                                        [1] * 3 + [60] * 2, strict=True):
+        require(answer[0] == address and type(answer[1]) is int and 0 <= answer[1] <= maximum,
+                'shared, warm or replacement answer differs')
+    if enabled:
+        budget(row['shutdown'], charge=charge)
+    else:
+        equal(row['shutdown'], None, 'disabled telemetry produced a shutdown sample')
+
+
+def check_views(row, reverse):
+    equal(row['reverse'], reverse, 'authority declaration order differs')
+    for key, generation in (('before', 1), ('after', 2), ('recovered', 2)):
+        suffixes = [('127.0.1.1', 1), ('127.0.0.1', 2), ('127.0.0.2', 3)]
+        if generation == 2:
+            suffixes.append(('127.0.0.4', 4))
+        expected = {ip: [[f'192.0.2.{10*(generation-1)+suffix}', 60], [generation, 300]]
+                    for ip, suffix in suffixes}
+        equal(row[key], expected, 'authority prefix, empty view, serial or recovery differs')
+    equal(row['ipv6'], ['192.0.2.13', 60], 'IPv6 longest-prefix selection differs')
+    equal(row['published'], ['192.0.2.14', 60], 'new authority lost to the recursive cache')
+    for answer in row['recursive']:
+        require(answer[0] == '192.0.2.99' and 0 <= answer[1] <= 60, 'pinned recursive answer differs')
+    require(len(row['recursive']) == 3, 'missing cold, warm or pinned recursive answer')
+    counters = dict(requests=3, cache_hits=1, cache_misses=2, shared_lookups=0, foreground_started=2,
+                    upstream_exchange_attempts=2, tcp_timeout=0, **{k: 0 for k in ZERO})
+    equal(row['counters'], counters, 'authority queries leaked into recursive peer work')
+
+
+def check_approvals(row):
+    require(len(row['generations']) == len(set(row['generations'])) == 4, 'publication generations differ')
+    require(row['winner'] == f"Published authority generation 3 ({row['generations'][2]})." and
+            row['rejected'] == 'authority digest or base generation differs from the review',
+            'lost acknowledgement or competing writer disposition differs')
+
+
+def check_catalogue(row):
+    states = [[['192.0.2.42', 60], [f'192.0.2.{address}', 60] if address else None]
+              for address in (None, 51, 51, 51, 51, 52, None, None)]
+    equal(row['states'], states, 'catalogue addition, rejection, refresh, removal or restart differs')
+    require(len(row['generations']) == len(set(row['generations'])) == 4, 'catalogue generations differ')
+
+
+def check_route(row, profile):
+    equal(row['profile'], list(profile), 'route schedule differs')
+    mode, position, override, stale = profile
+    equal(row['local'], ['192.0.2.41', 60], 'concurrent local authority differs')
+    phases = ('prime', 'referral', 'backoff', 'recovery', 'warm')
+    equal([r['phase'] for r in row['phases']], list(phases), 'referral phase coverage differs')
+    charge = None
+    for i, current in enumerate(row['phases']):
+        reply = current['reply']
+        is_stale = i in (1, 2)
+        ttl = reply['ttl']
+        if is_stale:
+            upper = 10 if override is None else override
+            lower = 9 if override is None else override
+        else:
+            lower, upper = (1, 1) if i == 0 else (59, 60)
+        require(type(ttl) is int and lower <= ttl <= upper, 'configured stale wire TTL differs')
+        expected = dict(id=19700+i, rcode=0, flags=0x8180, answer_count=1, authority_count=0,
+                        address='192.0.2.1' if i < 3 else '192.0.2.9', ttl=ttl,
+                        ede=[dict(code=3, text='referral.lab.example.com A IN')] if is_stale else [])
+        equal(reply, expected, 'stale referral, retry, replacement or warm response differs')
+        attempts = (1, 2, 2, 3, 3)[i]
+        equal(current['attempts'], attempts, 'extra or missing physical peer attempt')
+        sample = current['counters']
+        foreground = 1 + (i >= 3 and stale == 3)
+        refresh = (i >= 1) + (i >= 3 and stale == 20)
+        expected_counters = dict(requests=i+1, cache_hits=int(i == 4), cache_misses=min(i+1, 4),
+            stale_responses=min(i, 2), shared_lookups=0, foreground_started=foreground,
+            prefetch_started=0, refresh_started=refresh, worker_failures=int(i >= 1),
+            refresh_failures=int(i >= 1), worker_queue_full=0, waiter_limit=0, background_limit=0,
+            prefetch_limit=0, refresh_limit=0, upstream_exchange_attempts=attempts, tcp_timeout=0)
+        equal({k: v for k, v in sample.items() if k != 'budget'}, expected_counters,
+              'referral counter delta differs from callers and peer traffic')
+        budget(sample['budget'], charge=charge)
+        charge = sample['budget']['cache_reserved_bytes']
+        require(type(current['start_ns']) is int and type(current['finish_ns']) is int and
+                0 <= current['start_ns'] < current['finish_ns'], 'invalid phase timing')
+    budget(row['shutdown'], charge=charge)
+    prime, referral, backoff, recovery, warm = row['phases']
+    require(all(a['finish_ns'] < b['start_ns'] for a, b in zip(row['phases'], row['phases'][1:])),
+            'nonsequential phase timing')
+    require(prime['finish_ns'] + SECOND <= referral['start_ns'], 'prime was still fresh')
+    require(backoff['finish_ns'] < min(prime['start_ns'] + (1 + stale)*SECOND,
+                                       referral['start_ns'] + 10*SECOND), 'backoff missed a live deadline')
+    if stale == 3:
+        require(prime['finish_ns'] + 4*SECOND <= recovery['start_ns'] and
+                recovery['finish_ns'] < referral['start_ns'] + 10*SECOND,
+                'recovery did not isolate stale lifetime expiry')
+    else:
+        require(referral['finish_ns'] + 10*SECOND <= recovery['start_ns'] and
+                recovery['finish_ns'] < prime['start_ns'] + 21*SECOND,
+                'recovery did not isolate retry expiry')
+
+
+def validate(record, *, require_current=True):
+    equal(record['schema'], 1, 'handoff schema differs')
+    equal(record['role'], 'authority', 'handoff role differs')
+    require(record['source_commit'] == CAPTURE, 'handoff producing commit differs')
+    qualify_runtime_source(record['build']['runtime_source'], ROOT, record['build']['source_commit'],
+                           require_current=require_current)
+    validate_build(record['build'], require_current=require_current)
+    equal(record['build']['runtime_source']['objects'], objects(ROOT, record['source_commit']),
+          'capture and executable runtime differ')
+    equal(record['sources'], sources('authority', record['source_commit'], current=require_current),
+          'handoff harness or input digest differs')
+    equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')
+    require(len(record['passes']) == 2, 'missing independent capture pass')
+    processes = []
+    for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
+        equal(current['order'], order, 'capture pass order differs')
+        reverse = order == 'reverse'
+        equal([r['report'] for r in current['lifecycle']], [reverse, not reverse], 'report modes differ')
+        for row in current['lifecycle']:
+            check_lifecycle(row)
+            processes.append(row['process'])
+        for key, check, count in (('views', lambda r: check_views(r, reverse), 3),
+                                  ('approvals', check_approvals, 3), ('catalogue', check_catalogue, 2)):
+            row = current[key]
+            check(row)
+            require(len(row['processes']) == count, 'missing authority process')
+            processes.extend(row['processes'])
+        require(len(current['routes']) == len(profiles), 'missing route or TTL profile')
+        for row, profile in zip(current['routes'], profiles, strict=True):
+            check_route(row, profile)
+            processes.append(row['process'])
+    require(len(processes) == len(set(processes)) == 212 and
+            all(type(p) is str and len(p) == 64 and all(c in '0123456789abcdef' for c in p) for p in processes),
+            'fresh process evidence missing or reused')
+    return dict(processes=len(processes), routes=192, referral_replies=960, lifecycle_trials=4)
+
+
+def verify(*, require_current=True):
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+
+
+if __name__ == '__main__':
+    print(verify())

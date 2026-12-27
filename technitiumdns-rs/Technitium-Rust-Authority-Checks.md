@@ -206,3 +206,10 @@ For AF_XDP record kernel, driver, queue pairs, CPU affinity, copy mode and privi
 **Control.** Exchange two answer identities while preserving aggregate totals. Separately report a dropped request as a successful response.
 
 Keep TCP Fast Open outside the baseline. For S14 record supported distributions, architectures, kernels and library versions from clean package, upgrade and rollback tests on Linux x86-64 and ARM64. [Knot's packaging changes](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645eea843542b8e3e7d/NEWS#L134-L142) do not determine this project's support matrix. Ordinary packages must work without XDP privileges, Knot utilities or a .NET runtime.
+
+The [live S05/S06 handoff](../evidence/s06/authority-handoff/README.md) records
+Q046, Q048 and Q049 with a stock daemon and both reporting modes. The
+[complementary Q040 schedule](../evidence/s05/denial-handoff/README.md) records
+the 26 remaining ordinary questions with local authority. Its DNAME, referral
+and truncation findings and scope limitations remain open for disposition.
+Neither report grants independent approval or aggressive synthesis credit.

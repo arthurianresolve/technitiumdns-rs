@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "case_id": "S03-CURRENT-REFRESH-001",
+  "source_commit": "e36353e1c9f300a4dd250f4f13b44201e7571fed",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "0f2b237894587bec784e9281f190fa7c0cff0fc9",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "configuration": "Linux x86_64 default-feature optimized tdnsd; optional condition mapper; no pair or denominator credit",
+  "compiler": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+  "flags": "-C instrument-coverage -Z coverage-options=condition",
+  "env": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0"
+  },
+  "binary_sha256": "17f471c5764060613e14bc0c88e0c4bcaeb47c85ab61c2d0e90110a5d38e8841",
+  "lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "retained_sha256": {
+    "inventory.profraw": "a373c5b2dd2aa542b9974f498dabf3c1aa41307cd7848c03981ba1edce41c2cc",
+    "inventory.profdata": "03a6fe2ede404d34a03f8f8b414cb9ac2630e0b55ed8dee9514b90bc4514252e",
+    "export.json": "4b32ad5d01b81ec912a1999f68356a29571bceddeed7d36a3edfdfb10c41856b",
+    "build.log": "c94df356e57b01d17fe882793cc150877a5faef344bc96522034a2572e01134d",
+    "startup.stdout": "a8f5607fbcd9d38264a9afec80c781171292f48f84866c9fcc65436bf3962481",
+    "startup.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "target/release/tdnsd.d": "f8dab19fe0b385950d000e9e38ed602f45401a07792d14126933008f4adf64c0",
+    "artifacts.jsonl": "1ef36b9423773cf3c7da45d9d6e56861319bd546e54ad723a47140fe112fac39"
+  },
+  "llvm_sha256": {
+    "llvm-cov": "a9c881eb1e41a2612159428059ecccabccfed30b0b153232a348293353df7ae2",
+    "llvm-profdata": "4e8da73598941086fa74f1fd6894e4bea6efddd243aac0e799f8f95b832670ca",
+    "llvm-readobj": "ed2e429130713a800a2524018fbd91acf66edc9ca2538927db9deb321bc893b6"
+  }
+}

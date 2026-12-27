@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "case_ids": [
+    "S01-EVIDENCE-001",
+    "S06-PUBLISH-001",
+    "S06-PUBLISH-002"
+  ],
+  "runtime_commit": "c6e0574f2beb7b3585e6dac37178bf4deaeeb381",
+  "runner_commit": "8e2fcc9b1bfecd6b4bcaa09d9ebba8317b591a2d",
+  "runner_sha256": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8",
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "checks": [
+    {
+      "check": "before",
+      "log_sha256": "dc26969840b441c4c3c744955726c79fff98802eb82aa82cf6867bfba86a4d40",
+      "passed": 928,
+      "failed": 1,
+      "ignored": 12,
+      "first_failure": "authority_control::tests::private_control_preserves_existing_files_and_removes_its_socket_on_shutdown: path must be shorter than SUN_LEN",
+      "runtime_commit": "342bb4d4918beaf7538967beac2d8007274e93c0"
+    },
+    {
+      "check": "short-path-regression",
+      "log_sha256": "2828358b594c087c0e4094bf9457d1f250d3d8e4728fba72c69da8665d9ab0ec",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "check": "workspace",
+      "log_sha256": "0679a6319d71b86e6b55c4a78131d4c145716aa5aedbc65b003687e79880f877",
+      "passed": 1126,
+      "failed": 0,
+      "ignored": 16
+    },
+    {
+      "check": "clippy",
+      "log_sha256": "fa626b642c59a84219286f87d373438e4627499abe58ab2867cfae65afc399f1"
+    },
+    {
+      "check": "build",
+      "log_sha256": "6a981e4e2a0c9af6dead9afee0224555ade213f42082f62ec9b38c4d1fc0dd36"
+    }
+  ],
+  "scope": "Linux default-feature locked offline MSRV verification; no slice acceptance, compatibility approval or coverage credit"
+}

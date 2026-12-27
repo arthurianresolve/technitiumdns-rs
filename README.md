@@ -9,7 +9,11 @@ The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) c
 The [S00 review](evidence/s00/review-2026-12-15/ACCEPTANCE.md) freezes the
 reference TTL observations. The Rust workspace builds on Linux with
 `cargo +1.99.1 build --workspace --locked` and runs its checks with
-`cargo +1.99.1 test --workspace --locked`. The current daemon exposes a local
+`python3 -B tools/run_workspace_tests.py`. This runs locked offline tests on
+Rust 1.99.1 with a private temporary directory under `/var/tmp`, cleaned after
+success or failure. Its short canonical path avoids Linux Unix-socket path
+limits in deep checkouts or inherited `TMPDIR` paths. Add Cargo test arguments after `--` for
+a focused run. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
 to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
 loopback DNS listener on UDP and TCP. Recursion starts disabled. Local zones and blocking

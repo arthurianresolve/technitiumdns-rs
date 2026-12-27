@@ -152,7 +152,7 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 | `MI-033` | `S05-STALE-002` | Keep an eligible stale answer through an incomplete refresh | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-034` | `S05-STALE-002`, `S05-ECS-001`, `S05-STALE-ZERO-DENIAL` | Preserve a signed denial’s zero TTL over IPv6 DoT and DoH/2 | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-035` | `S05-NEGATIVE-SEMANTIC`, `S05-VALIDATION-002` | Reject a signed NSEC denial that contradicts the query | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
-| `MI-036` | `Q040`, `S05-VALIDATION-002` | Authenticate a fresh denial at the exact expiration second | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
+| `MI-036` | `Q040`, `S05-VALIDATION-002` | Cap a fresh denial at signature expiration | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-037` | `Q040`, `S05-VALIDATION-002` | Reuse signed denial proofs across related questions | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-038` | `S05-VALIDATION-TTL-CAP`, `Q040` | Bound DNSSEC validation reuse by received and signature lifetime | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
 | `MI-039` | `S05-CACHE-ADMISSION-001` | Restore usable cache entries after restart | Open: S05 comparison, regression or independent review remains; see this matrix row for the exact check. |
@@ -192,3 +192,14 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 | `MI-073` | `Q046`, `S01-RESOURCE-001` | Consolidated resource budget reporting | Partial: native reports distinguish expiry reclamations from FIFO evictions; a two-peer route regression verifies omitted EDE counts are recorded once. Two pinned-original telemetry runs are recorded in [the Q046 report](../evidence/material-improvements/original-resource-reporting/README.md). Current Rust-to-original comparison and independent review remain open; 18 source-bound campaigns need requalification. |
 
 No recommendation row is accepted by this increment. Evidence-only rows remain open because their comparisons or reviews have not been performed here; future-slice rows remain deferred under the architecture gate. The source matrix retains the concrete observation and check details. The current candidate does not claim matrix-wide completion.
+
+The [schema 4 authority handoff](../evidence/s06/authority-handoff/README.md)
+was captured again at `ddabd54e`: 212 fresh processes cover resource reports,
+shared cancellation, view isolation, online approval, catalogue publication
+and stale referral recovery across twelve native positions. The
+[Q040 complement](../evidence/s05/denial-handoff/README.md) was also recaptured:
+52 fresh processes, 142 resolver replies and 142 interleaved local authority
+controls. Both reports pass their source-bound checks on the `b272ca45`
+runtime. Their product findings and independent review remain open. Other
+affected campaigns require their own fresh replay; these two passes do not
+qualify the complete matrix.

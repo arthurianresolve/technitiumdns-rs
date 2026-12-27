@@ -22,8 +22,12 @@ PRE_TTL = ROOT / 'evidence/s03/release-harness-current-30cd01f2'
 PRE_TTL_SHA = '7bc407d1b6ccad7a0c65c22b26f71e7dc0534abf64e28c73f2c09b4dff7ee83d'
 PRE_EXPIRY = ROOT / 'evidence/s03/release-harness-current-d91aae8d'
 PRE_EXPIRY_SHA = 'd05e648792343b8565975808deb98ca119bf3ba50d24e12d7472e185e40e51ca'
-FOLDER = ROOT / 'evidence/s03/release-harness-current-a7330b6f'
-GROUP_SHA = '91d59e9671a398fee1c07cca779d38f24953bae363ea6fdaa2178baac21958bb'
+PRE_NATIVE4 = ROOT / 'evidence/s03/release-harness-current-a7330b6f'
+PRE_NATIVE4_SHA = '91d59e9671a398fee1c07cca779d38f24953bae363ea6fdaa2178baac21958bb'
+PRE_Q046 = ROOT / 'evidence/s03/release-harness-current-b272ca45'
+PRE_Q046_SHA = 'b7240dcd907c80b18c40140bc6fa36f0375ef06cac31f12ed74c6c47314a2ff9'
+FOLDER = ROOT / 'evidence/s03/release-harness-current-68dc24e0'
+GROUP_SHA = 'a2ca30a7140fb2ff31350c4d8444e0e782ea26d926e54d64eac77be84502fd30'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
@@ -147,7 +151,7 @@ def validate_repetition(reports, *, current=True):
 def verify():
     require(GROUP_SHA is not None, 'release-harness campaign is not qualified')
     from reviewed_evidence import verify_group
-    for folder, digest in ((ARCHIVE, ARCHIVE_GROUP_SHA), (PRIOR, PRIOR_SHA), (PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA)):
+    for folder, digest in ((ARCHIVE, ARCHIVE_GROUP_SHA), (PRIOR, PRIOR_SHA), (PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_NATIVE4, PRE_NATIVE4_SHA), (PRE_Q046, PRE_Q046_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, folder.name)
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
