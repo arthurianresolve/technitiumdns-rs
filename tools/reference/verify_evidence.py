@@ -7,6 +7,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+if __name__ == '__main__' and not sys.argv[1:]:
+    from evidence_runner import verify_in_phases
+    raise SystemExit(verify_in_phases(Path(__file__)))
+if __name__ == '__main__' and sys.argv[1:] != ['--comparisons-only']:
+    raise SystemExit('usage: verify_evidence.py [--comparisons-only]')
+
 from compare import compare, ROOT
 from verify_foundation import verify_foundation
 from verify_current_transport import verify_current_transport
@@ -4576,9 +4583,10 @@ count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
 
-comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
-if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
-    raise SystemExit(1)
+if __name__ != '__main__':
+    comparator_tests = unittest.defaultTestLoader.discover(str(Path(__file__).resolve().parent))
+    if not unittest.TextTestRunner().run(comparator_tests).wasSuccessful():
+        raise SystemExit(1)
 
 authority_cases = verify_authority()
 print(f'S06 verified {len(authority_cases)} original observations and rejected seven comparison controls.')
