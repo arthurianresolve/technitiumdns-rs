@@ -94,6 +94,11 @@ class DenialHandoffTests(unittest.TestCase):
         self.rejected('partial-admission', lambda r: r['shutdown'].__setitem__('cache_reserved_bytes', 2000),
                       'cache charge')
 
+    def test_fifo_counter_matches_live_entry_pressure(self):
+        self.rejected('eviction-and-expiry',
+                      lambda r: r['samples']['warm']['budget'].__setitem__('cache_fifo_evictions', 0),
+                      'cache-maintenance counters')
+
     def test_unrelated_diagnostic_cannot_escape(self):
         self.rejected('client-metadata-and-diagnostic',
                       lambda r: r['replies'][0].__setitem__('additional', [dict(kind='A')]),

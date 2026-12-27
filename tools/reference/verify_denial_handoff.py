@@ -97,10 +97,12 @@ def check_signatures(fixture):
     return fixture['anchor_sha256']
 
 
-def check_quiescent(sample, *, byte_limit):
+def check_quiescent(sample, *, byte_limit, fifo_evictions=0):
     equal({k: sample[k] for k in ('workers_in_use', 'flights', 'waiters_in_use', 'worker_acquisition_waiters', 'quiescent')},
           dict(workers_in_use=0, flights=0, waiters_in_use=0, worker_acquisition_waiters=0, quiescent='true'),
           'denial work or caller ownership remains at shutdown')
+    equal((sample['version'], sample['cache_expiry_reclaims'], sample['cache_fifo_evictions']),
+          (4, 0, fifo_evictions), 'denial cache-maintenance counters or native report version differ')
     require(type(sample['cache_entries']) is int and sample['cache_entries'] >= 0 and
             type(sample['cache_reserved_bytes']) is int and 0 <= sample['cache_reserved_bytes'] <= byte_limit and
             (sample['cache_entries'] == 0) == (sample['cache_reserved_bytes'] == 0),
@@ -132,6 +134,11 @@ def check_trial(row, case):
             'Q040 state sample missing')
     for reply in row['replies']:
         phase = reply['phase']
+        fifo = {'prime': 0, 'second-name': 1, 'expired-foreground': 1, 'warm': 2}.get(phase, 0) if (
+            suffix == 'eviction-and-expiry') else 0
+        sample = row['samples'][phase]['budget']
+        equal((sample['version'], sample['cache_expiry_reclaims'], sample['cache_fifo_evictions']),
+              (4, 0, fifo), 'denial cache-maintenance counters or native report version differ')
         require('local_authority' in reply and 'local_after' in reply and 'local_client' in reply,
                 'interleaved local authority observation is missing')
         equal(reply['local_client'], '127.0.0.2' if phase == 'target-context' else '127.0.0.1',
@@ -172,7 +179,8 @@ def check_trial(row, case):
         require(digest(event['query_sha256']) and digest(event['response_sha256']) and
                 event['name'].endswith('.') and event['ednsflags'] & 0x8000, 'controlled peer envelope differs')
     final = row['shutdown']
-    check_quiescent(final, byte_limit=row['limits']['cache_bytes'])
+    check_quiescent(final, byte_limit=row['limits']['cache_bytes'],
+                    fifo_evictions=2 if suffix == 'eviction-and-expiry' else 0)
     require(final['cache_entries'] <= limits['entries'], 'response cache exceeds its entry limit')
     counters = row['samples'][row['replies'][-1]['phase']]
     requests = len(row['replies']) - (2 if suffix == 'authority-publication-changed' else 0)

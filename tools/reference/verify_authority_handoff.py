@@ -24,7 +24,8 @@ def equal(actual, expected, message):
 
 def budget(sample, worker=0, waiters=0, entries=1, charge=None):
     equal({k: v for k, v in sample.items() if k != 'cache_reserved_bytes'},
-          dict(workers_in_use=worker, flights=worker, waiters_in_use=waiters, cache_entries=entries,
+          dict(version=4, workers_in_use=worker, flights=worker, waiters_in_use=waiters, cache_entries=entries,
+               cache_expiry_reclaims=0, cache_fifo_evictions=0,
                failure_entries=0, worker_acquisition_waiters=0, quiescent=str(not worker).lower()),
           'resource ownership, retirement or failure accounting differs')
     value = sample['cache_reserved_bytes']

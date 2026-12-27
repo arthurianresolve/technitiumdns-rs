@@ -101,15 +101,16 @@ class Daemon:
         for resource in ('connection', 'stream', 'resolver_waiter'):
             require(self.next_line().startswith(f'resource={resource} '), 'wrong client resource')
         line = self.next_line()
-        require(line.startswith('native_resource_budget version=3 '), line)
+        require(line.startswith('native_resource_budget version=4 '), line)
         # Consume the entire frame before accepting a reload acknowledgement.
         require(self.next_line() == 'forwarder_resource_budget unavailable=true', 'unexpected forwarder')
         require(self.next_line().startswith('resource_unmeasured version=2 '), 'incomplete report')
         data = fields(line)
         keys = ('workers_in_use', 'flights', 'waiters_in_use', 'cache_entries',
-                'cache_reserved_bytes', 'failure_entries', 'worker_acquisition_waiters')
+                'cache_reserved_bytes', 'cache_expiry_reclaims', 'cache_fifo_evictions',
+                'failure_entries', 'worker_acquisition_waiters')
         return {key: int(data[key]) if data[key] != 'unavailable' else None for key in keys} | {
-            'quiescent': data['quiescent']}
+            'version': int(data['version']), 'quiescent': data['quiescent']}
 
     def snapshot(self):
         self.process.send_signal(signal.SIGUSR1)
