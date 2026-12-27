@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_http_physical as capture
 
 REPORT = CURRENT/'http-physical.json'
-REPORT_HASH = '01726d87ff28e8b39307caa897041f03041304a087f6c4b0b7bf1334eb9efb77'
+REPORT_HASH = '3f7e339006e48c0073cf8726e985cfc45523534ab46fe0fbcc45b1cb83bbf86f'
 ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
 ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'
 AUTHORITY = 'fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4'

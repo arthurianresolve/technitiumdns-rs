@@ -18,7 +18,9 @@ flagged all 18 registered campaigns for requalification. The integrated
 verifier initially stopped at the earlier forwarder build. After a
 [fresh forwarding replay](integrated-forwarder-a7330b6f/README.md), it passed
 both Q045 checks and forwarding, then stopped at the [S03 inventory](../s03/current-refresh-d91aae8d/README.md)
-because the recorded runtime differs. The [three signed denial schedules](#ordinary-dnssec-denial-validation)
+because the recorded runtime differed. The [replacement inventory](../s03/current-refresh-a7330b6f/README.md)
+accounts for 3,536 branch records. All 58 daemon profiles and the 18
+dependent [feed profiles](../s04/feed-status/README.md) replayed. The [three signed denial schedules](#ordinary-dnssec-denial-validation)
 passed on the corrected runtime. The new [boundary check](../../tools/reference/verify_denial_bounds.py)
 brings the number of additional S05 checks to 34.
 

@@ -202,12 +202,14 @@ def verify_s04_refresh(root, paths):
     feed = root / 'evidence/s04/feed-status/decisions.json'
     verify_group(root, [feed], '0acb59ed39f660446787cb4d4b443d50f7a4d11c21dc0462e94f3aa778a1b207', 'S04 daemon feed paths')
     validate_feed_decisions(archived_root(), json.loads(feed.read_bytes()))
-    previous = root / 'evidence/s04/feed-status/decisions-06127c1f.json'
-    verify_group(root, [previous], 'c8e9c7e818be9024f3a4fae211558b5a20bc006131271449ed45238c32c36ce3', 'S04 feed at 06127c1f')
-    previous = root / 'evidence/s04/feed-status/decisions-13a8b0b8.json'
-    verify_group(root, [previous], '811205a01797e4712e8658fd1ac7d0a273dfb8bf753b09de3ef688d541e91b8d', 'S04 feed at 13a8b0b8')
-    current = root / 'evidence/s04/feed-status/decisions-d91aae8d.json'
-    verify_group(root, [current], '51e8cf440ddcfe52616f3b35c5d39dfafe3af49d860d9b88b1c543d4824de364', 'S04 feed refresh')
+    folder = feed.parent
+    for revision, digest in (
+            ('06127c1f', 'c8e9c7e818be9024f3a4fae211558b5a20bc006131271449ed45238c32c36ce3'),
+            ('13a8b0b8', '811205a01797e4712e8658fd1ac7d0a273dfb8bf753b09de3ef688d541e91b8d'),
+            ('d91aae8d', '51e8cf440ddcfe52616f3b35c5d39dfafe3af49d860d9b88b1c543d4824de364')):
+        verify_group(root, [folder / f'decisions-{revision}.json'], digest, f'S04 feed at {revision}')
+    current = folder / 'decisions-a7330b6f.json'
+    verify_group(root, [current], 'b7e95ea2694bbe25622f8deb1f372b6f8684cfe814c92c7072debccea2cd9535', 'S04 feed refresh')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

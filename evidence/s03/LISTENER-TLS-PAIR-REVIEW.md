@@ -50,7 +50,7 @@ eight branch observations. The certificate, key and raw profiles stay ignored.
 
 ## Current-source handshake qualification
 
-The [replay at `d91aae8d`](receive-harness-d91aae8d/README.md) repeated all 20 profiles after the DNSSEC lifetime correction. All four pairs remain pending.
+The [replay at `a7330b6f`](receive-harness-a7330b6f/README.md) repeated all 20 profiles from [the previous run](receive-harness-d91aae8d/README.md) after the signature-expiry correction. All four pairs remain pending.
 
 The [earlier reports](listener-tls-current-22a45fd9/) bind to runtime commit
 `22a45fd9` and its complete Rust source snapshot. Each of two independently

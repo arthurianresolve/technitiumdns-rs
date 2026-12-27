@@ -11,7 +11,11 @@ which reports still apply to the checked-out runtime.
 The [signature-expiry correction](s05/denial-corpus-8564f04e/README.md)
 reopened runtime qualification. Three signed schedules exercised 71 of 97
 Q040 cases. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
-tracks the remaining reruns. The last full pass below predates this change.
+tracks the remaining reruns. The [new S03 inventory](s03/current-refresh-a7330b6f/README.md)
+accounts for 3,536 branch records. All 58 daemon profiles, 40 separate
+[harness profiles](s03/receive-harness-a7330b6f/README.md) and 18 dependent
+[feed profiles](s04/feed-status/README.md) replayed. The last full pass
+below predates this change.
 
 At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)
 and all 33 later S05 checks passed separately. The integrated verifier
@@ -23,7 +27,7 @@ use the runtime after the DNSSEC lifetime correction.
 The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
 tracks remaining evidence and independent decisions.
 
-The 18 campaigns cover [integrated forwarding](s05/integrated-forwarder-d91aae8d/README.md),
+The 18 campaigns at that revision covered [integrated forwarding](s05/integrated-forwarder-d91aae8d/README.md),
 [nine resolver and authority comparisons](s05/RESOLVER-REPLAY-a0e0db54.md),
 [five transport checks](s03/current-refresh-d91aae8d/README.md) and
 [three transport harnesses](s03/receive-harness-d91aae8d/README.md).
@@ -88,7 +92,7 @@ describe earlier builds.
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. Original telemetry and independent review remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-d91aae8d/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-a7330b6f/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
 | S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-a0e0db54.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-a0e0db54/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
