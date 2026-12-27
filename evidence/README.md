@@ -35,6 +35,12 @@ These checks include recorded differences. The [S05 queue](s05/COMPATIBILITY-ADJ
 keeps the remaining case-specific evidence and independent decisions open.
 Three signed schedules exercised 71 of 97 Q040 denial cases.
 
+The [zero-cap](s05/native-zero-coexistence/README.md) and
+[signed UDP denial](s05/signed-zero-denial/README.md) schedules also have
+separate repeats at `937718fd` and `8eb967d1`. The totals above count each
+schedule once. New captures supersede the
+[historical expiry assessment](s05/REPLY-EXPIRY-REQUALIFICATION-3D2DF51C.md).
+
 ### Earlier full verification
 
 At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)

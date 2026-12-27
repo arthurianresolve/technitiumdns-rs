@@ -1,6 +1,7 @@
 """Dependency-free checks for signed scoped TTL-zero denial and retained cache state."""
 
 from collections import Counter
+import gzip
 import hashlib
 import ipaddress
 import json
@@ -355,11 +356,31 @@ def rust_reports(folder, *, require_current):
     }, require_current=require_current)
 
 
+def repeat_reports(folder):
+    path = folder / 'rust-8eb967d1.json.gz'
+    verify_group(ROOT, [path],
+                 'c4abe497aae3ecce87c753038f06b7c6234c2a94101495e57c0deafcf33f92c8',
+                 'current signed zero-denial replay')
+    records = json.loads(gzip.decompress(path.read_bytes()))
+    require(type(records) is dict and set(records) == {'stock', 'observer'},
+            'current signed zero-denial roles differ')
+    return records
+
+
 def verify(folder=FOLDER, raw_root=None, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'original.json', 'stock.json', 'observer.json', 'comparison.json')],
                  '9f7d447b61420536b340e39c2a6053f734eb9219da3c36ae99923d041b9501d7',
                  'signed scoped zero-denial comparison')
     rust = rust_reports(folder, require_current=require_current)
+    size = validate_pair(folder, rust, raw_root, require_current=require_current)
+    if require_current:
+        # Private raw files belong to the selected capture only.
+        require(validate_pair(folder, repeat_reports(folder), None, require_current=True) == size,
+                'signed zero-denial repeat profile count differs')
+    return size
+
+
+def validate_pair(folder, rust, raw_root, *, require_current):
     ids, records = set(), {}
     for role in ('original', 'stock', 'observer'):
         record = json.loads((folder / 'original.json').read_bytes()) if role == 'original' else rust[role]

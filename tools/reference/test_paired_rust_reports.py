@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from paired_rust_reports import candidates
 
@@ -100,3 +101,27 @@ class CandidateReportTests(unittest.TestCase):
         self.path.write_bytes(previous)
         with self.assertRaisesRegex(ValueError, 'digest differs at 608c18b5'):
             self.load(digests)
+
+
+class RepeatReportTests(unittest.TestCase):
+    def test_each_current_comparison_rejects_an_incomplete_repeat(self):
+        import verify_original_zero_coexistence
+        import verify_signed_zero_denial
+        import verify_zero_coexistence
+
+        for checker in (verify_zero_coexistence, verify_original_zero_coexistence, verify_signed_zero_denial):
+            with self.subTest(checker=checker.__name__):
+                repeat = checker.repeat_reports(checker.FOLDER)
+                repeat['stock']['results'].pop()
+                with patch.object(checker, 'repeat_reports', return_value=repeat):
+                    with self.assertRaisesRegex(ValueError, 'profile|coverage'):
+                        checker.verify()
+
+    def test_historical_requalification_cannot_replace_a_fresh_capture(self):
+        import verify_encrypted_zero_denial as checker
+
+        path = checker.FOLDER / 'rust-d91aae8d.json.gz'
+        records = json.loads(gzip.decompress(path.read_bytes()))
+        with patch.object(checker, 'rust_reports', return_value=records):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                checker.verify()

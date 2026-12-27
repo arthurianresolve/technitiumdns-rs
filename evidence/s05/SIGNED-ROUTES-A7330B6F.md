@@ -22,6 +22,11 @@ uses the same ordinary daemon results. It contributes no extra trials.
 The [adjudication queue](COMPATIBILITY-ADJUDICATION.md) retains the
 observed differences and pending decisions.
 
+The verifiers also check separate repeats for [zero-cap coexistence](native-zero-coexistence/rust-937718fd.json.gz)
+and [signed UDP denial](signed-zero-denial/rust-8eb967d1.json.gz). These
+add 128 and 32 Rust processes respectively. The table counts only the
+`a7330b6f` runs. Each repeat uses the same original and comparison summary.
+
 ## Reproduction and integrity
 
 Both binaries used locked, offline Rust 1.99.1 with the fixture-root

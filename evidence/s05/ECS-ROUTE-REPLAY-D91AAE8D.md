@@ -9,6 +9,10 @@ Ten schedules reproduced the original comparison summaries exactly.
 Two differed only in TTL measurements. The [adjudication queue](COMPATIBILITY-ADJUDICATION.md)
 tracks the remaining differences and independent decisions.
 
+The [historical expiry assessment](REPLY-EXPIRY-REQUALIFICATION-3D2DF51C.md)
+covered these captures before the [fresh replays](ECS-ROUTE-REPLAY-A7330B6F.md)
+replaced them in current verification.
+
 | Workload | Rust processes | Paired replies | Evidence |
 | --- | ---: | ---: | --- |
 | [Shorter source](short-source-routes/README.md) | 384 | 480 | [Reports](short-source-routes/rust-d91aae8d.json.gz) · [Comparison](short-source-routes/comparison.json) |

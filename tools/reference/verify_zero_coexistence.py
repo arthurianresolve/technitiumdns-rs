@@ -1,6 +1,7 @@
 """Verify native zero-cap coexistence, isolated expiry and signed reply evidence."""
 
 from collections import Counter
+import gzip
 import hashlib
 import ipaddress
 import json
@@ -11,6 +12,8 @@ from compare_resolver_validation import same_record
 from paired_rust_reports import candidates
 from compare_resolver_validation_ecs import option_rows
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
+import native_observer_build
+import native_stock_build
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
@@ -58,8 +61,27 @@ def expected_reads(row, spec):
 def validate_build(record, role, *, require_current=True):
     build = record['build']
     validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    require(build['runtime_source'] == record['runtime_source'],
+            'build and replay runtime bindings differ')
+    if build.get('recipe_source_sha256'):
+        require(role == 'stock' and build['role'] == role and
+                build['binary_sha256'] == record['daemon_sha256'],
+                'zero-cap current stock build binding differs')
+        native_stock_build.validate(build, require_current=require_current)
+        return
+    if role == 'observer' and 'ordinary_build' in build:
+        ordinary = build['ordinary_build']
+        observer = {key: value for key, value in build.items()
+                    if key not in ('ordinary_build', 'role')}
+        rendered = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
+        require(build['role'] == role and build['binary_sha256'] == record['daemon_sha256'] and
+                ordinary['runtime_source'] == record['runtime_source'] and
+                observer['path'] == str(POOL) and observer['overlay_sha256'] == record['overlay_sha256'],
+                'zero-cap current observer build binding differs')
+        native_stock_build.validate(ordinary, require_current=require_current)
+        native_observer_build.validate(ROOT, observer, ordinary, rendered, current=require_current)
+        return
     require(build['schema'] == 1 and build['role'] == role and build['exit_code'] == 0 and
-            build['runtime_source'] == record['runtime_source'] and
             build['binary_sha256'] == record['daemon_sha256'] and
             build['cargo_lock_sha256'] == hashlib.sha256(historical(build['source_commit'], 'Cargo.lock')).hexdigest()
             and build['rustc'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 '),
@@ -228,11 +250,29 @@ def rust_reports(folder, *, require_current):
     }, require_current=require_current)
 
 
+def repeat_reports(folder):
+    path = folder / 'rust-937718fd.json.gz'
+    verify_group(ROOT, [path], 'a510d9b871944d20697e15f96b1851afc39a0f1294fce5639666978e0be5275d',
+                 'current zero-cap replay')
+    records = json.loads(gzip.decompress(path.read_bytes()))
+    require(type(records) is dict and set(records) == {'stock', 'observer'},
+            'current zero-cap Rust replay roles differ')
+    return records
+
+
 def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
                  '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
                  'native zero-cap coexistence observations')
     rust = rust_reports(folder, require_current=require_current)
+    size = validate_pair(rust, require_current=require_current)
+    if require_current:
+        require(validate_pair(repeat_reports(folder), require_current=True) == size,
+                'zero-cap repeat profile count differs')
+    return size
+
+
+def validate_pair(rust, *, require_current):
     ids, binaries, baseline = set(), set(), None
     for role in ('stock', 'observer'):
         record = rust[role]

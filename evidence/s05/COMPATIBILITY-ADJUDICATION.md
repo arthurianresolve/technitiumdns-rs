@@ -32,6 +32,12 @@ The [six signed schedules](SIGNED-ROUTES-A7330B6F.md) and
 record the excluded attempts and the two repeated view schedules.
 No decision or slice received independent approval from these runs.
 
+The [zero-cap](native-zero-coexistence/README.md) and
+[signed UDP denial](signed-zero-denial/README.md) checks each validate two
+current-runtime captures against the same pinned original. All 16 schedules
+in the [earlier expiry assessment](REPLY-EXPIRY-REQUALIFICATION-3D2DF51C.md)
+now have fresh captures. The default checks require matching runtime sources.
+
 ### Earlier verification stops
 
 At `7603beb4`, all 18 campaigns passed, but the integrated verifier stopped
