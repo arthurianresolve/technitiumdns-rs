@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "tested_commit": "4e27e2916833faac2d51d205e2fa63fa19091cd6",
+  "runtime_commit": "88da937207b11078d76b63a1e95eba3798ce053b",
+  "registry_sha256": "27f8912fa13e9cf305534e4364b6c12d42944c8349df2d64fa0b56363a94809c",
+  "started": "2026-12-27T23:38:02.142568+00:00",
+  "campaigns": [
+    {
+      "id": "native-lifecycle",
+      "checker": "tools/reference/verify_native_waiter_lifecycle.py",
+      "checker_sha256": "0ba4d055043573212de473aba7a0ecc235c9c74139f981b54f82f31c1f833cd2",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_native_waiter_lifecycle.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "1168f9236231d68254507c088fc45acb26c754d4053c3f50c1e23d32f83643c8",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "native-admission",
+      "checker": "tools/reference/verify_admission_cache_refresh.py",
+      "checker_sha256": "e5c284b5206a93d7a04d39d1ffdd9a4158d7b09c242a373d7c5922127b03402e",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_admission_cache_refresh.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "b57597258780e484003a76b9218381c48020836918859fad9dee23caf8837316",
+      "first_failure": "ValueError: admission refresh producer source changed or is uncommitted"
+    },
+    {
+      "id": "authority-routing",
+      "checker": "tools/reference/native_integration_evidence.py",
+      "checker_sha256": "0087881548e117ea4b5a14e262350c822546e4397106350b6140f42d17a550a3",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/native_integration_evidence.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "f9443d33a1df667b40e81f70047d794f891d667a55edc239ba1ae096cbf1ddc5",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "caller-deadlines",
+      "checker": "tools/reference/verify_waiter_deadlines.py",
+      "checker_sha256": "92170d554a317c654b98f2b99797c2fe8471d8f1ca49e92640b9f274afc69c9a",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_waiter_deadlines.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "47913ee55efe8cab43b2014dccaaeacd91f2049afebbce3161f8f35f54934a72",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "forwarding-index",
+      "checker": "tools/reference/verify_forwarding_index.py",
+      "checker_sha256": "82ecfe6ee7f3935710c4b133ed7c7a0ba11abd83e052ca987a674b9990796526",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_forwarding_index.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "1cee69ee1129e8f9069d1b77bfff839b9b4e55fcda5b4be21205926daa98e0b0",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "integrated-forwarder",
+      "checker": "tools/reference/verify_integrated_forwarder.py",
+      "checker_sha256": "d72f4a6e643fddd6534934b664922d901d79f4303294e982badecfc2dfff6e43",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_integrated_forwarder.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "92ad8ff326a7b97143da1f36854aaa36f0b76c6b0d7371cb1526e08a654f0e61",
+      "first_failure": null
+    },
+    {
+      "id": "transport-inventory",
+      "checker": "tools/reference/verify_s03_refresh_inventory.py",
+      "checker_sha256": "937c84a5b2b744843f3815c70bfaa8b43002f7a8ea3819269aa552cf7b32fd5a",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-c",
+        "import sys; sys.path.insert(0,'tools/reference'); import verify_s03_refresh_inventory; print(verify_s03_refresh_inventory.verify())"
+      ],
+      "exit_code": 1,
+      "log_sha256": "a9b2b048b12cdfa3b7cad4912ac6c0e4a36719c639dd96152cfa66a9f42d55e8",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-mapping",
+      "checker": "tools/reference/s03_mapping_dispositions.py",
+      "checker_sha256": "f452ce63d38201ca1db45ea24ba6571686f11b6556778b7d79bcb8c02b196013",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/s03_mapping_dispositions.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "d58724b0b169f7dd6b87fc35c52425c4dd65e7e0d3c233598f2786fe6b1a9114",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-admission-options",
+      "checker": "tools/reference/verify_s03_client_admission_cli.py",
+      "checker_sha256": "c0b26daa3b2593f343e4682ef7da9e1ea2e8ca0d157f9f0f0e4c5217e927e25f",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-c",
+        "import sys; sys.path.insert(0,'tools/reference'); import verify_s03_client_admission_cli; print(verify_s03_client_admission_cli.verify())"
+      ],
+      "exit_code": 1,
+      "log_sha256": "2241ea70546e38fccace8d89fb56cdaca0e32f775c24c5593214c1ffc202b9d9",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-listener",
+      "checker": "tools/reference/verify_s03_listener_socket.py",
+      "checker_sha256": "8b43829ca482bee0d471431254e8798f47bee22d94facb27680c68c2dca273a5",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_s03_listener_socket.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "f0a6b2acccedd89765752a1ba05510220be03f8f0537f8e68eb63571bf329003",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-http",
+      "checker": "tools/reference/verify_s03_http_physical.py",
+      "checker_sha256": "5118258431f88d5759b8d13cff7476a98403ab8c9972f245f9236833cddf1185",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_s03_http_physical.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "07da5daba1b67ca2f125b7613e4e8bcd1980d203c43b67f2a4d568bdcf3a8241",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "waiter-retry",
+      "checker": "tools/reference/verify_waiter_retry_deadlines.py",
+      "checker_sha256": "011bc82d61ffbc27ef9c3d196cce56969916cf57799ad15517f2b4c35209bbaa",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_waiter_retry_deadlines.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "aff804f43ff7c7b53deb933beb6b278678232c1c952094cc3d976c49cc936e65",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "doq-views",
+      "checker": "tools/reference/doq_views_evidence.py",
+      "checker_sha256": "c95dde60b3bcd2a45225eecfbad74848e4fa9395a8edd52ac1a5d207b6266b30",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/doq_views_evidence.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "81fe73ffd940f35adec8b3b0451b50bb60ba67b62d12f4d389dbd0d262b1e858",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "cache-maintenance",
+      "checker": "tools/reference/cache_maintenance_evidence.py",
+      "checker_sha256": "09dd792d22c3854d7361302def487641b3d1717b9c03daaebf9b5ca4e1354dec",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/cache_maintenance_evidence.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "5b3f60f086c71b5233291adb90f1f5d7ca7a290e051b7e1503860a37c2194d3a",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "cache-state",
+      "checker": "tools/reference/verify_cache_state_refresh.py",
+      "checker_sha256": "e8a9b6efd9f2d91e4cdfabe78d23eade17b3b78a89d28317a3581fb39f29167f",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_cache_state_refresh.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "2e44c3a01d391f1fb2a7ee3a7ccbe3233433fadcf3bf625a334b02db4d306f7c",
+      "first_failure": "ValueError: cache refresh producer source changed or is uncommitted"
+    },
+    {
+      "id": "transport-release-harness",
+      "checker": "tools/reference/verify_s03_release_harness.py",
+      "checker_sha256": "544973cb7b96e055f87e68fbdf372754b15502d7fb59252a420c4fb09f8cc6f9",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_s03_release_harness.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "b72b14a9a1b3effd4c043dbdf6fc404b5762239f0dac36acff976ab2be9a15c8",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-receive-harness",
+      "checker": "tools/reference/verify_s03_receive_harness.py",
+      "checker_sha256": "5a75580f6a710e03e1e4a5abcca1ead101a69c2cd21ebd5279704ec1a62b5f47",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_s03_receive_harness.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "2d059ec6d067ef35069a96e5b5b7270e6cf5d0e7a7b980b6c29ded7830df81d2",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-listener-tls-current",
+      "checker": "tools/reference/verify_s03_listener_tls_harness.py",
+      "checker_sha256": "c2a13d6a59514da9a329b829b842fe0067799b6522746d552d9519e8c1798612",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_s03_listener_tls_harness.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "d9876ed139647e05d759b520bb6ab7a8814c203cd81ca8f6fc0b086abfde6798",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "authority-handoff",
+      "checker": "tools/reference/verify_authority_handoff.py",
+      "checker_sha256": "215430959c4706b088ba14b8ff44164acd73120103a40a633528626866585bde",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_authority_handoff.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "64eb5d9cfb200ad10ba8212b4d8d519b26d9284b03315618a9e4d928e471685a",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "denial-handoff",
+      "checker": "tools/reference/verify_denial_handoff.py",
+      "checker_sha256": "c4b2e5d45c26df0c3a36922fc64326d4419abc8b5b44ad2ee4f8ab38bc6fb866",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_denial_handoff.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "069a1abd39ef11c241032584fda670b37b9cc8a9e5d1b493f91cbca5dab96ead",
+      "first_failure": null
+    },
+    {
+      "id": "insecure-child",
+      "checker": "tools/reference/verify_insecure_child.py",
+      "checker_sha256": "3092abd753567b3ca0da1e6a816c9dc77be4b32ae18e9c1aba42ff79329308ef",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_insecure_child.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "156186ba648402663055f4f421585af96bb7eb48744c48192d1cb8e237557058",
+      "first_failure": null
+    },
+    {
+      "id": "quiescence-copies",
+      "checker": "tools/reference/verify_quiescence_copies.py",
+      "checker_sha256": "6f76ef9b63113eefcabd9e3873f6f3df399110bc5d71d0c1d0f2b0e792ea54aa",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_quiescence_copies.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "25915ba93787a6cadb454bbcf7939b35f124dd50f0fda6671972817b743837e3",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "s05-followups",
+      "checker": "tools/reference/verify_s05_followups.py",
+      "checker_sha256": "724ba96d282480715a3a416e79d34ee40272d7d7da1bea4e035924ae0f884ff8",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_s05_followups.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "ca9d24a555db4baebf6355007739fedabdefda241cd70ef6888c96a707735858",
+      "first_failure": "FAIL verify_authority_handoff ValueError runtime source differs from current committed source"
+    },
+    {
+      "id": "s04-policy-feed",
+      "checker": "tools/reference/verify_current_policy.py",
+      "checker_sha256": "1edcfa156fe7c7730199efae2cba931611d68399e76b4369b1bc328ceeba8e32",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "tools/reference/verify_current_policy.py"
+      ],
+      "exit_code": 1,
+      "log_sha256": "0a1178c8f29e3546b4fa6f390c6577a87621bfc5e91e3b812a6988d436ffb8ff",
+      "first_failure": "ValueError: crates/tdns-wire/src/datagram.rs changed since S04 measurement"
+    }
+  ],
+  "completed": "2026-12-27T23:41:22.568658+00:00",
+  "summary": {
+    "passed": 3,
+    "failed": 21
+  },
+  "s05_followups": {
+    "passed": 3,
+    "failed": 40,
+    "log_sha256": "ca9d24a555db4baebf6355007739fedabdefda241cd70ef6888c96a707735858"
+  },
+  "documentation_only_edits_during_audit": {
+    "evidence/README.md": "6ac8c7b6ce61f33d7951b42b04ba01663343ea67ab0f96d18405a0efb071bb12",
+    "technitiumdns-rs/Technitium-Comparative-Matrix.md": "833019498a38c6939e66d62a41070c3fcb526b5cacc035320d78ed99a9a0f607",
+    "technitiumdns-rs/Technitium-Material-Improvements.md": "b09da3fdecdf36bb34b2dae33aee32aec072889bcf61ee06a1c1ef7982f2ce58"
+  },
+  "integrated_verifier": {
+    "command": [
+      "python3",
+      "-B",
+      "tools/reference/verify_evidence.py"
+    ],
+    "exit_code": 1,
+    "log_sha256": "a0801d1725fdc02f30e1e87304dfb2f513176c9966fa5e407443341e455b48b5",
+    "first_failure": "verify_s03_refresh_inventory: runtime source differs from current committed source"
+  }
+}

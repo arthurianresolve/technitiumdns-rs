@@ -26,7 +26,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression and fresh cold/warm daemon controls. The final workspace has 1,134 passing tests and 16 explicit ignores; build and strict all-target Clippy pass. The broader S05 audit remains at 2 of 42 passing, with 40 needing requalification. Further DNAME variants, original comparison, independent review and acceptance remain open.
+The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression. The [denial handoff](../evidence/s05/denial-handoff/README.md) was repeated at `88da9372` after the TTL and SIEVE changes, alongside a new [independent insecure-child completion control](../evidence/s05/insecure-child-control/README.md). Eight child-control daemons verify 40 resolver replies, 40 authority controls and 104 physical exchanges, including checked/CD isolation and three invalid-proof controls. The current workspace has 1,142 passing tests and 16 explicit ignores; 78 focused evidence tests pass. Further DNAME variants, bare-referral disposition, original comparisons, independent review and acceptance remain open.
 
 Q046 now includes a [fresh paired replay](../evidence/material-improvements/q046-ownership-follow-up.md) at `7d5d2f89` after the DNAME, TTL and SIEVE changes. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) preserves earlier campaign identities and excluded VM108 attempts. Broader runtime qualification remains open.
 

@@ -13,8 +13,16 @@ matches configured UDP and DoT replies, including warm TTLs. The
 [forwarding replay](s05/integrated-forwarder-7d5d2f89/README.md) passes
 after [bounding SIEVE scans](s05/sieve-pressure-7d5d2f89/README.md).
 The broader verifier next requires a fresh S03 source inventory.
-The [DNAME record](s05/dname-resolution/README.md) has a fresh 52-daemon handoff,
-six focused signed regressions and 1,134 passing workspace tests. See the
+The [denial handoff](s05/denial-handoff/README.md) was repeated at `88da9372`,
+with 52 fresh daemons, 142 resolver replies, 142 authority controls and 442
+physical exchanges. The separate [insecure-child control](s05/insecure-child-control/README.md)
+adds eight fresh daemons, 40 resolver replies, 40 authority controls and 104
+exchanges, covering complete iterative lookup and checked/CD isolation. Its
+[verification record](s05/insecure-child-control/verification.json) records
+1,142 passing workspace tests, zero failures, 16 explicit ignores and 78
+focused evidence tests. Historical cohorts keep their original identities;
+bare-referral disposition, original comparisons and independent review remain
+open. See the
 [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest
 completed captures, excluded VM108 attempts and remaining gaps. The results
 below describe their recorded revisions, not the merged candidate.
