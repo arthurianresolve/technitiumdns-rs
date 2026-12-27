@@ -18,7 +18,7 @@ def git(root, *args):
 
 
 def revision(root, ref):
-    return git(root, 'rev-parse', '--verify', ref + '^{commit}').decode().strip()
+    return git(root, 'rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}').decode().strip()
 
 
 def paths(items):

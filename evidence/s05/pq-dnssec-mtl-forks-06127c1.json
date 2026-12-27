@@ -1,0 +1,2733 @@
+{
+  "case": "S05-PQ-DNSSEC-001",
+  "source_commit": "06127c1f8ffc12301a0a99a2db8c25c86d6c2186",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "acb1c6766961385e326f3c0bbb2d4c9de11c4e2a",
+      "vendor": "3a793398aee927c23635b178d73f9d9dd4688cc0",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "reference_tools_tree": "aff9f35ea84e2a73da574f0dda470952159d9ee9",
+  "fork_sources": {
+    "nsd": "a1b7e6262d8e4cfd6062aa5919e9c34b12ddc427",
+    "unbound": "c2ba24792aaa93c0f090873a0c856fa4f4666c9f"
+  },
+  "binary_sha256": {
+    "nsd": "f6d857efbf401480813416d8ccb711f6a6f68013440e76f39dfaa9390cf33278",
+    "unbound": "e65ebca93cb10dfcf367fca6ff1f47ad043e872c44c737c42c018ab03ebbb5a5",
+    "daemon": "c48a94ba61097e11534aa6a4dfa5544be5d53e5e4d1bf9aa2aa2368fd76e7e8c"
+  },
+  "fixture_sha256": "7adeab7225b1c6872ba71a2a3fe1ba7aebb8c35ea2251378d3685bf8b9042a01",
+  "trials": [
+    {
+      "client": "rust",
+      "altered": false,
+      "pids": [
+        405726,
+        405743
+      ],
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ],
+      "denial_udp": {
+        "rcode": 3,
+        "ad": true,
+        "aa": false,
+        "tc": true,
+        "addresses": [],
+        "answer_kinds": [],
+        "authority_kinds": [],
+        "proofs": [],
+        "bytes": 47,
+        "repeated_ladder_bytes": 0,
+        "ede": []
+      },
+      "downstream": [
+        {
+          "pid": 405823,
+          "wrong_anchor": false,
+          "replies": [
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 0,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [
+                "192.0.2.20"
+              ],
+              "answer_kinds": [
+                1,
+                46
+              ],
+              "authority_kinds": [],
+              "proofs": [
+                [
+                  1,
+                  "full"
+                ]
+              ],
+              "bytes": 2754,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        },
+        {
+          "pid": 405855,
+          "wrong_anchor": true,
+          "replies": [
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "client": "rust",
+      "altered": false,
+      "pids": [
+        405951,
+        405975
+      ],
+      "namespace": "net:[4026532749]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ],
+      "denial_udp": {
+        "rcode": 3,
+        "ad": true,
+        "aa": false,
+        "tc": true,
+        "addresses": [],
+        "answer_kinds": [],
+        "authority_kinds": [],
+        "proofs": [],
+        "bytes": 47,
+        "repeated_ladder_bytes": 0,
+        "ede": []
+      },
+      "downstream": [
+        {
+          "pid": 406056,
+          "wrong_anchor": false,
+          "replies": [
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 0,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [
+                "192.0.2.20"
+              ],
+              "answer_kinds": [
+                1,
+                46
+              ],
+              "authority_kinds": [],
+              "proofs": [
+                [
+                  1,
+                  "full"
+                ]
+              ],
+              "bytes": 2754,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        },
+        {
+          "pid": 406091,
+          "wrong_anchor": true,
+          "replies": [
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "client": "rust",
+      "altered": true,
+      "pids": [
+        406188,
+        406208
+      ],
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.99"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 50,
+          "repeated_ladder_bytes": 0,
+          "ede": [
+            6
+          ]
+        },
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 50,
+          "repeated_ladder_bytes": 0,
+          "ede": [
+            6
+          ]
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ],
+      "denial_udp": {
+        "rcode": 3,
+        "ad": true,
+        "aa": false,
+        "tc": true,
+        "addresses": [],
+        "answer_kinds": [],
+        "authority_kinds": [],
+        "proofs": [],
+        "bytes": 47,
+        "repeated_ladder_bytes": 0,
+        "ede": []
+      },
+      "downstream": [
+        {
+          "pid": 406281,
+          "wrong_anchor": false,
+          "replies": [
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 0,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [
+                "192.0.2.20"
+              ],
+              "answer_kinds": [
+                1,
+                46
+              ],
+              "authority_kinds": [],
+              "proofs": [
+                [
+                  1,
+                  "full"
+                ]
+              ],
+              "bytes": 2754,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        },
+        {
+          "pid": 406309,
+          "wrong_anchor": true,
+          "replies": [
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "client": "rust",
+      "altered": true,
+      "pids": [
+        406398,
+        406416
+      ],
+      "namespace": "net:[4026532749]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.99"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 50,
+          "repeated_ladder_bytes": 0,
+          "ede": [
+            6
+          ]
+        },
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 50,
+          "repeated_ladder_bytes": 0,
+          "ede": [
+            6
+          ]
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2989,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ],
+      "denial_udp": {
+        "rcode": 3,
+        "ad": true,
+        "aa": false,
+        "tc": true,
+        "addresses": [],
+        "answer_kinds": [],
+        "authority_kinds": [],
+        "proofs": [],
+        "bytes": 47,
+        "repeated_ladder_bytes": 0,
+        "ede": []
+      },
+      "downstream": [
+        {
+          "pid": 406519,
+          "wrong_anchor": false,
+          "replies": [
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 3,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [
+                6,
+                46,
+                46,
+                47
+              ],
+              "proofs": [
+                [
+                  47,
+                  "full"
+                ],
+                [
+                  6,
+                  "condensed"
+                ]
+              ],
+              "bytes": 2992,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 0,
+              "ad": true,
+              "aa": false,
+              "tc": false,
+              "addresses": [
+                "192.0.2.20"
+              ],
+              "answer_kinds": [
+                1,
+                46
+              ],
+              "authority_kinds": [],
+              "proofs": [
+                [
+                  1,
+                  "full"
+                ]
+              ],
+              "bytes": 2754,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        },
+        {
+          "pid": 406566,
+          "wrong_anchor": true,
+          "replies": [
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            },
+            {
+              "rcode": 2,
+              "ad": false,
+              "aa": false,
+              "tc": false,
+              "addresses": [],
+              "answer_kinds": [],
+              "authority_kinds": [],
+              "proofs": [],
+              "bytes": 47,
+              "repeated_ladder_bytes": 0,
+              "ede": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "client": "unbound",
+      "altered": false,
+      "pids": [
+        406686,
+        406704
+      ],
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound",
+      "altered": false,
+      "pids": [
+        406778,
+        406796
+      ],
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound",
+      "altered": true,
+      "pids": [
+        406873,
+        406895
+      ],
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.99"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound",
+      "altered": true,
+      "pids": [
+        406974,
+        406991
+      ],
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.99"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound-tag",
+      "altered": false,
+      "pids": [
+        407088,
+        407112
+      ],
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound-tag",
+      "altered": false,
+      "pids": [
+        407206,
+        407227
+      ],
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.19"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2751,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound-tag",
+      "altered": true,
+      "pids": [
+        407300,
+        407317
+      ],
+      "namespace": "net:[4026532693]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.99"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    },
+    {
+      "client": "unbound-tag",
+      "altered": true,
+      "pids": [
+        407385,
+        407401
+      ],
+      "namespace": "net:[4026532639]",
+      "outer_namespace": "net:[4026531840]",
+      "authority": {
+        "udp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": true,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "tcp": {
+          "rcode": 0,
+          "ad": false,
+          "aa": true,
+          "tc": false,
+          "addresses": [
+            "192.0.2.99"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [
+            2,
+            46
+          ],
+          "proofs": [
+            [
+              1,
+              "full"
+            ],
+            [
+              2,
+              "condensed"
+            ]
+          ],
+          "bytes": 3118,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        "full": 2648,
+        "condensed": 124,
+        "returned": {
+          "empty": 2648,
+          "other": 2648,
+          "matching": 124
+        }
+      },
+      "replies": [
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 2,
+          "ad": false,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [],
+          "proofs": [],
+          "bytes": 44,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 0,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [
+            "192.0.2.20"
+          ],
+          "answer_kinds": [
+            1,
+            46
+          ],
+          "authority_kinds": [],
+          "proofs": [
+            [
+              1,
+              "full"
+            ]
+          ],
+          "bytes": 2754,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        },
+        {
+          "rcode": 3,
+          "ad": true,
+          "aa": false,
+          "tc": false,
+          "addresses": [],
+          "answer_kinds": [],
+          "authority_kinds": [
+            6,
+            46,
+            46,
+            47
+          ],
+          "proofs": [
+            [
+              47,
+              "full"
+            ],
+            [
+              6,
+              "condensed"
+            ]
+          ],
+          "bytes": 2992,
+          "repeated_ladder_bytes": 0,
+          "ede": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "06127c1f8ffc12301a0a99a2db8c25c86d6c2186",
+  "daemon_executable_sha256": "5a7ac7cf5bbf696f338b21fbeb485bf9f87b6b910f29dc1d49bfc95ddc8778d4",
+  "peer_executable_sha256": "e8a5514f1bcebb502ec4de45f29e3aa646ed8b1a91f45bd47bcdc1c8050ea431",
+  "first_sha256": "6ae48e3c78caeff22a849ea439c6a5328fa31bfe4f9c39d5937629cdc600bd4f",
+  "second_sha256": "a6ab8044b668a59f2e2af99c10067b520ecd405298f7a79b2e90171f1fc1691b",
+  "process_ids": [
+    340567,
+    340680,
+    340817,
+    341442,
+    341575,
+    342391,
+    342476,
+    342583,
+    343066,
+    343190
+  ],
+  "controls_rejected": [
+    "warm client answer admitted",
+    "warm peer work introduced",
+    "peer ECS scope changed",
+    "normal signed control lost AD",
+    "normal unchecked RRSIG removed",
+    "normal client response DO cleared"
+  ]
+}
