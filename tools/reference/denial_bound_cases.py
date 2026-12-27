@@ -3,7 +3,7 @@
 from compare_policy_lists import require
 from denial_corpus_cases import CASE, ROOT, SOURCES, corpus_data, sha
 
-INPUTS = (*SOURCES, 'tools/reference/denial_bound_cases.py', 'tools/reference/capture_denial_bounds.py',
+INPUTS = (*SOURCES, 'tools/reference/native_stock_build.py', 'tools/reference/denial_bound_cases.py', 'tools/reference/capture_denial_bounds.py',
           'tools/reference/capture_validation_lifetimes.py', 'tools/reference/validation_lifetime_cases.py')
 APEX = 'corpus.example.'
 QUESTION = dict(name='absent.' + APEX, kind='A', do=True, cd=False, ad=False)

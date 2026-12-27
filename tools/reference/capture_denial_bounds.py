@@ -19,7 +19,8 @@ from capture_denial_corpus import exchange, records
 from capture_validation_lifetimes import daemon, snapshot
 from compare_policy_lists import require
 from denial_bound_cases import APEX, QUESTION, SALTS, schedule, sources
-from denial_corpus_cases import BUILD_SHA, FOLDER, ROOT, sha
+from denial_corpus_cases import ROOT, sha
+from native_stock_build import audit
 from denial_corpus_fixture import Fixture, nsec, projection, rr
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel
@@ -145,9 +146,7 @@ def fixtures(profiles):
 
 def capture(binary, output):
     require_isolated_namespace()
-    raw = (FOLDER / 'build.json').read_bytes()
-    require(sha(raw) == BUILD_SHA, 'build report changed')
-    build = json.loads(raw)
+    build = audit(binary.parent)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(build['binary_sha256'] == sha(binary.read_bytes()) and
             build['runtime_source'] == capture_runtime_source(ROOT, commit), 'daemon build differs')
