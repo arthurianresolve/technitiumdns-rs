@@ -583,12 +583,15 @@
       ],
       "baseline": "22a45fd9d2655928ca5398e102acc78f28ef455f",
       "inputs": [
-        "crates/tdns-transport/src/tls.rs",
-        "tools/decision-coverage/s03_listener_tls_cases.rs",
-        "tools/decision-coverage/s03_listener_tls_current.py",
+        "crates",
+        "vendor",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/decision-coverage/s03_listener_tls_cases.rs",
+        "tools/decision-coverage/s03_listener_tls_current.py"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     }

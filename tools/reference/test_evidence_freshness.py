@@ -132,3 +132,15 @@ class FreshnessTests(unittest.TestCase):
         report = json.loads(json.dumps(assess(self.root, self.registry)))
         self.assertFalse(any('accepted' in key for key in report))
         self.assertEqual(report['campaigns'][0]['baseline'], self.base)
+
+
+class TransportHarnessInputs(unittest.TestCase):
+    def test_registered_harnesses_include_the_full_validated_runtime(self):
+        from runtime_source import SOURCE_PATHS
+
+        campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
+        inputs = {campaign['id']: campaign['inputs'] for campaign in campaigns}
+        for name in ('transport-release-harness', 'transport-receive-harness',
+                     'transport-listener-tls-current'):
+            with self.subTest(campaign=name):
+                self.assertFalse(set(SOURCE_PATHS).difference(inputs[name]))
