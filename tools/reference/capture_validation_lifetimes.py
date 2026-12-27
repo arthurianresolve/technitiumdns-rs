@@ -98,7 +98,43 @@ def daemon(binary, peer, fixture, capacity):
         require(proc.returncode == 0, 'daemon shutdown failed')
 
 
-def snapshot(proc):
+def await_signal_handlers(proc):
+    """Listener readiness can precede SIGUSR1/SIGTERM handler installation."""
+    deadline = time.monotonic() + 3
+    required = (1 << (signal.SIGUSR1 - 1)) | (1 << (signal.SIGTERM - 1))
+    while True:
+        require(proc.poll() is None, 'daemon exited before resource signal readiness')
+        try:
+            status = Path(f'/proc/{proc.pid}/status').read_text().splitlines()
+        except FileNotFoundError:
+            raise ValueError('daemon disappeared before resource signal readiness') from None
+        caught = int(next(line.split()[1] for line in status if line.startswith('SigCgt:')), 16)
+        if caught & required == required:
+            return
+        require(time.monotonic() < deadline, 'resource signal handlers were not installed')
+        time.sleep(.005)
+
+
+def decode_snapshot(raw, schema):
+    """Keep the old baseline's schema 3 separate from current native schema 4."""
+    require(type(schema) is int and schema in (3, 4), 'unknown resource schema')
+    lines = [line for line in raw.decode().splitlines() if line.startswith('native_resource_budget ')]
+    require(len(lines) == 1, 'missing or repeated native resource sample')
+    fields = dict(item.split('=', 1) for item in lines[0].split()[1:])
+    require(fields.get('version') == str(schema) and fields.get('quiescent') == 'true',
+            'resource snapshot unavailable or schema differs')
+    keys = ('cache_entry_limit', 'cache_entries', 'cache_reserved_bytes',
+            'validation_reuse_entries', 'validation_reuse_reserved_bytes',
+            'failure_entries', 'validation_reuse_entry_limit', 'validation_reuse_byte_limit')
+    require(all(key in fields for key in keys), 'resource snapshot fields missing')
+    values = {key: int(fields[key]) for key in keys}
+    require(all(value >= 0 for value in values.values()), 'negative resource ownership')
+    return values
+
+
+def snapshot(proc, schema=4):
+    """Request a complete measured sample only after both handlers are active."""
+    await_signal_handlers(proc)
     proc.send_signal(signal.SIGUSR1)
     raw = b''
     while not (b'resource_unmeasured ' in raw and raw.endswith(b'\n')):
@@ -106,12 +142,7 @@ def snapshot(proc):
         packet = os.read(proc.stderr.fileno(), 8192)
         require(packet, 'missing resource report')
         raw += packet
-    line, = [line for line in raw.decode().splitlines() if line.startswith('native_resource_budget ')]
-    fields = dict(item.split('=', 1) for item in line.split()[1:])
-    require(fields['version'] == '3' and fields['quiescent'] == 'true', 'resource snapshot unavailable')
-    return {f: int(fields[f]) for f in ('cache_entry_limit', 'cache_entries', 'cache_reserved_bytes',
-                                       'validation_reuse_entries', 'validation_reuse_reserved_bytes',
-                                       'failure_entries', 'validation_reuse_entry_limit', 'validation_reuse_byte_limit')}
+    return decode_snapshot(raw, schema)
 
 
 def supplied(fixture, windows, query, step):
@@ -129,18 +160,18 @@ def supplied(fixture, windows, query, step):
     return replace(fixture, answers=[] if authority else copies, authority=copies if authority else [])
 
 
-def trial(binary, profile, fixture, windows):
+def trial(binary, profile, fixture, windows, schema):
     results = []
     with channel('127.0.0.12') as peer, daemon(binary, peer, fixture, profile['capacity']) as (client, proc):
         require(Path(f'/proc/{proc.pid}/exe').samefile(binary), 'wrong daemon')
         start = Path(f'/proc/{proc.pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
-        initial = snapshot(proc)
+        initial = snapshot(proc, schema)
         for index, step in enumerate(profile['steps']):
             query = question(profile['kind'], step)
             selected = supplied(fixture, windows, query, step)
             case = dict(input_rcode='NXDOMAIN' if selected.authority else 'NOERROR', case_suffix='lifetime')
             result = exchange(client, peer, case, selected, str(index), query, 45000 + 10 * profile['index'] + index)
-            results.append(result | dict(snapshot=snapshot(proc), supplied=records(selected.answers or selected.authority)))
+            results.append(result | dict(snapshot=snapshot(proc, schema), supplied=records(selected.answers or selected.authority)))
     return dict(process=sha(f'{proc.pid}:{start}'.encode()), exit_code=proc.returncode, initial=initial, replies=results)
 
 
@@ -160,7 +191,7 @@ def capture(args):
     for order, roles in [(profiles, ['before', 'after']), (profiles[::-1], ['after', 'before'])]:
         for profile in order:
             fixture, windows = signed_fixture(profile['kind'])
-            runs = [dict(role=r, **trial(binaries[r], profile, fixture, windows)) for r in roles]
+            runs = [dict(role=r, **trial(binaries[r], profile, fixture, windows, 3 if r == 'before' else 4)) for r in roles]
             chain = {f'{name}/{dns.rdatatype.to_text(kind)}': records(pair)
                      for (name, kind), pair in fixture.chain.items()}
             rows.append(dict(profile=profile, generated=fixture.generated, anchor=sha(fixture.anchor),
