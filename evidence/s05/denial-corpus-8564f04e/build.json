@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "role": "stock",
+  "source_commit": "8564f04e6609a921d673c8a95b65bd7319194de4",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "318ce61af204e904fae55a5d527bad9992f5e823",
+      "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "recipe_source_sha256": {
+    "tools/reference/native_stock_build.py": "d816d6a975f8a2617d846e683d5eb155386d9caa89af6faf80fe4afdc71d7da3"
+  },
+  "cleaned_packages": [
+    "hickory-net@0.26.4",
+    "hickory-proto@0.26.4",
+    "hickory-resolver@0.26.4",
+    "tdns-authority@0.1.0",
+    "tdns-cache@0.1.0",
+    "tdns-config@0.1.0",
+    "tdns-dnscrypt@0.1.0",
+    "tdns-engine@0.1.0",
+    "tdns-legacy@0.1.0",
+    "tdns-policy@0.1.0",
+    "tdns-resolver@0.1.0",
+    "tdns-testkit@0.1.0",
+    "tdns-transport@0.1.0",
+    "tdns-wire@0.1.0",
+    "tdnsd@0.1.0"
+  ],
+  "project_artifacts": [
+    {
+      "manifest": "crates/tdns-authority/Cargo.toml",
+      "target": "tdns_authority",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-cache/Cargo.toml",
+      "target": "tdns_cache",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-config/Cargo.toml",
+      "target": "tdns_config",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-engine/Cargo.toml",
+      "target": "tdns_engine",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-policy/Cargo.toml",
+      "target": "tdns_policy",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-resolver/Cargo.toml",
+      "target": "tdns_resolver",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-transport/Cargo.toml",
+      "target": "tdns_transport",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdns-wire/Cargo.toml",
+      "target": "tdns_wire",
+      "fresh": false
+    },
+    {
+      "manifest": "crates/tdnsd/Cargo.toml",
+      "target": "tdnsd",
+      "fresh": false
+    },
+    {
+      "manifest": "vendor/hickory-net/Cargo.toml",
+      "target": "hickory_net",
+      "fresh": false
+    },
+    {
+      "manifest": "vendor/hickory-proto/Cargo.toml",
+      "target": "hickory_proto",
+      "fresh": false
+    },
+    {
+      "manifest": "vendor/hickory-resolver/Cargo.toml",
+      "target": "hickory_resolver",
+      "fresh": false
+    }
+  ],
+  "clean_log_sha256": "2680bf145c546254389de56c7b0f4635294178b3e6d0130ccf8f9251c2b6adc1",
+  "source_root_sha256": "de4125ba9aa48069cc035a7413910151329b499f251cebf38eb2a1e1d0be0621",
+  "binary_sha256": "63e513d51dec4390fac5fefabe412cdc71507c914c2b849959a706c4cacff889",
+  "cargo_lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "features": [
+    "tdns-resolver/fixture-roots"
+  ],
+  "profile": "dev",
+  "environment": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "4"
+  },
+  "cargo_args": [
+    "build",
+    "-p",
+    "tdnsd",
+    "--locked",
+    "--offline",
+    "--features",
+    "tdns-resolver/fixture-roots",
+    "--message-format=json"
+  ],
+  "isolated_target": true,
+  "exit_code": 0,
+  "build_log_sha256": "979b94db9610836918c8045b2536b73f0e8a062eb2cc8b96176ef35068c4c543",
+  "artifact_sha256": "15b838e60369c65ad11ddc86dacca7bc7565e784f5c55a43a689d7cf689534e6"
+}
