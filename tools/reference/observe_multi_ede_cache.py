@@ -11,7 +11,8 @@ import subprocess
 from capture_s05_cache_evidence import run, same_outcomes
 from compare_policy_lists import require
 from replay_native_multi_ede_bound import SOURCES as REPLAY_SOURCES, validate_report
-from runtime_source import capture_runtime_source, objects, validate_runtime_source
+from runtime_qualification import qualify_runtime_source
+from runtime_source import capture_runtime_source, objects
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,13 +81,19 @@ def snapshots(rows, pid):
 
 def validate(record, *, require_current=True):
     commit = record['source_commit']
-    require(record['schema'] == 1 and record['case'] == 'S05-MULTI-EDE-BOUND',
+    require(type(record['schema']) is int and record['schema'] == 1 and record['case'] == 'S05-MULTI-EDE-BOUND',
             'multi-EDE cache case differs')
-    validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
+    qualify_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
                 for path, digest in record['source_sha256'].items()),
             'multi-EDE observer source differs')
+    if require_current:
+        # The collector also contains the report pins. Check its generated
+        # overlay below and compare the external capture inputs directly.
+        require(all(sha(ROOT / path) == record['source_sha256'][path]
+                    for path in SOURCES if path not in REPLAY_SOURCES and path != str(COLLECTOR)),
+                'multi-EDE observation inputs changed')
     expected = overlay(historical(commit, RUNTIME).decode(), historical(commit, PROBE).decode()).encode()
     require(record['overlay_sha256'] == hashlib.sha256(expected).hexdigest(),
             'multi-EDE observer overlay differs')
@@ -111,7 +118,7 @@ def validate(record, *, require_current=True):
                 row['binary_sha256'] == report['provenance']['daemon_executable_sha256'] and
                 row['report_sha256'] == hashlib.sha256((json.dumps(report, indent=2) + '\n').encode()).hexdigest(),
                 'multi-EDE replay role or identity differs')
-        validate_report(report, require_current=False)
+        validate_report(report, require_current=require_current)
         same_outcomes(record['runs'][0]['report'], report)
         require(report['intended_bound_observed'] is True and
                 report['result']['client']['wire_bytes'] == 41136 and

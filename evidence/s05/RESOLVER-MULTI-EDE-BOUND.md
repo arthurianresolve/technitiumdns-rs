@@ -113,7 +113,21 @@ remain pending.
 
 ## Direct explicit-peer cache state
 
-The [source-bound replay](multi-ede-cache-608c18b5.json) repeats the
+The [replay at `a7330b6f`](multi-ede-cache-a7330b6f.json) matched the
+[previous results](multi-ede-cache-d91aae8d.json) in four fresh processes.
+The ordinary daemon matched the [default cache build](cache-default-48af38e9/README.md).
+The first observer build omitted the declared overlay. The collector rejected
+it before measurement. A clean instrumented build produced eight snapshots
+with zero retained entries and bytes. Both shared lookups were released.
+
+The [current check](../../tools/reference/observe_multi_ede_cache.py) previously
+accepted a changed wire harness or cache probe when the recorded revision
+still matched. The [regression controls](../../tools/reference/test_multi_ede_cache.py)
+reproduced both omissions. Current verification now checks the wire inputs,
+external observation inputs and generated overlay. Archive verification
+remains bound to the recorded sources.
+
+The [earlier replay](multi-ede-cache-608c18b5.json) repeats the
 same frozen client query and peer packets in two stock and two observer
 processes at `608c18b5`. All four return the same complete 41,136-byte
 SERVFAIL with EDE codes 23, 22 and 13, one query to each peer, and no early
@@ -153,7 +167,7 @@ the separate observer records supply the direct state.
 
 ```sh
 python3 -B tools/reference/observe_multi_ede_cache.py \
-  --verify evidence/s05/multi-ede-cache-608c18b5.json
+  --verify evidence/s05/multi-ede-cache-a7330b6f.json
 python3 -B -m unittest discover -s tools/reference -p test_multi_ede_cache.py
 ```
 

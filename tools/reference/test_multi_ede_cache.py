@@ -3,7 +3,10 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
 
+import observe_multi_ede_cache as cache
+import replay_native_multi_ede_bound as wire
 from observe_multi_ede_cache import FOLDER, PROBE, ROOT, RUNTIME, overlay, snapshots, validate, verify
 
 
@@ -27,6 +30,39 @@ class MultiEdeCacheTests(unittest.TestCase):
             validate(json.loads((FOLDER / 'multi-ede-cache.json').read_bytes()))
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
             verify(require_current=0)
+
+    def test_current_replay_rejects_changed_wire_harness(self):
+        real_sha = wire.sha
+
+        def changed(path):
+            if path.name == 'capture_native_multi_ede_bound.sh':
+                return '0' * 64
+            return real_sha(path)
+
+        with patch.object(wire, 'sha', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'native multi-EDE source digest differs'):
+                verify()
+            self.assertEqual(verify(require_current=False), 4)
+
+    def test_current_replay_rejects_changed_cache_probe(self):
+        real_sha = cache.sha
+
+        def changed(path):
+            return '0' * 64 if path == ROOT / PROBE else real_sha(path)
+
+        with patch.object(cache, 'sha', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'multi-EDE observation inputs changed'):
+                verify()
+            self.assertEqual(verify(require_current=False), 4)
+
+    def test_direct_validation_requires_an_explicit_mode_and_schema(self):
+        record = json.loads((FOLDER / 'multi-ede-cache.json').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            validate(record, require_current=0)
+        with self.assertRaisesRegex(ValueError, 'snapshot missing'):
+            validate(dict(record, runtime_source=None), require_current=False)
+        with self.assertRaisesRegex(ValueError, 'cache case differs'):
+            validate(dict(record, schema=True), require_current=False)
 
     def test_report_and_build_identity_controls(self):
         baseline = json.loads((FOLDER / 'multi-ede-cache.json').read_bytes())
