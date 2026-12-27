@@ -752,7 +752,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "3b52ea5149b2da76b005a690a0e9907c2298ae31",
+      "baseline": "bfe802644426bfe3fae414ddf1d08252c85fe2c5",
       "inputs": [
         "crates",
         "vendor",
@@ -764,7 +764,8 @@
         "tools/reference",
         "tools/decision-coverage",
         "evidence/s05/denial-handoff/report.json.gz",
-        "evidence/s05/RFC8198-REVIEW-CORPUS.json"
+        "evidence/s05/RFC8198-REVIEW-CORPUS.json",
+        "evidence/s05/dname-resolution/before-handoff.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
     },

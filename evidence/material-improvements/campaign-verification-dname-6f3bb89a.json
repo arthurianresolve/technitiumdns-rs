@@ -1,0 +1,408 @@
+{
+  "schema": 1,
+  "tested_commit": "bfe802644426bfe3fae414ddf1d08252c85fe2c5",
+  "runtime_commit": "6f3bb89a33879fe4ac015a947d85ad0f2283ec52",
+  "registry_sha256": "44dde21c210e5ed6266fedcf9601d24c3a88ce8e2e381f9654f478619905c9c6",
+  "started": "2026-12-27T22:43:28.394342+00:00",
+  "campaigns": [
+    {
+      "id": "native-lifecycle",
+      "checker": "tools/reference/verify_native_waiter_lifecycle.py",
+      "checker_sha256": "0ba4d055043573212de473aba7a0ecc235c9c74139f981b54f82f31c1f833cd2",
+      "exit_code": 1,
+      "log_sha256": "1168f9236231d68254507c088fc45acb26c754d4053c3f50c1e23d32f83643c8",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "native-admission",
+      "checker": "tools/reference/verify_admission_cache_refresh.py",
+      "checker_sha256": "e5c284b5206a93d7a04d39d1ffdd9a4158d7b09c242a373d7c5922127b03402e",
+      "exit_code": 1,
+      "log_sha256": "b57597258780e484003a76b9218381c48020836918859fad9dee23caf8837316",
+      "first_failure": "ValueError: admission refresh producer source changed or is uncommitted"
+    },
+    {
+      "id": "authority-routing",
+      "checker": "tools/reference/native_integration_evidence.py",
+      "checker_sha256": "0087881548e117ea4b5a14e262350c822546e4397106350b6140f42d17a550a3",
+      "exit_code": 1,
+      "log_sha256": "f9443d33a1df667b40e81f70047d794f891d667a55edc239ba1ae096cbf1ddc5",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "caller-deadlines",
+      "checker": "tools/reference/verify_waiter_deadlines.py",
+      "checker_sha256": "92170d554a317c654b98f2b99797c2fe8471d8f1ca49e92640b9f274afc69c9a",
+      "exit_code": 1,
+      "log_sha256": "47913ee55efe8cab43b2014dccaaeacd91f2049afebbce3161f8f35f54934a72",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "forwarding-index",
+      "checker": "tools/reference/verify_forwarding_index.py",
+      "checker_sha256": "82ecfe6ee7f3935710c4b133ed7c7a0ba11abd83e052ca987a674b9990796526",
+      "exit_code": 1,
+      "log_sha256": "1cee69ee1129e8f9069d1b77bfff839b9b4e55fcda5b4be21205926daa98e0b0",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "integrated-forwarder",
+      "checker": "tools/reference/verify_integrated_forwarder.py",
+      "checker_sha256": "5b5c126b61a4a03ebcb63e3e4ea7b6f6e08da5405eb452298cdff6219d14334b",
+      "exit_code": 1,
+      "log_sha256": "762f3fde82a0b08734feee80ee4aebf9d4557de4a030af356d145e4dd56920c0",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-inventory",
+      "checker": "tools/reference/verify_s03_refresh_inventory.py",
+      "checker_sha256": "937c84a5b2b744843f3815c70bfaa8b43002f7a8ea3819269aa552cf7b32fd5a",
+      "exit_code": 1,
+      "log_sha256": "a9b2b048b12cdfa3b7cad4912ac6c0e4a36719c639dd96152cfa66a9f42d55e8",
+      "first_failure": "ValueError: runtime source differs from current committed source",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-c",
+        "import sys; sys.path.insert(0,'tools/reference'); import verify_s03_refresh_inventory; print(verify_s03_refresh_inventory.verify())"
+      ]
+    },
+    {
+      "id": "transport-mapping",
+      "checker": "tools/reference/s03_mapping_dispositions.py",
+      "checker_sha256": "f452ce63d38201ca1db45ea24ba6571686f11b6556778b7d79bcb8c02b196013",
+      "exit_code": 1,
+      "log_sha256": "d58724b0b169f7dd6b87fc35c52425c4dd65e7e0d3c233598f2786fe6b1a9114",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-admission-options",
+      "checker": "tools/reference/verify_s03_client_admission_cli.py",
+      "checker_sha256": "c0b26daa3b2593f343e4682ef7da9e1ea2e8ca0d157f9f0f0e4c5217e927e25f",
+      "exit_code": 1,
+      "log_sha256": "2241ea70546e38fccace8d89fb56cdaca0e32f775c24c5593214c1ffc202b9d9",
+      "first_failure": "ValueError: runtime source differs from current committed source",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-c",
+        "import sys; sys.path.insert(0,'tools/reference'); import verify_s03_client_admission_cli; print(verify_s03_client_admission_cli.verify())"
+      ]
+    },
+    {
+      "id": "transport-listener",
+      "checker": "tools/reference/verify_s03_listener_socket.py",
+      "checker_sha256": "8b43829ca482bee0d471431254e8798f47bee22d94facb27680c68c2dca273a5",
+      "exit_code": 1,
+      "log_sha256": "f0a6b2acccedd89765752a1ba05510220be03f8f0537f8e68eb63571bf329003",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-http",
+      "checker": "tools/reference/verify_s03_http_physical.py",
+      "checker_sha256": "5118258431f88d5759b8d13cff7476a98403ab8c9972f245f9236833cddf1185",
+      "exit_code": 1,
+      "log_sha256": "07da5daba1b67ca2f125b7613e4e8bcd1980d203c43b67f2a4d568bdcf3a8241",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "waiter-retry",
+      "checker": "tools/reference/verify_waiter_retry_deadlines.py",
+      "checker_sha256": "011bc82d61ffbc27ef9c3d196cce56969916cf57799ad15517f2b4c35209bbaa",
+      "exit_code": 1,
+      "log_sha256": "aff804f43ff7c7b53deb933beb6b278678232c1c952094cc3d976c49cc936e65",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "doq-views",
+      "checker": "tools/reference/doq_views_evidence.py",
+      "checker_sha256": "c95dde60b3bcd2a45225eecfbad74848e4fa9395a8edd52ac1a5d207b6266b30",
+      "exit_code": 1,
+      "log_sha256": "81fe73ffd940f35adec8b3b0451b50bb60ba67b62d12f4d389dbd0d262b1e858",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "cache-maintenance",
+      "checker": "tools/reference/cache_maintenance_evidence.py",
+      "checker_sha256": "09dd792d22c3854d7361302def487641b3d1717b9c03daaebf9b5ca4e1354dec",
+      "exit_code": 1,
+      "log_sha256": "5b3f60f086c71b5233291adb90f1f5d7ca7a290e051b7e1503860a37c2194d3a",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "cache-state",
+      "checker": "tools/reference/verify_cache_state_refresh.py",
+      "checker_sha256": "e8a9b6efd9f2d91e4cdfabe78d23eade17b3b78a89d28317a3581fb39f29167f",
+      "exit_code": 1,
+      "log_sha256": "2e44c3a01d391f1fb2a7ee3a7ccbe3233433fadcf3bf625a334b02db4d306f7c",
+      "first_failure": "ValueError: cache refresh producer source changed or is uncommitted"
+    },
+    {
+      "id": "transport-release-harness",
+      "checker": "tools/reference/verify_s03_release_harness.py",
+      "checker_sha256": "544973cb7b96e055f87e68fbdf372754b15502d7fb59252a420c4fb09f8cc6f9",
+      "exit_code": 1,
+      "log_sha256": "b72b14a9a1b3effd4c043dbdf6fc404b5762239f0dac36acff976ab2be9a15c8",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-receive-harness",
+      "checker": "tools/reference/verify_s03_receive_harness.py",
+      "checker_sha256": "5a75580f6a710e03e1e4a5abcca1ead101a69c2cd21ebd5279704ec1a62b5f47",
+      "exit_code": 1,
+      "log_sha256": "2d059ec6d067ef35069a96e5b5b7270e6cf5d0e7a7b980b6c29ded7830df81d2",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "transport-listener-tls-current",
+      "checker": "tools/reference/verify_s03_listener_tls_harness.py",
+      "checker_sha256": "c2a13d6a59514da9a329b829b842fe0067799b6522746d552d9519e8c1798612",
+      "exit_code": 1,
+      "log_sha256": "d9876ed139647e05d759b520bb6ab7a8814c203cd81ca8f6fc0b086abfde6798",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "authority-handoff",
+      "checker": "tools/reference/verify_authority_handoff.py",
+      "checker_sha256": "215430959c4706b088ba14b8ff44164acd73120103a40a633528626866585bde",
+      "exit_code": 1,
+      "log_sha256": "64eb5d9cfb200ad10ba8212b4d8d519b26d9284b03315618a9e4d928e471685a",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "denial-handoff",
+      "checker": "tools/reference/verify_denial_handoff.py",
+      "checker_sha256": "c5978c3bf883f96da02add20a78810c2db83a42dbeeaff93a89081efc685fb72",
+      "exit_code": 0,
+      "log_sha256": "41ae2e457b4746fa28955b60d6027126d3e7c5b42ea15b4f5b304c6f7bf8d394",
+      "first_failure": null
+    },
+    {
+      "id": "quiescence-copies",
+      "checker": "tools/reference/verify_quiescence_copies.py",
+      "checker_sha256": "6f76ef9b63113eefcabd9e3873f6f3df399110bc5d71d0c1d0f2b0e792ea54aa",
+      "exit_code": 1,
+      "log_sha256": "25915ba93787a6cadb454bbcf7939b35f124dd50f0fda6671972817b743837e3",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    },
+    {
+      "id": "s05-followups",
+      "checker": "tools/reference/verify_s05_followups.py",
+      "checker_sha256": "9cb71ceeec77e084052f2e285f51ba42297641377e36a892cf05a5781a5b502c",
+      "exit_code": 1,
+      "log_sha256": "36ffd59807ffff2c6a6fcb04360e5be64a70f23ebc38e25e9a1cc8b8a167d18a",
+      "first_failure": "FAIL verify_authority_handoff ValueError runtime source differs from current committed source"
+    },
+    {
+      "id": "s04-policy-feed",
+      "checker": "tools/reference/verify_current_policy.py",
+      "checker_sha256": "1edcfa156fe7c7730199efae2cba931611d68399e76b4369b1bc328ceeba8e32",
+      "exit_code": 1,
+      "log_sha256": "cf46622dfc8c4e947bbeab9b3995ec0955e8a9339027d000d046a62d55b88af7",
+      "first_failure": "ValueError: runtime source differs from current committed source"
+    }
+  ],
+  "followups": [
+    {
+      "status": "FAIL",
+      "result": "verify_authority_handoff ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_s05_gap_evidence ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_private_ecs_routes ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_private_ecs_routes (private-tcp-routes) ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_private_ecs_routes (private-additional-routes) ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_iterative_cache_boundary ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_udp_checked_ecs_cache ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_vm108_cache ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_denial_corpus ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "PASS",
+      "result": "verify_denial_handoff"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_validation_lifetimes ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_denial_bounds ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_encrypted_padding ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_do_signature ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_plain_retry ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_zero_coexistence ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_original_zero_coexistence ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "observe_multi_ede_cache ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_signed_zero_denial ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_encrypted_zero_denial ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_checked_ecs_routes ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_short_source_ecs ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_expired_short_source ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_expired_inside ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_short_source_views ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_absent_peer_ecs_views ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_pinned_pq_positive ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_source_zero_routes ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_broad_expiry_routes ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_special_source_cap ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_exact_overlap ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_broad_first ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_overlap_views ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_ipv6_encrypted_zero_denial ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_source_zero_views ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "PASS",
+      "result": "verify_original_waiter_lifecycle"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_stale_ttl ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_signed_stale_ttl ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_signed_original ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_signed_shapes ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_integrated_bounds ValueError runtime source differs from current committed source"
+    },
+    {
+      "status": "FAIL",
+      "result": "verify_background ValueError runtime source differs from current committed source"
+    }
+  ],
+  "finished": "2026-12-27T22:48:00.163091+00:00",
+  "passed": 1,
+  "total": 23,
+  "scope": "Current-source qualification audit; failures remain open and no historical report is relabelled.",
+  "excluded_invocations": [
+    {
+      "id": "transport-inventory",
+      "checker": "tools/reference/verify_s03_refresh_inventory.py",
+      "checker_sha256": "937c84a5b2b744843f3815c70bfaa8b43002f7a8ea3819269aa552cf7b32fd5a",
+      "exit_code": 2,
+      "log_sha256": "6ad9c97085aa348bc1eec8c3ff40e4f4e09333ef1245e93b0f34bcc4f45980c6",
+      "first_failure": null,
+      "reason": "CLI requires an explicit report; no qualification ran. Corrected invocation uses its public verify() entry point."
+    },
+    {
+      "id": "transport-admission-options",
+      "checker": "tools/reference/verify_s03_client_admission_cli.py",
+      "checker_sha256": "c0b26daa3b2593f343e4682ef7da9e1ea2e8ca0d157f9f0f0e4c5217e927e25f",
+      "exit_code": 2,
+      "log_sha256": "e968d3990f9cc006e9e8ad732686e72e2ec384550f5c14ff81ab784b769e7e8a",
+      "first_failure": null,
+      "reason": "CLI requires an explicit report; no qualification ran. Corrected invocation uses its public verify() entry point."
+    }
+  ],
+  "audit_note": "Independent offline campaign checks on one unchanged committed candidate. Two argument-only CLI failures are excluded and replaced by explicit verify() calls; their original logs and digests remain retained. No capture data or expectation was rewritten.",
+  "registry_after_sha256": "9369093c56d97cb174ef9ff99dc440f3158af3fd1f1a73ff938eec689b80e6c5",
+  "baseline_updates": [
+    {
+      "id": "denial-handoff",
+      "baseline": "bfe802644426bfe3fae414ddf1d08252c85fe2c5",
+      "basis": "Fresh 52-daemon comparison, independent expected targets and passing source/qualification mutation tests; no review or acceptance credit."
+    }
+  ]
+}

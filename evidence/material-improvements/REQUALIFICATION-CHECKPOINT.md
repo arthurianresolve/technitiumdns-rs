@@ -17,7 +17,14 @@ retains SERVFAIL and 444 exchanges. Three other behavior differences and eight
 scope gaps remain; this supplies zero accepted corpus IDs or independent
 approvals. The full authority-route cohort still needs its own fresh capture.
 
-The S05 followup audit at this runtime reports **2 of 42 passing, 40 open**.
+The [complete registered audit](campaign-verification-dname-6f3bb89a.json)
+reports **1 of 23 campaign checks passing**. Its S05 followup audit reports
+**2 of 42 passing, 40 open**; the second pass is the independent original
+waiter comparison, not another current Rust qualification. Only the freshly
+qualified denial handoff advances its input baseline to `bfe80264`, including
+the separately pinned pre-fix report. The freshness check leaves all other
+22 campaigns requiring requalification.
+
 Three historical checkers initially read the newer denial build through a
 shared catalog. Their build and baseline pins now belong to their own recorded
 cohort. Historical replay works again, while default verification still
