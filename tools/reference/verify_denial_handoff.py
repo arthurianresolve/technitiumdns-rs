@@ -1,6 +1,8 @@
 """Reconcile complementary Q040 observations and keep differences and scope gaps explicit."""
 
+from dataclasses import dataclass
 import json
+from pathlib import Path
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
@@ -14,11 +16,14 @@ from runtime_source import objects
 
 
 REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
-REPORT_SHA = 'da69b792055b88bd93532e97c970bf548f7e39024679ff38bb0b5aadb41bed26'
-CAPTURE = '6f3bb89a33879fe4ac015a947d85ad0f2283ec52'
+REPORT_SHA = '12edb4fb0adb3d7650dbdc1262c29de5269eb323ef764739085ba3b24a7aad50'
+CAPTURE = '84ffeb6441ae7e2dbc41078e4828569c634d8e7a'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
+PRE_TTL = ROOT / 'evidence/s05/dname-resolution/after-handoff-6f3bb89a.json.gz'
+PRE_TTL_SHA = 'da69b792055b88bd93532e97c970bf548f7e39024679ff38bb0b5aadb41bed26'
+PRE_TTL_CAPTURE = '6f3bb89a33879fe4ac015a947d85ad0f2283ec52'
 PHASES = {
     'child-apex-no-ds': ('cold', 'repeat'),
     'mixed-parent-child': ('cold', 'repeat'),
@@ -49,13 +54,15 @@ PHASES = {
 }
 # These are observations needing product or policy investigation. They grant
 # no deviation approval or acceptance credit.
-DIFFERENCES = {
+PRE_TTL_DIFFERENCES = {
     'complete-unsigned-referral': 'referral returns SERVFAIL without an independent child completion control',
     'wire-limit': 'truncated UDP reply retains AD under the proposed conservative profile',
     'query-work-limit': 'signature fanout produces truncated client replies retaining AD',
 }
 BEFORE_DIFFERENCES = {'descendant-redirection': 'authenticated DNAME redirection returns SERVFAIL',
-                      **DIFFERENCES}
+                      **PRE_TTL_DIFFERENCES}
+DIFFERENCES = {**PRE_TTL_DIFFERENCES, 'complete-unsigned-referral':
+              'bare recursive-peer referral returns SERVFAIL; independent child completion is verified separately'}
 SCOPE_GAPS = {
     'different-view-or-route': 'static views only, dynamic route replacement untested',
     'changed-trust-or-policy': 'static distinct anchors only, same-context trust reconfiguration untested',
@@ -65,6 +72,24 @@ SCOPE_GAPS = {
     'eviction-and-expiry': 'ordinary entry cache only, no aggressive-store index lifecycle',
     'partial-admission': 'ordinary response admission only, no aggressive proof-store transaction',
     'cleanup-and-foreground': 'ordinary expiry only, no independently held proof-store cleanup work',
+}
+
+
+@dataclass(frozen=True)
+class Cohort:
+    capture: str
+    report: Path
+    digest: str
+    dname_fixed: bool
+    differences: dict[str, str]
+
+
+# Only verifier-owned cohorts select expectations. Capture metadata cannot
+# choose an older behavior or supply a replacement producer/build identity.
+COHORTS = {
+    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES),
+    'pre-dname': Cohort(BEFORE_CAPTURE, BEFORE, BEFORE_SHA, False, BEFORE_DIFFERENCES),
+    'pre-ttl': Cohort(PRE_TTL_CAPTURE, PRE_TTL, PRE_TTL_SHA, True, PRE_TTL_DIFFERENCES),
 }
 
 
@@ -294,14 +319,17 @@ def check_dname_redirection(row, case):
             'DNAME warm answer not retained')
 
 
-def validate(record, *, require_current=True, before_dname=False):
-    require(type(before_dname) is bool and not (before_dname and require_current),
-            'pre-fix DNAME observations cannot qualify the current runtime')
-    producer = BEFORE_CAPTURE if before_dname else CAPTURE
+def validate(record, *, require_current=True, cohort='current'):
+    require(type(cohort) is str and cohort in COHORTS, 'unknown Q040 qualification cohort')
+    require(cohort == 'current' or not require_current,
+            'historical handoff observations cannot qualify the current runtime')
+    selected = COHORTS[cohort]
+    producer = selected.capture
     equal((record['schema'], record['role'], record['source_commit']), (1, 'denial', producer),
           'Q040 capture identity differs')
     build = record['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    equal(build, pinned(selected.report, selected.digest)['build'], 'Q040 stock build differs')
     validate_build(build, require_current=require_current)
     equal(build['runtime_source']['objects'], objects(ROOT, producer), 'Q040 capture and executable differ')
     equal(record['sources'], sources('denial', producer, current=require_current), 'Q040 harness or corpus differs')
@@ -314,19 +342,20 @@ def validate(record, *, require_current=True, before_dname=False):
         equal(current['order'], order, 'Q040 pass order differs')
         require(len(current['rows']) == len(questions), 'missing Q040 question')
         for row, case in zip(current['rows'], questions, strict=True):
-            anchors.append(check_trial(row, case, before_dname=before_dname))
+            anchors.append(check_trial(row, case, before_dname=not selected.dname_fixed))
             processes.append(row['process'])
             replies += len(row['replies'])
             peers += len(row['peer'])
     require(len(processes) == len(set(processes)) == len(set(anchors)) == 52 and all(digest(p) for p in processes),
             'Q040 process or independently generated root reused')
     return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
-                differences=BEFORE_DIFFERENCES if before_dname else DIFFERENCES,
-                scope_gaps=SCOPE_GAPS, accepted_new_ids=0)
+                differences=dict(selected.differences), scope_gaps=dict(SCOPE_GAPS), accepted_new_ids=0)
 
 
 def verify(*, require_current=True):
-    validate(pinned(BEFORE, BEFORE_SHA), require_current=False, before_dname=True)
+    for name in ('pre-dname', 'pre-ttl'):
+        selected = COHORTS[name]
+        validate(pinned(selected.report, selected.digest), require_current=False, cohort=name)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

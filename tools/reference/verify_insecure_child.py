@@ -1,0 +1,244 @@
+"""Verify ordinary insecure-child completion without granting raw-referral acceptance."""
+
+import json
+import re
+import struct
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_replay import pinned
+from insecure_child_cases import ROOT, FOLDER, INPUTS_SHA, inputs, orders, sha, sources
+from native_stock_build import validate as validate_build
+from runtime_qualification import qualify_runtime_source
+from runtime_source import objects
+
+
+CAPTURE = '84ffeb6441ae7e2dbc41078e4828569c634d8e7a'
+REPORT = FOLDER / 'report.json.gz'
+BUILD = FOLDER / 'build.json'
+BUILD_SHA = 'fdbae2e110ed66d731fcffd6a239f6e7fa4dfd0517424d5f07e1a05a9772acae'
+REPORT_SHA = 'dace178b8fcefd970bdee24d9d7477cd987bbbe06ecb471aeff63108ae2c2705'
+
+
+def equal(actual, expected, message):
+    require(same_record(actual, expected), message)
+
+
+def digest(value):
+    return type(value) is str and re.fullmatch('[a-f0-9]{64}', value) is not None
+
+
+def name_wire(value):
+    return b''.join(bytes([len(label)]) + label.encode('ascii')
+                    for label in value.rstrip('.').lower().split('.')) + b'\0'
+
+
+def query_digest(plan, ident, cd):
+    header = struct.pack('!6H', ident, 0x100 | (0x10 if cd else 0), 1, 0, 0, 1)
+    question = name_wire(plan['question']['name']) + struct.pack('!HH', 15, 1)
+    opt = struct.pack('!BHHIH', 0, 41, 1232, 0x8000, 0)
+    return sha(header + question + opt)
+
+
+def quiescent(sample, entries):
+    equal({key: sample[key] for key in ('version', 'workers_in_use', 'flights', 'waiters_in_use',
+          'failure_entries', 'worker_acquisition_waiters', 'cache_expiry_reclaims',
+          'cache_fifo_evictions', 'cache_entries', 'quiescent')},
+          dict(version=4, workers_in_use=0, flights=0, waiters_in_use=0, failure_entries=0,
+               worker_acquisition_waiters=0, cache_expiry_reclaims=0, cache_fifo_evictions=0,
+               cache_entries=entries, quiescent='true'), 'insecure-child owner sample differs')
+    require(type(sample['cache_reserved_bytes']) is int and 0 <= sample['cache_reserved_bytes'] <= 32768
+            and (sample['cache_reserved_bytes'] == 0) == (entries == 0),
+            'insecure-child cache charge differs')
+
+
+def settled_observation(sample, observations):
+    require(type(observations) is list and 0 < len(observations) <= 512 and
+            same_record(observations[-1], sample), 'insecure-child settled sample is not observed')
+    for row in observations:
+        require(type(row) is dict and type(row.get('budget')) is dict and
+                row['budget']['version'] == 4 and
+                row['budget']['quiescent'] in ('true', 'false') and
+                all(value is None or type(value) is int and value >= 0
+                    for key, value in row['budget'].items() if key != 'quiescent'),
+                'insecure-child resource observation differs')
+
+
+def fixture(row, profile, plan):
+    require(type(row['generated']) is int and digest(row['anchor_sha256']), 'insecure-child root witness missing')
+    witnesses = row['witnesses']
+    signatures = {w['signature_sha256']: w for w in witnesses}
+    require(len(signatures) == len(witnesses) and all(digest(sig) for sig in signatures),
+            'insecure-child signature witness missing or reused')
+    for witness in witnesses:
+        require(witness['inception'] == row['generated'] - 60 and
+                witness['expiration'] == row['generated'] + 3600 and witness['ttl'] == 60 and
+                len(witness['data_sha256']) == 1 and digest(witness['data_sha256'][0]),
+                'insecure-child signature window or RRset witness differs')
+    required = {('DNSKEY', '.', '.'), ('DNSKEY', 'example.', 'example.'),
+                ('DS', 'example.', '.'), ('NS', 'example.', 'example.'),
+                ('SOA', 'example.', 'example.')}
+    proofs = {w['owner']: w['data_sha256'] for w in witnesses if w['kind'] == 'NSEC3'}
+    expected = plan['proofs'][profile['proof']] if profile['proof'] else []
+    equal(proofs, {proof['owner']: [proof['rdata_sha256']] for proof in expected},
+          'independent parent proof differs')
+    if profile['proof']:
+        required.update(('NSEC3', proof['owner'], 'example.') for proof in expected)
+    else:
+        required.add(('DS', 'c.example.', 'example.'))
+    equal(sorted((w['kind'], w['owner'], w['signer']) for w in witnesses), sorted(required),
+          'parent/root signing roles differ')
+    return signatures
+
+
+def check_peers(events, signatures, plan):
+    require(len(events) <= 64, 'insecure-child work exceeded its observation bound')
+    for event in events:
+        require(event['role'] in plan['roles'] and event['source'] == plan['source'] and
+                event['rdclass'] == 1 and event['flags'] == 0 and event['ednsflags'] == 0x8000 and
+                all(code != 8 for code, _ in event['options']) and
+                digest(event['query_sha256']) and digest(event['response_sha256']) and
+                type(event['wire_bytes']) is int and 12 <= event['wire_bytes'] <= 1232,
+                'iterative peer envelope, source or wire bound differs')
+        if event['kind'] == 'DS':
+            equal((event['role'], event['name']),
+                  ('parent', 'c.example.') if event['name'] == 'c.example.' else ('root', 'example.'),
+                  'DS proof was not obtained from its parent side')
+        if event['kind'] == 'DNSKEY':
+            role = {'.': 'root', 'example.': 'parent', 'c.example.': 'child'}.get(event['name'])
+            equal((event['role'], event['name']),
+                  (role, event['name']),
+                  'DNSKEY came from a different authority')
+        records = event['answer'] + event['authority']
+        for record in records:
+            if record['kind'] == 'RRSIG':
+                require(len(record['rdata_sha256']) == 1 and set(record['rdata_sha256']) <= set(signatures),
+                        'served signature has no independent witness')
+                witness = signatures[record['rdata_sha256'][0]]
+                require(record['owner'] == witness['owner'] and record['rdclass'] == 1 and
+                        record['ttl'] == witness['ttl'] and any(
+                            paired['owner'] == witness['owner'] and paired['kind'] == witness['kind']
+                            and paired['rdata_sha256'] == witness['data_sha256']
+                            for paired in records), 'signature owner or covered RRset differs')
+        if event['role'] == 'child':
+            require(not any(record['kind'] == 'RRSIG' for record in event['answer'] + event['authority']),
+                    'unsigned-child control supplied a signature')
+
+
+def check_trial(row, profile, order, ordinal, plan):
+    equal(row['profile'], profile['id'], 'insecure-child profile order differs')
+    require(digest(row['process']), 'insecure-child process identity missing')
+    signatures = fixture(row, profile, plan)
+    initial = row['initial']
+    settled_observation(initial, row['initial_observations'])
+    equal((initial['requests'], initial['cache_hits'], initial['cache_misses'], initial['upstream_exchange_attempts']),
+          (0, 0, 0, 0), 'insecure-child initial sample is not a measured zero')
+    quiescent(initial['budget'], 0)
+    require(len(row['replies']) == 5, 'insecure-child phase missing')
+    all_peers = []
+    misses = 0
+    unsigned_mx = sha(struct.pack('!H', plan['result']['preference']) + name_wire(plan['result']['exchange']))
+    for index, (reply, phase, cd) in enumerate(zip(row['replies'], plan['phases'], order['cd'], strict=True)):
+        ident = 51000 + 20 * ordinal + index
+        expected = 'NOERROR' if cd else profile['checked']
+        equal((reply['phase'], reply['cd'], reply['id'], reply['name'], reply['rcode']),
+              (phase, cd, ident, plan['question']['name'], expected), 'checked/CD client verdict differs')
+        equal(reply['flags'], 0x8180 | (0x10 if cd else 0) | (2 if expected == 'SERVFAIL' else 0),
+              'unsigned child AD, AA, CD or response flags differ')
+        require(reply['query_sha256'] == query_digest(plan, ident, cd) and digest(reply['response_sha256']) and
+                reply['ednsflags'] == 0x8000 and not reply['additional'],
+                'insecure-child client query, DO or additional data differs')
+        if expected == 'NOERROR':
+            require(len(reply['answer']) == 1 and not reply['authority'],
+                    'unsigned child final reply is not a complete MX answer')
+            # S05-NEGATIVE-SEMANTIC already specifies CD inspection with EDE 6.
+            # RFC 8914 permits an EDE alongside NOERROR; it does not set AD or
+            # change the checked verdict. Before a checked failure is known,
+            # this unsigned child supplies no diagnostic.
+            known_bogus = profile['checked'] == 'SERVFAIL' and any(not value for value in order['cd'][:index])
+            equal(reply['ede'], [6] if cd and known_bogus else [],
+                  'CD inspection lost or invented the documented diagnostic')
+            answer, = reply['answer']
+            equal({key: answer[key] for key in ('owner', 'kind', 'rdclass', 'rdata_sha256')},
+                  dict(owner=plan['question']['name'], kind='MX', rdclass=1, rdata_sha256=[unsigned_mx]),
+                  'insecure-child MX target differs')
+            require(type(answer['ttl']) is int and 0 < answer['ttl'] <= 60, 'insecure-child MX lifetime differs')
+        else:
+            require(not reply['answer'] and not reply['authority'] and reply['ede'] and
+                    all(type(code) is int and code in profile['checked_ede'] for code in reply['ede']),
+                    'insecure-child DNSSEC failure or diagnostic differs')
+        work = reply['peer']
+        check_peers(work, signatures, plan)
+        all_peers.extend(work)
+        cold = index == 0 or index == 2 and order['cd'][0]
+        if cold:
+            misses += 1
+            seen = {(event['role'], event['name'], event['kind']) for event in work}
+            require(('child', plan['question']['name'], 'MX') in seen,
+                    'complete child lookup was not independently observed')
+            if index == 0:
+                require({('root', 'example.', 'NS'), ('parent', 'c.example.', 'NS')} <= seen,
+                        'root and parent referral observers were not positively controlled')
+            if not cd:
+                require({('parent', 'c.example.', 'DS'), ('parent', 'example.', 'DNSKEY'),
+                         ('root', 'example.', 'DS'), ('root', '.', 'DNSKEY')} <= seen,
+                        'checked answer did not obtain independent parent proofs')
+        else:
+            equal(work, [], 'insecure-child warm read refetched')
+        sample = reply['sample']
+        settled_observation(sample, reply['sample_observations'])
+        settled_observation(reply['after_local'], reply['after_local_observations'])
+        equal((sample['requests'], sample['cache_misses'], sample['cache_hits'], sample['upstream_exchange_attempts']),
+              (index + 1, misses, index + 1 - misses, len(all_peers)),
+              'insecure-child cache or physical peer accounting differs')
+        quiescent(sample['budget'], misses)
+        equal(reply['local_client'], '127.0.0.1', 'insecure-child local client differs')
+        equal(reply['local_authority'], [plan['local_authority']['address'], plan['local_authority']['ttl']],
+              'local authority control differs')
+        equal({key: value for key, value in sample.items() if key != 'budget'},
+              {key: value for key, value in reply['after_local'].items() if key != 'budget'},
+              'local authority changed resolver counters')
+        quiescent(reply['after_local']['budget'], misses)
+    equal(row['peer'], all_peers, 'insecure-child phase and physical transcripts differ')
+    quiescent(row['shutdown'], misses)
+    return len(row['replies']), len(all_peers)
+
+
+def validate(record, *, require_current=True):
+    plan = inputs()
+    equal((record['schema'], record['case'], record['role'], record['source_commit'], record['inputs_sha256']),
+          (1, plan['case'], 'insecure-child', CAPTURE, INPUTS_SHA), 'insecure-child capture identity differs')
+    build = record['build']
+    qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    equal(build, pinned(BUILD, BUILD_SHA), 'insecure-child stock build differs')
+    validate_build(build, require_current=require_current)
+    equal(build['runtime_source']['objects'], objects(ROOT, CAPTURE), 'insecure-child producer and daemon differ')
+    equal(record['sources'], sources(CAPTURE, current=require_current), 'insecure-child source binding differs')
+    equal(record['versions'], dict(dnspython='2.9.2', cryptography='51.0.1'), 'insecure-child versions differ')
+    namespace = record['namespace']
+    require(set(namespace) == {'parent', 'child'} and namespace['parent'] != namespace['child'] and all(type(value) is str and
+            re.fullmatch(r'net:\[[0-9]+\]', value) for value in namespace.values()), 'insecure-child namespace was reused')
+    require(len(record['passes']) == 2, 'insecure-child pass missing')
+    processes, anchors = [], []
+    replies = peers = 0
+    for current, (order, profiles) in zip(record['passes'], orders(plan), strict=True):
+        equal(current['order'], order['name'], 'insecure-child pass order differs')
+        require(len(current['rows']) == len(profiles), 'insecure-child trial missing')
+        for ordinal, (row, profile) in enumerate(zip(current['rows'], profiles, strict=True)):
+            count, exchanges = check_trial(row, profile, order, ordinal, plan)
+            replies += count
+            peers += exchanges
+            processes.append(row['process'])
+            anchors.append(row['anchor_sha256'])
+    require(len(processes) == len(set(processes)) == len(set(anchors)) == 8,
+            'insecure-child process or trust root reused')
+    return dict(processes=8, question_ids=1, replies=replies, peers=peers,
+                local_authority_replies=replies, accepted_new_ids=0)
+
+
+def verify(*, require_current=True):
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+
+
+if __name__ == '__main__':
+    print(json.dumps(verify(), indent=2))

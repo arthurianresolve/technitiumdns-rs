@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "tested_commit": "84ffeb6441ae7e2dbc41078e4828569c634d8e7a",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "ea61d4017fa6b49c89a78f5a381c2494710b0596",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "case": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral",
+  "stock_binary_sha256": "6470549ff095a9c2ed428099de05e7556a6418a1caa92ed53578ad23f1ca3dc0",
+  "stock_build_sha256": "fdbae2e110ed66d731fcffd6a239f6e7fa4dfd0517424d5f07e1a05a9772acae",
+  "inputs_sha256": "49cb86236535bc2d1e7514b17d7e2b7a07fb40c492f5c7baf4e6c9df4bbd7c63",
+  "report_sha256": "dace178b8fcefd970bdee24d9d7477cd987bbbe06ecb471aeff63108ae2c2705",
+  "control": {
+    "processes": 8,
+    "question_ids": 1,
+    "replies": 40,
+    "local_authority_replies": 40,
+    "peers": 104,
+    "accepted_new_ids": 0
+  },
+  "denial_handoff": {
+    "processes": 52,
+    "question_ids": 26,
+    "replies": 142,
+    "local_authority_replies": 142,
+    "peers": 442,
+    "accepted_new_ids": 0,
+    "report_sha256": "12edb4fb0adb3d7650dbdc1262c29de5269eb323ef764739085ba3b24a7aad50"
+  },
+  "workspace": {
+    "command": [
+      "python3",
+      "-B",
+      "tools/run_workspace_tests.py"
+    ],
+    "passed": 1136,
+    "failed": 0,
+    "ignored": 16,
+    "log_sha256": "45f011a268eed90a20c6c9b4a9d49f1b76a1b3eb5b9108be4725f34f9c3611a4"
+  },
+  "python_tests": {
+    "passed": 51,
+    "failed": 0,
+    "log_sha256": "0149229ddef98ea0784d782114149be76e1bfbec978db7b911d2d5934ee049f3"
+  },
+  "initial_comparator_failure": {
+    "source_sha256": "0fe6741c3841e7844e67e954f25c9a5a05ee03c5d5f6d928b7284632e2abfab9",
+    "log_sha256": "153ae311402609d6b4156656925561e7ea64bd89b8c06fc18206094f2d38fe56",
+    "assumption": "All NOERROR replies must omit EDE.",
+    "correction": "The pre-existing S05-NEGATIVE-SEMANTIC contract permits CD inspection with EDE 6 after a checked failure is known; RFC 8914 diagnostics are independent of RCODE. No capture bytes or server behavior changed.",
+    "contract_commit": "84ffeb6441ae7e2dbc41078e4828569c634d8e7a",
+    "contract_source": "technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv",
+    "contract_id": "S05-NEGATIVE-SEMANTIC"
+  },
+  "review_status": "Independent review, raw-referral disposition, accepted corpus IDs, structural coverage and slice acceptance remain open. No aggressive synthesis is enabled."
+}

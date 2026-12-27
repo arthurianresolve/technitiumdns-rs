@@ -1,0 +1,56 @@
+# Independent insecure-child completion control
+
+Case: `S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral`.
+This supplements the bare-referral observation in the
+[ordinary denial handoff](../denial-handoff/README.md). It exercises a complete
+iterative lookup through three isolated authorities rather than treating a
+referral from a recursive peer as a completed answer.
+
+The [fixed inputs](inputs.json) declare the RFC 5155 Appendix B closest-encloser
+and opt-out proof records independently of Rust output. A synthetic root signs
+the parent delegation. The parent signs its own DNSKEY and the child-side DS
+absence or presence. The child supplies an unsigned MX answer. Every signature
+is independently checked by dnspython before the daemon starts; only synthetic
+projections, hashes and public build metadata enter Git. Private keys and raw
+captures remain local.
+
+The [capture at `84ffeb64`](report.json.gz) uses a fresh, source-bound fixture-root
+daemon and eight independent trust roots. Four profiles run in both checked-first
+and unchecked-first order. Five reads per process test cold and warm lookup,
+the other CD setting, and retention of the first setting. Each resolver reply
+is followed by a live local-authority query from the same client address.
+
+| Parent proof | Checked result | CD inspection |
+| --- | --- | --- |
+| Complete closest encloser and covering opt-out interval | Complete MX, AD clear | Complete MX, AD clear |
+| Closest encloser missing | SERVFAIL, AD clear | Complete MX, AD clear |
+| Covering interval lacks opt-out | SERVFAIL, AD clear | Complete MX, AD clear |
+| Positive parent DS but child remains unsigned | SERVFAIL, AD clear | Complete MX, AD clear |
+
+All 40 resolver replies, 40 authority controls and 104 physical exchanges pass
+the [verifier](../../../tools/reference/verify_insecure_child.py). DS is obtained
+from the parent, DNSKEY from its own authority, and checked reads following CD
+still obtain the parent proof rather than trusting an unchecked cache hit.
+Warm reads make no new peer work. Checked-first processes retain one charged
+raw response; unchecked-first processes retain two cache variants. A cached
+bogus response remains unusable as a checked success.
+
+The initial comparator incorrectly required NOERROR to have no EDE. The
+pre-existing `S05-NEGATIVE-SEMANTIC` contract already specifies CD inspection
+with EDE 6 after a failure is known, consistent with RFC 8914. The corrected
+comparator enforces that diagnostic, AD clearing and the unchanged checked
+failure. The capture bytes were preserved. The initial comparator and its
+failed run remain local for reproduction.
+
+Resource collection retains busy or unavailable samples before the observed
+quiescent sample. Missing data is never converted to zero. Mutation tests cover
+incorrect AD, CD cache contamination, child-side DS, missing closest-encloser
+proof, missing observer controls, signature-owner substitution, warm peer work,
+local-authority interference, unavailable resource samples and build identity.
+Source tests bind transitive local imports while preserving historical inputs.
+
+This closes the missing independent child-completion observation. It does not
+approve the bare-referral behavior, any compatibility deviation, Q040, a corpus
+ID, MC/DC pair or slice acceptance. No aggressive synthesis is enabled. These
+observations retain their measured revision; later Rust source changes require
+a fresh daemon and new captures.

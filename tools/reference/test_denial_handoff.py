@@ -5,7 +5,8 @@ import unittest
 
 from denial_replay import pinned
 from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
-                                   BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, validate)
+                                   BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, PRE_TTL,
+                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, validate)
 
 
 class DenialHandoffTests(unittest.TestCase):
@@ -135,13 +136,30 @@ class DenialHandoffTests(unittest.TestCase):
 
     def test_dname_before_observation_remains_historical_and_keeps_its_failure(self):
         before = pinned(BEFORE, BEFORE_SHA)
-        result = validate(before, require_current=False, before_dname=True)
+        result = validate(before, require_current=False, cohort='pre-dname')
         self.assertEqual(result['differences'], BEFORE_DIFFERENCES)
         self.assertEqual(result['peers'], 444)
         with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
-            validate(before, before_dname=True)
+            validate(before, cohort='pre-dname')
         with self.assertRaisesRegex(ValueError, 'capture identity differs'):
             validate(before, require_current=False)
+
+    def test_pre_ttl_capture_keeps_its_corrected_dname_and_original_scope(self):
+        result = validate(pinned(PRE_TTL, PRE_TTL_SHA), require_current=False, cohort='pre-ttl')
+        self.assertEqual(result['differences'], PRE_TTL_DIFFERENCES)
+        self.assertEqual(result['peers'], 442)
+        with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
+            validate(pinned(PRE_TTL, PRE_TTL_SHA), cohort='pre-ttl')
+
+    def test_capture_metadata_cannot_select_an_unpinned_cohort(self):
+        with self.assertRaisesRegex(ValueError, 'unknown Q040 qualification cohort'):
+            validate(self.record, require_current=False, cohort=self.record['source_commit'])
+
+    def test_stock_image_identity_is_bound_to_the_selected_cohort(self):
+        record = copy.deepcopy(self.record)
+        record['build']['binary_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'stock build differs'):
+            validate(record)
 
     def test_served_signature_requires_independent_witness(self):
         def change(row):
