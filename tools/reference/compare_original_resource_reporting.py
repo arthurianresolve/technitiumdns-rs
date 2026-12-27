@@ -105,6 +105,7 @@ def validate(records: list[dict]) -> dict:
 
     deadline = one(records, "deadline_lifecycle", server="native")
     if deadline.get("client_timeout_ms") != 1200 or \
+            deadline.get("survivor_start_delay_ms") != 600 or \
             deadline.get("tcp_timeout_response_rcode") != 2 or \
             deadline.get("tcp_timeout_ede_codes") != [0] or \
             deadline.get("client_request_messages_sent") != 3 or \

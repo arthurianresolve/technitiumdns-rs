@@ -78,6 +78,7 @@ IPAddress answerAddress = IPAddress.Parse(input.GetProperty("answer").GetString(
 ushort udpLimit = input.GetProperty("udp_limit").GetUInt16();
 int cancelObservationMs = input.GetProperty("cancel_observation_ms").GetInt32();
 int resolverDeadlineMs = input.GetProperty("resolver_deadline_ms").GetInt32();
+int deadlineSurvivorStartDelayMs = input.GetProperty("deadline_survivor_start_delay_ms").GetInt32();
 ushort firstId = input.GetProperty("first_id").GetUInt16();
 int cacheMaximum = input.GetProperty("cache_maximum_entries").GetInt32();
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -186,13 +187,15 @@ Write(Snapshot("native", "after_peer_release", nativeServer));
 
 var deadlineResult = await RunNativeDeadlineScenarioAsync(nativeServer, nativePeer,
     endpoints.listener, nativeDeadlineName, checked((ushort)(firstId + 20)), answerAddress,
-    udpLimit, resolverDeadlineMs, input.GetProperty("join_observation_ms").GetInt32(),
+    udpLimit, resolverDeadlineMs, deadlineSurvivorStartDelayMs,
+    input.GetProperty("join_observation_ms").GetInt32(),
     timeout.Token);
 Write(new
 {
     record = "deadline_lifecycle",
     server = "native",
     client_timeout_ms = resolverDeadlineMs,
+    survivor_start_delay_ms = deadlineSurvivorStartDelayMs,
     tcp_timeout_response_rcode = deadlineResult.TcpTimeoutRcode,
     tcp_timeout_ede_codes = deadlineResult.TcpTimeoutEdeCodes,
     client_request_messages_sent = 3,
@@ -478,7 +481,7 @@ static async Task<ScenarioResult> RunTlsScenarioAsync(DnsServer server, TlsPeer 
 
 static async Task<DeadlineResult> RunNativeDeadlineScenarioAsync(DnsServer server, UdpClient peer,
     IPEndPoint listen, string name, ushort firstId, IPAddress answer, ushort udpLimit,
-    int clientTimeoutMs, int joinObservationMs, CancellationToken token)
+    int clientTimeoutMs, int survivorStartDelayMs, int joinObservationMs, CancellationToken token)
 {
     server.ClientTimeout = clientTimeoutMs;
     long queriesBefore = server.StatsManager.TotalQueries;
@@ -494,6 +497,7 @@ static async Task<DeadlineResult> RunNativeDeadlineScenarioAsync(DnsServer serve
     ValidateQuestion(upstreamQuery, name);
 
     ushort survivorId = checked((ushort)(firstId + 1));
+    await Task.Delay(survivorStartDelayMs, token);
     await survivor.SendAsync(Wire(Query(survivorId, name, udpLimit)), token);
     await Task.Delay(joinObservationMs, token);
     if (FlightCount(server) != 1)
