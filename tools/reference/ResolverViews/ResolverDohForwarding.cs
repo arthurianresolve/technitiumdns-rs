@@ -62,7 +62,7 @@ internal static class ResolverDohForwarding
             var response = new DnsDatagram(request.Identifier, true, DnsOpcode.StandardQuery,
                 false, false, request.RecursionDesired, true, false, false,
                 DnsResponseCode.NoError, request.Question, [answer]);
-            byte[] responseWire = ResolverPadding.Reply(Wire(response), ResolverPadding.Enabled(trial));
+            byte[] responseWire = ResolverPadding.Reply(Wire(response), trial);
             bool redirect = scenario == "redirect" && context.Request.Path == "/dns-query";
             seen.Enqueue(new { http_version = context.Request.Protocol, method = context.Request.Method,
                 path = context.Request.Path.ToString(), query = context.Request.QueryString.ToString(),
@@ -144,7 +144,11 @@ internal static class ResolverDohForwarding
                     .Select(data => new { code = (int)data.InfoCode, text = data.ExtraText }).ToArray(),
                 wire_hex = Convert.ToHexStringLower(packet.Buffer) });
             if (ResolverPadding.ObserveCache(spec))
-                paddingCache.Add(ResolverPadding.Snapshot(server, name, phase));
+            {
+                if (trial.TryGetProperty("reply_options_hex", out _))
+                    await Task.Delay(quietMs, timeout.Token);
+                paddingCache.Add(ResolverPadding.Snapshot(server, name, phase, seen.Count));
+            }
         }
         await Task.Delay(quietMs, timeout.Token);
         await server.StopAsync();

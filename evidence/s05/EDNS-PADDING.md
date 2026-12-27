@@ -4,8 +4,9 @@
 applies to explicit DoT and DoH targets under `--forwarding-config`. It pads
 fresh unsigned queries with an OPT record to a 128-byte DNS message boundary
 when they fit the advertised EDNS size. The DoT frame prefix is outside that
-count. It removes upstream reply padding before cache admission and client
-delivery. The logical query and its ECS/DO/CD fields remain separate from
+count. The [reply checks](encrypted-options/README.md#unsolicited-padding)
+cover unsolicited padding too. Explicit DoT and DoH remove unsigned reply
+padding before admission and delivery regardless of the query setting. The logical query and its ECS/DO/CD fields remain separate from
 the padded bytes sent to the peer. See [RFC 7830](https://www.rfc-editor.org/rfc/rfc7830.html)
 and [RFC 8467 §4.1](https://www.rfc-editor.org/rfc/rfc8467.html#section-4.1).
 

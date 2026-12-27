@@ -76,7 +76,7 @@ internal static class ResolverDotForwarding
                         var response = new DnsDatagram(request.Identifier, true, DnsOpcode.StandardQuery,
                             false, false, request.RecursionDesired, true, false, false,
                             DnsResponseCode.NoError, request.Question, [answer]);
-                        var reply = ResolverPadding.Reply(Wire(response), ResolverPadding.Enabled(trial));
+                        var reply = ResolverPadding.Reply(Wire(response), trial);
                         seen.Enqueue(new { query_hex = Convert.ToHexStringLower(wire),
                             response_hex = Convert.ToHexStringLower(reply),
                             tls_protocol = tls.SslProtocol.ToString() });
@@ -150,7 +150,11 @@ internal static class ResolverDotForwarding
                     .Select(data => new { code = (int)data.InfoCode, text = data.ExtraText }).ToArray(),
                 wire_hex = Convert.ToHexStringLower(packet.Buffer) });
             if (ResolverPadding.ObserveCache(spec))
-                paddingCache.Add(ResolverPadding.Snapshot(server, name, phase));
+            {
+                if (trial.TryGetProperty("reply_options_hex", out _))
+                    await Task.Delay(quietMs, timeout.Token);
+                paddingCache.Add(ResolverPadding.Snapshot(server, name, phase, seen.Count));
+            }
         }
         await Task.Delay(quietMs, timeout.Token);
         await server.StopAsync();

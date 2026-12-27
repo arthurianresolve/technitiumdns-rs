@@ -831,7 +831,10 @@ impl PeerForwarder {
         self
     }
 
-    /// Apply hop-local EDNS padding to explicit DoT and DoH exchanges.
+    /// Pad eligible outgoing DoT and DoH queries to 128-byte boundaries.
+    ///
+    /// A peer can pad a reply independently of this setting. On these transports
+    /// we always discard unsigned reply padding before cache admission and delivery.
     pub fn with_edns_padding(mut self, enabled: bool) -> Self {
         self.edns_padding = enabled;
         self
@@ -1597,14 +1600,13 @@ impl PeerForwarder {
             deadline = Instant::now() + Duration::from_secs(4);
         }
         let mut upstream_query = request.with_ecs_source_cap(max_source)?;
-        let pad =
-            self.edns_padding && matches!(self.protocol, PeerProtocol::Tls | PeerProtocol::Https);
+        let dot_or_doh = matches!(self.protocol, PeerProtocol::Tls | PeerProtocol::Https);
         let (mut response, size, query_bytes, upstream_ecs, upstream_address, upstream_source) = loop {
             let upstream_ecs_request = upstream_query.request_ecs()?;
             let upstream_address = upstream_ecs_request.map_or(address, |ecs| ecs.address);
             let upstream_source = upstream_ecs_request.map_or(0, |ecs| ecs.source_prefix);
             let query_bytes = upstream_query.encode_internal()?;
-            let padded = if pad {
+            let padded = if dot_or_doh && self.edns_padding {
                 upstream_query.encode_encrypted_query_with_padding()?
             } else {
                 None
@@ -1637,7 +1639,7 @@ impl PeerForwarder {
             if !response.is_answer_to(&upstream_query) || response.is_truncated() {
                 return Err(ResolveError::InvalidResponse);
             }
-            if pad {
+            if dot_or_doh {
                 size -= response.strip_edns_padding();
             }
             let upstream_ecs = match (upstream_ecs_request, response.ecs_option()?) {

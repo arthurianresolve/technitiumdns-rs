@@ -93,6 +93,35 @@ fn s05_forward_004_encrypted_query_padding_preserves_edns_and_respects_the_offer
 }
 
 #[test]
+fn s03_ede_options_compact_valid_keeps_the_wire_order_and_bytes() {
+    // Independent wire data for the ordered case. The first EDE occurs before
+    // either removal and the second follows a malformed EDE and another option.
+    let prefix = [
+        0x5e, 1, 0x81, 0x80, 0, 0, 0, 0, 0, 0, 0, 1, // response with one OPT
+        0, 0, 41, 4, 208, 0, 0, 0, 0,
+    ];
+    let valid = [0, 15, 0, 2, 0, 15];
+    let other = [0, 16, 0, 3, 0, 1, 2];
+    let short = [0, 15, 0, 1, 0];
+    let neutral = [0, 15, 0, 4, 0, 0, b'o', b'k'];
+    let empty = [0, 15, 0, 0];
+    let last = [0, 16, 0, 2, 3, 4];
+    let packet = |options: &[&[u8]]| {
+        let payload = options.concat();
+        let length = u16::try_from(payload.len()).unwrap().to_be_bytes();
+        [prefix.as_slice(), &length, &payload].concat()
+    };
+    let wire = packet(&[&valid, &other, &short, &neutral, &empty, &last]);
+    let expected = packet(&[&valid, &other, &neutral, &last]);
+    let mut reply = Datagram::decode(&wire).unwrap();
+    assert_eq!(reply.encode_internal().unwrap(), wire);
+    for _ in 0..2 {
+        reply.discard_malformed_response_ede();
+        assert_eq!(reply.encode_internal().unwrap(), expected);
+    }
+}
+
+#[test]
 fn s05_forward_002_validated_a_reply_uses_local_proof_and_only_peer_ede() {
     let name = Name::from_ascii("lab.example.com.").unwrap();
     let mut client = Message::query();

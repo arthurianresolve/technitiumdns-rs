@@ -128,6 +128,10 @@ fn start_with_options(
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
+    wait_for_dns(child)
+}
+
+fn wait_for_dns(child: Child) -> (Daemon, SocketAddr) {
     let mut daemon = Daemon(child);
     let stdout = daemon.0.stdout.take().unwrap();
     let (sender, receiver) = mpsc::channel();
@@ -159,21 +163,7 @@ fn start_default_udp(peer: SocketAddr, extra: &[&str]) -> (Daemon, SocketAddr) {
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    let mut daemon = Daemon(child);
-    let stdout = daemon.0.stdout.take().unwrap();
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        let line = BufReader::new(stdout).lines().nth(1).unwrap().unwrap();
-        let _ = sender.send(line);
-    });
-    let listener: SocketAddr = receiver
-        .recv_timeout(Duration::from_secs(5))
-        .unwrap()
-        .strip_prefix("DNS listening on ")
-        .unwrap()
-        .parse()
-        .unwrap();
-    (daemon, listener)
+    wait_for_dns(child)
 }
 
 fn forwarding_view_trial(reverse: bool, answers: [&str; 2], peer_ecs_scopes: Option<[u8; 2]>) {
@@ -6003,177 +5993,17 @@ fn check_encrypted_reuse(doq: bool) {
     server.join().unwrap();
 }
 
+#[path = "forwarding_config/edns.rs"]
+mod edns;
+
 #[test]
 fn s05_forward_004_padding_stays_on_the_encrypted_upstream_hop() {
-    let scratch = Scratch::new();
-    let ca = scratch.0.join("upstream-ca.pem");
-    let config = scratch.0.join("forwarding.json");
-    let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
-    std::fs::write(
-        &ca,
-        format!(
-            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
-            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
-        ),
-    )
-    .unwrap();
-    let identity = Arc::new(
-        TlsIdentity::from_der(
-            vec![pair.cert.der().clone()],
-            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
-        )
-        .unwrap(),
-    );
-    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
-    client
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-    for (protocol, scheme, path, domain) in [
-        ("Tls", "tls", "", "dot-forward.lab.example.com"),
-        (
-            "Https",
-            "https",
-            "/dns-query",
-            "doh-forward.lab.example.com",
-        ),
-    ] {
-        let name = Name::from_ascii(format!("{domain}.")).unwrap();
-        let rr = Record::from_rdata(name.clone(), 60, RData::A(A::new(192, 0, 2, 45)));
-        for enabled in [false, true] {
-            let identity = Arc::clone(&identity);
-            let peer_rr = rr.clone();
-            let (ready_tx, ready_rx) = mpsc::channel();
-            let (seen_tx, seen_rx) = mpsc::channel();
-            let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
-            let server = thread::spawn(move || {
-                tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                    .unwrap()
-                    .block_on(async {
-                        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-                        ready_tx.send(listener.local_addr().unwrap()).unwrap();
-                        let reply = move |request: tdns_transport::ClientRequest| {
-                            let query = Message::from_vec(&request.payload).unwrap();
-                            seen_tx
-                                .send((request.payload.len(), query.clone()))
-                                .unwrap();
-                            let mut answer =
-                                Message::response(query.metadata.id, query.metadata.op_code);
-                            answer.queries.clone_from(&query.queries);
-                            answer.add_answer(peer_rr.clone());
-                            if let Some(mut opt) = query.edns {
-                                opt.options_mut().remove(EdnsCode::Padding);
-                                if enabled {
-                                    opt.options_mut()
-                                        .insert(EdnsOption::Unknown(12, vec![0; 31]));
-                                }
-                                answer.set_edns(opt);
-                            }
-                            std::future::ready(Some(answer.to_vec().unwrap()))
-                        };
-                        let shutdown = async {
-                            let _ = stop_rx.await;
-                        };
-                        if protocol == "Tls" {
-                            serve_dot(
-                                listener,
-                                &identity,
-                                IngressLimits::default(),
-                                reply,
-                                shutdown,
-                            )
-                            .await
-                            .unwrap();
-                        } else {
-                            serve_doh2(
-                                listener,
-                                &identity,
-                                IngressLimits::default(),
-                                reply,
-                                shutdown,
-                            )
-                            .await
-                            .unwrap();
-                        }
-                    });
-            });
-            let peer = ready_rx.recv_timeout(Duration::from_secs(2)).unwrap();
-            std::fs::write(&config, serde_json::json!({
-                "networkGroupMap": {"127.0.0.1/32":"one"},
-                "forwarders": [{"name":"peer","forwarderProtocol":protocol,"dnssecValidation":false,
-                    "forwarderAddresses":[format!("{scheme}://localhost:{}{path} ({peer})", peer.port())]}],
-                "groups": [{"name":"one","forwardings":[{"domains":[domain],"forwarders":["peer"]}]}]
-            }).to_string()).unwrap();
-            let flags = if enabled {
-                &["--forwarder-edns-padding"][..]
-            } else {
-                &[][..]
-            };
-            let (mut daemon, listener) = start_with_options(&config, None, Some(&ca), flags);
-            let mut query = Message::query();
-            query.metadata.recursion_desired = true;
-            query.add_query(Query::query(name.clone(), RecordType::A));
-            let mut edns = Edns::new();
-            edns.set_max_payload(1232);
-            query.set_edns(edns);
-            for id in [21, 22] {
-                query.metadata.id = id;
-                let wire = query.to_vec().unwrap();
-                client.send_to(&wire, listener).unwrap();
-                let mut buf = [0; 1232];
-                let (size, from) = client.recv_from(&mut buf).unwrap();
-                assert_eq!(from, listener);
-                let reply = Message::from_vec(&buf[..size]).unwrap();
-                assert_eq!(reply.metadata.id, id);
-                assert_eq!(
-                    reply.metadata.response_code,
-                    ResponseCode::NoError,
-                    "{protocol} padding={enabled}, id={id}: {:?}",
-                    ede_details(&reply)
-                );
-                assert_eq!(reply.queries, query.queries);
-                assert_eq!(reply.answers.len(), 1);
-                assert_eq!(reply.answers[0].name, name);
-                assert_eq!(reply.answers[0].data, rr.data);
-                assert!((59..=60).contains(&reply.answers[0].ttl));
-                assert!(
-                    reply
-                        .edns
-                        .unwrap()
-                        .options()
-                        .get(EdnsCode::Padding)
-                        .is_none()
-                );
-                if id == 21 {
-                    let (size, observed) = seen_rx.recv_timeout(Duration::from_secs(1)).unwrap();
-                    assert_eq!(observed.queries, query.queries);
-                    assert!(observed.metadata.recursion_desired);
-                    assert_eq!(wire.len(), 56);
-                    let opt = observed.edns.unwrap();
-                    assert_eq!(opt.max_payload(), 1232);
-                    let pads = opt.options().get_all(EdnsCode::Padding);
-                    if enabled {
-                        assert_eq!(size, 128);
-                        assert_eq!(
-                            pads,
-                            vec![&EdnsOption::Unknown(12, vec![0; 128 - wire.len() - 4])]
-                        );
-                    } else {
-                        assert_eq!(size, wire.len());
-                        assert!(pads.is_empty());
-                    }
-                }
-            }
-            assert!(matches!(
-                seen_rx.recv_timeout(Duration::from_millis(100)),
-                Err(mpsc::RecvTimeoutError::Timeout)
-            ));
-            stop(&mut daemon);
-            stop_tx.send(()).unwrap();
-            server.join().unwrap();
-        }
-    }
+    edns::padding_trials(&[(false, false), (true, true)]);
+}
+
+#[test]
+fn s05_forward_004_reply_padding_is_independent_of_query_padding() {
+    edns::padding_trials(&[(false, true), (true, false)]);
 }
 
 #[test]

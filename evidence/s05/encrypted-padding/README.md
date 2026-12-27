@@ -1,5 +1,8 @@
 # Encrypted peer padding: response and cache observations
 
+The [independent query and reply combinations](../encrypted-options/README.md#unsolicited-padding)
+include the later unsolicited-padding correction and separate native controls.
+
 Eight fresh pinned Technitium processes checked padded and unpadded peer
 replies over DoT and HTTP/2, twice per case. All 16 cold/warm client replies
 returned A `192.0.2.45` at TTL 60 without padding. Each process made one cold

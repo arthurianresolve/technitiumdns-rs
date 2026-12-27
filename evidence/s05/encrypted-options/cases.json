@@ -1,0 +1,11 @@
+[
+  {"id":"valid", "options":[[15,[0,15]]], "survivors":[[15,[0,15]]], "diagnostics":[[0,15]]},
+  {"id":"short", "options":[[15,[0]]], "survivors":[], "diagnostics":[]},
+  {"id":"compact-valid", "options":[[15,[0]],[15,[0,15]]], "survivors":[[15,[0,15]]], "diagnostics":[[0,15]]},
+  {"id":"compact-short", "options":[[15,[0]],[15,[0]]], "survivors":[], "diagnostics":[]},
+  {"id":"other", "options":[[16,[0,1,2]]], "survivors":[[16,[0,1,2]]], "diagnostics":[]},
+  {"id":"valid-short", "options":[[15,[0,15]],[15,[0]]], "survivors":[[15,[0,15]]], "diagnostics":[[0,15]]},
+  {"id":"valid-other-short", "options":[[15,[0,15]],[16,[0,1,2]],[15,[0]]], "survivors":[[15,[0,15]],[16,[0,1,2]]], "diagnostics":[[0,15]]},
+  {"id":"ordered", "options":[[15,[0,15]],[16,[0,1,2]],[15,[0]],[15,[0,0,111,107]],[15,[]],[16,[3,4]]], "survivors":[[15,[0,15]],[16,[0,1,2]],[15,[0,0,111,107]],[16,[3,4]]], "diagnostics":[[0,15],[0,0,111,107]]},
+  {"id":"neutral", "options":[[15,[0,0,111,107]]], "survivors":[[15,[0,0,111,107]]], "diagnostics":[[0,0,111,107]]}
+]

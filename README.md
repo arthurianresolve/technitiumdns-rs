@@ -227,8 +227,8 @@ A peer that accepts only one connection can refuse a second view while the first
 continues to resolve. [Admission and recovery trial](evidence/s03/DOQ-CACHE-RELEASE.md)
 * With `--forwarding-config`, `--forwarder-edns-padding` opts explicit DoT and
   DoH forwarders into 128-byte DNS query padding when EDNS is present and the
-  padded message fits the advertised size. Upstream reply padding is removed
-  before cache admission and client delivery. [Candidate evidence](evidence/s05/EDNS-PADDING.md)
+  padded message fits the advertised size. These forwarders discard unsigned reply
+  padding before cache admission and client delivery even with the flag off. [Candidate evidence](evidence/s05/EDNS-PADDING.md)
 
 With `--resolver-config`, a native cache admission under entry or byte pressure
 examines up to 16 entries at the FIFO head for answers past their TTL and permitted
