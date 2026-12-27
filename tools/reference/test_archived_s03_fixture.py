@@ -14,7 +14,10 @@ from verify_current_transport import validate_map
 class ArchivedS03FixtureTests(unittest.TestCase):
     def test_fixture_omits_unrelated_captures_without_changing_the_git_snapshot(self):
         root = archived_root()
-        self.assertFalse((root / 'evidence/s05').exists())
+        reference = 'evidence/s05/resolver-doq-views-reference.json'
+        self.assertEqual(list((root / 'evidence/s05').iterdir()), [root / reference])
+        self.assertEqual((root / reference).read_bytes(), subprocess.check_output(
+            ['git', 'show', f'{COMMIT}:{reference}'], cwd=LIVE_ROOT))
         self.assertEqual(subprocess.check_output(['git', 'rev-parse', 'HEAD:evidence/s05'], cwd=root),
                          subprocess.check_output(['git', 'rev-parse', f'{COMMIT}:evidence/s05'], cwd=LIVE_ROOT))
 

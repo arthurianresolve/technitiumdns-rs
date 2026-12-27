@@ -22,12 +22,17 @@ def archived_root():
     root = Path(tempfile.mkdtemp(prefix='s03-archive-tests-', dir=folder))
     subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', '--no-checkout', str(root), COMMIT],
                    cwd=LIVE_ROOT, check=True, capture_output=True)
-    # Mutation tests need the measured source and S00–S04/S15 evidence, not
-    # hundreds of megabytes of unrelated resolver captures.
-    subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'tools',
-                    'vendor', 'technitiumdns-rs', '.agents', '.github',
-                    *(f'evidence/{name}' for name in ('s00', 's01', 's02', 's03', 's04', 's15'))],
-                   cwd=root, check=True, capture_output=True)
+    # The archived transport ledger also hashes one S05 DoQ reference.
+    # Select just that file alongside the source and earlier slice fixtures.
+    patterns = [
+        '/*', '!/*/', '/crates/', '/tools/', '/vendor/', '/technitiumdns-rs/',
+        '/.agents/', '/.github/', '/evidence/*', '!/evidence/*/',
+        *(f'/evidence/{name}/' for name in ('s00', 's01', 's02', 's03', 's04', 's15')),
+        '/evidence/s05/resolver-doq-views-reference.json',
+    ]
+    subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '--stdin'],
+                   input='\n'.join(patterns) + '\n', text=True, cwd=root,
+                   check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', COMMIT], cwd=root,
                    check=True, capture_output=True)
 
