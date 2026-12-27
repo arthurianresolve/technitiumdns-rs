@@ -93,7 +93,7 @@ fn pq_path_required(rrset: &RecordSet) -> ProofError {
 }
 
 mod authenticated_cache;
-pub use authenticated_cache::AuthenticatedCache;
+pub use authenticated_cache::{AuthenticatedCache, AuthenticatedCacheMonitor};
 
 /// Performs DNSSEC validation of all DNS responses from the wrapped DnsHandle
 ///

@@ -576,14 +576,16 @@ pub struct ResourceMonitor {
     refresh: Arc<Semaphore>,
     limits: Limits,
     connections: Arc<tdns_transport::ConnectionBudget>,
+    validation_reuse: Vec<hickory_net::dnssec::AuthenticatedCacheMonitor>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ResourceSnapshot {
     pub worker_limit: usize,
     pub workers_in_use: usize,
-    pub queue_limit: usize,
-    pub queued_in_use: usize,
+    pub foreground_queue_allowance: usize,
+    pub worker_acquisition_waiters: usize,
+    pub foreground_flight_limit: usize,
     pub flights: Option<usize>,
     pub waiter_limit: usize,
     pub waiters_in_use: usize,
@@ -601,13 +603,18 @@ pub struct ResourceSnapshot {
     pub failure_entries: Option<usize>,
     pub failure_expiry_records: Option<usize>,
     pub failure_ttl_seconds: u64,
+    pub validation_reuse_routes: usize,
+    pub validation_reuse_entry_limit: usize,
+    pub validation_reuse_byte_limit: usize,
+    pub validation_reuse_entries: Option<usize>,
+    pub validation_reuse_reserved_bytes: Option<usize>,
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 
 impl ResourceSnapshot {
     pub fn quiescent(&self) -> bool {
         self.flights == Some(0)
-            && self.queued_in_use == 0
+            && self.worker_acquisition_waiters == 0
             && self.workers_in_use == 0
             && self.waiters_in_use == 0
             && self.background_in_use == 0
@@ -617,6 +624,8 @@ impl ResourceSnapshot {
             && self.cache_reserved_bytes.is_some()
             && self.failure_entries.is_some()
             && self.failure_expiry_records.is_some()
+            && self.validation_reuse_entries.is_some()
+            && self.validation_reuse_reserved_bytes.is_some()
             && self.managed_connections.quiescent()
     }
 
@@ -627,12 +636,13 @@ impl ResourceSnapshot {
 
         writeln!(
             out,
-            "native_resource_budget version=2 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} queue_limit={} queued_in_use={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured other_upstream_connections=unavailable {}",
+            "native_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} hickory_validation_cache=unavailable other_upstream_connections=unavailable {}",
             self.quiescent(),
             self.worker_limit,
             self.workers_in_use,
-            self.queue_limit,
-            self.queued_in_use,
+            self.foreground_queue_allowance,
+            self.foreground_flight_limit,
+            self.worker_acquisition_waiters,
             sampled(self.flights),
             self.waiter_limit,
             self.waiters_in_use,
@@ -650,6 +660,11 @@ impl ResourceSnapshot {
             sampled(self.failure_entries),
             sampled(self.failure_expiry_records),
             self.failure_ttl_seconds,
+            self.validation_reuse_routes,
+            self.validation_reuse_entry_limit,
+            self.validation_reuse_byte_limit,
+            sampled(self.validation_reuse_entries),
+            sampled(self.validation_reuse_reserved_bytes),
             self.managed_connections,
         )
     }
@@ -660,11 +675,30 @@ impl ResourceMonitor {
         let workers_in_use = self.limits.workers - self.workers.available_permits();
         let state = self.state.try_lock().ok();
         let flights = state.as_ref().map(|state| state.flights.len());
+        let mut validation_reuse_entries = Some(0usize);
+        let mut validation_reuse_reserved_bytes = Some(0usize);
+        let mut validation_reuse_entry_limit = 0usize;
+        let mut validation_reuse_byte_limit = 0usize;
+        for cache in &self.validation_reuse {
+            let (entry_limit, byte_limit) = cache.limits();
+            validation_reuse_entry_limit = validation_reuse_entry_limit.saturating_add(entry_limit);
+            validation_reuse_byte_limit = validation_reuse_byte_limit.saturating_add(byte_limit);
+            if let Some((entries, bytes)) = cache.try_usage() {
+                validation_reuse_entries =
+                    validation_reuse_entries.and_then(|total| total.checked_add(entries));
+                validation_reuse_reserved_bytes =
+                    validation_reuse_reserved_bytes.and_then(|total| total.checked_add(bytes));
+            } else {
+                validation_reuse_entries = None;
+                validation_reuse_reserved_bytes = None;
+            }
+        }
         ResourceSnapshot {
             worker_limit: self.limits.workers,
             workers_in_use,
-            queue_limit: self.limits.queue,
-            queued_in_use: self.queued.load(Ordering::Acquire),
+            foreground_queue_allowance: self.limits.queue,
+            worker_acquisition_waiters: self.queued.load(Ordering::Acquire),
+            foreground_flight_limit: self.limits.workers.saturating_add(self.limits.queue),
             flights,
             waiter_limit: self.limits.waiters,
             waiters_in_use: self.limits.waiters - self.waiters.available_permits(),
@@ -686,6 +720,11 @@ impl ResourceMonitor {
             failure_entries: state.as_ref().map(|state| state.failures.len()),
             failure_expiry_records: state.as_ref().map(|state| state.failure_order.len()),
             failure_ttl_seconds: u64::from(self.limits.failure_secs),
+            validation_reuse_routes: self.validation_reuse.len(),
+            validation_reuse_entry_limit,
+            validation_reuse_byte_limit,
+            validation_reuse_entries,
+            validation_reuse_reserved_bytes,
             managed_connections: self.connections.snapshot(),
         }
     }
@@ -727,6 +766,11 @@ impl Pool {
             refresh: Arc::clone(&self.refresh),
             limits: self.limits,
             connections,
+            validation_reuse: self
+                .backends
+                .iter()
+                .filter_map(|backend| backend.validation_reuse.clone())
+                .collect(),
         }
     }
     pub fn new(backends: Vec<Backend>, limits: Limits) -> Self {

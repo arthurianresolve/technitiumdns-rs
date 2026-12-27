@@ -143,16 +143,14 @@ where
             let acceptor = acceptor.clone();
             let handler = Arc::clone(&handler);
             Some(async move {
-                let stream = match timeout(limits.frame_timeout, acceptor.accept(stream)).await {
-                    Ok(Ok(stream)) => stream,
-                    Ok(Err(_)) => {
-                        record(Transport::Dot, Event::HandshakeFailure);
-                        return;
-                    }
-                    Err(_) => {
-                        record(Transport::Dot, Event::FrameTimeout);
-                        return;
-                    }
+                let handshake = timeout(limits.frame_timeout, acceptor.accept(stream)).await;
+                let Ok(handshake) = handshake else {
+                    record(Transport::Dot, Event::FrameTimeout);
+                    return;
+                };
+                let Ok(stream) = handshake else {
+                    record(Transport::Dot, Event::HandshakeFailure);
+                    return;
                 };
                 let name = stream
                     .get_ref()

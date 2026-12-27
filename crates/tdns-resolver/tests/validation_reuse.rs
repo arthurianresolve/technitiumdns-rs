@@ -185,6 +185,9 @@ fn handle(
 async fn s05_dnskey_reuse_eligible_queries_share_authenticated_delegation_and_keys() {
     let (peer, anchors, zone) = fixture(60);
     let cache = AuthenticatedCache::new(anchors.clone(), ValidationPolicy::AnyValid, 8, 65536);
+    let monitor = cache.monitor();
+    assert_eq!(monitor.limits(), (8, 65536));
+    assert_eq!(monitor.try_usage(), Some((0, 0)));
     let first = handle(&peer, &anchors, &cache);
     let second = handle(&peer, &anchors, &cache); // same route's second ECS resolver
     for (h, name) in [
@@ -200,6 +203,13 @@ async fn s05_dnskey_reuse_eligible_queries_share_authenticated_delegation_and_ke
     assert_eq!(peer.count(&zone, RecordType::DS), 1);
     assert_eq!(peer.count(&Name::root(), RecordType::DNSKEY), 1);
     assert_eq!(peer.requests.lock().unwrap().len(), 6); // three leaves + three validation queries
+    assert!(
+        monitor
+            .try_usage()
+            .is_some_and(|(entries, bytes)| entries > 0 && bytes > 0)
+    );
+    drop((first, second, cache));
+    assert_eq!(monitor.try_usage(), None);
 }
 #[tokio::test]
 async fn s05_dnskey_reuse_zero_lifetime_and_budgets_fall_back_to_validation() {

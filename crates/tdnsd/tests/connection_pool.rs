@@ -219,7 +219,7 @@ async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_owner
         }
         let (daemon, lines) = Daemon::start_reporting(&scratch, !matches!(protocol, Protocol::Dot));
         let frame = if native {
-            "native_resource_budget version=2 "
+            "native_resource_budget version=3 "
         } else {
             "forwarder_resource_budget version=2 "
         };
@@ -288,7 +288,7 @@ async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_owner
                 "{shutdown}"
             );
             assert!(
-                shutdown.contains("managed_connections_retiring=1"),
+                shutdown.contains("managed_quic_retiring_reservations=1"),
                 "{shutdown}"
             );
         } else {
@@ -306,7 +306,7 @@ async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_owner
                 "{shutdown}"
             );
             assert!(
-                shutdown.contains("managed_connections_retiring=0"),
+                shutdown.contains("managed_quic_retiring_reservations=0"),
                 "{shutdown}"
             );
         }

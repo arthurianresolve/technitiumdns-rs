@@ -49,7 +49,7 @@ impl fmt::Display for ConnectionBudgetSnapshot {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             out,
-            "managed_connection_limit={} managed_connections_reserved={} managed_connections_claimed={} managed_connection_waiters={} managed_connections_retiring={} managed_upstream_limit={}",
+            "managed_connection_limit={} managed_connections_reserved={} managed_connections_claimed={} managed_connection_waiters={} managed_quic_retiring_reservations={} managed_upstream_limit={}",
             self.connection_limit,
             self.reserved,
             self.claimed,
@@ -60,7 +60,7 @@ impl fmt::Display for ConnectionBudgetSnapshot {
         if let Some(upstreams) = self.upstreams {
             write!(
                 out,
-                " managed_upstreams_registered={} managed_upstream_connection_limit={} managed_upstream_connections_reserved={} managed_upstream_connections_claimed={} managed_upstream_waiters={} managed_upstreams_retiring={}",
+                " managed_upstreams_registered={} managed_upstream_connection_limit={} managed_upstream_connections_reserved={} managed_upstream_connections_claimed={} managed_upstream_waiters={} managed_upstream_quic_retiring_reservations={}",
                 upstreams.registered,
                 upstreams.connection_limit,
                 upstreams.reserved,
@@ -71,7 +71,7 @@ impl fmt::Display for ConnectionBudgetSnapshot {
         } else {
             write!(
                 out,
-                " managed_upstreams_registered=unavailable managed_upstream_connection_limit=unavailable managed_upstream_connections_reserved=unavailable managed_upstream_connections_claimed=unavailable managed_upstream_waiters=unavailable managed_upstreams_retiring=unavailable"
+                " managed_upstreams_registered=unavailable managed_upstream_connection_limit=unavailable managed_upstream_connections_reserved=unavailable managed_upstream_connections_claimed=unavailable managed_upstream_waiters=unavailable managed_upstream_quic_retiring_reservations=unavailable"
             )
         }
     }

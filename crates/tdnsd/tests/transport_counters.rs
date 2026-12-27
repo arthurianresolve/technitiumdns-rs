@@ -58,7 +58,7 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
     let read_report = |phase: &str| {
         loop {
             let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-            if line.starts_with("resource_budget version=2 ") {
+            if line.starts_with("resource_budget version=3 ") {
                 assert!(line.contains(&format!("phase={phase}")));
                 assert!(line.contains("rss_budget=unconfigured"));
                 assert!(line.contains("rss_bytes="));
@@ -86,7 +86,7 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
-            "resource_unmeasured version=1 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable"
+            "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
         );
     };
     signal(&daemon, "-USR1");
@@ -159,7 +159,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         let mut observed_phase = false;
         loop {
             let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-            if line.starts_with("resource_budget version=2 ") {
+            if line.starts_with("resource_budget version=3 ") {
                 assert!(line.contains(&format!("phase={phase}")));
                 observed_phase = true;
             }
@@ -347,7 +347,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
     let read_report = |phase: &str| {
         loop {
             let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-            if line.starts_with("resource_budget version=2 ") {
+            if line.starts_with("resource_budget version=3 ") {
                 assert!(line.contains(&format!("phase={phase}")));
                 break;
             }
@@ -367,7 +367,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
             );
         }
         let native = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-        assert!(native.starts_with("native_resource_budget version=2 sampling=best_effort "));
+        assert!(native.starts_with("native_resource_budget version=3 sampling=best_effort "));
         assert!(native.contains("socket_scope=project_managed"));
         assert!(native.contains("managed_connection_limit=256"));
         assert!(native.contains("managed_upstreams_registered=0"));
@@ -378,7 +378,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
-            "resource_unmeasured version=1 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable"
+            "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
         );
         native
     };
@@ -405,7 +405,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
         signal(&daemon, "-USR1");
         let report = read_report("running");
         if report.contains("worker_limit=1 workers_in_use=1")
-            && report.contains("queue_limit=0 queued_in_use=0 flights=1")
+            && report.contains("foreground_queue_allowance=0 foreground_flight_limit=1 worker_acquisition_waiters=0 flights=1")
             && report.contains("waiter_limit=2 waiters_in_use=2")
         {
             assert!(report.contains("quiescent=false"));

@@ -1063,8 +1063,8 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
         (
             snapshot.worker_limit,
             snapshot.workers_in_use,
-            snapshot.queue_limit,
-            snapshot.queued_in_use,
+            snapshot.foreground_queue_allowance,
+            snapshot.worker_acquisition_waiters,
             snapshot.flights,
         ),
         (1, 1, 3, 0, Some(0))
@@ -1089,6 +1089,11 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
     let report = String::from_utf8(report).unwrap();
     assert!(report.contains("failure_expiry_records=1"));
     assert!(report.contains("failure_byte_limit=unconfigured"));
+    assert!(report.contains(
+        "foreground_queue_allowance=3 foreground_flight_limit=4 worker_acquisition_waiters=0"
+    ));
+    assert!(report.contains("validation_reuse_routes=0 validation_reuse_entry_limit=0 validation_reuse_byte_limit=0 validation_reuse_entries=0 validation_reuse_reserved_bytes=0"));
+    assert!(report.contains("hickory_validation_cache=unavailable"));
     assert!(report.contains("managed_connection_limit=256"));
     assert!(report.contains("managed_upstreams_registered=0"));
     assert!(report.contains("other_upstream_connections=unavailable"));
@@ -1109,7 +1114,7 @@ async fn s01_resource_001_native_busy_collection_is_unavailable_without_blocking
     sampler.join().unwrap();
     let snapshot = sampled.expect("resource sampling blocked on the resolver state lock");
     assert_eq!(snapshot.flights, None);
-    assert_eq!(snapshot.queued_in_use, 0);
+    assert_eq!(snapshot.worker_acquisition_waiters, 0);
     assert_eq!(snapshot.cache_entries, None);
     assert_eq!(snapshot.cache_reserved_bytes, None);
     assert_eq!(snapshot.failure_entries, None);
@@ -1126,7 +1131,7 @@ async fn s01_resource_001_native_monitor_counts_foreground_queue_waiters() {
     let first_request = held(&socket).await;
     let second = ask(&pool, "second.resource.example.");
     timeout(Duration::from_secs(2), async {
-        while monitor.snapshot().queued_in_use != 1 {
+        while monitor.snapshot().worker_acquisition_waiters != 1 {
             yield_now().await;
         }
     })
@@ -1135,8 +1140,9 @@ async fn s01_resource_001_native_monitor_counts_foreground_queue_waiters() {
 
     let snapshot = monitor.snapshot();
     assert_eq!(snapshot.workers_in_use, 1);
-    assert_eq!(snapshot.queue_limit, 1);
-    assert_eq!(snapshot.queued_in_use, 1);
+    assert_eq!(snapshot.foreground_queue_allowance, 1);
+    assert_eq!(snapshot.foreground_flight_limit, 2);
+    assert_eq!(snapshot.worker_acquisition_waiters, 1);
     assert_eq!(snapshot.flights, Some(2));
     assert!(!snapshot.quiescent());
 
@@ -1149,7 +1155,7 @@ async fn s01_resource_001_native_monitor_counts_foreground_queue_waiters() {
     );
     let snapshot = monitor.snapshot();
     assert_eq!(snapshot.workers_in_use, 1);
-    assert_eq!(snapshot.queued_in_use, 0);
+    assert_eq!(snapshot.worker_acquisition_waiters, 0);
     release(&socket, second_request).await;
     assert!(second.await.unwrap().is_ok());
     wait_for(&pool, 0, 0).await;
@@ -1229,7 +1235,7 @@ fn s01_resource_001_native_busy_or_poisoned_state_never_blocks_reporting() {
     assert_eq!(busy.failure_entries, None);
     assert_eq!(busy.failure_expiry_records, None);
     assert_eq!(busy.workers_in_use, 0);
-    assert_eq!(busy.queued_in_use, 0);
+    assert_eq!(busy.worker_acquisition_waiters, 0);
     assert!(busy.managed_connections.quiescent());
     assert!(!busy.quiescent());
     drop(held);
