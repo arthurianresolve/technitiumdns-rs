@@ -1,6 +1,6 @@
 # Complementary Q040 ordinary-path observations
 
-At `ddabd54e1701acb19b9195e8a13bb6499546f87d`, two reversed schedules ran
+At `e36353e1c9f300a4dd250f4f13b44201e7571fed`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
 52 independently generated trust roots, 142 client replies and 444
@@ -124,4 +124,6 @@ proof expiry to an integer 750–1,750 ms ahead of generation. It preserves
 the 2,900 ms caller and 5,000 ms worker budgets. The producer rejects a
 proof that has expired before selection, and strict expiry before
 publication remains mandatory. Boundary tests exercise wall-clock rollover
-and the maximum strict-expiry wait. Fresh capture is pending.
+and the maximum strict-expiry wait. Both complete schedules at `e36353e1`
+passed on the full `68dc24e0` crate tree, with the original difference
+categories and eight scope gaps unchanged. The stock build is `c6e0574f`.

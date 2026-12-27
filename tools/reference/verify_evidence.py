@@ -250,6 +250,7 @@ from verify_s03_release_harness import verify as verify_s03_release_harness
 from verify_s03_receive_harness import verify as verify_s03_receive_harness
 from verify_s03_listener_tls_harness import verify as verify_s03_listener_tls_harness
 from s03_mapping_dispositions import verify as verify_s03_mapping_dispositions
+from verify_quiescence_copies import verify as verify_quiescence_copies
 from verify_forwarding_index import verify as verify_forwarding_index
 from verify_admission_cache_refresh import verify as verify_admission_cache_refresh
 from verify_cache_state_refresh import verify as verify_cache_state_refresh
@@ -270,6 +271,7 @@ print(verify_s03_refresh_inventory(), 'current-source S03 inventory verified; no
 print(verify_s03_mapping_dispositions(), 'S03 mapping metadata reconciled; duplicate physical copies remain open; no accepted coverage credit.')
 print(verify_s03_client_admission_cli(), 'current-source admission-option candidate pairs verified; no accepted coverage credit; independent review remains open.')
 print(verify_s03_listener_socket(), 'listener socket candidate pairs verified. Independent review remains open.')
+print(verify_quiescence_copies(), 'Quiescence idle path attribution verified; no accepted MC/DC pairs.')
 print(verify_s03_http_physical(), 'HTTP physical candidates verified. POST upper bound and review remain open.')
 print(verify_s03_release_harness(), 'Current-source egress/TLS harness candidates verified; independent review remains open.')
 print(verify_s03_receive_harness(), 'Current-source UDP receive harness candidates verified; independent review remains open.')

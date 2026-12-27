@@ -14,7 +14,9 @@ import run_workspace_tests as runner
 
 class WorkspaceRunnerTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = TemporaryDirectory(dir=runner.ROOT / '.reference')
+        scratch = runner.ROOT / '.reference'
+        scratch.mkdir(exist_ok=True)
+        self.temporary = TemporaryDirectory(dir=scratch)
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / ('deep-checkout-' * 12)
         self.root.mkdir()
