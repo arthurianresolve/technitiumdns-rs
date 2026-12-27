@@ -35,18 +35,26 @@ fn main() -> io::Result<()> {
                 assert!(bound.ip().is_loopback() && bound.port() != 0);
                 println!("doq-default bound {bound}");
             }
-            "dot-default" | "dot-required" | "dot-bad-client" => {
+        "dot-default" | "dot-required" | "dot-bad-client" | "dot-timeout" => {
                 let listener = TcpListener::bind("127.0.0.1:54102").await?;
                 let handled = Arc::new(AtomicUsize::new(0));
                 let count = Arc::clone(&handled);
+            let limits = if case == "dot-timeout" {
+                IngressLimits {
+                    frame_timeout: Duration::from_millis(100),
+                    ..IngressLimits::default()
+                }
+            } else {
+                IngressLimits::default()
+            };
                 println!("ready {case}");
                 io::stdout().flush()?;
-                serve_dot(listener, &identity, IngressLimits::default(),
+            serve_dot(listener, &identity, limits,
                           move |_| {
                               count.fetch_add(1, Ordering::Relaxed);
                               async { None::<Vec<u8>> }
                           },
-                          tokio::time::sleep(Duration::from_secs(2))).await?;
+                tokio::time::sleep(Duration::from_secs(2))).await?;
                 println!("stopped {case} handled {}", handled.load(Ordering::Relaxed));
             }
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown case")),
