@@ -97,3 +97,35 @@ would require representative access traces, resolver-level upstream latency
 and lock contention measurements. This trial covers live, unscoped positive
 answers. The later bounded SIEVE trial uses a visited bit on fresh hits. Four paired daemon runs observed 736 fewer hot peer calls per 4,096 requests. The operator flag, reference cache counts, latency ranges and replay command are in the [EtchDNS forwarding trials](../../evidence/s05/ETCHDNS-FORWARDING.md).
 [Existing admission observations](../../evidence/s05/CACHE-ADMISSION-REVIEW.md)
+
+### SIEVE pressure trial
+
+For `S05-CACHE-ADMISSION-001`, compare the unbounded scan at `8c979694`
+with the 256-mark limit. Keep FIFO as the default. Build each revision
+in a separate, empty target directory. Use the same candidate
+[`sieve_pressure.rs`](sieve_pressure.rs) for both builds.
+
+```sh
+# Run from each clean checkout with absolute paths for TARGET and HARNESS.
+CARGO_TARGET_DIR="$TARGET" cargo +1.99.1 build --release --locked --offline -p tdns-cache
+rustc +1.99.1 --edition 2024 -O -D warnings "$HARNESS" \
+  -L "dependency=$TARGET/release/deps" \
+  --extern "tdns_cache=$TARGET/release/libtdns_cache.rlib" -o "$TARGET/pressure"
+timeout 120s taskset -c 7 "$TARGET/pressure"
+```
+
+Run four pairs in AB, BA, AB, BA order with A as baseline. Use one release
+build per revision, a fresh process for every run and no concurrent builds.
+For each pressure case discard five warmups then retain all 101 timings.
+Record failures and timeouts. Any failure, changed harness or unexpected
+answer, expiry, victim count, charge or refetch count invalidates the run.
+Time expiry purge, stale reclamation and insertion inside an uncontended
+mutex. Exclude setup, visit marking, lock acquisition, validation and final
+purge. The daemon uses an asynchronous mutex. This trial cannot measure
+waiter latency, scheduling or network performance.
+
+The local trial criterion is a median paired candidate/baseline p99 ratio
+at most 0.50 for 16,384 visited entries, with zero SIEVE hot refetches at
+64, 1,024, 4,096 and 16,384 entries. Use nearest-rank p99 within each
+process. Report the other sizes, eight-victim byte pressure and cold control
+separately. This criterion supplies no release threshold or acceptance credit.

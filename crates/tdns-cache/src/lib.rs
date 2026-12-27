@@ -16,6 +16,10 @@ use ecs_cache::{
 };
 use ipnet::IpNet;
 
+/// Maximum number of second chances per admission, shared by every live
+/// eviction needed to fit the new answer. The cache is locked throughout.
+const SIEVE_SKIP_LIMIT: usize = 256;
+
 /// A private cache namespace. None of these fields is a public ECS prefix.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct Namespace {
@@ -120,6 +124,13 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
     }
 
     /// Give fresh hits a second chance under live-entry pressure.
+    ///
+    /// One admission clears at most 256 visit marks, even when it needs
+    /// multiple victims. At the limit, prefer an unvisited entry at the
+    /// cursor or, if still unvisited, the newest arrival.
+    /// Otherwise evict the first entry scanned and resume at the cursor
+    /// next time. Further victims for this admission follow insertion order.
+    /// The bound applies to second chances, not to expiry or victim removal.
     pub fn with_sieve(limits: CacheLimits) -> Self {
         Self {
             sieve_hand: Some(0),
@@ -168,27 +179,52 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         true
     }
 
-    fn evict_live(&mut self) -> bool {
-        while let Some(hand) = self.sieve_hand {
-            let mut candidates = self.oldest.range(hand..);
-            let candidate = candidates.next().or_else(|| {
-                candidates = self.oldest.range(..);
-                candidates.next()
-            });
-            let Some((_, (scope, visited))) = candidate else {
+    /// Walk insertion order once, starting at the first surviving sequence
+    /// at or beyond the hand. Wrap before insertion so a newly admitted tail
+    /// cannot monopolize the scan. A full lap evicts the starting entry.
+    fn sieve_victim(&self, hand: u128, skips: &mut usize) -> Option<(IndexedScope<Q>, u128)> {
+        let (&last, (newest, newest_visited)) = self.oldest.last_key_value()?;
+        let after = |sequence| if sequence == last { 0 } else { sequence + 1 };
+        let mut ring = self
+            .oldest
+            .range(hand..)
+            .chain(self.oldest.range(..hand))
+            .peekable();
+        let (&start, (first, _)) = *ring.peek()?;
+        for (&sequence, (scope, visited)) in ring {
+            if !visited.load(Ordering::Relaxed) {
+                return Some((scope.clone(), after(sequence)));
+            }
+            if *skips == 0 {
+                // A long run of hot entries can hide a one-off arrival.
+                // After wrap, the tail was already cleared on this lap.
+                if sequence > start && !newest_visited.load(Ordering::Relaxed) {
+                    return Some((newest.clone(), sequence));
+                }
+                return Some((first.clone(), sequence));
+            }
+            // Admission has exclusive access, so no lookup can race the clear.
+            visited.store(false, Ordering::Relaxed);
+            *skips -= 1;
+        }
+        Some((first.clone(), after(start)))
+    }
+
+    fn evict_live(&mut self, skips: &mut usize) -> bool {
+        let scope = if let Some(hand) = self.sieve_hand
+            && *skips > 0
+        {
+            let Some((victim, next)) = self.sieve_victim(hand, skips) else {
                 return false;
             };
-            // Wrap before insertion so a newly admitted tail cannot monopolize the scan.
-            self.sieve_hand = Some(candidates.next().map_or(0, |(&sequence, _)| sequence));
-            if !visited.swap(false, Ordering::Relaxed) {
-                let scope = scope.clone();
-                return self.remove_scope(&scope.key, scope.network, scope.use_as);
-            }
-        }
-        let Some((_, (scope, _))) = self.oldest.first_key_value() else {
-            return false;
+            self.sieve_hand = Some(next);
+            victim
+        } else {
+            let Some((_, (scope, _))) = self.oldest.first_key_value() else {
+                return false;
+            };
+            scope.clone()
         };
-        let scope = scope.clone();
         self.remove_scope(&scope.key, scope.network, scope.use_as)
     }
 
@@ -333,10 +369,11 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         if replacing {
             self.remove_scope(&key, network, scope.use_as);
         }
+        let mut skips = SIEVE_SKIP_LIMIT;
         while self.entry_count >= self.limits.entries.get()
             || self.byte_count > self.limits.bytes.get() - bytes
         {
-            if !self.evict_live() {
+            if !self.evict_live(&mut skips) {
                 return false;
             }
         }
@@ -471,6 +508,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod sieve;
 
     fn key(view: u64) -> CacheKey<&'static str> {
         CacheKey {
