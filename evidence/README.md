@@ -8,7 +8,7 @@ which reports still apply to the checked-out runtime.
 
 ## Resource reporting changes at `0dc9aa56`
 
-At `671d2fc8`, 13 of the 18 [registered campaigns](campaign-inputs.json)
+At `d2f47242`, 13 of the 18 [registered campaigns](campaign-inputs.json)
 passed their individual checks. These cover the [integrated forwarder](s05/integrated-forwarder-608c18b5/README.md),
 [nine resolver and authority campaigns](s05/RESOLVER-REPLAY-57dc821a.md)
 and the [UDP receive](s03/receive-harness-70cfa3fb/README.md),
@@ -21,10 +21,9 @@ forwarding, then stopped at the S03 inventory's runtime check.
 The [default-feature cache](s05/cache-default-608c18b5/README.md),
 [signed UDP](s05/cache-signed-608c18b5/README.md) and
 [ECS, stale referral and DNSSEC replays](s05/RUNTIME-REPLAY-608C18B5.md)
-passed separately. The [12 ECS route and view replays](s05/ECS-ROUTE-REPLAY-608C18B5.md)
-also passed. In the [later S05 checks](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness),
-only the [VM108 mixed-TTL report](s15/vm108-cache-qualification/README.md)
-still rejected the runtime.
+passed separately. All [31 later S05 checks](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+passed individually, including the [12 ECS route and view replays](s05/ECS-ROUTE-REPLAY-608C18B5.md)
+and [VM108 mixed-TTL replay](s15/vm108-cache-608c18b5/README.md).
 Earlier results below apply to their recorded revisions.
 
 ## Requalification after the ECS fix
@@ -88,7 +87,7 @@ describe earlier builds.
 | S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-57dc821a.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-57dc821a/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL trials](s15/vm108-cache-qualification/README.md) | Candidate diagnostics. Q042 and release qualification remain open. |
+| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-608c18b5/README.md) | Candidate diagnostics. Q042 and release qualification remain open. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Separate feature configuration. Independent review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and

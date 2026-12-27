@@ -11,22 +11,22 @@ still need the [common checks](#common-requirements-before-a-decision).
 
 ## Current-source freshness
 
-**Integrated acceptance remains open.** At `671d2fc8`, the
+**All 31 later S05 checks passed separately at `d2f47242`.** They include
+the [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md) and the
+[VM108 mixed-TTL replay](../s15/vm108-cache-608c18b5/README.md).
+The replay resolves the last stale report in that group. The 50 case-specific
+gaps remain open.
+
+**Integrated acceptance remains open.** The
 [full verifier](../../tools/reference/verify_evidence.py) passed Q045 and
 integrated forwarding, then stopped at the
-[S03 inventory](../s03/current-refresh-06127c1f/README.md). That inventory
-predates the resource reporting changes at `0dc9aa56`. Of the
-[18 registered campaigns](../campaign-inputs.json), 13 passed individually.
-The inventory, mapping, listener and HTTP checks rejected the runtime.
+[S03 inventory](../s03/current-refresh-06127c1f/README.md), before reaching
+those 31 checks. Of the [18 registered campaigns](../campaign-inputs.json),
+13 passed individually. The inventory, mapping, listener and HTTP checks
+rejected the runtime after the resource reporting change at `0dc9aa56`.
 The [client-admission report](../s03/current-refresh-06127c1f/client-admission-cli.json)
 also needs a refresh because its source hash differs from
 [`tdnsd` main](../../crates/tdnsd/src/main.rs).
-
-The full verifier did not reach the later S05 checks. **30 of 31** passed
-when run separately, including all [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md).
-The [VM108 mixed-TTL report](../s15/vm108-cache-qualification/README.md)
-still failed its runtime check. This shared replay requirement is separate
-from the 50 case-specific gaps.
 
 | Verified scope | Result |
 | --- | --- |
@@ -38,6 +38,7 @@ from the 50 case-specific gaps.
 | [Encrypted padding](encrypted-padding/README.md) and [plain retry](plain-retry-cache/README.md) | Two ordinary daemon runs verified 16 replies without leaked padding. The retry comparison reproduced the DO=1 warm refetch difference in both Rust builds. |
 | [Cache and signed routes](RUNTIME-REPLAY-608C18B5.md#cache-and-signed-route-comparisons) | Six workloads across 760 Rust processes reproduced the recorded differences. Separate checks covered 48 signed-route daemons and four multi-EDE processes. |
 | [ECS routes and views](ECS-ROUTE-REPLAY-608C18B5.md) | 8,832 fresh Rust processes covered 30,720 paired replies. Ten summaries matched the archive. Two changed only in TTL measurements, with warm differences of at most one second. |
+| [VM108 cache pressure](../s15/vm108-cache-608c18b5/README.md) | Four release processes verified 557,056 replies. The baseline refetched the hot name 512 times and the candidate never did. The candidate used more CPU and had higher peak RSS in both runs. An [earlier attempt](../s15/vm108-cache-608c18b5/README.md#excluded-attempt) failed the RSS check and was excluded. |
 | [S03 UDP receive harness](../s03/receive-harness-70cfa3fb/README.md) | All 12 raw profiles replayed after moving the producer checkout. The two candidate condition pairs await independent review. |
 
 ### Earlier comparisons
@@ -64,12 +65,17 @@ endpoints against the SOA namespace alone cannot establish signer identity
 across nested zones.
 
 The [97-case corpus](RFC8198-REVIEW-CORPUS.json) maps 40 IDs in nine families
-to 53 signed configurations and lists 57 cases still outstanding. Exact
-coverage of those 40 IDs needs reconciliation with the
-[executable fixtures](../../crates/tdns-resolver/tests/denial_review.rs).
-For example, `R8198-NSEC3-ROLES/published-wildcard-positive` specifies MX
-while the test queries A. `R8198-DS-CUT/optout-complete-cpe` specifies
-`c.example.` while the test queries `a.example.`.
+to 53 signed configurations and lists 57 outstanding cases. The mapped count
+does not establish exact coverage. These examples compare the specified
+questions with the [mapped Rust tests](../../crates/tdns-resolver/tests/denial_review.rs).
+
+| Case under `S05-VALIDATION-002` | Corpus | Mapped fixture |
+| --- | --- | --- |
+| `R8198-NSEC3-ROLES/published-wildcard-positive` | `a.z.w.example. MX` | `a.z.w.example. A` |
+| `R8198-DS-CUT/optout-complete-cpe` and `optout-missing-cpe` | `c.example. DS` | `a.example. DS` |
+| `R8198-DNAME/owner-missing-a` | `redir.corpus.example. A` | `ns1.example. A` |
+| `R8198-DNAME/descendant-denial` | `leaf.redir.corpus.example. A` | `child.ns1.example. A` |
+| `R8198-NSEC3-SHAPE/valid-shape` | `absent.corpus.example. A`, NXDOMAIN | `ns1.example. MX`, NODATA |
 
 Aggressive negative synthesis remains disabled. [Q040 and S05-D](RFC8198-REVIEW.md)
 remain open pending the remaining cases, pinned comparisons, signed integration
@@ -101,7 +107,7 @@ Integrated S05/S06 acceptance remains open.
   caller pairings. The [default-worker replay](waiter-retry-deadlines-57dc821a/report.json)
   adds 48 deadline trials and eight controls with 2,000 ms callers and the
   actual 4,000 ms native worker default. Both late-EDNS response orders preserve
-  the survivor and warm `.73` answer; all 56 original/stock paired replies match
+  the survivor and warm `.73` answer. All 56 original/stock paired replies match
   byte-for-byte on the recorded source manifest. Original capacity beyond 513,
   other expiry schedules, daemon socket cancellation,
   representative load and structural coverage remain open.
@@ -142,7 +148,7 @@ Integrated S05/S06 acceptance remains open.
   and [55-scenario policy suite](pq-dnssec-policy-608c18b.json) each passed twice.
   The [positive original comparison](pinned-pq-positive/README.md) adds 36
   trials with independent fixture verification. Original PQ-only paths were
-  Insecure; Rust validated them. Original mixed-DS cold AD was clear, then set
+  Insecure. Rust validated them. Original mixed-DS cold AD was clear, then set
   warm. Negative, anchor and rollover comparisons remain separate.
   [Interoperability results](RUNTIME-REPLAY-608C18B5.md#dnssec-interoperability)
   cover BIND, PowerDNS and algorithm-19 rollover. Invalid cross-zone proofs
@@ -165,7 +171,7 @@ observations and review.
 
 | Requirement | Remaining evidence or action |
 | --- | --- |
-| Integrated comparisons | Refresh the five S03 checks and VM108 mixed-TTL report, verify their build inputs and finish the integrated run. Preserve historical results and failed attempts. |
+| Integrated comparisons | Refresh the five S03 checks and finish the [integrated reruns](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates), including recursion suppression (Q009) and egress changes (Q031) through the resolver. Preserve historical results and failed attempts. |
 | Operational qualification | Agree on Q042 service limits and a representative workload before assessing sustained load, lock and admission costs, or session capacity. |
 | Structural coverage | Measure condition occurrences on the current build and review the proposed MC/DC pairs against the complete set of critical decisions. |
 | Independent review and acceptance | Record the reviewer, candidate commit, original and Rust observations or explicit reference gap, field-level decision and applicable passing integrated rerun. Link a reviewed slice acceptance record before accepting S05. |
@@ -190,7 +196,7 @@ differences separately from compatibility matches.
 | S05-BACKGROUND-RESERVATION | Held-peer tests cover reserved foreground workers and separate limits for prefetch and refresh. | Compare configured behavior with pinned Technitium and measure daemon load and integrated admission. | Should background work start only when both its class limit and the foreground reservation permit it? |
 | S05-STALE-REPLY-TTL | Optional `stale_reply_ttl` controls the advertised TTL independently of refresh and retry timing. Secure replies remain bounded by signature expiry. | Compare configured TTLs with pinned Technitium and replay stale answers in the integrated daemon. | Should Rust allow an independent stale TTL while retaining the existing default and signature limits? |
 | S05-DOQ-SESSION-ISOLATION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) shared one connection across two groups. The [recorded Rust replay](doq-views-57dc821a/report.json) matches 56 original replies in eight daemons, opening five connections by default or two with reuse, one per view. The historical [one-slot peer](../s03/DOQ-CACHE-RELEASE.md) refused the second view without a DNS query; the first still worked and the second recovered after peer restart. | Map remaining release conditions and check peer capacity under representative load. | Should opt-in reuse isolate sessions by view even when a peer limits concurrent connections? |
-| S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [earlier VM108 trials](../s15/vm108-cache-qualification/README.md) verified 557,056 replies over four 256-cycle processes, with zero candidate hot refetches and an 8-KiB RSS range per process. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [pressure replay](cache-maintenance-57dc821a/report.json) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
+| S05-NATIVE-EXPIRED-EVICTION | [Technitium](DOQ-REUSE-AND-CACHE-PRESSURE.md) temporarily retained three entries at a limit of two. Rust enforces entry and byte limits, preferring entries past their stale deadline in the first 16 FIFO positions. In [paired mixed-TTL trials](../s15/doq-cache-qualification/README.md), hot refetches fell from 128 to zero. The [original VM108 trial](../s15/vm108-cache-qualification/README.md) and [replay at `608c18b5`](../s15/vm108-cache-608c18b5/README.md) each verified 557,056 replies. Both candidates avoided all 512 hot refetches. The [scoped expiry comparison](broad-expiry-routes/README.md) also verifies counts `[1,2,1,1]` and exact release of the expired broad charge while the narrow answer remains selected. The [pressure replay](cache-maintenance-57dc821a/report.json) matches eight original replies beside two local-authority answers. Six library processes separately verify refreshed expiry, byte-pressure victims and FIFO fallback. | Production-representative pressure, longer soak and isolated admission/lock cost beyond end-to-end churn p99. | Should Rust enforce hard limits and check up to 16 FIFO positions for expired retention deadlines, and which Q042 service limits apply? |
 | S05-NATIVE-ECS-PRIVATE-WARM | Rust preserves scope-zero client ECS on cold and warm replies, while [Technitium](RESOLVER-ECS-PRIVATE.md) omitted warm ECS. The [repeated route matrix](cache-signed-608c18b5/README.md) covers 180 private-source and public-control cases per pass across all default, conditional and named UDP/TCP/DoT/DoH positions, with both validation modes and direct cache observations. [Startup controls](iterative-cache-boundary/README.md) reject ECS for iterative and DNSCrypt routes. | — | Should Rust answer with a consistent warm echo despite RFC 7871 §7.5 recommending REFUSED? |
 | S05-NATIVE-ECS-INFER-SPECIAL | The [combined campaign](special-source-cap-routes/README.md) verifies 26 inferred source classes at all 12 native positions with validation off/on. Original infers ECS for 14 classes that Rust suppresses, including documentation, benchmarking, protocol/anycast exceptions and transition ranges. Distinct signed peer answers expose original scoped `.85` versus native unscoped `.84` reuse. Direct observations bind source keys, actual selection and accounting. | — | Does the privacy benefit justify sharing the unscoped answer across these sources? |
 | S05-NATIVE-ECS-CAP0 | The [64-profile original/Rust comparison](native-zero-coexistence/README.md#matching-pinned-original) measures both entry classes together and independent expiry. For explicit source zero, Technitium selects the unscoped `.10`/`.11`; Rust selects covering `.20`/`.21`. Cold and refreshed covering replies use original source `/0` versus Rust’s caller prefix. Both keep the live sibling usable and refetch the expired class. | — | Should Rust preserve the caller’s cold prefix and select the covering `/0` answer for explicit source zero despite the original’s unscoped choice? |
@@ -251,7 +257,7 @@ differences separately from compatibility matches.
 | S05-EDNS-RETRY-ID | [Rust](resolver-timeout-fallback-native-comparison.json) draws a new random upstream ID after EDNS timeout. Technitium reused its first ID. Both correlated the plain reply and recovered. The [default-worker matrix](waiter-retry-deadlines-57dc821a/report.json) records both real endpoints and IDs across all caller pairings and late-response orders, with matching client replies. | — | Should each retry draw an independent ID even though the values can coincide? |
 | S05-EDNS-PLAIN-UNCACHED | In the [sequential DO pair with direct cache observations](plain-retry-cache/README.md), both servers return A/TTL 60 and use `[2,0]` peer queries for DO=0. For DO=1, Technitium reuses the plain answer and clears response DO; Rust preserves DO and refetches, using `[2,2]`. Rust retains only a signature-incomplete entry and selects it warm only for DO=0. | — | Should plain data serve DO=0 while DO=1 preserves response DO and triggers another signature-capable fetch? |
 | S05-EDNS-PLAIN-LATE | [Technitium](resolver-timeout-fallback-concurrent-reference.json) coalesced DO=0 and DO=1 calls and served `192.0.2.32` to both. The [updated harness](resolver-timeout-fallback-concurrent-8164c44.json) reproduced this. In the [Rust race test](FAILURE-CACHE-REVIEW.md#late-plain-retry-after-a-complete-answer), the late plain reply served its caller while the [one-slot cache](resolver-plain-late-cache-current-c362780.json) retained the signature-capable answer `192.0.2.31`. | Broader cache schedules and MC/DC for competing publications. | Should Rust keep separate lookups and preserve the complete entry despite extra peer work? |
-| S05-CACHE-LIVE-EVICTION | Rust evicts at admission under bounded FIFO. [Technitium](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison) retained both names until [maintenance](CACHE-ADMISSION-REVIEW.md#pinned-maintenance-phase-follow-up). [Opt-in SIEVE](ETCHDNS-FORWARDING.md#s05-cache-admission-001) avoided 736 repeat hot queries in each paired trial. The [earlier VM108 native-cache trials](../s15/vm108-cache-qualification/README.md) add fixed-workload pressure and per-cycle RSS/churn observations. | [Byte accounting](CACHE-ADMISSION-REVIEW.md#byte-budget-boundary) against production memory, representative workloads, eviction lock occupancy, dedicated-host churn and warm latency, and MC/DC for reclamation. | Should eviction occur at admission and should SIEVE remain opt-in? |
+| S05-CACHE-LIVE-EVICTION | Rust evicts at admission under bounded FIFO. [Technitium](CACHE-ADMISSION-REVIEW.md#pinned-full-live-cache-comparison) retained both names until [maintenance](CACHE-ADMISSION-REVIEW.md#pinned-maintenance-phase-follow-up). [Opt-in SIEVE](ETCHDNS-FORWARDING.md#s05-cache-admission-001) avoided 736 repeat hot queries in each paired trial. The [VM108 replay](../s15/vm108-cache-608c18b5/README.md) measured RSS and churn under native mixed-TTL pressure. It did not compare SIEVE with FIFO. | [Byte accounting](CACHE-ADMISSION-REVIEW.md#byte-budget-boundary) against production memory, representative workloads, eviction lock occupancy, dedicated-host churn and warm latency, and MC/DC for reclamation. | Should eviction occur at admission and should SIEVE remain opt-in? |
 | S05-SIGNED-AAAA-STALE | Rust matched Technitium’s stale signed AAAA replies in three schedules replayed twice, subject to the signature lifetime bound. Validation peer work differed. Both [authority-integrated runs](cache-state/README.md#signed-resolution-with-local-authority) repeated all three AAAA stale schedules. | Signed RRset shapes beyond the directly covered A and AAAA cases. | Is the validation work difference acceptable for the matching stale replies? |
 | S05-STALE-RETRY-CONFIG | Rust accepts 10–300 seconds for `stale_retry_secs`. Technitium accepts 10–900. Both passed 10- and 15-second controls. Cold failure retention uses `failure_secs`. The advertised TTL can be set separately under `S05-STALE-REPLY-TTL`. | — | Should Rust cap the stale retry interval at 300 seconds under RFC 8767 and RFC 9520? |
 | S05-STALE-SIGNATURE-EXPIRY | Technitium served expired RRSIG with AD and EDE 3 during a held refresh. [Rust](SIGNED-STALE-RERUN-870DCBA.md) waited for a fresh generation. The [later integrated run](INTEGRATION-2026-12-18-CURRENT-NATIVE.md) omitted this matrix. The [new integrated pair](cache-state/README.md#signed-resolution-with-local-authority) withheld expired signatures while refresh was held. | Original expiry observations for RRset shapes beyond directly signed A. | Should Rust wait for a valid signature even when the original serves stale data immediately? |
