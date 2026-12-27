@@ -8,7 +8,7 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `1b1c6016`, all 18 [registered campaigns](campaign-inputs.json) passed
+At `f0c07937`, all 18 [registered campaigns](campaign-inputs.json) passed
 separately. The [S03 inventory](s03/current-refresh-a7330b6f/README.md)
 accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
 [harness profiles](s03/receive-harness-a7330b6f/README.md) and 18 dependent

@@ -13,7 +13,7 @@ behavior, implementation, regressions and review status.
 ## Current-source freshness
 
 **All 18 [registered campaigns](../campaign-inputs.json) passed separately
-at `1b1c6016`. Integrated verification remains open.** The
+at `f0c07937`. Integrated verification remains open.** The
 [integrated verifier](../../tools/reference/verify_evidence.py) passed the
 S03 inventory and profiles, the [nine resolver and authority campaigns](RESOLVER-REPLAY-1024c3eb.md),
 the [S04 feed checks](../s04/feed-status/README.md) and the
