@@ -1618,3 +1618,77 @@ async fn s05_ecs_001_native_cname_terminal_nxdomain_probe() {
 async fn s05_ecs_001_native_cname_terminal_nodata_probe() {
     cname_negative_probe(ResponseCode::NoError).await;
 }
+
+#[tokio::test]
+async fn s05_stale_002_new_prefix_refresh_replaces_broad_a_with_zero_ttl_alias() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let config = json!({
+        "views":[{"clients":"127.0.0.0/8", "default":{
+            "mode":"udp", "address":socket.local_addr().unwrap(),
+            "validate":false, "ecs":true
+        }}],
+        "limits":{"max_ecs_v4":24,"stale_secs":20,"stale_wait_ms":200}
+    });
+    let service = Arc::new(Setup::read(config.to_string().as_bytes()).unwrap().service);
+    let lookup = |id, source: &str, prefix| {
+        let service = service.clone();
+        let request = query_with_ecs(id, source.parse().unwrap(), prefix);
+        tokio::spawn(async move {
+            service
+                .lookup(&request, ingress(), 0, 0)
+                .await
+                .unwrap()
+                .unwrap()
+        })
+    };
+    let old = Ipv4Addr::new(192, 0, 2, 16);
+    let prime = lookup(29300, "198.51.0.0", 16);
+    let (request, peer) = receive(&socket).await;
+    let mut reply = positive_reply(&request, old, Some(16));
+    reply.answers[0].ttl = 1;
+    socket
+        .send_to(&reply.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+    assert_eq!(answer(&prime.await.unwrap()), old);
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+
+    let refresh = lookup(29301, "198.51.100.0", 24);
+    let (request, peer) = receive(&socket).await;
+    assert_eq!(outbound_ecs(&request).source_prefix(), 24);
+    let target = Name::from_ascii("target.lab.example.").unwrap();
+    let mut alias = positive_reply(&request, old, Some(24));
+    alias.answers[0] = Record::from_rdata(
+        request.queries[0].name().clone(),
+        0,
+        RData::CNAME(CNAME(target.clone())),
+    );
+    socket
+        .send_to(&alias.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+    let (request, peer) = receive(&socket).await;
+    assert_eq!(request.queries[0].name(), &target);
+    let address = Ipv4Addr::new(192, 0, 2, 24);
+    let mut reply = positive_reply(&request, address, Some(24));
+    reply.answers[0].ttl = 0;
+    socket
+        .send_to(&reply.to_vec().unwrap(), peer)
+        .await
+        .unwrap();
+    let changed = refresh.await.unwrap();
+    assert_eq!(answer(&changed), address);
+    assert_eq!(changed.ecs_option().unwrap().unwrap().scope_prefix, 24);
+    let message = Message::from_vec(&changed.encode_public().unwrap()).unwrap();
+    assert_eq!(message.answers.len(), 2);
+    assert!(matches!(message.answers[0].data, RData::CNAME(_)));
+    assert!(message.answers.iter().all(|record| record.ttl == 0));
+
+    let recovery = lookup(29302, "198.51.100.0", 24);
+    let request = receive(&socket).await;
+    tokio::time::sleep(Duration::from_millis(450)).await;
+    assert!(!recovery.is_finished(), "superseded /16 supplied a stale A");
+    let fresh = Ipv4Addr::new(192, 0, 2, 99);
+    respond(&socket, request, fresh, Some(24)).await;
+    assert_eq!(answer(&recovery.await.unwrap()), fresh);
+}

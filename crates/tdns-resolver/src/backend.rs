@@ -216,6 +216,27 @@ fn accepted_ecs(
 mod ecs_tests {
     use super::*;
 
+    #[test]
+    fn s05_stale_002_plain_ecs_routes_prepare_hickory_config_before_refresh() {
+        for mode in ["udp", "tcp"] {
+            let target = serde_json::from_value(serde_json::json!({
+                "mode": mode, "address": "127.0.0.1:53", "ecs": true, "validate": false
+            }))
+            .unwrap();
+            let backend = Backend::build(
+                target,
+                Limits::default(),
+                TlsKeyExchangePolicy::ProviderDefault,
+                Arc::default(),
+                crate::ResolverCounters::default(),
+            )
+            .unwrap();
+            let route = backend.ecs_target.unwrap();
+            assert!(route.tls.is_some(), "{mode} would reload roots per prefix");
+            assert!(backend.ecs_variants.lock().unwrap().clients.is_empty());
+        }
+    }
+
     fn response(ecs: Option<ClientSubnet>) -> DnsResponse {
         let mut reply = Message::response(1, OpCode::Query);
         if let Some(ecs) = ecs {
@@ -521,9 +542,17 @@ impl Backend {
             return Err(invalid("native DNSCrypt ECS is not supported"));
         }
         pools.register(&target)?;
-        let tls = matches!(target.mode, Mode::Tls | Mode::Https)
-            .then(|| tls::client_config(tls_policy))
-            .transpose()?;
+        // Hickory constructs a platform verifier even for UDP/TCP resolvers
+        // without an explicit TLS config. Build it once per ECS route so a
+        // new prefix and its REFUSED fallback cannot reload the trust store
+        // under the variants lock while the stale-response timer is running.
+        let tls = match target.mode {
+            Mode::Tls | Mode::Https => Some(tls::client_config(tls_policy)?),
+            Mode::Udp | Mode::Tcp if target.ecs => {
+                Some(tls::client_config(TlsKeyExchangePolicy::ProviderDefault)?)
+            }
+            _ => None,
+        };
         #[cfg(feature = "fixture-roots")]
         let anchors = fixture_anchor(&target)?
             .unwrap_or_else(|| Arc::new(hickory_resolver::proto::dnssec::TrustAnchors::default()));
