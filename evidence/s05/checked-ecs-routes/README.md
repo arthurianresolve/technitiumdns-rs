@@ -1,9 +1,13 @@
 # CD-to-checked ECS transitions across native routes
 
-The [Rust replay at `608c18b5`](rust-608c18b5.json.gz) used 192 fresh
-stock and observer processes. The [comparison](comparison.json) against
-the retained Technitium observations was unchanged. The offline verifier
-checks the new Rust records by default and pins the historical reports.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+192 stock and observer processes.
+Across 576 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../SIGNED-ROUTES-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The following sections describe the original capture.
 
 The frozen six-query schedule passes twice on the pinned original, stock
 Rust and the native cache observer across all 12 supported route positions:

@@ -1,10 +1,51 @@
 # Public overlap across private views and both upstream families
 
-The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
-[stock and observer reports](rust-608c18b5.json.gz) from 1,536 new processes
-and [matching trial observations](witnesses-608c18b5.json.gz).
-The verifier reproduced the [field comparison](comparison.json) against
-the same Technitium controls. The original capture details follow.
+The [`946a9264` replay](rust-946a9264.json.gz) and
+[trial observations](witnesses-946a9264.json.gz) cover 1,536 stock and observer processes.
+Across 7,680 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../ECS-ROUTE-REPLAY-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned.
+
+## Capture failures and isolated repeats
+
+Two incomplete attempts at `a7330b6f` were excluded in full. All seven
+affected profiles used IPv6 clients. Each row identifies the build, route
+and profile from the [frozen schedule](inputs.json).
+
+| Build | Route | Transport | Validation | Kind | Repeat | Failure |
+| --- | --- | --- | --- | --- | --- | --- |
+| Observer | Conditional | TCP | On | `u6-plain-v1` | b | Worker timeout |
+| Observer | Named | TCP | On | `u4-do-v1` | b | Worker timeout |
+| Stock | Named | TCP | On | `u4-plain-v0` | a | Worker timeout |
+| Stock | Conditional | TCP | On | `u6-plain-v1` | b | Daemon shutdown |
+| Stock | Default | UDP | On | `u4-plain-v1` | b | Client receive timeout |
+| Stock | Conditional | UDP | On | `u4-do-v0` | b | Daemon readiness |
+| Stock | Named | UDP | Off | `u6-plain-v0` | a | Daemon readiness |
+
+The first attempt ran all six captures together. The second stopped during
+the three stock captures. A [regression test](../../../tools/reference/test_capture_daemon.py)
+showed that synchronously waiting for shutdown could prevent the peer
+from responding. The [daemon helper](../../../tools/reference/ecs_capture_daemon.py)
+keeps the event loop running and checks the daemon exit status.
+The control demonstrates the blocking mechanism. It does not establish
+the cause of each failed trial.
+
+We reran all seven profiles serially with both collectors and the same
+binaries. During a concurrent build the revised collector missed readiness
+on the third profile. We excluded that attempt and repeated the full set
+after the build finished. Both complete sets passed the [raw audit](../../../tools/reference/audit_overlap_views.py).
+Across 70 replies, typed fields agreed and TTLs differed by at most one
+second. Peer counts, authority controls and observer snapshot counts agreed.
+
+The full replacement covers 768 profiles on both builds, including all
+seven failures above. We excluded 997 completed trials from the first
+attempt and 148 from the second. The isolated repeats add no trials to
+the matrix.
+
+## Original capture
 
 Case `S05-ECS-001`, Q043/Q044. Capture source `03e2638a`. The campaign
 combines two real client groups, overlapping public scopes, DO-set/DO-clear
@@ -119,8 +160,7 @@ and TechnitiumLibrary `e977ca5c56e0eda080b17fcd6eb4291c108be7db`, with the
 recorded Advanced Forwarding assembly, .NET SDK 10.0.405/runtime 10.0.16.
 Reports bind loaded assemblies, compiled harness sources, independent trust
 material, locked Rust 1.99.1 stock/observer builds and runtime object hashes.
-The S05 runtime remains unchanged from `68700e9`; the capture extends its
-evidence. Each target used an isolated loopback namespace on the designated
+The original capture used the S05 runtime from `68700e9`. Each target used an isolated loopback namespace on the designated
 VM108 host. Raw packets, generated keys/certificates and configuration remain
 outside Git.
 

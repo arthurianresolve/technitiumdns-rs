@@ -1,9 +1,13 @@
 # Combined ECS source classification and capped replies
 
-The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
-[stock and observer reports](rust-608c18b5.json.gz) from 2,688 new processes.
-The verifier reproduced the [field comparison](comparison.json) against
-the same Technitium controls. The original capture details follow.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+2,688 stock and observer processes.
+Across 4,032 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../ECS-ROUTE-REPLAY-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The following sections describe the original capture.
 
 Case `S05-ECS-001`, Q043. Source `bf0cdbd5`. One campaign combines 26 inferred
 source classes and IPv4/IPv6 capped-echo profiles across all 12 native
@@ -115,7 +119,7 @@ zone primitive. Native named routes prove precedence over live default and
 rule controls. No Advanced Forwarding app is used.
 
 Stock and observer reuse separate locked Rust 1.99.1 fixture-root builds;
-complete runtime objects remain unchanged from `68700e9`. Reports bind
+complete runtime objects matched `68700e9` at capture time. Reports bind
 source, binaries, lockfiles, toolchain, namespaces and observer identities.
 Every target has independently generated synthetic trust material.
 

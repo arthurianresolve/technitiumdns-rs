@@ -1,11 +1,16 @@
 # Native zero-cap coexistence and independent expiry
 
-The [source-bound Rust replay at `937718fd`](rust-937718fd.json.gz) uses 64
-fresh stock and 64 fresh observer processes. The [comparison](comparison.json)
-against the retained Technitium observations remains the independent original
-baseline. The offline verifier checks both this repeat and the
-[128-process replay at `a7330b6f`](rust-a7330b6f.json.gz) against that
-baseline. It pins the two earlier Rust reports.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+128 stock and observer processes.
+Across 704 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../SIGNED-ROUTES-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The verifier also checks the [independent repeat at `937718fd`](rust-937718fd.json.gz)
+against the same original results. The shared campaign totals count only
+the `a7330b6f` pair.
+
 
 For `S05-ECS-001` / Q043, **128 Rust daemon processes** exercised unscoped
 and covering `/0` answers together in one native view. The stock and observer
@@ -157,6 +162,8 @@ Both builds use Rust 1.99.1 and the runtime source tree equals the
 cache instrumentation overlay. The original source-zero compatibility
 difference and excess validating refresh work described above remain open
 for independent review; this replay does not grant S05 acceptance.
+
+### Original builds
 
 The locked offline Rust 1.99.1 builds used `tdns-resolver/fixture-roots`,
 the development profile and `CARGO_PROFILE_DEV_DEBUG=0`. Separate Cargo

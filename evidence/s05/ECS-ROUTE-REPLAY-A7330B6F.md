@@ -89,15 +89,25 @@ limit and 25-second trial timeout remained unchanged.
 
 ### Repeating the six captures
 
-Use the optional `--capture` argument to run one role and position at a
+The [overlap failure log](overlap-views/README.md#capture-failures-and-isolated-repeats)
+and [source-zero replacement](source-zero-views/README.md#replacement-of-the-incomplete-attempt)
+identify the excluded trials and their complete replacements. Across the
+three attempts we excluded 1,196 completed trials and 37 that lacked
+reports. The two replacement schedules used 3,072 fresh processes.
+Each replacement trial has a matching process ID and raw capture digest
+in its observation record.
+
+The optional `--capture` argument was added in `8b5dbe65`, after the
+recorded runs. For a new capture, use a clean checkout containing that option
+and build both daemons there. The command runs one role and position at a
 time before auditing. Supply a new private raw directory and a separate
 new output directory. Both executables need their own adjacent
-`build.json` files. Run from the clean producer checkout that built the
-daemons. A failure stops the sequence and leaves private logs in place.
+`build.json` files. A failure stops the sequence and leaves private logs in place.
 Avoid running memory-intensive verification alongside the captures.
 
 ```sh
-python3 -B tools/reference/export_ecs_route_replay.py source_zero_views "$RAW" "$NEW_OUTPUT"   --stock "$STOCK" --observer "$OBSERVER" --capture "$OBSERVER_SOURCE"
+python3 -B tools/reference/export_ecs_route_replay.py source_zero_views "$RAW" "$NEW_OUTPUT" \
+  --stock "$STOCK" --observer "$OBSERVER" --capture "$OBSERVER_SOURCE"
 ```
 
 The [exporter](../../tools/reference/export_ecs_route_replay.py) audited

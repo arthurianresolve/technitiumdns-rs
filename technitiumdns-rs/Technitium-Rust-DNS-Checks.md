@@ -188,7 +188,7 @@ The [sequential plain-retry runs](../evidence/s05/plain-retry-cache/README.md) f
 
 ## Q043 · ECS cache scope selection
 
-The [route and view replay](../evidence/s05/ECS-ROUTE-REPLAY-D91AAE8D.md) compared 30,720 paired replies across 12 schedules. Ten summaries matched the archive. Two differed only in TTL measurements. The [signed forwarding replay](../evidence/s05/integrated-forwarder-d91aae8d/README.md) separately checked 512 DoT and DoH/2 replies and 256 cache selections.
+The [route and view replay](../evidence/s05/ECS-ROUTE-REPLAY-A7330B6F.md) compared 30,720 paired replies across 12 schedules. Ten summaries matched the archive. Two differed only in TTL measurements. The [replacement runs](../evidence/s05/ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction) covered all 768 profiles in each of the two interrupted view schedules on both builds. The [signed forwarding replay](../evidence/s05/integrated-forwarder-a7330b6f/README.md) separately checked 512 DoT and DoH/2 replies and 256 cache selections.
 
 For `S05-ECS-001`, record the client reply, upstream requests, retained entries and actual selection separately. Two warm reads can both add zero upstream requests and still return different answers. The 12 native positions combine default, conditional and named forwarding with UDP, TCP, DoT and HTTP/2 DoH. The original core tests use forwarder zones for the conditional and named counterparts. The group tests exercise Advanced Forwarding separately.
 

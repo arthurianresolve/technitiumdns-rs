@@ -23,9 +23,14 @@ The [adjudication queue](COMPATIBILITY-ADJUDICATION.md) retains the
 observed differences and pending decisions.
 
 The verifiers also check separate repeats for [zero-cap coexistence](native-zero-coexistence/rust-937718fd.json.gz)
-and [signed UDP denial](signed-zero-denial/rust-8eb967d1.json.gz). These
-add 128 and 32 Rust processes respectively. The table counts only the
-`a7330b6f` runs. Each repeat uses the same original and comparison summary.
+and [signed UDP denial](signed-zero-denial/rust-8eb967d1.json.gz). The repeats
+used 128 and 32 additional Rust processes and covered 704 and 96 paired
+replies respectively. Both reproduced the original comparison summaries.
+The table counts only the `a7330b6f` runs.
+
+Across these six schedules, the [twelve ECS schedules](ECS-ROUTE-REPLAY-A7330B6F.md)
+and the two independent repeats, all 9,752 Rust process IDs were distinct.
+The primary schedules account for 9,592 processes and 33,284 paired replies.
 
 ## Reproduction and integrity
 

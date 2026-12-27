@@ -1,11 +1,16 @@
 # Signed scoped TTL-zero denial
 
-The current-source Rust replay at [`8eb967d1`](rust-8eb967d1.json.gz) uses
-32 fresh stock and observer processes. The [comparison](comparison.json)
-against the retained Technitium observations is unchanged. The offline
-verifier checks both this repeat and the [32-process replay at
-`a7330b6f`](rust-a7330b6f.json.gz) against that comparison. It pins the
-two earlier Rust reports.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+32 stock and observer processes.
+Across 96 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../SIGNED-ROUTES-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The verifier also checks the [independent repeat at `8eb967d1`](rust-8eb967d1.json.gz)
+against the same original results. The shared campaign totals count only
+the `a7330b6f` pair.
+
 
 This comparison repeats the five-step [unsigned UDP schedule](../RESOLVER-STALE-ZERO-DENIAL.md)
 with signed NXDOMAIN and NODATA replies. It closes the signed-peer gaps for
@@ -99,14 +104,12 @@ a fresh loopback-only namespace and a unique process ID. Client replies,
 peer work and the signed-zero cache outcomes match the prior stock/observer
 pair; the independent original comparison remains unchanged.
 
-The capture ran at `8eb967d1`. Its complete runtime object set and all
-capture-source digests match the current `dev` runtime at `a79ca09e`. The
-stock and observer executables retain their separate locked Rust 1.99.1
-build records; both runtime trees match the current candidate, and the
-observer build applies only the declared cache-state overlay. Raw captures,
-logs, generated anchors and private configuration remain ignored under
-`.reference`. This requalification closes the stale-current-source replay
-gap; independent compatibility review and S05 acceptance remain open.
+The capture at `8eb967d1` used the same runtime objects and capture
+sources as `a79ca09e`. Both executables have separate locked Rust 1.99.1
+build records. The verifier checks the runtime sources of both builds
+against the candidate and checks the observer’s cache instrumentation.
+Raw captures, logs, generated anchors and private configuration remain
+outside Git. Independent compatibility review and S05 acceptance remain open.
 
 ## Reproduction and limits
 

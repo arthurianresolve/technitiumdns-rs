@@ -1,9 +1,13 @@
 # Expired narrow scopes and covered socket clients
 
-The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
-[stock and observer reports](rust-608c18b5.json.gz) from 192 new processes.
-The verifier reproduced the [field comparison](comparison.json) against
-the same Technitium controls. The original capture details follow.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+192 stock and observer processes.
+Across 288 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../ECS-ROUTE-REPLAY-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The following sections describe the original capture.
 
 This `S05-ECS-001` matrix complements the [outside-client expiry
 comparison](../expired-short-source/README.md). It covers all 12 supported

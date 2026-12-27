@@ -1,9 +1,13 @@
 # Source-zero ECS route chronology
 
-The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
-[stock and observer reports](rust-608c18b5.json.gz) from 192 new processes.
-The verifier reproduced the [field comparison](comparison.json) against
-the same Technitium controls. The original capture details follow.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+192 stock and observer processes.
+Across 384 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../ECS-ROUTE-REPLAY-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The following sections describe the original capture.
 
 Case `S05-ECS-001`, Q043. The matrix closes the stated source-zero peer
 and warm-echo route gaps; compatibility decisions remain pending. It covers
@@ -86,7 +90,7 @@ zone primitive. Native named routes additionally prove precedence over a
 live competing rule and default target. No Advanced Forwarding app is used.
 
 Stock and observer reuse their separate locked Rust 1.99.1 fixture-root
-builds, whose complete runtime objects remain unchanged from `68700e9`.
+builds, whose complete runtime objects matched `68700e9` at capture time.
 Reports bind binary, lockfile, toolchain, runtime and observer identities.
 Every trial uses fresh synthetic trust material and a loopback-only network
 namespace on VM108. Upstream sockets are IPv4; client sockets and explicit

@@ -1,10 +1,37 @@
 # Source-zero coexistence and independent expiry across two views
 
-The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
-[stock and observer reports](rust-608c18b5.json.gz) from 1,536 new processes
-and [matching trial observations](witnesses-608c18b5.json.gz).
-The verifier reproduced the [field comparison](comparison.json) against
-the same Technitium controls. The original capture details follow.
+The [`946a9264` replay](rust-946a9264.json.gz) and
+[trial observations](witnesses-946a9264.json.gz) cover 1,536 stock and observer processes.
+Across 12,288 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../ECS-ROUTE-REPLAY-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned.
+
+## Replacement of the incomplete attempt
+
+The first attempt at `946a9264` left 51 completed trials and 30 started
+trials without a report. We excluded all six runs. The [sequential repeat](../ECS-ROUTE-REPLAY-A7330B6F.md#repeating-the-six-captures)
+completed 256 trials for each build at each route position. All 81 started
+profiles have fresh observations in the replacement, each linked to its
+raw capture digest. The repeat retained four workers per capture and the
+original deadlines. The stock and observer binaries matched the preceding
+builds byte for byte.
+
+All 30 trials without reports used UDP, IPv4 clients and validation off.
+Each row applies to both the stock and observer builds. The route and
+`kind` values identify the [scheduled profiles](inputs.json) in each
+[replacement report](rust-946a9264.json.gz).
+
+| Route | Kind | Repeats | Trials per build |
+| --- | --- | --- | ---: |
+| Default | `u6-cover-v0`, `u6-cover-v1` | a, b | 4 |
+| Conditional | `u6-cover-v0`, `u6-zero-v0`, `u6-zero-v1` | a, b | 6 |
+| Conditional | `u6-cover-v1` | a | 1 |
+| Named (`native`) | `u4-zero-v0`, `u4-zero-v1` | a, b | 4 |
+
+## Original capture
 
 Case `S05-ECS-001`, Q043/Q044. Capture source `a7eb70ea`. The matrix covers
 the 12 declared default, conditional and named UDP/TCP/DoT/HTTP2-DoH positions,

@@ -1,9 +1,13 @@
 # Exact-source, overlap and DO/AD query forms
 
-The [Rust replay at `608c18b5`](../ECS-ROUTE-REPLAY-608C18B5.md) adds
-[stock and observer reports](rust-608c18b5.json.gz) from 768 new processes.
-The verifier reproduced the [field comparison](comparison.json) against
-the same Technitium controls. The original capture details follow.
+The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
+768 stock and observer processes.
+Across 2,112 paired replies, the verifier reproduced the
+[comparison](comparison.json) with the pinned Technitium results.
+
+The [replay summary](../ECS-ROUTE-REPLAY-A7330B6F.md) covers the shared builds.
+Earlier reports at [`d91aae8d`](rust-d91aae8d.json.gz) and [`608c18b5`](rust-608c18b5.json.gz)
+remain pinned. The following sections describe the original capture.
 
 Case `S05-ECS-001`, Q043/Q044. Capture source `106ac0e4`. The campaign covers
 all 12 native positions: default, conditional and named routes over
@@ -115,7 +119,7 @@ The pinned originals remain DnsServer
 Reports bind all loaded assemblies, runner source and binary, independently
 generated trust material, locked Rust 1.99.1 stock/observer builds, complete
 runtime objects, observer source, namespaces and input manifests. Runtime
-objects remain unchanged from `68700e9`. TCP/TLS uses one original session
+objects matched `68700e9` at capture time. TCP/TLS uses one original session
 and two or three native sessions according to the number of fills. TLS uses
 1.3, `h2` on DoH and no negotiated ALPN on DoT.
 
