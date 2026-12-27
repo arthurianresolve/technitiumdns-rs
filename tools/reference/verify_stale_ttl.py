@@ -1,0 +1,228 @@
+"""Reconcile Q027 replies, peer timing, cache selection and bounded counters."""
+
+import copy
+import json
+
+from capture_original_stale_ttl import inputs
+from compare_policy_lists import require
+from compare_resolver_stale import validate_trials
+from compare_resolver_validation import same_record
+from denial_replay import pinned
+from observe_s05_cache import validate_snapshots
+from original_stale_ttl import PROFILES, REJECTION, settings, zero_expected
+from runtime_qualification import qualify_runtime_source
+from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
+
+
+CAPTURE = 'd465cf5e2abbe89851cb70a8a346d6ed7000d490'
+REPORT = ROOT / 'evidence/s05/stale-ttl-d465cf5e/report.json.gz'
+REPORT_SHA = '8acd8eb8c2cf0dbeb19d588a1a5b660929aae4611134326182b4d06575c26344'
+BUILDS = ROOT / 'evidence/s05/cache-default-48af38e9/schedules.json.gz'
+BUILDS_SHA = 'bc6aa2f2cc78b9663c3b26f0c0cb08a49b70d36f407169fce9a97ccb538ba78b'
+AUTHORITY_SHA = '73a399bdd15b63951820b817d5ee80c2d4ebddd221a0b7d4082e6a70c9046224'
+INVALID_SHA = 'bb969c0722b5769e3d2558d313b43c333e8756bf5b814fc52b8e2854d0ae4826'
+SECOND = 10**9
+
+
+ORIGINAL_CAPTURE = '38b9818cdf03cb4b5fc7f94f3d41479c238b9ee9'
+ORIGINAL_SHA = '78feed479a8f6c1d852207954ebed76e8d4ac8ab6107ef375ac1635e0585b209'
+RUNNER_SHA = '6c7512bb8fd7d003d9c0f034b1acd88f25cc0c1d1d83a83b8d5b74f049305001'
+
+
+def check_original(record, spec):
+    require(same_record(record['schema'], 1) and record['source_commit'] == ORIGINAL_CAPTURE and
+            record['runner_sha256'] == RUNNER_SHA and record['sources'] == inputs(ORIGINAL_CAPTURE),
+            'original stale TTL source or runner differs')
+    provenance = json.loads((ROOT / REFERENCE).read_bytes())['provenance']
+    require(len(record['rows']) == len(PROFILES), 'original TTL range coverage differs')
+    processes, trials = set(), {}
+    for pair, row in zip(PROFILES, record['rows'], strict=True):
+        ttl, retry = pair
+        current = settings(spec, ttl, retry)
+        require(same_record([row['ttl'], row['retry']], list(pair)) and
+                row['input_sha256'] == sha(json.dumps(current, sort_keys=True).encode()),
+                'original stale schedule differs')
+        result = row['result']
+        if ttl > 300:
+            require(same_record(result, dict(rejections=[dict(exit_code=64, rejection=REJECTION)] * 2)),
+                    'original TTL range rejection differs')
+            continue
+        require(same_record(result['provenance'], provenance) and len(result['processes']) == 2,
+                'original stale TTL provenance differs')
+        for pid in result['processes']:
+            require(type(pid) is int and pid > 0 and pid not in processes, 'original process reused')
+            processes.add(pid)
+        if ttl == 0:
+            require(same_record(result['trials'], zero_expected(current)), 'zero TTL original differs')
+        else:
+            validate_trials(result['trials'], current)
+        trials[pair] = {r['scenario']: r for r in result['trials']}
+    return trials
+
+
+def compare_settings(report, trials):
+    # The zero-TTL capture omits unrelated scenarios, so its client IDs differ.
+    compared = different = 0
+    for row in report['rows']:
+        profile = row['profile']
+        limits = profile['limits']
+        pair = limits.get('stale_reply_ttl'), limits['stale_retry_secs']
+        if pair not in trials or limits['stale_wait_ms'] != 600:
+            continue
+        original_row = trials[pair][profile['scenario']]
+        failed = profile['scenario'] == 'early_servfail'
+        for phase in ('prime', 'first', 'next'):
+            actual = row['replies'][phase]
+            expected = dict(original_row[phase], id=actual['id'])
+            differs = not same_record(actual, expected)
+            require(differs == (phase != 'prime' and (failed or (pair[0] == 0 and phase == 'first'))),
+                    'configured original/Rust difference changed')
+            compared += 1
+            different += int(differs)
+    return dict(compared=compared, different=different)
+
+
+def check_builds(report, require_current):
+    require(report['source_commit'] == CAPTURE and same_record(report['schema'], 1),
+            'stale TTL producer differs')
+    runtime = report['runtime_source']
+    qualify_runtime_source(runtime, ROOT, CAPTURE, require_current=require_current)
+    require(report['sources'] == sources(CAPTURE, require_current), 'stale capture source binding differs')
+    expected = {}
+    for build in pinned(BUILDS, BUILDS_SHA):
+        require(build['runtime_source'] == runtime, 'stale TTL runtime differs from cache builds')
+        for run in build['runs']:
+            digest = run['binary_sha256']
+            require(expected.setdefault(run['variant'], digest) == digest, 'inconsistent cache builds')
+    require(set(expected) == set(ROLES) and len(set(expected.values())) == 2 and
+            report['binaries'] == expected, 'stale TTL daemon role differs')
+    invalid = dict(stale_reply_ttl=86401, exit_code=1, stderr_sha256=INVALID_SHA)
+    require(same_record(report['invalid'], dict.fromkeys(ROLES, invalid)), 'invalid TTL rejection differs')
+
+
+def check_timing(events, limits, failed, recovery, spec):
+    sequence = ['prime-send', 'prime-peer', 'prime-reply', 'first-send', 'refresh-peer']
+    sequence += ['release', 'first-reply'] if failed else ['first-reply', 'release']
+    sequence += ['next-send', 'next-reply']
+    if recovery:
+        sequence += ['before_retry-send', 'before_retry-reply', 'recovery-send', 'recovery-peer',
+                     'recovery-reply', 'warm-send', 'warm-reply']
+    require([name for name, _ in events] == sequence, 'client and peer order differs')
+    previous = -1
+    for _, value in events:
+        require(type(value) is int and value > previous, 'invalid monotonic event time')
+        previous = value
+    times = dict(events)
+    age = times['first-send'] - times['prime-reply']
+    wait = times['first-reply'] - times['first-send']
+    require(spec['prime_ttl'] * SECOND <= age < (spec['prime_ttl'] + limits['stale_secs']) * SECOND,
+            'refresh outside stale window')
+    require(wait < spec['client_timeout_ms'] * 10**6 and
+            (wait < limits['stale_wait_ms'] * 10**6) == failed, 'stale wait differs')
+    require(times['next-send'] - max(times['release'], times['first-reply']) >=
+            spec['quiet_window_ms'] * 10**6, 'missing publication interval')
+    if recovery:
+        deadline = times['release'] + limits['stale_retry_secs'] * SECOND
+        require(deadline - SECOND < times['before_retry-send'] < times['before_retry-reply'] < deadline
+                and deadline < times['recovery-send'] < deadline + SECOND,
+                'retry deadline not bracketed')
+
+
+def check_replies(row, reference, replacement, recovery, limits):
+    # Only the advertised stale TTL may differ from the original three exchanges.
+    expected = {phase: copy.deepcopy(reference[phase]) for phase in ('prime', 'first', 'next')}
+    if 'stale_reply_ttl' in limits:
+        for response in expected.values():
+            if response['ede']:
+                response['records'][0]['ttl'] = limits['stale_reply_ttl']
+    if recovery:
+        expected['before_retry'] = dict(expected['next'], id=65100)
+        expected['recovery'] = dict(replacement, id=65101)
+        expected['warm'] = dict(expected['recovery'], id=65102)
+    require(same_record(row['replies'], expected), 'client TTL, answer, RCODE or EDE differs')
+    return sum(expected[k] != reference[k] for k in ('prime', 'first', 'next'))
+
+
+def check_counters(row, reporting, failed, recovery):
+    initial = dict.fromkeys(EVENTS, 0)
+    final = dict(initial, requests=6 if recovery else 3, foreground_started=1,
+                 refresh_started=1 + int(recovery), upstream_exchange_attempts=2 + int(recovery),
+                 worker_failures=int(failed), refresh_failures=int(failed),
+                 stale_responses=1 + int(failed) + int(recovery),
+                 cache_hits=int(not failed or recovery))
+    final['cache_misses'] = final['requests'] - final['cache_hits']
+    if reporting:
+        initial['budget'] = dict(cache_entries=0, cache_reserved_bytes=0, failure_entries=0,
+                                 validation_reuse_entries=0)
+        final['budget'] = dict(initial['budget'], cache_entries=1, cache_reserved_bytes=1125)
+    require(same_record(row['initial'], initial) and same_record(row['final'], final),
+            'resolver counters or resource charges differ')
+
+
+def check_cache(row, spec, failed, recovery):
+    snapshots = row['snapshots']
+    if row['profile']['role'] == 'stock':
+        require(snapshots == [], 'stock daemon emitted observer events')
+        return
+    validate_snapshots(snapshots)
+    events = ['publish', 'publish', 'fallback', 'retry'] if failed else ['publish', 'fallback', 'publish', 'warm']
+    if recovery:
+        events.extend(['retry', 'publish', 'warm'])
+    require([s['event'] for s in snapshots] == events, 'cache event sequence differs')
+    for index, snap in enumerate(snapshots):
+        event = snap['event']
+        pending = event == 'fallback' and not failed
+        retry = failed and 1 <= index <= 4
+        replacement = index >= (5 if failed else 2)
+        negative = row['profile']['scenario'] in ('late_nxdomain', 'late_nodata') and not replacement
+        ttl = spec['refresh_ttl'] if replacement else spec['prime_ttl']
+        selected = None if event == 'publish' else True
+        charge = 1155 if negative else 1125
+        common = dict(name=spec['name'] + '.', route=0, generation=0, ecs=None, client_source=None, unchecked=False)
+        entry = dict(common, need_signatures=True, network=None, scope_use=None, answer_scope='None',
+                     ttl=ttl, positive=not negative, negative_with_soa=negative, fresh=index == 0 or replacement,
+                     eligible=True, stale_allowed=True, validating=False, signatures_requested=True,
+                     retry=retry, charge=charge, selected=selected)
+        expected = dict(common, pid=row['pid'], event=event, need_signatures=False, entries=[entry],
+                        entry_count=1, scope_count=0, failure_count=0, flight_count=int(pending),
+                        request_in_flight=pending, bytes=charge, truncated=False, cached=selected)
+        require(same_record(snap, expected), 'cache selection, refresh ownership or retained state differs')
+
+
+def validate(report, *, require_current=True):
+    check_builds(report, require_current)
+    spec, reference = original()
+    profiles = list(schedule(spec))
+    require(len(profiles) == len(report['rows']) == 72, 'stale TTL trial coverage differs')
+    pids = set()
+    replies = changes = snapshots = peers = 0
+    for profile, row in zip(profiles, report['rows'], strict=True):
+        pid = row['pid']
+        require(same_record(row['profile'], profile) and type(pid) is int and pid > 0 and pid not in pids and
+                same_record(row['exit_code'], 0) and row['authority_sha256'] == AUTHORITY_SHA,
+                'trial identity, process or local authority differs')
+        pids.add(pid)
+        limits = profile['limits']
+        original_row = reference[profile['scenario']]
+        failed = not original_row['reply_before_release']
+        recovery = failed and limits.get('stale_reply_ttl') == 7
+        check_timing(row['events'], limits, failed, recovery, spec)
+        changes += check_replies(row, original_row, reference['late_positive']['next'], recovery, limits)
+        check_counters(row, profile['resource_report'], failed, recovery)
+        check_cache(row, spec, failed, recovery)
+        replies += len(row['replies'])
+        snapshots += len(row['snapshots'])
+        peers += sum(name.endswith('-peer') for name, _ in row['events'])
+    return dict(processes=len(pids), replies=replies, peers=peers, snapshots=snapshots, ttl_changes=changes)
+
+
+def verify(*, require_current=True):
+    report = pinned(REPORT, REPORT_SHA)
+    result = validate(report, require_current=require_current)
+    spec, _ = original()
+    trials = check_original(pinned(REPORT.with_name('original.json.gz'), ORIGINAL_SHA), spec)
+    return result | compare_settings(report, trials)
+
+
+if __name__ == '__main__':
+    print(verify())

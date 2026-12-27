@@ -1,0 +1,160 @@
+"""Check cached answers on both sides of the actual RRSIG expiry second."""
+
+import ipaddress
+import subprocess
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_bound_cases import APEX
+from denial_corpus_cases import BUILD_SHA, FOLDER, ROOT, sha
+from denial_replay import pinned
+from native_stock_build import validate as validate_build
+from runtime_qualification import qualify_runtime_source
+from signed_stale_ttl_cases import ADDRESS, PHASES, SOURCES, schedule
+from verify_denial_bounds import OWNERS, SECOND
+from verify_denial_corpus import digest, request_digest
+from verify_validation_lifetimes import CHAIN, check_pair
+
+
+CAPTURE = '6a37b0a1f1ffc9d9e7800cddd7861a1a27e90375'
+REPORT = ROOT / 'evidence/s05/stale-ttl-d465cf5e/signed.json.gz'
+REPORT_SHA = '98c8f6ea9155c1e8a938988037ea39071f2df12d5f8e98e9f334c4cfa016b4fb'
+
+
+def check_fixture(row, profile):
+    now = row['generated']
+    kind = profile['kind']
+    query = profile['question']
+    require(type(now) is int and now > 0, 'missing signing time')
+    checks = {s['signature_sha256']: s for s in row['signatures']}
+    require(len(checks) == len(row['signatures']), 'duplicate signature')
+    used = set()
+
+    def pair(records, owner, rrtype, ttl, expires=3600):
+        require(len(records) == 2 and len(records[1]['rdata_sha256']) == 1, 'signed pair incomplete')
+        key = records[1]['rdata_sha256'][0]
+        require(key in checks and key not in used, 'missing or repeated signature witness')
+        used.add(key)
+        check_pair(records, owner, rrtype, (ttl, ttl), checks)
+        sig = checks[key]
+        require(same_record([sig['inception'], sig['expiration'], sig['original_ttl']],
+                            [now - 60, now + expires, ttl]), 'signed lifetime differs')
+
+    require(set(row['chain']) == {name + '/' + t for name, t in CHAIN}, 'signed trust chain differs')
+    for owner, rrtype in CHAIN:
+        pair(row['chain'][owner + '/' + rrtype], owner, rrtype, 60)
+
+    def address(section, data, index, ttl, expires):
+        value = ADDRESS[query['kind']][index]
+        pair(section, query['name'], query['kind'], ttl, expires)
+        require(same_record(data, [dict(owner=query['name'], kind=query['kind'], rdclass=1, ttl=ttl, data=value)])
+                and section[0]['rdata_sha256'] == [sha(ipaddress.ip_address(value).packed)],
+                'signed address generation differs')
+
+    if kind in ADDRESS:
+        address(row['supplied'], row['data'], 0, 1, 4)
+    else:
+        owner = APEX if kind == 'NSEC' else OWNERS['plain'] + '.' + APEX
+        proof = (APEX + ' NS SOA RRSIG NSEC DNSKEY' if kind == 'NSEC' else
+                 '1 0 0 - ' + OWNERS['plain'].lower() + ' NS SOA RRSIG DNSKEY NSEC3PARAM')
+        expected = [dict(owner=APEX, kind='SOA', rdclass=1, ttl=60,
+                         data=f'ns.{APEX} hostmaster.{APEX} 1 60 60 600 60'),
+                    dict(owner=owner, kind=kind, rdclass=1, ttl=60, data=proof)]
+        require(same_record(row['data'], expected), 'denial geometry differs')
+        pair(row['supplied'][:2], APEX, 'SOA', 60)
+        pair(row['supplied'][2:], owner, kind, 60, 4)
+    address(row['replacement'], row['fresh'], 1, 20, 3600)
+    require(used == set(checks), 'unbound signature witness')
+
+
+def check_peer(events, query, phase, denial):
+    leaf = (query['name'], query['kind'])
+    work = []
+    if phase == 'prime':
+        work = [leaf, *CHAIN]
+    elif phase == 'expiration' or (phase == 'outage' and not denial):
+        work = [leaf]
+    elif phase == 'recovery':
+        work = [leaf, CHAIN[0]]
+    require(len(events) == len(work), 'signed stale peer count differs')
+    for event, (name, kind) in zip(events, work, strict=True):
+        code = 'SERVFAIL' if phase in ('outage', 'expiration') else 'NOERROR'
+        if phase == 'prime' and denial and (name, kind) == leaf:
+            code = 'NXDOMAIN'
+        meta = dict(name=name, kind=kind, rdclass=1, flags=0x130, edns=0, ednsflags=0x8000,
+                    payload=1232, options=[[5, '080a0d0e0f']], rcode=code, ad=False)
+        require(same_record({k: event[k] for k in meta}, meta) and digest(event['query_sha256'])
+                and digest(event['reply_sha256']), 'signed stale upstream work differs')
+
+
+def check_trial(row, profile, index):
+    check_fixture(row, profile)
+    question = profile['question']
+    denial = profile['kind'] not in ADDRESS
+    require(len(row['replies']) == len(PHASES), 'missing signed stale read')
+    previous = 0
+    for offset, ((phase, second), reply) in enumerate(zip(PHASES, row['replies'], strict=True)):
+        start, end = reply['before_ns'], reply['after_ns']
+        require(all(type(v) is int for v in (start, end, reply['elapsed_ns'])) and
+                0 < reply['elapsed_ns'] <= end - start and start > previous and
+                start // SECOND == end // SECOND == row['generated'] + second,
+                'signed stale boundary missed')
+        previous = end
+        ident = 48000 + 10 * index + offset
+        failed = second == 4
+        negative = denial and second < 4
+        stale = not denial and second in (2, 3)
+        flags = 0x8182 if failed else 0x81a3 if negative else 0x81a0
+        meta = dict(phase=phase, id=ident, flags=flags, edns=0, ednsflags=0x8000, payload=1232,
+                    query_sha256=request_digest(question, ident), ede=[22, 13] if failed else [3] if stale else [])
+        require(same_record({k: reply[k] for k in meta}, meta) and digest(reply['reply_sha256']),
+                'signed stale AD, RCODE, EDE or question differs')
+        if failed:
+            records = []
+        elif second == 5:
+            records = row['replacement']
+        else:
+            ttl = 4 - second if negative else 1
+            if stale:
+                ttl = min(profile['limits']['stale_reply_ttl'], 4 - second)
+            records = [dict(r, ttl=ttl) for r in row['supplied']]
+        expected = ([], records) if negative else (records, [])
+        require(same_record((reply['answers'], reply['authority']), expected),
+                'signed stale generation, proof or TTL differs')
+        check_peer(reply['peer'], question, phase, denial)
+
+
+def validate(record, *, require_current=True):
+    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+            record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'signed stale capture differs')
+    build = pinned(FOLDER / 'build.json', BUILD_SHA)
+    require(same_record(record['build'], build), 'signed stale build differs')
+    qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
+    validate_build(build, require_current=require_current)
+    expected = {p: sha(subprocess.check_output(['git', 'show', CAPTURE + ':' + p], cwd=ROOT)) for p in SOURCES}
+    require(record['sources'] == expected and
+            (not require_current or all(sha((ROOT / p).read_bytes()) == d for p, d in expected.items())),
+            'signed stale collector differs')
+    profiles = list(schedule())
+    require(len(record['rows']) == 2 * len(profiles) == 20, 'signed stale schedule incomplete')
+    pids, anchors = set(), set()
+    replies = peers = 0
+    for index, (profile, row) in enumerate(zip(profiles + profiles[::-1], record['rows'], strict=True)):
+        pid, anchor = row['pid'], row['anchor']
+        require(same_record(row['profile'], profile) and same_record(row['exit_code'], 0)
+                and type(pid) is int and pid > 0 and pid not in pids and digest(anchor) and anchor not in anchors,
+                'signed stale profile, process or anchor differs')
+        pids.add(pid)
+        anchors.add(anchor)
+        check_trial(row, profile, index)
+        replies += len(row['replies'])
+        peers += sum(len(r['peer']) for r in row['replies'])
+    return dict(processes=len(pids), replies=replies, peers=peers)
+
+
+def verify(*, require_current=True):
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+
+
+if __name__ == '__main__':
+    print(verify())

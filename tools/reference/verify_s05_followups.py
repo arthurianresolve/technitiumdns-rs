@@ -25,7 +25,9 @@ import verify_private_ecs_routes
 import verify_s05_gap_evidence
 import verify_short_source_ecs
 import verify_short_source_views
+import verify_signed_stale_ttl
 import verify_signed_zero_denial
+import verify_stale_ttl
 import verify_source_zero_routes
 import verify_source_zero_views
 import verify_special_source_cap
@@ -72,6 +74,8 @@ CHECKS = (
     (verify_ipv6_encrypted_zero_denial, 'native IPv6 encrypted denials, fresh original controls and cache state verified.'),
     (verify_source_zero_views, 'source-zero view coexistence, independent expiry, exact cleanup and original controls verified.'),
     (verify_original_waiter_lifecycle, 'original caller continuations, bounded admission and unchanged common-input controls verified.'),
+    (verify_stale_ttl, 'native stale TTL, retry deadlines, cache state and resolver counters verified.'),
+    (verify_signed_stale_ttl, 'signed A, AAAA, NSEC and NSEC3 expiry and recovery verified.'),
 )
 
 

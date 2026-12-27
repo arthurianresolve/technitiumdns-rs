@@ -1,0 +1,96 @@
+"""Mutation controls for Q027 TTL, retry, cache ownership and operator reports."""
+
+import copy
+import unittest
+
+from denial_replay import pinned
+from stale_ttl_cases import original
+from verify_stale_ttl import ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
+
+
+class StaleTtlTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = pinned(REPORT, REPORT_SHA)
+
+    def test_paired_runs_and_archive(self):
+        expected = dict(processes=72, replies=240, peers=152, snapshots=156, ttl_changes=72,
+                        compared=108, different=36)
+        self.assertEqual(verify(), expected)
+        self.assertEqual(verify(require_current=False), expected)
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            verify(require_current=0)
+
+    def reject(self, change, reason):
+        report = copy.deepcopy(self.report)
+        change(report)
+        with self.assertRaisesRegex(ValueError, reason):
+            validate(report, require_current=False)
+
+    def reject_row(self, index, change, reason):
+        self.reject(lambda report: change(report['rows'][index]), reason)
+
+    def test_original_range_expiry_reset_and_zero_behavior(self):
+        spec, _ = original()
+        record = pinned(REPORT.with_name('original.json.gz'), ORIGINAL_SHA)
+        for index, change in (
+            (0, lambda r: r['trials'][0].update(expired={})),
+            (0, lambda r: r['trials'][1]['first'].update(ede=[])),
+            (1, lambda r: r['trials'][2]['first']['records'][0].update(ttl=7)),
+            (2, lambda r: r.update(processes=[r['processes'][0]] * 2)),
+            (3, lambda r: r['provenance']['assemblies'].pop()),
+            (4, lambda r: r['rejections'].pop()),
+            (5, lambda r: r['rejections'][1].update(exit_code=1)),
+        ):
+            with self.subTest(index=index):
+                candidate = copy.deepcopy(record)
+                change(candidate['rows'][index]['result'])
+                with self.assertRaises(ValueError):
+                    check_original(candidate, spec)
+
+    def test_source_roles_and_coverage(self):
+        self.reject(lambda r: r['sources'].pop('tools/reference/capture_stale_ttl.py'), 'source binding')
+        self.reject(lambda r: r['binaries'].update(stock=r['binaries']['observer']), 'daemon role')
+        self.reject(lambda r: r['invalid']['stock'].update(exit_code=0), 'invalid TTL')
+        self.reject(lambda r: r['rows'].pop(), 'trial coverage')
+        self.reject_row(1, lambda r: r.update(pid=self.report['rows'][0]['pid']), 'trial identity')
+        self.reject_row(2, lambda r: r.update(authority_sha256='0' * 64), 'local authority')
+        self.reject_row(3, lambda r: r['profile']['limits'].update(stale_reply_ttl=7), 'trial identity')
+
+    def test_only_stale_ttl_can_change(self):
+        for index, phase, ttl in ((0, 'first', 10), (1, 'first', False), (2, 'prime', 7),
+                                  (3, 'first', 30), (6, 'next', 7), (14, 'before_retry', 1),
+                                  (16, 'recovery', 7), (16, 'warm', 7)):
+            with self.subTest(index=index, phase=phase):
+                self.reject_row(index, lambda r: r['replies'][phase]['records'][0].update(ttl=ttl), 'client TTL')
+        self.reject_row(4, lambda r: r['replies']['first']['ede'][0].update(code=3), 'client TTL')
+        self.reject_row(8, lambda r: r['replies']['next']['records'][0].update(address='192.0.2.1'), 'client TTL')
+
+    def test_peer_order_and_deadlines(self):
+        self.reject_row(0, lambda r: r['events'].pop(4), 'peer order')
+        self.reject_row(12, lambda r: r['events'].reverse(), 'peer order')
+
+        def early(row):
+            for event in row['events'][5:]:
+                event[1] -= SECOND // 10
+
+        def late(row):
+            for event in row['events'][9:]:
+                event[1] += SECOND
+
+        self.reject_row(0, early, 'stale wait')
+        self.reject_row(16, late, 'retry deadline')
+
+    def test_counters_and_resource_budget(self):
+        self.reject_row(0, lambda r: r['initial'].update(requests=1), 'resolver counters')
+        self.reject_row(2, lambda r: r['final'].update(cache_hits=True), 'resolver counters')
+        self.reject_row(12, lambda r: r['final'].update(refresh_failures=0), 'resolver counters')
+        self.reject_row(14, lambda r: r['final'].update(upstream_exchange_attempts=2), 'resolver counters')
+        self.reject_row(36, lambda r: r['final']['budget'].update(cache_entries=0), 'resource charges')
+
+    def test_cache_selection_and_worker_ownership(self):
+        self.reject_row(18, lambda r: r['snapshots'][1].update(request_in_flight=False), 'refresh ownership')
+        self.reject_row(22, lambda r: r['snapshots'][1]['entries'][0].update(ttl=30), 'retained state')
+        self.reject_row(32, lambda r: r['snapshots'][4]['entries'][0].update(retry=False), 'retained state')
+        self.reject_row(34, lambda r: r['snapshots'][-1].update(flight_count=1), 'refresh ownership')
+        self.reject_row(35, lambda r: r['snapshots'].pop(), 'cache event sequence')
