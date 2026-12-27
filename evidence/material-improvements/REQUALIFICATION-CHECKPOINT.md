@@ -8,7 +8,9 @@ cover `7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06`. The latter verified 57
 release tests, 94 live authority controls, 512 encrypted ECS replies,
 256 cache selections and 16 denial publications. The broader verifier
 now stops at `verify_s03_refresh_inventory` because its runtime source
-differs. The remaining campaigns require their own replays.
+differs. After the successful replay at `6cfa1a15`, only integrated
+forwarding advanced its [input baseline](../campaign-inputs.json). The
+other 22 registered campaigns require their own replays.
 
 The initial Q046 comparison correctly rejected Rust captures from
 `7d5d2f89` paired with the original capture produced at `c4cf0fc2`.
