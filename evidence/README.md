@@ -8,8 +8,8 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `57cfd420`, the [integrated verifier](../tools/reference/verify_evidence.py)
-passed through S07 transfer checks, including **1,330 reference tests**.
+At `541f39b2`, the [integrated verifier](../tools/reference/verify_evidence.py)
+passed through S07 transfer checks, including **1,338 reference tests**.
 All 18 [registered campaigns](campaign-inputs.json) and all 34
 [additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 also passed separately. The [input check](../tools/reference/evidence_freshness.py)

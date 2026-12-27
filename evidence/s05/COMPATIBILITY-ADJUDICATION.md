@@ -12,8 +12,8 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
-**Integrated verification passed at `57cfd420` through S07 transfer checks,
-including 1,330 reference tests.** All 18 [registered campaigns](../campaign-inputs.json)
+**Integrated verification passed at `541f39b2` through S07 transfer checks,
+including 1,338 reference tests.** All 18 [registered campaigns](../campaign-inputs.json)
 and all [34 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 passed separately. The [integrated verifier](../../tools/reference/verify_evidence.py)
 checks the recorded differences as well as exact matches.

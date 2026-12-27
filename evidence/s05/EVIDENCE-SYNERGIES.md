@@ -16,7 +16,7 @@ result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
 uses the same checks, inputs and order as the integrated verifier. It
 continues after a source mismatch and exits nonzero if any check fails.
 
-All 34 checks passed at `57cfd420`. The [three Q040 schedules](denial-corpus-8564f04e/README.md)
+All 34 checks passed at `541f39b2`. The [three Q040 schedules](denial-corpus-8564f04e/README.md)
 and [original waiter lifecycle](original-waiter-lifecycle/README.md)
 passed first. The [default cache](cache-default-48af38e9/README.md),
 [plain retry](plain-retry-cache/README.md), [padding](encrypted-padding/README.md)
@@ -25,7 +25,7 @@ the total to 12 at `fa53ed8f`. The [VM108 pressure trial](../s15/vm108-cache-a73
 and [signed-route and multi-EDE comparisons](do-signature/README.md#replay-after-the-signature-expiry-correction)
 brought it to 15 at `98ea28b8`.
 
-The final 19 checks shared two daemon images. The [last two view schedules](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
+The primary captures for the final 19 checks shared two daemon images. The [last two view schedules](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
 used a corrected collector and separate builds with matching executable
 digests. Run the [six role and position captures](ECS-ROUTE-REPLAY-A7330B6F.md#repeating-the-six-captures)
 serially on memory-constrained hosts. Complete the captures before
@@ -36,6 +36,10 @@ starting memory-intensive verification.
 | [ECS routes and views](ECS-ROUTE-REPLAY-A7330B6F.md) | 12 | 8,832 Rust processes, 30,720 paired replies and three sets of lifecycle observations. |
 | [Signed routes and denials](SIGNED-ROUTES-A7330B6F.md) | 6 | 760 Rust processes and 2,564 paired replies. |
 | [Original zero-cap comparison](native-zero-coexistence/README.md#matching-pinned-original) | 1 | Reuses the ordinary zero-cap results without adding trials. |
+
+The [two additional repeats](SIGNED-ROUTES-A7330B6F.md) at `937718fd` and
+`8eb967d1` use the same zero-cap and signed UDP checks. The table counts
+each schedule once.
 
 ### Build identities
 
