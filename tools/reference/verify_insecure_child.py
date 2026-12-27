@@ -1,6 +1,8 @@
 """Verify ordinary insecure-child completion without granting raw-referral acceptance."""
 
+from dataclasses import dataclass
 import json
+from pathlib import Path
 import re
 import struct
 
@@ -13,11 +15,34 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-CAPTURE = '84ffeb6441ae7e2dbc41078e4828569c634d8e7a'
+CAPTURE = '88da937207b11078d76b63a1e95eba3798ce053b'
 REPORT = FOLDER / 'report.json.gz'
 BUILD = FOLDER / 'build.json'
-BUILD_SHA = 'fdbae2e110ed66d731fcffd6a239f6e7fa4dfd0517424d5f07e1a05a9772acae'
-REPORT_SHA = 'dace178b8fcefd970bdee24d9d7477cd987bbbe06ecb471aeff63108ae2c2705'
+BUILD_SHA = '1eddd081e68ed506db7d30ccc72ca448a0b9bfc1ae602b318138d4e0b2df8141'
+REPORT_SHA = 'b9facf7e7925c79f2b06a8bcb9c8f2141d53c2010e44bdd40ad319663bef5d7b'
+
+
+@dataclass(frozen=True)
+class Cohort:
+    """Pin a producer, its report and its build independently of submitted metadata.
+
+    A historical cohort can reproduce its observations, but cannot qualify the
+    current runtime. Selecting it must be an explicit verifier argument.
+    """
+
+    capture: str
+    report: Path
+    report_digest: str
+    build: Path
+    build_digest: str
+
+
+COHORTS = {
+    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'pre-sieve': Cohort('84ffeb6441ae7e2dbc41078e4828569c634d8e7a',
+        FOLDER / '84ffeb64-report.json.gz', 'dace178b8fcefd970bdee24d9d7477cd987bbbe06ecb471aeff63108ae2c2705',
+        FOLDER / '84ffeb64-build.json', 'fdbae2e110ed66d731fcffd6a239f6e7fa4dfd0517424d5f07e1a05a9772acae'),
+}
 
 
 def equal(actual, expected, message):
@@ -34,6 +59,7 @@ def name_wire(value):
 
 
 def query_digest(plan, ident, cd):
+    """Encode the fixed client query independently of the captured Rust reply."""
     header = struct.pack('!6H', ident, 0x100 | (0x10 if cd else 0), 1, 0, 0, 1)
     question = name_wire(plan['question']['name']) + struct.pack('!HH', 15, 1)
     opt = struct.pack('!BHHIH', 0, 41, 1232, 0x8000, 0)
@@ -41,6 +67,7 @@ def query_digest(plan, ident, cd):
 
 
 def quiescent(sample, entries):
+    """Require observed idle ownership and the expected retained cache charge."""
     equal({key: sample[key] for key in ('version', 'workers_in_use', 'flights', 'waiters_in_use',
           'failure_entries', 'worker_acquisition_waiters', 'cache_expiry_reclaims',
           'cache_fifo_evictions', 'cache_entries', 'quiescent')},
@@ -53,6 +80,7 @@ def quiescent(sample, entries):
 
 
 def settled_observation(sample, observations):
+    """Keep intermediate busy or unavailable samples distinct from measured zero."""
     require(type(observations) is list and 0 < len(observations) <= 512 and
             same_record(observations[-1], sample), 'insecure-child settled sample is not observed')
     for row in observations:
@@ -92,6 +120,7 @@ def fixture(row, profile, plan):
 
 
 def check_peers(events, signatures, plan):
+    """Check parent-side DS provenance and independently witnessed signatures."""
     require(len(events) <= 64, 'insecure-child work exceeded its observation bound')
     for event in events:
         require(event['role'] in plan['roles'] and event['source'] == plan['source'] and
@@ -204,16 +233,26 @@ def check_trial(row, profile, order, ordinal, plan):
     return len(row['replies']), len(all_peers)
 
 
-def validate(record, *, require_current=True):
+def validate(record, *, require_current=True, cohort='current'):
+    """Reconcile a pinned cohort without granting acceptance or review credit.
+
+    Historical mode still checks the exact producer, executable, dependencies
+    and observations. It skips only the requirement to match the current tree.
+    """
+    require(type(cohort) is str and cohort in COHORTS, 'unknown insecure-child qualification cohort')
+    require(cohort == 'current' or not require_current,
+            'historical insecure-child capture cannot qualify the current runtime')
+    selected = COHORTS[cohort]
+    producer = selected.capture
     plan = inputs()
     equal((record['schema'], record['case'], record['role'], record['source_commit'], record['inputs_sha256']),
-          (1, plan['case'], 'insecure-child', CAPTURE, INPUTS_SHA), 'insecure-child capture identity differs')
+          (1, plan['case'], 'insecure-child', producer, INPUTS_SHA), 'insecure-child capture identity differs')
     build = record['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
-    equal(build, pinned(BUILD, BUILD_SHA), 'insecure-child stock build differs')
+    equal(build, pinned(selected.build, selected.build_digest), 'insecure-child stock build differs')
     validate_build(build, require_current=require_current)
-    equal(build['runtime_source']['objects'], objects(ROOT, CAPTURE), 'insecure-child producer and daemon differ')
-    equal(record['sources'], sources(CAPTURE, current=require_current), 'insecure-child source binding differs')
+    equal(build['runtime_source']['objects'], objects(ROOT, producer), 'insecure-child producer and daemon differ')
+    equal(record['sources'], sources(producer, current=require_current), 'insecure-child source binding differs')
     equal(record['versions'], dict(dnspython='2.9.2', cryptography='51.0.1'), 'insecure-child versions differ')
     namespace = record['namespace']
     require(set(namespace) == {'parent', 'child'} and namespace['parent'] != namespace['child'] and all(type(value) is str and
@@ -237,6 +276,9 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
+    """Replay the archived control, then qualify the current report by default."""
+    archive = COHORTS['pre-sieve']
+    validate(pinned(archive.report, archive.report_digest), require_current=False, cohort='pre-sieve')
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

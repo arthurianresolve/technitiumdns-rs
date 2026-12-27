@@ -4,7 +4,7 @@ import copy
 import unittest
 
 from denial_replay import pinned
-from verify_insecure_child import REPORT, REPORT_SHA, validate, verify
+from verify_insecure_child import COHORTS, REPORT, REPORT_SHA, validate, verify
 
 
 class InsecureChildTests(unittest.TestCase):
@@ -96,6 +96,19 @@ class InsecureChildTests(unittest.TestCase):
         record['namespace']['child'] = record['namespace']['parent']
         with self.assertRaisesRegex(ValueError, 'namespace was reused'):
             validate(record)
+
+    def test_pre_sieve_capture_retains_historical_scope_and_its_own_image(self):
+        cohort = COHORTS['pre-sieve']
+        report = pinned(cohort.report, cohort.report_digest)
+        self.assertEqual(validate(report, require_current=False, cohort='pre-sieve')['peers'], 104)
+        with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
+            validate(report, cohort='pre-sieve')
+        with self.assertRaisesRegex(ValueError, 'capture identity differs'):
+            validate(report, require_current=False)
+
+    def test_capture_metadata_cannot_select_an_unpinned_cohort(self):
+        with self.assertRaisesRegex(ValueError, 'unknown insecure-child qualification cohort'):
+            validate(self.record, require_current=False, cohort=self.record['source_commit'])
 
     def test_process_or_anchor_reuse_is_rejected(self):
         for field in ('process', 'anchor_sha256'):

@@ -16,8 +16,8 @@ from runtime_source import objects
 
 
 REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
-REPORT_SHA = '12edb4fb0adb3d7650dbdc1262c29de5269eb323ef764739085ba3b24a7aad50'
-CAPTURE = '84ffeb6441ae7e2dbc41078e4828569c634d8e7a'
+REPORT_SHA = 'bb4beadd46e8f00dd23d5f2a1c39db386c96d19131973042f26589d24f3850a3'
+CAPTURE = '88da937207b11078d76b63a1e95eba3798ce053b'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -77,6 +77,12 @@ SCOPE_GAPS = {
 
 @dataclass(frozen=True)
 class Cohort:
+    """Bind historical expectations to a verifier-owned producer and report.
+
+    Duplicate or changed source identities never transfer observations between
+    cohorts; historical replay remains separate from current qualification.
+    """
+
     capture: str
     report: Path
     digest: str
@@ -90,6 +96,9 @@ COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES),
     'pre-dname': Cohort(BEFORE_CAPTURE, BEFORE, BEFORE_SHA, False, BEFORE_DIFFERENCES),
     'pre-ttl': Cohort(PRE_TTL_CAPTURE, PRE_TTL, PRE_TTL_SHA, True, PRE_TTL_DIFFERENCES),
+    'pre-sieve': Cohort('84ffeb6441ae7e2dbc41078e4828569c634d8e7a',
+        ROOT / 'evidence/s05/denial-handoff/84ffeb64-report.json.gz',
+        '12edb4fb0adb3d7650dbdc1262c29de5269eb323ef764739085ba3b24a7aad50', True, DIFFERENCES),
 }
 
 
@@ -320,6 +329,11 @@ def check_dname_redirection(row, case):
 
 
 def validate(record, *, require_current=True, cohort='current'):
+    """Check one pinned runtime and retain its behavior differences and scope gaps.
+
+    Explicit historical mode preserves source and build checks against that
+    cohort. No mode grants new accepted corpus IDs or independent approval.
+    """
     require(type(cohort) is str and cohort in COHORTS, 'unknown Q040 qualification cohort')
     require(cohort == 'current' or not require_current,
             'historical handoff observations cannot qualify the current runtime')
@@ -353,7 +367,8 @@ def validate(record, *, require_current=True, cohort='current'):
 
 
 def verify(*, require_current=True):
-    for name in ('pre-dname', 'pre-ttl'):
+    """Preserve historical replays before checking the current runtime's report."""
+    for name in ('pre-dname', 'pre-ttl', 'pre-sieve'):
         selected = COHORTS[name]
         validate(pinned(selected.report, selected.digest), require_current=False, cohort=name)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)

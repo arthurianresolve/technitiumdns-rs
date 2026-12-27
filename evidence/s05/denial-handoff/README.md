@@ -1,6 +1,6 @@
 # Complementary Q040 ordinary-path observations
 
-At `6f3bb89a33879fe4ac015a947d85ad0f2283ec52`, two reversed schedules ran
+At `88da937207b11078d76b63a1e95eba3798ce053b`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
 52 independently generated trust roots, 142 client replies and 442
@@ -25,7 +25,7 @@ response caching do not qualify a future proof store.
 | DS-CUT child apex and mixed parent/child | Both checked reads returned SERVFAIL with AD clear and EDE 6. The child-apex run supplied a child-side NSEC3 proof before allowing the separate parent DS control. No answer-cache entry remained. The mixed response carried independently signed parent and child components without a complete parent denial. |
 | DNAME descendant redirection | The [correction at `6f3bb89a`](../dname-resolution/README.md) authenticates the signed DNAME, exact derived unsigned CNAME and independently signed terminal A. Both orders returned NOERROR with AD cold and warm; six cold exchanges and zero warm exchanges were measured. The pre-fix SERVFAIL remains in the separately pinned archive. Original-server comparison and independent review remain open. |
 | CNAME terminal denial | The signed alias in `corpus.example.` and complete terminal denial in `other.example.` returned authenticated NXDOMAIN, then remained warm without peer work. |
-| Complete unsigned referral | The RFC 5155 B.3 closest-encloser proofs and unsigned delegation returned SERVFAIL with EDE 6. A separate completed insecure-child lookup is absent. Investigate this fixture/path boundary before assigning a product disposition. |
+| Complete unsigned referral | The RFC 5155 B.3 closest-encloser proofs and unsigned delegation returned SERVFAIL with EDE 6 when supplied as a bare recursive-peer referral. The separate [iterative child-completion control](../insecure-child-control/README.md) returns the unsigned MX with AD clear and rejects three invalid checked profiles. The bare-referral disposition remains open. |
 | Covering opt-out | Both independently queried names returned NXDOMAIN with AD clear. The new name reached the peer. Repeating that name used the ordinary response cache. No aggressive synthesis is claimed. |
 | Same context and ordinary budgets | Each new question made ordinary peer work and authenticated its own denial. Repeating the exact name stayed warm within the configured cache budget. |
 | Distinct views | The identical name was resolved independently in two client views using the same peer and signed data. Each cold read made six physical exchanges. The source view remained warm. Dynamic route replacement remains untested. |
@@ -58,8 +58,8 @@ physical exchange counts match. Counter checks preserve that distinction.
 ## Reproduction and exclusions
 
 The report embeds the frozen stock build and full runtime snapshot at
-`6f3bb89a`. The executable digest is
-`4216e1c5800b498820e7508ce0e7ffff4bfb3992096d4e475664e37bf2672ad6`.
+`88da9372`. Its executable digest is recorded in the accompanying
+[child-control verification record](../insecure-child-control/verification.json).
 The interleaved local authority controls belong to this current executable;
 the full [authority route handoff](../../s06/authority-handoff/README.md) retains
 its earlier source identity and requires its own current-source rerun.
@@ -99,7 +99,7 @@ check rejected that report. The corrected producer requires a control and
 client identity for every result and covers those target contexts.
 
 Next work is an independent original DNAME comparison, the remaining alias
-variants, an independent insecure-child completion control, adjudication of
+variants, bare-referral disposition, adjudication of
 truncated AD, the remaining boundary
 and reconfiguration variations, original-server comparison and independent
 review. The pending RFC 8198 store has its own acceptance requirements.
@@ -138,6 +138,26 @@ producer and independent signature checks. Only the authenticated positive
 DNAME outcome changed. The [pre-fix capture](../dname-resolution/before-handoff.json.gz)
 at `94f86e40` remains separately pinned and validates in explicit historical
 mode. Mutation tests reject a wrong derived target, overlong alias TTL, warm
-peer work and historical data offered as a current result. The current report
+peer work and historical data offered as a current result. That report
 retains all three other behavior differences and eight scope gaps. No slice,
 deviation or decision-coverage approval follows from this recapture.
+
+## TTL and bounded SIEVE requalification
+
+Both schedules were repeated at `84ffeb64` after the cached-TTL change and
+again at `88da9372` after the bounded SIEVE merge. Each used its own frozen
+stock executable, fresh daemon processes and independent trust roots. The
+latest report retains 52 processes, 142 resolver replies, 142 authority controls
+and 442 physical exchanges, with the three differences and eight scope gaps.
+
+The [positive DNAME report at `6f3bb89a`](../dname-resolution/after-handoff-6f3bb89a.json.gz)
+and [TTL-era report at `84ffeb64`](84ffeb64-report.json.gz) remain separately
+pinned. Explicit historical selectors check each against its own producer
+and embedded build. Reports cannot select their own expectations or qualify
+the current runtime using an older source identity.
+
+The [independent child-completion control](../insecure-child-control/README.md)
+uses the same current executable. Its eight fresh daemons verify 40 resolver
+replies and 40 live authority controls with 104 physical exchanges. It fills
+the previously missing completed-child observation while leaving bare-referral
+disposition, accepted corpus IDs, independent review and acceptance open.

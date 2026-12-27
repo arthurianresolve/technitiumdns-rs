@@ -19,6 +19,7 @@ import verify_expired_inside
 import verify_expired_short_source
 import verify_ipv6_encrypted_zero_denial
 import verify_integrated_bounds
+import verify_insecure_child
 import verify_iterative_cache_boundary
 import verify_original_waiter_lifecycle
 import verify_original_zero_coexistence
@@ -56,6 +57,7 @@ CHECKS = (
     (verify_vm108_cache, 'VM108 mixed-TTL replies verified; service-limit decisions remain open.'),
     (verify_denial_corpus, 'ordinary denial observations verified. Independent review remains open.'),
     (verify_denial_handoff, 'complementary Q040 observations reconciled. Product and scope findings remain open.'),
+    (verify_insecure_child, 'independent insecure-child completion and checked/CD isolation verified. Bare-referral review remains open.'),
     (verify_validation_lifetimes, 'paired authenticated lifetime controls verified. Independent review remains open.'),
     (verify_denial_bounds, 'signed denial bounds and mixed NSEC3 controls verified. Review remains open.'),
     (verify_encrypted_padding, 'pinned encrypted-padding replies and the Rust regression verified.'),

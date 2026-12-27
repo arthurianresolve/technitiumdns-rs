@@ -8,13 +8,13 @@ referral from a recursive peer as a completed answer.
 
 The [fixed inputs](inputs.json) declare the RFC 5155 Appendix B closest-encloser
 and opt-out proof records independently of Rust output. A synthetic root signs
-the parent delegation. The parent signs its own DNSKEY and the child-side DS
+the parent delegation. The parent signs its own DNSKEY and the parent-side DS
 absence or presence. The child supplies an unsigned MX answer. Every signature
 is independently checked by dnspython before the daemon starts; only synthetic
 projections, hashes and public build metadata enter Git. Private keys and raw
 captures remain local.
 
-The [capture at `84ffeb64`](report.json.gz) uses a fresh, source-bound fixture-root
+The [capture at `88da9372`](report.json.gz) uses a fresh, source-bound fixture-root
 daemon and eight independent trust roots. Four profiles run in both checked-first
 and unchecked-first order. Five reads per process test cold and warm lookup,
 the other CD setting, and retention of the first setting. Each resolver reply
@@ -54,3 +54,29 @@ approve the bare-referral behavior, any compatibility deviation, Q040, a corpus
 ID, MC/DC pair or slice acceptance. No aggressive synthesis is enabled. These
 observations retain their measured revision; later Rust source changes require
 a fresh daemon and new captures.
+
+## Runtime and historical cohorts
+
+The current [build receipt](build.json) and [verification record](verification.json)
+bind the full runtime after the TTL and bounded SIEVE changes. The verifier
+separately pins the report, executable and transitive capture dependencies.
+The accompanying [denial handoff](../denial-handoff/README.md) was repeated
+against the same frozen executable.
+
+The earlier TTL-era [report](84ffeb64-report.json.gz),
+[build receipt](84ffeb64-build.json) and
+[verification record](verification-84ffeb64.json) retain their own identities.
+Explicit historical replay checks them against that producer and cannot
+qualify the current runtime. Neither capture metadata nor a historical source
+SHA can select replacement expectations.
+
+The offline verifier and mutation tests use the Python standard library:
+
+```sh
+python3 -B tools/reference/verify_insecure_child.py
+PYTHONPATH=tools/reference python3 -B -m unittest test_insecure_child test_insecure_child_sources test_archive_qualification test_s05_followups
+```
+
+Fresh capture requires isolated loopback, dnspython 2.9.2, cryptography 51.0.1
+and a source-matched fixture-root daemon. The capture producer requires a new
+output directory and retains the parent namespace identity for isolation checks.

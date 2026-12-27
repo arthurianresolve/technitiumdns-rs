@@ -150,19 +150,33 @@ class CampaignManifestInputs(unittest.TestCase):
         import gzip
         import verify_authority_handoff
         import verify_denial_handoff
+        import verify_insecure_child
         from runtime_source import SOURCE_PATHS
 
         campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
         inputs = {row['id']: row['inputs'] for row in campaigns}
         root = evidence_freshness.ROOT
         for name, checker in (('authority-handoff', verify_authority_handoff),
-                              ('denial-handoff', verify_denial_handoff)):
+                              ('denial-handoff', verify_denial_handoff),
+                              ('insecure-child', verify_insecure_child)):
             with self.subTest(campaign=name):
                 record = json.loads(gzip.decompress(checker.REPORT.read_bytes()))
                 required = [str(checker.REPORT.relative_to(root)), *record['sources'], *SOURCE_PATHS]
                 missing = [path for path in required if not any(
                     path == item or path.startswith(item + '/') for item in inputs[name])]
                 self.assertEqual(missing, [])
+
+        for name, checker in (('denial-handoff', verify_denial_handoff),
+                              ('insecure-child', verify_insecure_child)):
+            for cohort in checker.COHORTS.values():
+                required = [cohort.report]
+                if hasattr(cohort, 'build'):
+                    required.append(cohort.build)
+                for path in required:
+                    relative = path.relative_to(root).as_posix()
+                    with self.subTest(campaign=name, archive=relative):
+                        self.assertTrue(any(relative == item or relative.startswith(item + '/')
+                                            for item in inputs[name]))
 
     def test_registered_inputs_cover_submitted_build_manifests(self):
         import cache_maintenance_evidence

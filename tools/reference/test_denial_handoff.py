@@ -6,7 +6,7 @@ import unittest
 from denial_replay import pinned
 from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
                                    BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, PRE_TTL,
-                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, validate)
+                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, COHORTS, validate)
 
 
 class DenialHandoffTests(unittest.TestCase):
@@ -160,6 +160,13 @@ class DenialHandoffTests(unittest.TestCase):
         record['build']['binary_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'stock build differs'):
             validate(record)
+
+    def test_pre_sieve_handoff_has_no_current_source_credit(self):
+        cohort = COHORTS['pre-sieve']
+        report = pinned(cohort.report, cohort.digest)
+        self.assertEqual(validate(report, require_current=False, cohort='pre-sieve')['peers'], 442)
+        with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
+            validate(report, cohort='pre-sieve')
 
     def test_served_signature_requires_independent_witness(self):
         def change(row):

@@ -769,9 +769,36 @@
         "tools/decision-coverage",
         "evidence/s05/denial-handoff/report.json.gz",
         "evidence/s05/RFC8198-REVIEW-CORPUS.json",
-        "evidence/s05/dname-resolution/before-handoff.json.gz"
+        "evidence/s05/dname-resolution/before-handoff.json.gz",
+        "evidence/s05/dname-resolution/after-handoff-6f3bb89a.json.gz",
+        "evidence/s05/denial-handoff/84ffeb64-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
+    },
+    {
+      "id": "insecure-child",
+      "slice": "S05",
+      "cases": [
+        "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
+      ],
+      "baseline": "88da937207b11078d76b63a1e95eba3798ce053b",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference",
+        "tools/decision-coverage",
+        "evidence/s05/insecure-child-control/inputs.json",
+        "evidence/s05/insecure-child-control/build.json",
+        "evidence/s05/insecure-child-control/report.json.gz",
+        "evidence/s05/insecure-child-control/84ffeb64-build.json",
+        "evidence/s05/insecure-child-control/84ffeb64-report.json.gz",
+        "evidence/s05/RFC8198-REVIEW-CORPUS.json"
+      ],
+      "checker": "tools/reference/verify_insecure_child.py"
     },
     {
       "id": "quiescence-copies",

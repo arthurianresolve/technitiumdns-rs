@@ -36,7 +36,7 @@ zero-TTL/order and mixed-case tests failed. The baseline image, source and logs
 remain local. An initial missing-trait compilation error is excluded from that
 behavioral reproduction.
 
-At `6f3bb89a`, the fresh [ordinary daemon handoff](../denial-handoff/report.json.gz)
+At `6f3bb89a`, the fresh [ordinary daemon handoff](after-handoff-6f3bb89a.json.gz)
 ran all 26 questions in both orders across 52 independently rooted daemons.
 The DNAME case returned authenticated NOERROR cold and warm, retained the DNAME,
 derived unsigned CNAME and independently signed terminal A, and used six cold

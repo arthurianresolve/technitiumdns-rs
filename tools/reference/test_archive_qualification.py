@@ -21,7 +21,7 @@ CHECKERS = (
     'verify_pinned_pq_positive', 'verify_vm108_cache', 'verify_denial_corpus', 'verify_validation_lifetimes',
     'verify_signed_original', 'verify_signed_shapes', 'verify_integrated_bounds',
     'verify_background', 'verify_denial_bounds', 'verify_stale_ttl', 'verify_signed_stale_ttl',
-    'verify_authority_handoff', 'verify_denial_handoff',
+    'verify_authority_handoff', 'verify_denial_handoff', 'verify_insecure_child',
     'verify_s05_gap_evidence',
     'observe_multi_ede_cache', 'verify_zero_coexistence', 'verify_short_source_ecs',
     'verify_short_source_views', 'verify_absent_peer_ecs_views',
