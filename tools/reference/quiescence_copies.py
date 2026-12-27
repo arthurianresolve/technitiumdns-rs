@@ -117,7 +117,7 @@ def profile(raw, mapping, symbol, llvm, output):
     cfg = int(mapping['functions'][symbol]['live_mapping']['cfg'], 16)
     for block in copies:
         count, *rest = block['counters']
-        expected += (f'  {symbol}:\n    Hash: {cfg}\n    Counters: 6\n'
+        expected += (f'  {symbol}:\n    Hash: {cfg:#x}\n    Counters: 6\n'
                      f'    Function count: {count}\n    Block counts: {rest}\n')
     require(not result.stderr and result.stdout.startswith(expected + 'Instrumentation level: Front-end\nFunctions shown: 2\n'),
             'LLVM quiescence physical-block cross-check differs')
