@@ -161,12 +161,14 @@ class DenialHandoffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'stock build differs'):
             validate(record)
 
-    def test_pre_sieve_handoff_has_no_current_source_credit(self):
-        cohort = COHORTS['pre-sieve']
-        report = pinned(cohort.report, cohort.digest)
-        self.assertEqual(validate(report, require_current=False, cohort='pre-sieve')['peers'], 442)
-        with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
-            validate(report, cohort='pre-sieve')
+    def test_historical_handoffs_have_no_current_source_credit(self):
+        for name in ('pre-sieve', 'pre-policy'):
+            with self.subTest(cohort=name):
+                cohort = COHORTS[name]
+                report = pinned(cohort.report, cohort.digest)
+                self.assertEqual(validate(report, require_current=False, cohort=name)['peers'], 442)
+                with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
+                    validate(report, cohort=name)
 
     def test_served_signature_requires_independent_witness(self):
         def change(row):

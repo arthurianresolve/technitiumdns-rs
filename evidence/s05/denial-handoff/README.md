@@ -1,6 +1,6 @@
 # Complementary Q040 ordinary-path observations
 
-At `88da937207b11078d76b63a1e95eba3798ce053b`, two reversed schedules ran
+At `a0ed595bef3c303337acc4b2ae49847eb5a7ce30`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
 52 independently generated trust roots, 142 client replies and 442
@@ -58,7 +58,7 @@ physical exchange counts match. Counter checks preserve that distinction.
 ## Reproduction and exclusions
 
 The report embeds the frozen stock build and full runtime snapshot at
-`88da9372`. Its executable digest is recorded in the accompanying
+`a0ed595b`. Its executable digest is recorded in the accompanying
 [child-control verification record](../insecure-child-control/verification.json).
 The interleaved local authority controls belong to this current executable;
 the full [authority route handoff](../../s06/authority-handoff/README.md) retains
@@ -142,16 +142,18 @@ peer work and historical data offered as a current result. That report
 retains all three other behavior differences and eight scope gaps. No slice,
 deviation or decision-coverage approval follows from this recapture.
 
-## TTL and bounded SIEVE requalification
+## TTL, bounded SIEVE and filtering requalification
 
-Both schedules were repeated at `84ffeb64` after the cached-TTL change and
-again at `88da9372` after the bounded SIEVE merge. Each used its own frozen
+Both schedules were repeated at `84ffeb64` after the cached-TTL change,
+at `88da9372` after the bounded SIEVE merge, and at `a0ed595b` after the
+filtering and dispatcher changes from `ef475e9c`. Each used its own frozen
 stock executable, fresh daemon processes and independent trust roots. The
 latest report retains 52 processes, 142 resolver replies, 142 authority controls
 and 442 physical exchanges, with the three differences and eight scope gaps.
 
 The [positive DNAME report at `6f3bb89a`](../dname-resolution/after-handoff-6f3bb89a.json.gz)
-and [TTL-era report at `84ffeb64`](84ffeb64-report.json.gz) remain separately
+and [TTL-era report at `84ffeb64`](84ffeb64-report.json.gz), together with
+the [pre-filtering report at `88da9372`](88da9372-report.json.gz), remain separately
 pinned. Explicit historical selectors check each against its own producer
 and embedded build. Reports cannot select their own expectations or qualify
 the current runtime using an older source identity.

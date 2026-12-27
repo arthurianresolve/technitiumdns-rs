@@ -97,14 +97,16 @@ class InsecureChildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'namespace was reused'):
             validate(record)
 
-    def test_pre_sieve_capture_retains_historical_scope_and_its_own_image(self):
-        cohort = COHORTS['pre-sieve']
-        report = pinned(cohort.report, cohort.report_digest)
-        self.assertEqual(validate(report, require_current=False, cohort='pre-sieve')['peers'], 104)
-        with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
-            validate(report, cohort='pre-sieve')
-        with self.assertRaisesRegex(ValueError, 'capture identity differs'):
-            validate(report, require_current=False)
+    def test_historical_captures_retain_their_own_scope_and_image(self):
+        for name in ('pre-sieve', 'pre-policy'):
+            with self.subTest(cohort=name):
+                cohort = COHORTS[name]
+                report = pinned(cohort.report, cohort.report_digest)
+                self.assertEqual(validate(report, require_current=False, cohort=name)['peers'], 104)
+                with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
+                    validate(report, cohort=name)
+                with self.assertRaisesRegex(ValueError, 'capture identity differs'):
+                    validate(report, require_current=False)
 
     def test_capture_metadata_cannot_select_an_unpinned_cohort(self):
         with self.assertRaisesRegex(ValueError, 'unknown insecure-child qualification cohort'):

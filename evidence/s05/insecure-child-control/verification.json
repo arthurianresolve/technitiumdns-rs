@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "tested_commit": "88da937207b11078d76b63a1e95eba3798ce053b",
+  "tested_commit": "a0ed595bef3c303337acc4b2ae49847eb5a7ce30",
   "runtime_source": {
     "schema": 1,
     "objects": {
-      "crates": "4139b081e4641cdad04d9383f93b0f9f8a3d3db3",
+      "crates": "03e028f6c555582a415d7c0a6c3dac4f35d212f6",
       "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
       "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
       "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
@@ -14,10 +14,10 @@
     }
   },
   "case": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral",
-  "stock_binary_sha256": "1db7fa2a1b63e6b0676d3c7afcc9947fc4c2c865b0b717096a53c1eb33bbfd8c",
-  "stock_build_sha256": "1eddd081e68ed506db7d30ccc72ca448a0b9bfc1ae602b318138d4e0b2df8141",
+  "stock_binary_sha256": "6a526c34b0af11c6d031f9fe0605bc6345a03b90363e7e7184cfdbb1e66d5dfa",
+  "stock_build_sha256": "6e27b23cf0182927acf41a36ead5dbd944fa4f9445406415249be9acdfe6b190",
   "inputs_sha256": "49cb86236535bc2d1e7514b17d7e2b7a07fb40c492f5c7baf4e6c9df4bbd7c63",
-  "report_sha256": "b9facf7e7925c79f2b06a8bcb9c8f2141d53c2010e44bdd40ad319663bef5d7b",
+  "report_sha256": "23f1fa26751e80d9550a944cfcc4e2cf5364546c2b045c817afdfafb85e42f9f",
   "control": {
     "processes": 8,
     "question_ids": 1,
@@ -33,7 +33,7 @@
     "local_authority_replies": 142,
     "peers": 442,
     "accepted_new_ids": 0,
-    "report_sha256": "bb4beadd46e8f00dd23d5f2a1c39db386c96d19131973042f26589d24f3850a3"
+    "report_sha256": "924f668ec22de8141f5ebc4c93ab64539fe45f0dec91f18055e8a38b96cd5b7d"
   },
   "workspace": {
     "command": [
@@ -41,10 +41,11 @@
       "-B",
       "tools/run_workspace_tests.py"
     ],
-    "passed": 1142,
+    "passed": 1149,
     "failed": 0,
     "ignored": 16,
-    "log_sha256": "604527b0b8f5937252300c599f50ba0b40f969fdb961dce987757f2728ed711f"
+    "log_sha256": "eb6499512cc83de08a935c47b73f27b0db09fece7de58232d66b4c4bab05e7cd",
+    "tested_commit": "a0ed595bef3c303337acc4b2ae49847eb5a7ce30"
   },
   "python_tests": {
     "command": [
@@ -64,7 +65,7 @@
     "pythonpath": "tools/reference",
     "passed": 78,
     "failed": 0,
-    "log_sha256": "9406d44730747d50e06ab8029e828bff90bc1320086951918d387781c39d74a5"
+    "log_sha256": "9acb2272d20d05e7007d755054f318c43a44b365f44a0a08783fce313e4d2b1e"
   },
   "initial_comparator_failure": {
     "source_sha256": "0fe6741c3841e7844e67e954f25c9a5a05ee03c5d5f6d928b7284632e2abfab9",
@@ -82,6 +83,13 @@
       "report": "84ffeb64-report.json.gz",
       "build": "84ffeb64-build.json",
       "verification": "verification-84ffeb64.json",
+      "current_runtime_credit": false
+    },
+    "pre-policy": {
+      "producer": "88da937207b11078d76b63a1e95eba3798ce053b",
+      "report": "88da9372-report.json.gz",
+      "build": "88da9372-build.json",
+      "verification": "verification-88da9372.json",
       "current_runtime_credit": false
     }
   }

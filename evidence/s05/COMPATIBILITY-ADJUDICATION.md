@@ -158,7 +158,7 @@ ran serially.
 **The [three signed schedules](denial-corpus-8564f04e/README.md) exercised
 71 of 97 Q040 corpus IDs.** The [complementary handoff](denial-handoff/README.md)
 ran the other 26 questions in both orders with live authority, 52 fresh processes,
-142 resolver replies, 142 interleaved local authority replies and 442 physical peer exchanges at `88da9372`. Three difference categories and eight
+142 resolver replies, 142 interleaved local authority replies and 442 physical peer exchanges at `a0ed595b`. Three difference categories and eight
 scope gaps remain open, with no new accepted-ID credit. The [DNAME correction](dname-resolution/README.md)
 now returns authenticated NOERROR cold and warm; its pre-fix SERVFAIL is separately archived. The separate [child-completion control](insecure-child-control/README.md)
 verifies unsigned MX completion and rejects incomplete or signed-child mismatches

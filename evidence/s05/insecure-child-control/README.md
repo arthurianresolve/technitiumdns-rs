@@ -14,7 +14,7 @@ is independently checked by dnspython before the daemon starts; only synthetic
 projections, hashes and public build metadata enter Git. Private keys and raw
 captures remain local.
 
-The [capture at `88da9372`](report.json.gz) uses a fresh, source-bound fixture-root
+The [capture at `a0ed595b`](report.json.gz) uses a fresh, source-bound fixture-root
 daemon and eight independent trust roots. Four profiles run in both checked-first
 and unchecked-first order. Five reads per process test cold and warm lookup,
 the other CD setting, and retention of the first setting. Each resolver reply
@@ -58,7 +58,7 @@ a fresh daemon and new captures.
 ## Runtime and historical cohorts
 
 The current [build receipt](build.json) and [verification record](verification.json)
-bind the full runtime after the TTL and bounded SIEVE changes. The verifier
+bind the full runtime after the TTL, bounded SIEVE and filtering changes. The verifier
 separately pins the report, executable and transitive capture dependencies.
 The accompanying [denial handoff](../denial-handoff/README.md) was repeated
 against the same frozen executable.
@@ -69,6 +69,14 @@ The earlier TTL-era [report](84ffeb64-report.json.gz),
 Explicit historical replay checks them against that producer and cannot
 qualify the current runtime. Neither capture metadata nor a historical source
 SHA can select replacement expectations.
+
+The [pre-filtering report](88da9372-report.json.gz),
+[build receipt](88da9372-build.json) and
+[verification record](verification-88da9372.json) likewise preserve the successful
+`88da9372` observations. The live `dev` branch advanced to `ef475e9c` during
+verification, so the daemon was rebuilt and the capture repeated at the merged
+`a0ed595b` runtime. Both historical cohorts require explicit selection and
+retain zero current-runtime credit.
 
 The offline verifier and mutation tests use the Python standard library:
 

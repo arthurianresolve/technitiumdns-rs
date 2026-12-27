@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "role": "stock",
-  "source_commit": "88da937207b11078d76b63a1e95eba3798ce053b",
+  "source_commit": "a0ed595bef3c303337acc4b2ae49847eb5a7ce30",
   "runtime_source": {
     "schema": 1,
     "objects": {
-      "crates": "4139b081e4641cdad04d9383f93b0f9f8a3d3db3",
+      "crates": "03e028f6c555582a415d7c0a6c3dac4f35d212f6",
       "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
       "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
       "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
@@ -96,9 +96,9 @@
       "fresh": false
     }
   ],
-  "clean_log_sha256": "7d20d1c842d46372fc71e8a5285c7266e3d75b5bba465b2fc6aba203eff86325",
+  "clean_log_sha256": "cc08a9454483936e53320c389395755b124559ba1e3a08b7ea04170088608f8a",
   "source_root_sha256": "fc064764e73aa0debde88d3025e8c548d075657aba7c51cd33b3e487d71fe8c0",
-  "binary_sha256": "1db7fa2a1b63e6b0676d3c7afcc9947fc4c2c865b0b717096a53c1eb33bbfd8c",
+  "binary_sha256": "6a526c34b0af11c6d031f9fe0605bc6345a03b90363e7e7184cfdbb1e66d5dfa",
   "cargo_lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
@@ -123,6 +123,6 @@
   ],
   "isolated_target": true,
   "exit_code": 0,
-  "build_log_sha256": "5b36bccd7d3850d6f3fd2d69f917dc2f97947d1c51c01c6bfc565b802a20b909",
-  "artifact_sha256": "4798443f10a53370e246ecd2241455e515e5990686aa7d2f74c4451773681822"
+  "build_log_sha256": "08b68ebface7fda37bd32ac807cd233f1ed5e21fb6b08ccd66bf330004f69cea",
+  "artifact_sha256": "8f3a05809e2e310d3eb3abbbb5fad86cf013444e3d64b06534bb057e32370db5"
 }

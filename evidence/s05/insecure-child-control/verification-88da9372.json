@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "tested_commit": "88da937207b11078d76b63a1e95eba3798ce053b",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "4139b081e4641cdad04d9383f93b0f9f8a3d3db3",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "case": "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral",
+  "stock_binary_sha256": "1db7fa2a1b63e6b0676d3c7afcc9947fc4c2c865b0b717096a53c1eb33bbfd8c",
+  "stock_build_sha256": "1eddd081e68ed506db7d30ccc72ca448a0b9bfc1ae602b318138d4e0b2df8141",
+  "inputs_sha256": "49cb86236535bc2d1e7514b17d7e2b7a07fb40c492f5c7baf4e6c9df4bbd7c63",
+  "report_sha256": "b9facf7e7925c79f2b06a8bcb9c8f2141d53c2010e44bdd40ad319663bef5d7b",
+  "control": {
+    "processes": 8,
+    "question_ids": 1,
+    "replies": 40,
+    "local_authority_replies": 40,
+    "peers": 104,
+    "accepted_new_ids": 0
+  },
+  "denial_handoff": {
+    "processes": 52,
+    "question_ids": 26,
+    "replies": 142,
+    "local_authority_replies": 142,
+    "peers": 442,
+    "accepted_new_ids": 0,
+    "report_sha256": "bb4beadd46e8f00dd23d5f2a1c39db386c96d19131973042f26589d24f3850a3"
+  },
+  "workspace": {
+    "command": [
+      "python3",
+      "-B",
+      "tools/run_workspace_tests.py"
+    ],
+    "passed": 1142,
+    "failed": 0,
+    "ignored": 16,
+    "log_sha256": "604527b0b8f5937252300c599f50ba0b40f969fdb961dce987757f2728ed711f"
+  },
+  "python_tests": {
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "test_insecure_child",
+      "test_insecure_child_sources",
+      "test_denial_handoff",
+      "test_handoff_source_scope",
+      "test_archive_qualification",
+      "test_s05_followups",
+      "test_evidence_freshness",
+      "test_compat_deviations"
+    ],
+    "pythonpath": "tools/reference",
+    "passed": 78,
+    "failed": 0,
+    "log_sha256": "9406d44730747d50e06ab8029e828bff90bc1320086951918d387781c39d74a5"
+  },
+  "initial_comparator_failure": {
+    "source_sha256": "0fe6741c3841e7844e67e954f25c9a5a05ee03c5d5f6d928b7284632e2abfab9",
+    "log_sha256": "153ae311402609d6b4156656925561e7ea64bd89b8c06fc18206094f2d38fe56",
+    "assumption": "All NOERROR replies must omit EDE.",
+    "correction": "The pre-existing S05-NEGATIVE-SEMANTIC contract permits CD inspection with EDE 6 after a checked failure is known; RFC 8914 diagnostics are independent of RCODE. No capture bytes or server behavior changed.",
+    "contract_commit": "84ffeb6441ae7e2dbc41078e4828569c634d8e7a",
+    "contract_source": "technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv",
+    "contract_id": "S05-NEGATIVE-SEMANTIC"
+  },
+  "review_status": "Independent review, raw-referral disposition, accepted corpus IDs, structural coverage and slice acceptance remain open. No aggressive synthesis is enabled.",
+  "archived_cohorts": {
+    "pre-sieve": {
+      "producer": "84ffeb6441ae7e2dbc41078e4828569c634d8e7a",
+      "report": "84ffeb64-report.json.gz",
+      "build": "84ffeb64-build.json",
+      "verification": "verification-84ffeb64.json",
+      "current_runtime_credit": false
+    }
+  }
+}

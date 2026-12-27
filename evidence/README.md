@@ -13,13 +13,13 @@ matches configured UDP and DoT replies, including warm TTLs. The
 [forwarding replay](s05/integrated-forwarder-7d5d2f89/README.md) passes
 after [bounding SIEVE scans](s05/sieve-pressure-7d5d2f89/README.md).
 The broader verifier next requires a fresh S03 source inventory.
-The [denial handoff](s05/denial-handoff/README.md) was repeated at `88da9372`,
+The [denial handoff](s05/denial-handoff/README.md) was repeated at `a0ed595b`,
 with 52 fresh daemons, 142 resolver replies, 142 authority controls and 442
 physical exchanges. The separate [insecure-child control](s05/insecure-child-control/README.md)
 adds eight fresh daemons, 40 resolver replies, 40 authority controls and 104
 exchanges, covering complete iterative lookup and checked/CD isolation. Its
 [verification record](s05/insecure-child-control/verification.json) records
-1,142 passing workspace tests, zero failures, 16 explicit ignores and 78
+1,149 passing workspace tests, zero failures, 16 explicit ignores and 78
 focused evidence tests. Historical cohorts keep their original identities;
 bare-referral disposition, original comparisons and independent review remain
 open. See the
