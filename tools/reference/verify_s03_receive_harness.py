@@ -53,6 +53,7 @@ def validate(report, *, current=True):
     for key, path in (('source_sha256', paths[0]), ('harness_sha256', paths[1]), ('collector_sha256', COLLECTOR)):
         require(report[key] == report['inputs'][path], 'receive source identity differs')
     selected = tool.locations(sources[paths[0]].decode())
+    tool.check_binding(sources[paths[1]].decode())
     require(report['source_sites'] == selected, 'receive source coordinates differ')
     build = report['build']
     require(report['profile'] == 'nightly optimized release harness'
@@ -63,7 +64,7 @@ def validate(report, *, current=True):
             and all(digest(build[key]) for key in ('binary_sha256', 'build_log_sha256',
                                                   'harness_lock_sha256', 'manifest_sha256', 'harness_overlay_sha256'))
             and build['fresh_harness'] is True
-            and build['harness_overlay_sha256'] == hashlib.sha256(tool.harness_source(sources[paths[1]].decode()).encode()).hexdigest()
+            and build['harness_overlay_sha256'] == report['harness_sha256']
             and report['binary_sha256'] == build['binary_sha256'], 'receive build identity differs')
     profiles, processes = set(), set()
     for rows in (report['observations'], report['repeated_observations']):

@@ -60,11 +60,24 @@ def locations(text):
     return found
 
 
-def harness_source(text):
-    original = '#[path = "../../crates/tdns-transport/src/udp_destination.rs"]'
-    if text.count(original) != 1:
+def check_binding(text):
+    module = '../../' + SOURCE.relative_to(ROOT).as_posix()
+    if text.count(f'#[path = "{module}"]') != 1:
         raise ValueError('receive harness module binding differs')
-    return text.replace(original, f'#[path = "{SOURCE}"]')
+    return module
+
+
+def prepare_harness():
+    # Both tools/decision-coverage and .reference/<run> are two levels
+    # below the checkout. Preserve the exact source bytes in each fresh crate.
+    module = check_binding(RUST.read_text())
+    parent = ROOT / '.reference'
+    parent.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix='s03-udp-receive.', dir=parent))
+    if (output / module).resolve(strict=True) != SOURCE.resolve(strict=True):
+        raise ValueError('receive harness module resolves outside the captured source')
+    shutil.copyfile(RUST, output / 'harness.rs')
+    return output
 
 
 def branch(report, location, marker):
@@ -161,7 +174,7 @@ def replay(output):
             or sha(output / 'Cargo.lock') != build['harness_lock_sha256']
             or sha(output / 'Cargo.toml') != build['manifest_sha256']
             or sha(output / 'harness.rs') != build['harness_overlay_sha256']
-            or (output / 'harness.rs').read_text() != harness_source(RUST.read_text())
+            or (output / 'harness.rs').read_bytes() != RUST.read_bytes()
             or sha(binary) != build['binary_sha256']):
         raise ValueError('receive replay build identity differs')
     artifacts = [json.loads(line) for line in (output / 'build.jsonl').read_text().splitlines() if line.startswith('{')]
@@ -226,8 +239,7 @@ def main():
         if hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)).hexdigest() != digest:
             raise ValueError(f'receive collector input is not committed: {path}')
     selected = locations(SOURCE.read_text())
-    output = Path(tempfile.mkdtemp(prefix='s03-udp-receive.', dir=ROOT / '.reference'))
-    (output / 'harness.rs').write_text(harness_source(RUST.read_text()))
+    output = prepare_harness()
     manifest = output / 'Cargo.toml'
     manifest.write_text(f'''[package]
 name = "s03-udp-receive"
@@ -239,7 +251,7 @@ rust-version = "1.99.1"
 
 [[bin]]
 name = "s03-udp-receive"
-path = "{output / 'harness.rs'}"
+path = "harness.rs"
 
 [dependencies]
 libc = "=0.2.191"
@@ -264,9 +276,9 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
                  and row.get('executable') and row['target']['name'] == 's03-udp-receive']
     if artifact['fresh'] is not False:
         raise ValueError('receive harness reused a preceding build')
-    binary = Path(artifact['executable'])
+    binary = output / 'binary'
+    shutil.copy2(artifact['executable'], binary)
     binary_digest = sha(binary)
-    shutil.copy2(binary, output / 'binary')
     observations = []
     repeated = []
     for repetition in (1, 2):

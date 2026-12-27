@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -20,15 +21,27 @@ SPEC.loader.exec_module(collector)
 
 
 class ReceiveHarnessSourceTests(unittest.TestCase):
-    def test_build_overlay_only_rebinds_the_original_module(self):
+    def test_fresh_checkouts_compile_the_same_harness_bytes(self):
+        with tempfile.TemporaryDirectory() as work:
+            for name in ('first', 'another checkout'):
+                root = Path(work) / name
+                source = root / collector.SOURCE.relative_to(ROOT)
+                source.parent.mkdir(parents=True)
+                source.touch()
+                with patch.multiple(collector, ROOT=root, SOURCE=source):
+                    output = collector.prepare_harness()
+                    harness = output / 'harness.rs'
+                    self.assertEqual(harness.read_bytes(), collector.RUST.read_bytes())
+                    module = collector.check_binding(harness.read_text())
+                    self.assertEqual((output / module).resolve(), source)
+                    self.assertNotEqual(collector.prepare_harness(), output)
+
+    def test_missing_or_ambiguous_binding_is_rejected(self):
         original = collector.RUST.read_text()
-        result = collector.harness_source(original)
         before = '#[path = "../../crates/tdns-transport/src/udp_destination.rs"]'
-        after = f'#[path = "{collector.SOURCE}"]'
-        self.assertEqual(result.replace(after, before), original)
         for source in (original + original, original.replace(before, 'mod different;')):
             with self.assertRaisesRegex(ValueError, 'module binding differs'):
-                collector.harness_source(source)
+                collector.check_binding(source)
 
     def test_locations_follow_source_and_reject_ambiguous_conditions(self):
         text = collector.SOURCE.read_text()
