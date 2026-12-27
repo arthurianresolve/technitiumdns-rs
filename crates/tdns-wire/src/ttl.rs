@@ -1,6 +1,24 @@
-//! Zone-file TTL conversion against the pinned Technitium reference.
+//! Zone-file TTL conversion and cached reply lifetimes.
 
 use std::fmt::{self, Write};
+use std::time::Duration;
+
+/// Advertise the remaining record lifetime as Technitium's `DnsResourceRecord.TTL`
+/// does. Its `Convert.ToUInt32` rounds to the nearest second, with exact halves
+/// going to the even integer. Round the remainder per record, since 59.5 becomes
+/// 60 while 58.5 becomes 58 for the same elapsed half-second.
+///
+/// This is a wire value only. A live entry can advertise zero in its last half
+/// second. Cache expiry, stale eligibility and refresh use the unrounded age.
+pub fn remaining_ttl(ttl: u32, elapsed: Duration) -> u32 {
+    let remaining = Duration::from_secs(u64::from(ttl)).saturating_sub(elapsed);
+    let seconds = remaining.as_secs() as u32;
+    match remaining.subsec_nanos().cmp(&500_000_000) {
+        std::cmp::Ordering::Less => seconds,
+        std::cmp::Ordering::Equal => seconds + (seconds & 1),
+        std::cmp::Ordering::Greater => seconds + 1,
+    }
+}
 
 const UNITS: [(u32, char); 5] = [
     (604_800, 'w'),

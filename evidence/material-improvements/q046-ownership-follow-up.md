@@ -1,25 +1,76 @@
 # Q046 ownership follow-up
 
-Case: `S01-RESOURCE-001`. This follow-up closes the candidate ownership-check
-gap called out by the Q046 question. It does not change the pinned-original
-comparison or approve the pending `S01-RESOURCE-NATIVE-REPEAT` deviation.
+For `S01-RESOURCE-001`, [two Rust captures](candidate-resource-comparison.json)
+and [two pinned originals](original-resource-reporting/README.md) at
+`c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0` cover 13 field mappings.
+Both Rust paths use configured upstreams. The original built-in iterative
+schedule has its own [retry accounting](original-resource-reporting/README.md#why-the-native-repeat-observation-changed).
 
-## Explicit-peer disconnect and rejoin
+## Disconnect and rejoin
 
-The daemon regression in
-[`transport_counters.rs`](../../crates/tdnsd/tests/transport_counters.rs)
-holds an explicit-peer UDP exchange while two TCP clients join it. It samples
-one active operation, one shared flight and two waiters. After both client
-connections close, the waiters return to zero while the worker and flight stay
-owned. A UDP client then rejoins the retained flight. The held peer response
-completes that client from the same exchange, the flight drains, and a warm
-lookup reuses the cached answer without another peer query. The test samples
-the report throughout and retains the existing clean and unfinished-work
-shutdown cases.
+Each [daemon test](../../crates/tdnsd/tests/q046_resource_comparison.rs)
+starts a new daemon with a [controlled peer](../../crates/tdnsd/tests/support/q046_peer.rs).
+The native resolver and explicit forwarder each ran the same UDP and DoT
+schedules as the corresponding original configured server. Rejoin and warm replies on all four Rust routes
+matched the corresponding original replies byte for byte. Each used one upstream query and zero additional queries on
+release and warm lookup.
 
-This is candidate-only ownership evidence for an explicit UDP route. It does
-not establish protocol parity with the original explicit DoT capture or assert
-matching physical socket counts.
+| Checkpoint | Original established TCP clients | Rust resolver waiters | Shared flights on each side |
+|---|---:|---:|---:|
+| Two TCP callers | 2 | 2 | 1 |
+| First close, 100 ms later | 1 | 2 | 1 |
+| Both closed, 1,750 ms later | 0 | 0 | 1 |
+| UDP rejoin | 0 | 1 | 1 |
+| Answer released | 0 | 0 | 0 |
+
+The original observer counted established connections. Rust ingress can wait for
+a handler after TCP closure. The Rust client deadlines are 1,200 ms and
+both expired before the third caller joined. The flight and worker remained
+owned even when there were no waiters. The observation establishes retention
+and rejoin without implying immediate cancellation or identical waiter counts.
+
+In the separate deadline schedule, both servers returned SERVFAIL and EDE 0
+to the first caller, then identical survivor and rejoin replies from one
+exchange. Rust's waiter sequence was 2, 1, 2, 0, 0 through shutdown. Only
+Rust repeated this schedule warm. The original used iterative UDP and Rust
+used configured UDP for this schedule.
+
+## DoT scope
+
+A warm cache hit alone cannot establish connection reuse. After sampling
+the idle connection, both servers answered a second unique question over
+the existing authenticated stream, with one accept and two peer questions.
+The checker verifies the second reply wire. Rust rejects reconnects and
+verifies peer closure on shutdown. Global and per-upstream reservations and
+claims stayed at one while held and idle and fell to zero at shutdown. The
+upstream registration can outlive a claim. Rust reported quiescence only
+after release of managed ownership.
+
+An early Rust DoT pilot returned SERVFAIL because the harness coupled TLS
+trust to DNSSEC validation of an unsigned synthetic zone. Both fixtures
+now disable DNSSEC for this schedule while retaining TLS trust and hostname
+checks. The match covers this held request, reuse and response schedule.
+The original forced idle maintenance and Rust shutdown checks exercise
+different cleanup mechanisms. Retirement timing, process socket totals and
+full iterative parity remain outside this comparison.
+
+## Cached reply TTLs
+
+In the pre-fix pilot, the original returned 59 and both Rust paths returned
+60 after the 500 ms quiet window and a sample. Rust subtracted whole elapsed
+seconds. The pinned [record getter](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ResourceRecords/DnsResourceRecord.cs#L681-L698)
+rounds remaining seconds to nearest with ties to even. The [wire helper](../../crates/tdns-wire/src/ttl.rs)
+now applies that rule per record in native and explicit forwarding, including
+cached validation results. At exactly 500 ms, 59.5 rounds to 60 and 58.5 to
+58. Just beyond that boundary, 59.5 has fallen below the midpoint and rounds
+to 59. Cache expiration, refresh, stale TTLs and signature deadlines remain
+independent of this presentation rule.
+
+Both paired runs returned TTL 60 on release and 59 warm. The comparator
+rejects the previous 60-second warm result. [Boundary tests](../../crates/tdns-wire/tests/ttl.rs)
+cover ties, neighboring instants, expiry and overflow. [Rebinding tests](../../crates/tdns-wire/tests/datagram.rs)
+cover a live A or SOA that advertises zero before expiry. The change addresses
+wire compatibility. These observations measure no latency or throughput gain.
 
 ## Ownership-site coverage
 
@@ -39,36 +90,33 @@ managed counters cover project-owned reservations and claims; default Hickory
 pools, other upstream sockets and process-wide physical socket totals remain
 unmeasured.
 
-## Verification
+## Reproduction
 
-Commands used with Rust 1.99.1, `--locked`, incremental compilation disabled,
-and the Cargo target on `/mnt/rust-mcdc-ci`:
+From the clean producer revision, collect the reference first and the
+candidate second. The fixture, observer, lockfile, binary and capture digests
+are recorded in the reports. Both commands replace the local evidence files.
 
 ```sh
-export CARGO_TARGET_DIR=/mnt/rust-mcdc-ci/plan-check-target/q046-explicit-ownership
-export CARGO_INCREMENTAL=0
-export CARGO_PROFILE_DEV_DEBUG=0
-export CARGO_BUILD_JOBS=2
-cargo +1.99.1 fmt --all -- --check
-cargo +1.99.1 test --locked -p tdns-resolver --lib s01_resource_001 -- --test-threads=1
-cargo +1.99.1 test --locked -p tdns-transport --lib s01_resource_001 -- --test-threads=1
-cargo +1.99.1 test --locked -p tdnsd --test transport_counters s01_resource_001 -- --test-threads=1
-cargo +1.99.1 test --locked -p tdnsd --test connection_pool s01_resource_001 -- --test-threads=1
-cargo +1.99.1 test --locked -p tdnsd --test q046_resource_comparison q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule -- --exact
-cargo +1.99.1 clippy --locked -p tdns-resolver -p tdns-transport -p tdnsd --all-targets -- -D warnings
-python3 tools/reference/compare_q046_resource_reporting.py evidence/material-improvements/candidate-resource-report-a.json evidence/material-improvements/candidate-resource-report-b.json --original evidence/material-improvements/original-resource-reporting/observations.json --original-comparison evidence/material-improvements/original-resource-reporting/comparison.json --output-dir /mnt/rust-mcdc-ci/plan-check-target/q046-comparison --controls
+tools/reference/capture_original_resource_reporting.sh
+tools/reference/capture_q046_candidate_resource.sh
 ```
 
-Results: 12 resolver tests, 7 transport tests, 4 daemon counter tests, 1 daemon
-connection-pool test and 1 paired native lifecycle test passed. The new
-explicit-peer disconnect/rejoin case also passed in a standalone focused run.
-Formatting and strict all-target Clippy passed for the three affected crates.
-The paired Q046 comparator revalidated 11 field mappings, both existing
-candidate captures and rejection of all 4 negative controls. Those captures
-retain their recorded producer revision; they are not current-source captures.
-The Rust checks ran against the candidate worktree based on `594ab6c8`, with
-the source changes in this follow-up present.
+For offline replay from the repository root, use the published reports.
+The comparator validates both original trials, repeats the original controls
+and compares each Rust run with its corresponding original.
 
-Candidate ownership coverage is now present for the listed S01 sites.
-Independent review of the original comparison and deviation, unmeasured owners,
-decision coverage and the S01 slice acceptance record remain outstanding.
+```sh
+base=evidence/material-improvements
+out=$(mktemp -d)
+python3 -B tools/reference/compare_q046_resource_reporting.py \
+  "$base/candidate-resource-report-a.json" "$base/candidate-resource-report-b.json" \
+  --original "$base/original-resource-reporting/observations.json" \
+  --original-comparison "$base/original-resource-reporting/comparison.json" \
+  --output-dir "$out" --controls
+cmp "$base/candidate-resource-comparison.json" "$out/candidate-resource-comparison.json"
+```
+
+Each candidate run sampled 35 checkpoints and the replay rejected 25
+candidate mutations and 14 original mutations. The [checkpoint](REQUALIFICATION-CHECKPOINT.md)
+records the workspace checks. Independent review, unmeasured owners,
+condition-level coverage and S01 acceptance remain open.

@@ -18,5 +18,9 @@
   "deadline_survivor_start_delay_ms": 600,
   "forwarder_timeout_ms": 6000,
   "join_observation_ms": 100,
-  "cancel_observation_ms": 1750
+  "cancel_observation_ms": 1750,
+  "udp_listener": "127.0.0.13:54182",
+  "udp_peer": "192.0.2.15:8854",
+  "udp_host": "udp.resource.fixture",
+  "udp_name": "held-udp.resource.fixture.example.com"
 }

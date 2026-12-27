@@ -1,6 +1,6 @@
 //! DNS packet framing and the boundary between private records and client replies.
 
-use std::{fmt, net::IpAddr};
+use std::{fmt, net::IpAddr, time::Duration};
 
 use hickory_proto::ProtoError;
 use hickory_proto::op::{Edns, Header, Message, MessageType, OpCode, Query};
@@ -13,6 +13,7 @@ use hickory_proto::serialize::binary::{
 use ipnet::IpNet;
 
 use crate::private_rdata::{PrivateRdata, PrivateRdataError};
+use crate::ttl::remaining_ttl;
 
 mod ecs_wire;
 mod policy;
@@ -153,7 +154,12 @@ impl Datagram {
     /// Apply an HTTP Age value to DNS records before a DoH reply is returned
     /// or admitted to the resolver cache. OPT is not a resource record here.
     pub fn age_resource_records(&mut self, age_seconds: u64) {
-        let age = u32::try_from(age_seconds).unwrap_or(u32::MAX);
+        self.age_cached_records(Duration::from_secs(age_seconds));
+    }
+
+    /// Render each cached record with its own rounded remaining lifetime.
+    /// The OPT pseudo-record carries flags and is excluded from TTL aging.
+    pub fn age_cached_records(&mut self, elapsed: Duration) {
         for record in self
             .0
             .answers
@@ -161,7 +167,7 @@ impl Datagram {
             .chain(self.0.authorities.iter_mut())
             .chain(self.0.additionals.iter_mut())
         {
-            record.ttl = record.ttl.saturating_sub(age);
+            record.ttl = remaining_ttl(record.ttl, elapsed);
         }
     }
 
@@ -858,6 +864,23 @@ impl Datagram {
         age_seconds: u64,
         server_limit: u16,
     ) -> Option<Self> {
+        self.rebind_cached_unsigned_a_after(
+            original_request,
+            new_request,
+            Duration::from_secs(age_seconds),
+            server_limit,
+        )
+    }
+
+    /// Like [`Self::rebind_cached_unsigned_a`] with subsecond age.
+    /// Reject actual expiry before rounding the TTL for the client.
+    pub fn rebind_cached_unsigned_a_after(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        elapsed: Duration,
+        server_limit: u16,
+    ) -> Option<Self> {
         let ttl = self.cacheable_unsigned_a_ttl(original_request)?;
         if self.0.queries != new_request.0.queries
             || new_request.0.metadata.checking_disabled
@@ -867,7 +890,7 @@ impl Datagram {
                 .as_ref()
                 .is_some_and(|edns| edns.flags().dnssec_ok)
             || new_request.request_ecs().is_err()
-            || age_seconds >= u64::from(ttl)
+            || elapsed >= Duration::from_secs(u64::from(ttl))
             || server_limit < 512
         {
             return None;
@@ -875,7 +898,7 @@ impl Datagram {
         let mut reply = self.clone();
         reply.0.metadata.id = new_request.id();
         reply.0.queries.clone_from(&new_request.0.queries);
-        reply.0.answers[0].ttl = ttl - u32::try_from(age_seconds).ok()?;
+        reply.0.answers[0].ttl = remaining_ttl(ttl, elapsed);
         // Client-specific OPT fields cannot be replayed from the first user.
         reply.0.edns = new_request
             .0
@@ -897,10 +920,27 @@ impl Datagram {
         age_seconds: u64,
         server_limit: u16,
     ) -> Option<Self> {
+        self.rebind_cached_unsigned_negative_after(
+            original_request,
+            new_request,
+            Duration::from_secs(age_seconds),
+            server_limit,
+        )
+    }
+
+    /// Like [`Self::rebind_cached_unsigned_negative`] with subsecond age.
+    /// Reject actual expiry before rounding the TTL for the client.
+    pub fn rebind_cached_unsigned_negative_after(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        elapsed: Duration,
+        server_limit: u16,
+    ) -> Option<Self> {
         let ttl = self.cacheable_unsigned_negative_ttl(original_request)?;
         if self.0.queries != new_request.0.queries
             || !new_request.eligible_unsigned_a_cache_query()
-            || age_seconds >= u64::from(ttl)
+            || elapsed >= Duration::from_secs(u64::from(ttl))
             || server_limit < 512
         {
             return None;
@@ -908,7 +948,7 @@ impl Datagram {
         let mut reply = self.clone();
         reply.0.metadata.id = new_request.id();
         reply.0.queries.clone_from(&new_request.0.queries);
-        reply.0.authorities[0].ttl = ttl - u32::try_from(age_seconds).ok()?;
+        reply.0.authorities[0].ttl = remaining_ttl(ttl, elapsed);
         if let Some(edns) = reply.0.edns.as_mut() {
             edns.options_mut().remove(EdnsCode::Subnet);
         }

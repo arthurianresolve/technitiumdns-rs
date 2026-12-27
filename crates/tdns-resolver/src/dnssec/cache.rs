@@ -55,7 +55,7 @@ impl Outcome {
         }
     }
 
-    fn warm_reply(&self, request: &Datagram, limit: u16, age: u64) -> Option<Datagram> {
+    fn warm_reply(&self, request: &Datagram, limit: u16, age: Duration) -> Option<Datagram> {
         match self {
             Self::Validated(value) if value.cache_ttl().is_some() => {
                 value.client_reply_aged(request, limit, age, false).ok()
@@ -66,7 +66,7 @@ impl Outcome {
                     return None;
                 }
                 let mut wire = Datagram::decode(&response.to_vec().ok()?).ok()?;
-                wire.age_resource_records(age);
+                wire.age_cached_records(age);
                 let response = DnsResponse::from_buffer(wire.encode_public().ok()?).ok()?;
                 let error = ValidationError::BogusAnswer {
                     response: Box::new(response),
@@ -216,12 +216,10 @@ impl ValidatingUdpForwarder {
             {
                 state.bytes -= expired.charge;
             }
-            state.entries.get(&key).map(|entry| {
-                (
-                    entry.outcome.clone(),
-                    now.duration_since(entry.stored_at).as_secs(),
-                )
-            })
+            state
+                .entries
+                .get(&key)
+                .map(|entry| (entry.outcome.clone(), now.duration_since(entry.stored_at)))
         };
         if let Some((outcome, age)) = cached
             && let Some(reply) = outcome.warm_reply(request, self.server_limit, age)

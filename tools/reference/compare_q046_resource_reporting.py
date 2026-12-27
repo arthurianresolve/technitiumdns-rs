@@ -1,330 +1,397 @@
 #!/usr/bin/env python3
-"""Compare current Rust Q046 resource telemetry with pinned-original observations."""
+"""Replay the Q046 synthetic captures without starting either server."""
 from __future__ import annotations
 
 import argparse
 import copy
-import hashlib
 import json
 from pathlib import Path
 import re
 import sys
 
-
-class ComparisonError(ValueError):
-    pass
-
-
-def fail(message: str) -> None:
-    raise ComparisonError(message)
+import compare_original_resource_reporting as reference
+from compare_original_resource_reporting import EvidenceError, expect, fail, reply_ttl, sha
 
 
-def read_json(path: Path) -> dict:
-    try:
-        value = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as error:
-        fail(f"cannot read JSON evidence {path}: {error}")
-    if not isinstance(value, dict):
-        fail(f"evidence root is not an object: {path}")
-    return value
+CASE = "S01-RESOURCE-001"
+ROUTES = {
+    "native_udp": "explicit_udp", "explicit_udp": "explicit_udp",
+    "native_dot": "explicit_dot", "explicit_dot": "explicit_dot",
+}
+HELD = {"two_callers": 2, "after_first_disconnect": 2, "after_both_disconnect": 0, "after_rejoin": 1}
+DEADLINE = {"two_deadline_callers": 2, "survivor_waiting_after_deadline": 1, "after_rejoin": 2}
+NATIVE = "native_resource_budget"
+FORWARDER = "forwarder_resource_budget"
 
 
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def fields(line: str) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for token in line.split()[1:]:
-        if "=" not in token:
-            continue
-        key, value = token.split("=", 1)
-        if value in ("true", "false"):
-            result[key] = value == "true"
-        elif value.isdecimal():
-            result[key] = int(value)
-        else:
-            result[key] = value
+def unique_fields(pairs: list[tuple]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            fail(f"duplicate field {key}")
+        result[key] = value
     return result
 
 
-def sample_fields(sample: dict, prefix: str) -> dict[str, object]:
-    lines = sample.get("samples")
-    if not isinstance(lines, dict):
-        fail("candidate sample collection is missing")
-    matching = [line for line in lines.get("lines", []) if line.startswith(prefix)]
-    if len(matching) != 1:
-        fail(f"expected one {prefix} line, got {len(matching)}")
-    return fields(matching[0])
+def read_json(path: Path) -> dict:
+    value = json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
+    if not isinstance(value, dict):
+        fail(f"expected a JSON object in {path}")
+    return value
 
 
-def native_fields(sample: dict) -> dict[str, object]:
-    line = sample.get("native")
-    if not isinstance(line, str) or not line.startswith("native_resource_budget version=4 "):
-        fail("candidate native resource schema is missing or changed")
-    return fields(line)
+def digest(value: str, length: int = 64) -> str:
+    if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{length}}}", value):
+        fail(f"invalid {length}-character digest")
+    return value
 
 
-def original_sample(trial: dict, server: str, phase: str) -> dict:
-    matches = [sample for sample in trial.get("samples", [])
-               if sample.get("server") == server and sample.get("phase") == phase]
-    if len(matches) != 1:
-        fail(f"original sample {server}/{phase} is missing or duplicated")
-    return matches[0]
+def original_records(trial: dict) -> list[dict]:
+    """Restore record boundaries from the published original-only observations."""
+    return [
+        dict(trial["capture_metadata"], configured=trial["configured"], runtime=trial["reference_runtime"]),
+        trial["queue_pressure"], *trial["lifecycle"].values(), *trial["warm"].values(),
+        trial["tls_reuse"], trial["tls_retirement"],
+        *(dict(row, record="sample") for row in trial["samples"]),
+    ]
 
 
-def stable_candidate_projection(capture: dict) -> dict:
+def validate_original(original: dict, comparison: dict, observation_sha: str) -> None:
+    expect(original, "original", schema="q046-original-observations-v2", case_id=CASE)
+    source = original["source_digests"]
+    expect(comparison, "original comparison", schema="q046-original-comparison-v2", case_id=CASE,
+           observations_sha256=observation_sha, capture_sha256=original["capture_sha256"],
+           source_commit=digest(original["source_commit"], 40), independent_review="pending",
+           dns_server_commit=source["dns_server"], technitium_library_commit=source["technitium_library"],
+           dotnet_sdk="10.0.405", runner_dll_sha256=digest(source["runner_dll_sha256"]),
+           input_sha256=digest(source["input_sha256"]))
+    fixture = "evidence/material-improvements/original-resource-input.json"
+    expect(source, "observer", dotnet_sdk=comparison["dotnet_sdk"],
+           input_sha256=source["observer_sources"][fixture])
+    if set(original["trials"]) != {"a", "b"} or set(original["capture_sha256"]) != {"a", "b"}:
+        fail("expected two original trials")
+    if len({digest(h) for h in original["capture_sha256"].values()}) != 2:
+        fail("original capture digests are identical")
+    namespaces, projections = [], []
+    for label in ("a", "b"):
+        trial = original["trials"][label]
+        records = original_records(trial)
+        report = reference.validate(records)
+        metadata = report["metadata"]
+        expect(metadata, label, dns_server=source["dns_server"], technitium_library=source["technitium_library"])
+        namespaces.append(metadata["netns"])
+        projections.append(reference.deterministic_projection(report))
+        if set(trial["lifecycle"]) != {"native", "explicit_udp", "explicit_dot", "native_deadline"} or (
+                set(trial["warm"]) != {"explicit_udp", "explicit_dot"}):
+            fail(f"unexpected original routes for {label}")
+        for route, row in trial["lifecycle"].items():
+            expect(row, route, server="native" if route == "native_deadline" else route)
+        for route, row in trial["warm"].items():
+            expect(row, route, server=route)
+    if namespaces[0] == namespaces[1] or projections[0] != projections[1]:
+        fail("original trials lack independent, repeatable observations")
+    controls = reference.exercise_controls(original_records(original["trials"]["a"]))
+    expect(original, "original", negative_controls_rejected=controls)
+    expect(comparison, "original comparison", network_namespaces=namespaces, negative_controls_rejected=controls)
+
+
+def parse_report(lines: list[str]) -> dict:
+    """Reject duplicate lines or tokens before selecting the active resolver."""
+    if not isinstance(lines, list):
+        fail("expected a list of report lines")
+    reports = {}
+    for line in lines:
+        if not isinstance(line, str) or not line.strip():
+            fail("empty or invalid report line")
+        name, *tokens = line.split()
+        if name in reports:
+            fail(f"duplicate {name} report")
+        fields = {}
+        for token in tokens:
+            key, _, value = token.partition("=")
+            if not key or not value or key in fields:
+                fail(f"malformed or duplicate {name} field {token}")
+            if value in ("true", "false"):
+                fields[key] = value == "true"
+            elif value.isdecimal():
+                fields[key] = int(value)
+            else:
+                fields[key] = value
+        reports[name] = fields
+    return reports
+
+
+def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held: bool) -> dict:
+    label = f"{route}/{phase}"
+    shutdown = phase == "after_shutdown"
+    native = not route.startswith("explicit_")
+    dot = route.endswith("_dot")
+    active, inactive = (NATIVE, FORWARDER) if native else (FORWARDER, NATIVE)
+    reports = parse_report(lines)
+    resources = {"resource=connection", "resource=stream", "resource=resolver_waiter"}
+    if set(reports) != resources | {active, inactive, "resource_budget", "resource_unmeasured", "client_admission"}:
+        fail(f"missing or unexpected reports at {label}")
+    general = reports["resource_budget"]
+    expect(general, label, version=3, phase="shutdown" if shutdown else "running",
+           listener_ingress_ownership="unavailable", rss_budget="unconfigured")
+    if type(general.get("rss_bytes")) is not int or general["rss_bytes"] <= 0:
+        fail(f"missing RSS in {label}")
+    expect(reports["resource_unmeasured"], label, version=2, process_rss_budget="unconfigured",
+           file_descriptor_budget="unconfigured", socket_buffer_budget="unconfigured",
+           encrypted_pool_residency="unavailable", hickory_validation_cache="unavailable",
+           non_quic_connection_retirement="unavailable")
+    expect(reports["client_admission"], label, version=1, registered_clients=0)
+    for resource in resources:
+        expect(reports[resource], label, active=0, admitted=0, rejected_global=0, rejected_client=0)
+    if set(reports[inactive]) != {"unavailable"} or reports[inactive]["unavailable"] is not True:
+        fail(f"inactive resolver is not unavailable at {label}")
+    row = reports[active]
+    owned = int(dot and not shutdown)
+    entries = 0 if held else 1 + int(dot and phase in ("after_reuse", "after_shutdown"))
+    expect(row, label, sampling="best_effort", socket_scope="project_managed",
+           quiescent=not (held or owned), waiter_limit=16, waiters_in_use=waiters,
+           cache_entry_limit=4, cache_entries=entries, failure_entries=0, failure_expiry_records=0,
+           other_upstream_connections="unavailable", managed_connections_reserved=owned,
+           managed_connections_claimed=owned, managed_connection_waiters=0,
+           managed_upstreams_registered=int(dot), managed_upstream_connection_limit=int(dot),
+           managed_upstream_connections_reserved=owned, managed_upstream_connections_claimed=owned,
+           managed_upstream_waiters=0, managed_quic_retiring_reservations=0,
+           managed_upstream_quic_retiring_reservations=0)
+    if native:
+        expect(row, label, version=4, worker_limit=1, workers_in_use=int(held), flights=int(held),
+               foreground_queue_allowance=50, foreground_flight_limit=51, worker_acquisition_waiters=0,
+               background_in_use=0, prefetch_in_use=0, refresh_in_use=0, cache_byte_limit=8192,
+               validation_reuse_entries=0, validation_reuse_reserved_bytes=0)
+    else:
+        expect(row, label, version=3, active_limit=1, active_in_use=int(held), queue_limit=50,
+               queued_in_use=0, single_flights=int(held), multi_flights=0, failure_reserved_bytes=0,
+               cache_byte_limit=16777216)
+    charge = row.get("cache_reserved_bytes")
+    if type(charge) is not int or not 0 <= charge <= row["cache_byte_limit"] or bool(charge) != bool(entries):
+        fail(f"cache ownership disagrees with entry count at {label}")
+    return row
+
+
+def validate_samples(route: str, samples: dict) -> dict:
+    held = DEADLINE if route == "deadline_rejoin" else HELD
+    drained = {"after_peer_release", "after_shutdown"}
+    if route != "deadline_rejoin":
+        drained.add("after_warm")
+    if route.endswith("_dot"):
+        drained.add("after_reuse")
+    if set(samples) != set(held) | drained:
+        fail(f"missing or unexpected {route} checkpoints")
+    return {phase: validate_sample(route, phase, lines, held.get(phase, 0), phase in held)
+            for phase, lines in samples.items()}
+
+
+def validate_candidate(capture: dict, original: dict) -> dict:
+    budgets = {}
+    for route, counterpart in ROUTES.items():
+        row = capture[route]
+        peer = original["lifecycle"][counterpart]
+        expect(row, route, **{key: peer[key] for key in (
+            "transport", "client_timeout_ms", "join_observation_ms", "cancel_observation_ms",
+            "quiet_ms", "client_request_messages_sent", "peer_queries", "surviving_udp_reply")},
+            post_release_peer_queries=peer["extra_peer_queries_after_release"])
+        reply_ttl(row["surviving_udp_reply"], counterpart)
+        expect(row["warm"], route, peer_queries=original["warm"][counterpart]["peer_queries"],
+               reply=original["warm"][counterpart]["reply"])
+        reply_ttl(row["warm"]["reply"], counterpart, warm=True)
+        if route.endswith("_dot"):
+            reuse = original["tls_reuse"]
+            expect(row["tls_reuse"], route, accepted_connections=reuse["accepted_connections"],
+                   accepted_queries=reuse["accepted_queries"], reply=reuse["reply"])
+        elif "tls_reuse" in row:
+            fail(f"unexpected TLS evidence for {route}")
+        budgets[route] = validate_samples(route, row["samples"])
+
+    deadline = capture["deadline_rejoin"]
+    peer = original["lifecycle"]["native_deadline"]
+    expect(deadline, "deadline", client_timeout_ms=peer["client_timeout_ms"],
+           survivor_start_delay_ms=peer["survivor_start_delay_ms"], first_rcode="SERVFAIL",
+           first_ede_codes=peer["tcp_timeout_ede_codes"], peer_queries=peer["peer_queries"],
+           post_release_peer_queries=peer["extra_peer_queries_after_release"],
+           survivor_reply=peer["survivor_reply"], rejoin_reply=peer["rejoin_reply"],
+           survivor_rcode="NOERROR", rejoin_rcode="NOERROR", warm_lookup_post_release_peer_queries=0)
+    reply_ttl(deadline["warm_reply"], "rejoin", warm=True)
+    budgets["deadline_rejoin"] = validate_samples("deadline_rejoin", deadline["samples"])
+    return budgets
+
+
+def stable_projection(capture: dict) -> dict:
+    """Exclude process identity and sampled RSS. Retain all other report fields."""
     projected = copy.deepcopy(capture)
-    projected.pop("capture_process_id", None)
-    for lifecycle in ("cancel_and_rejoin", "deadline_rejoin"):
-        for sample in projected[lifecycle]["samples"].values():
-            resource = next(line for line in sample["lines"]
-                            if line.startswith("resource_budget version="))
-            sample["lines"][sample["lines"].index(resource)] = re.sub(
-                r"rss_bytes=[^ ]+", "rss_bytes=<sampled>", resource)
+    del projected["capture_process_id"]
+    for route in (*ROUTES, "deadline_rejoin"):
+        for lines in projected[route]["samples"].values():
+            for i, line in enumerate(lines):
+                if line.startswith("resource_budget "):
+                    lines[i] = re.sub(r"\brss_bytes=\d+\b", "rss_bytes=<sampled>", line)
     return projected
 
 
-def validate_candidate(capture: dict, original: dict, original_comparison: dict) -> dict:
-    if capture.get("schema") != "q046-candidate-resource-capture-v1" or \
-            capture.get("case_id") != "S01-RESOURCE-001":
-        fail("candidate capture schema or case ID changed")
-    if not isinstance(capture.get("capture_process_id"), int) or \
-            not isinstance(capture.get("daemon_sha256"), str):
-        fail("candidate capture provenance is incomplete")
-    if original.get("case_id") != "S01-RESOURCE-001" or \
-            original_comparison.get("case_id") != "S01-RESOURCE-001":
-        fail("original resource comparison has the wrong case ID")
-    if original_comparison.get("independent_review") != "pending":
-        fail("original review status changed without updating this comparison")
-    if original.get("capture_sha256") != original_comparison.get("capture_sha256"):
-        fail("original observations do not bind the reviewed capture digests")
-    if len(original_comparison.get("negative_controls_rejected", [])) < 7:
-        fail("original evidence does not reject the deadline/rejoin controls")
-    if capture.get("source_commit") != original_comparison.get("source_commit"):
-        fail("candidate and original capture source commits differ from the recorded pair")
-
-    for label in ("a", "b"):
-        trial = original["trials"][label]
-        if trial["configured"]["effective_workers"] != 1 or \
-                trial["configured"]["resolver_queue_capacity"] != 50:
-            fail(f"original configured resolver limits changed in trial {label}")
-        if trial["queue_pressure"]["accepted_while_held"] != 50 or \
-                trial["queue_pressure"]["rejected_after_full"] is not True or \
-                trial["queue_pressure"]["completed_after_release"] != 50:
-            fail(f"original queue-pressure result changed in trial {label}")
-        native = trial["lifecycle"]["native"]
-        if native["client_request_messages_sent"] != 3 or \
-                native["flight_key_after_all_disconnects"] != 1 or \
-                native["extra_peer_queries_after_release"] != 1 or \
-                not isinstance(native.get("surviving_udp_reply"), str) or \
-                not native["surviving_udp_reply"]:
-            fail(f"original all-caller-disconnected observation changed in trial {label}")
-        deadline = trial["lifecycle"]["native_deadline"]
-        if deadline["client_timeout_ms"] != 1200 or \
-                deadline["survivor_start_delay_ms"] != 600 or \
-                deadline["tcp_timeout_response_rcode"] != 2 or \
-                deadline["tcp_timeout_ede_codes"] != [0] or \
-                deadline["peer_queries"] != 1 or \
-                deadline["extra_peer_queries_after_release"] != 0 or \
-                deadline["survivor_replies"] != 1 or deadline["rejoin_replies"] != 1:
-            fail(f"original 1200 ms deadline/rejoin observation changed in trial {label}")
-        for server, phase in (("native", "held_after_caller_disconnect"),
-                              ("native", "deadline_survivor_waiting"),
-                              ("native", "deadline_after_rejoin")):
-            if original_sample(trial, server, phase)["resolver_pool"]["sampled_flight_keys"] != 1:
-                fail(f"original shared flight is missing at {server}/{phase} in trial {label}")
-
-    cancel = capture.get("cancel_and_rejoin", {})
-    deadline = capture.get("deadline_rejoin", {})
-    if cancel.get("peer_queries") != 1 or cancel.get("post_release_peer_queries") != 0 or \
-            cancel.get("survivor_rcode") != "NOERROR":
-        fail("candidate cancellation/rejoin lifecycle did not complete from one peer exchange")
-    if deadline.get("client_timeout_ms") != 1200 or \
-            deadline.get("survivor_start_delay_ms") != 600 or \
-            deadline.get("first_rcode") != "SERVFAIL" or \
-            deadline.get("first_ede_codes") != [0] or \
-            deadline.get("survivor_rcode") != "NOERROR" or \
-            deadline.get("rejoin_rcode") != "NOERROR" or \
-            deadline.get("peer_queries") != 1 or \
-            deadline.get("post_release_peer_queries") != 0 or \
-            deadline.get("warm_lookup_post_release_peer_queries") != 0:
-        fail("candidate 1200 ms deadline/rejoin lifecycle differs from the frozen schedule")
-
-    cancel_samples = cancel.get("samples", {})
-    expected_cancel = {
-        "two_callers": (2, 1, 1),
-        "after_both_disconnect": (0, 1, 1),
-        "after_rejoin": (1, 1, 1),
-        "after_peer_release": (0, 0, 0),
-        "after_shutdown": (0, 0, 0),
-    }
-    for phase, (waiters, flights, workers) in expected_cancel.items():
-        if phase not in cancel_samples:
-            fail(f"candidate cancellation sample {phase} is missing")
-        sample = native_fields({"native": cancel_samples[phase]["native"]})
-        if sample.get("waiters_in_use") != waiters or sample.get("flights") != flights or \
-                sample.get("workers_in_use") != workers:
-            fail(f"candidate cancellation ownership changed in {phase}")
-        if sample.get("worker_limit") != 1 or \
-                sample.get("foreground_queue_allowance") != 50 or \
-                sample.get("foreground_flight_limit") != 51:
-            fail(f"candidate configured worker/queue fields changed in {phase}")
-
-    deadline_samples = deadline.get("samples", {})
-    expected_deadline = {
-        "two_deadline_callers": 2,
-        "survivor_waiting_after_deadline": 1,
-        "after_rejoin": 2,
-        "after_peer_release": 0,
-        "after_shutdown": 0,
-    }
-    for phase, waiters in expected_deadline.items():
-        if phase not in deadline_samples:
-            fail(f"candidate deadline sample {phase} is missing")
-        sample = native_fields({"native": deadline_samples[phase]["native"]})
-        if sample.get("waiters_in_use") != waiters:
-            fail(f"candidate deadline waiter count changed in {phase}")
-        expected_flights = 1 if waiters else 0
-        if sample.get("flights") != expected_flights:
-            fail(f"candidate deadline flight count changed in {phase}")
-        if sample.get("worker_limit") != 1 or sample.get("foreground_queue_allowance") != 50:
-            fail(f"candidate configured worker/queue fields changed in {phase}")
-
-    return {
-        "candidate": capture,
-        "original": original,
-        "original_comparison": original_comparison,
-    }
-
-
-def exercise_controls(capture: dict, original: dict, comparison: dict) -> list[str]:
-    controls = []
-    missing_ede = copy.deepcopy(capture)
-    missing_ede["deadline_rejoin"]["first_ede_codes"] = []
-    controls.append(("candidate lost original EDE 0 deadline result", missing_ede))
-    repeated = copy.deepcopy(capture)
-    repeated["cancel_and_rejoin"]["post_release_peer_queries"] = 1
-    controls.append(("candidate added a post-release peer query", repeated))
-    ended = copy.deepcopy(capture)
-    ended["cancel_and_rejoin"]["samples"]["after_both_disconnect"]["native"] = \
-        ended["cancel_and_rejoin"]["samples"]["after_peer_release"]["native"]
-    controls.append(("candidate released the shared flight after disconnect", ended))
-    missing = copy.deepcopy(capture)
-    del missing["deadline_rejoin"]["samples"]["after_rejoin"]
-    controls.append(("candidate omitted the rejoin sample", missing))
+def exercise_controls(capture: dict, original: dict) -> list[str]:
     rejected = []
-    for label, mutated in controls:
+
+    def reject(label: str, mutation) -> None:
+        changed = copy.deepcopy(capture)
+        mutation(changed)
         try:
-            validate_candidate(mutated, original, comparison)
-        except ComparisonError:
+            validate_candidate(changed, original)
+        except EvidenceError:
             rejected.append(label)
         else:
             fail(f"negative control escaped Q046 comparison: {label}")
+
+    def replace(route, phase, before, after):
+        def mutate(data):
+            lines = data[route]["samples"][phase]
+            lines[:] = [line.replace(before, after) for line in lines]
+        return mutate
+
+    for route in ROUTES:
+        reject(f"{route} post-release repeat", lambda c: c[route].update(post_release_peer_queries=1))
+        reject(f"{route} missing rejoin", lambda c: c[route]["samples"].pop("after_rejoin"))
+        reject(f"{route} warm peer work", lambda c: c[route]["warm"].update(peer_queries=1))
+    reject("wrong transport", lambda c: c["native_dot"].update(transport="udp"))
+    reject("lost rejoin answer", lambda c: c["explicit_udp"].update(surviving_udp_reply=""))
+    reject("missing deadline EDE", lambda c: c["deadline_rejoin"].update(first_ede_codes=[]))
+    reject("wrong deadline survivor ID", lambda c: c["deadline_rejoin"].update(
+        survivor_reply=c["deadline_rejoin"]["rejoin_reply"]))
+    reject("warm TTL still 60", lambda c: c["native_udp"]["warm"].update(
+        reply=c["native_udp"]["warm"]["reply"].replace("0000003b0004", "0000003c0004")))
+    reject("lost shared flight", replace("native_udp", "after_both_disconnect", "flights=1", "flights=0"))
+    reject("premature waiter release", replace("explicit_dot", "after_first_disconnect",
+                                              "waiters_in_use=2", "waiters_in_use=1"))
+    reject("released idle TLS claim", replace("native_dot", "after_warm",
+                                             "managed_connections_claimed=1", "managed_connections_claimed=0"))
+    reject("reconnected TLS peer", lambda c: c["explicit_dot"]["tls_reuse"].update(accepted_connections=2))
+    reject("upstream reservation at shutdown", replace("explicit_dot", "after_shutdown",
+        "managed_upstream_connections_reserved=0", "managed_upstream_connections_reserved=1"))
+    reject("duplicate report", lambda c: c["native_udp"]["samples"]["after_rejoin"].append(
+        c["native_udp"]["samples"]["after_rejoin"][0]))
+    reject("duplicate counter", replace("explicit_udp", "two_callers", "queued_in_use=0",
+                                        "queued_in_use=1 queued_in_use=0"))
+    reject("unavailable represented as zero", replace("native_dot", "after_shutdown",
+        "other_upstream_connections=unavailable", "other_upstream_connections=0"))
     return rejected
 
 
-def comparison_report(first: dict, second: dict, original: dict,
-                      original_comparison: dict, captures: tuple[Path, Path], controls: list[str]) -> dict:
-    reference = original["trials"]["a"]
-    candidate = first
-    original_native = reference["lifecycle"]["native"]
-    original_deadline = reference["lifecycle"]["native_deadline"]
-    candidate_cancel = candidate["cancel_and_rejoin"]
-    candidate_deadline = candidate["deadline_rejoin"]
-    candidate_native = native_fields({
-        "native": candidate_cancel["samples"]["two_callers"]["native"]
-    })
-    original_queue = original_sample(
-        reference, "native", "held_after_caller_disconnect"
-    )["resolver_pool"]["sampled_queue_occupancy"]
+def field_mapping(trial: dict, budgets: dict) -> list[dict]:
+    """Pair only like units. Keep unobserved, unconfigured and different units explicit."""
+    sample = next(row for row in trial["samples"]
+                  if row["server"] == "explicit_udp" and row["phase"] == "two_callers")
+    pool = sample["resolver_pool"]
+    native = budgets["native_udp"]["two_callers"]
+    forwarder = budgets["explicit_udp"]["two_callers"]
+
+    def mapping(original, value, candidate, measured, result):
+        return dict(original=original, original_value=value, candidate=candidate,
+                    candidate_value=measured, result=result)
+
+    return [
+        mapping("configured.effective_workers", trial["configured"]["effective_workers"],
+                "native.worker_limit / forwarder.active_limit", [native["worker_limit"], forwarder["active_limit"]],
+                "Matched configured limit"),
+        mapping("configured.resolver_queue_capacity", trial["configured"]["resolver_queue_capacity"],
+                "native.foreground_queue_allowance / forwarder.queue_limit",
+                [native["foreground_queue_allowance"], forwarder["queue_limit"]],
+                "Matched allowance. The original task-pool saturation test is separate."),
+        mapping("resolver_pool.sampled_queue_occupancy", pool["sampled_queue_occupancy"],
+                "forwarder.queued_in_use", forwarder["queued_in_use"],
+                "Both idle queues during the held flight. Native has no equivalent occupancy counter."),
+        mapping("resolver_pool.worker_acquisition_waiters", pool["worker_acquisition_waiters"],
+                "native.worker_acquisition_waiters", native["worker_acquisition_waiters"],
+                "Measured only on Rust"),
+        mapping("resolver_pool.sampled_flight_keys", pool["sampled_flight_keys"],
+                "native.flights / forwarder.single_flights", [native["flights"], forwarder["single_flights"]],
+                "Matched through release for both transports"),
+        mapping("client_query_count_delta", trial["lifecycle"]["explicit_udp"]["client_query_count_delta"],
+                "client_admission / resolver_counters", None, "Different counter scope"),
+        mapping("cache.sampled_total_records", "DNS records", "cache_entries and cache_reserved_bytes",
+                "entries and charged bytes", "Different units. Check publication and warm hits separately."),
+        mapping("process.rss_bytes and socket_file_descriptors", "sampled process totals",
+                "resource_budget.rss_bytes", "sampled RSS without a budget",
+                "Rust does not report process socket totals."),
+        mapping("encrypted_connections", "busy and idle TLS entries",
+                "managed_connections_reserved and managed_connections_claimed",
+                "global and per-upstream reservations and claims",
+                "The peer independently verifies reuse. Retirement timers are outside the match."),
+        mapping("cache byte charges, failure entries, expiry records and upstream socket ownership",
+                "unavailable", "cache_reserved_bytes, failure_entries, failure_expiry_records",
+                "project-owned counters", "Other upstream sockets remain unattributed."),
+        mapping("loopback QPM enforcement", "bypassed", "client_admission", "separate counters",
+                "No matched admission pressure trial"),
+        mapping("established TCP clients", [2, 1, 0], "waiters_in_use",
+                [budgets["native_udp"][phase]["waiters_in_use"] for phase in HELD],
+                "TCP closure precedes waiter expiry. The fourth sample includes the UDP rejoin."),
+        mapping("resolver_pool.flight_limit", pool["flight_limit"], "native.foreground_flight_limit",
+                native["foreground_flight_limit"], "An additional Rust ceiling"),
+    ]
+
+
+def comparison_report(first, second, original, comparison, paths, budgets, controls):
+    trial = original["trials"]["a"]
+    lifecycles = {}
+    for route, counterpart in ROUTES.items():
+        row = first[route]
+        peer = trial["lifecycle"][counterpart]
+        lifecycles[route] = {
+            "original_route": counterpart,
+            "original_peer_queries": peer["peer_queries"],
+            "candidate_peer_queries": row["peer_queries"],
+            "post_release_queries_each": row["post_release_peer_queries"],
+            "warm_queries_each": row["warm"]["peer_queries"],
+            "rejoin_wire_identical": row["surviving_udp_reply"] == peer["surviving_udp_reply"],
+            "warm_wire_identical": row["warm"]["reply"] == trial["warm"][counterpart]["reply"],
+            "rejoin_ttl": reply_ttl(row["surviving_udp_reply"], counterpart),
+            "warm_ttl": reply_ttl(row["warm"]["reply"], counterpart, warm=True),
+            "candidate_waiters": {phase: budgets[route][phase]["waiters_in_use"] for phase in HELD},
+            "quiescent_after_shutdown": budgets[route]["after_shutdown"]["quiescent"],
+        }
+        if route.endswith("_dot"):
+            lifecycles[route]["reuse"] = row["tls_reuse"]
+    deadline = first["deadline_rejoin"]
+    lifecycles["deadline_rejoin"] = {key: value for key, value in deadline.items() if key != "samples"}
     return {
-        "schema": "q046-resource-comparison-v1",
-        "case_id": "S01-RESOURCE-001",
-        "verdict": "candidate fields and deadline/rejoin lifecycle compared; one scoped repeat-query deviation awaits independent review",
-        "candidate_source_commit": candidate["source_commit"],
-        "candidate_daemon_sha256": candidate["daemon_sha256"],
+        "schema": "q046-resource-comparison-v2", "case_id": CASE,
+        "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
+        "candidate_source_commit": first["source_commit"],
+        "candidate_daemon_sha256": first["daemon_sha256"],
+        "lockfile_sha256": first["lockfile_sha256"], "input_sha256": first["input_sha256"],
+        "rustc": first["rustc"], "target": first["target"], "features": "default",
         "candidate_captures": {
-            "a": {"process_id": first["capture_process_id"], "sha256": sha(captures[0])},
-            "b": {"process_id": second["capture_process_id"], "sha256": sha(captures[1])},
+            label: {"process_id": capture["capture_process_id"], "sha256": sha(path)}
+            for label, capture, path in zip(("a", "b"), (first, second), paths, strict=True)
         },
-        "original_source_commit": original_comparison["source_commit"],
-        "original_dns_server_commit": original_comparison["dns_server_commit"],
-        "original_technitium_library_commit": original_comparison["technitium_library_commit"],
-        "original_captures": original_comparison["capture_sha256"],
-        "candidate_route_scope": "Rust native resolver service with a synthetic configured UDP route; the pinned original lifecycle used its built-in iterative native resolver. Ownership and client-deadline behavior are paired, while total iterative peer counts are not treated as identical workloads.",
-        "field_mapping": [
-            {"original": "configured.effective_workers", "original_value": reference["configured"]["effective_workers"], "candidate": "native_resource_budget.worker_limit", "candidate_value": candidate_native["worker_limit"], "result": "matched configured limit"},
-            {"original": "configured.resolver_queue_capacity", "original_value": reference["configured"]["resolver_queue_capacity"], "candidate": "native_resource_budget.foreground_queue_allowance", "candidate_value": candidate_native["foreground_queue_allowance"], "result": "matched configured allowance; candidate queue saturation has a separate regression"},
-            {"original": "resolver_pool.sampled_queue_occupancy", "original_value": original_queue, "candidate": "no equivalent queue-occupancy field", "candidate_value": None, "result": "not directly comparable; worker-acquisition waiters are reported separately"},
-            {"original": "resolver_pool.worker_acquisition_waiters", "original_value": {"state": "unavailable", "value": None}, "candidate": "native_resource_budget.worker_acquisition_waiters", "candidate_value": candidate_native["worker_acquisition_waiters"], "result": "candidate measures a field the pinned original does not expose"},
-            {"original": "resolver_pool.sampled_flight_keys", "original_value": 1, "candidate": "native_resource_budget.flights", "candidate_value": candidate_native["flights"], "result": "matched held-flight ownership"},
-            {"original": "client lifetime query counter", "original_value": original_native["client_query_count_delta"], "candidate": "client_admission / resolver_counters", "candidate_value": "not the same cumulative counter", "result": "not directly comparable"},
-            {"original": "cache.sampled_total_records", "original_value": "record count", "candidate": "native_resource_budget.cache_entries and cache_reserved_bytes", "candidate_value": "entry count and retained charge", "result": "different accounting units and cache ownership; no numeric parity claim"},
-            {"original": "process.rss_bytes and socket_file_descriptors", "original_value": "sampled bytes and process descriptor count", "candidate": "resource_budget.rss_bytes; descriptor count unavailable", "candidate_value": "sampled RSS only", "result": "RSS has no configured budget; process descriptor totals are not reported by the candidate"},
-            {"original": "encrypted_connections TLS idle/retirement entries", "original_value": "pool entries and idle state", "candidate": "managed_connections_reserved/claimed plus encrypted-pool peer tests", "candidate_value": "project-managed reservations; no per-protocol physical socket total", "result": "ownership counters and peer reuse are separate evidence"},
-            {"original": "worker waiters, cache bytes/failures/expiry records and upstream socket ownership", "original_value": "unavailable or unconfigured", "candidate": "worker_acquisition_waiters and project-owned cache/connection counters; other sockets unavailable", "candidate_value": "measured where project owned", "result": "availability is explicit; unavailable is not treated as zero"},
-            {"original": "client QPM for loopback capture", "original_value": "not measured; loopback bypasses QPM", "candidate": "client_admission snapshot", "candidate_value": "separate counters", "result": "not a matched admission trial"},
+        "original_source_commit": comparison["source_commit"],
+        "original_dns_server_commit": comparison["dns_server_commit"],
+        "original_technitium_library_commit": comparison["technitium_library_commit"],
+        "original_captures": comparison["capture_sha256"],
+        "original_observations_sha256": comparison["observations_sha256"],
+        "field_mapping": field_mapping(trial, budgets),
+        "lifecycle_comparison": lifecycles,
+        "scope": [
+            "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
+            "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
+            "Original forced idle retirement and Rust shutdown release are distinct checks.",
+            "No equivalence inferred for iterative traffic, waiter visibility, RSS, socket totals or performance.",
         ],
-        "lifecycle_comparison": {
-            "all_callers_disconnect_then_rejoin": {
-                "original": {
-                    "messages_sent": original_native["client_request_messages_sent"],
-                    "peer_queries_including_native_bootstrap": original_native["peer_queries"],
-                    "post_release_peer_queries": original_native["extra_peer_queries_after_release"],
-                    "flight_after_disconnect": original_native["flight_key_after_all_disconnects"],
-                    "rejoin_answer_wire": original_native["surviving_udp_reply"],
-                },
-                "candidate": {
-                    "configured_route_peer_queries": candidate_cancel["peer_queries"],
-                    "post_release_peer_queries": candidate_cancel["post_release_peer_queries"],
-                    "flight_after_disconnect": 1,
-                    "rejoin_rcode": candidate_cancel["survivor_rcode"],
-                },
-                "result": "candidate preserves the held flight and serves the rejoin from one exchange; original emitted one post-release native A query after its iterative bootstrap/held work",
-            },
-            "deadline_rejoin": {
-                "original": {
-                    "client_timeout_ms": original_deadline["client_timeout_ms"],
-                    "survivor_start_delay_ms": original_deadline["survivor_start_delay_ms"],
-                    "first_rcode": original_deadline["tcp_timeout_response_rcode"],
-                    "first_ede_codes": original_deadline["tcp_timeout_ede_codes"],
-                    "peer_queries": original_deadline["peer_queries"],
-                    "post_release_peer_queries": original_deadline["extra_peer_queries_after_release"],
-                    "survivor_replies": original_deadline["survivor_replies"],
-                    "rejoin_replies": original_deadline["rejoin_replies"],
-                },
-                "candidate": {
-                    "client_timeout_ms": candidate_deadline["client_timeout_ms"],
-                    "survivor_start_delay_ms": candidate_deadline["survivor_start_delay_ms"],
-                    "first_rcode": candidate_deadline["first_rcode"],
-                    "first_ede_codes": candidate_deadline["first_ede_codes"],
-                    "peer_queries": candidate_deadline["peer_queries"],
-                    "post_release_peer_queries": candidate_deadline["post_release_peer_queries"],
-                    "survivor_rcode": candidate_deadline["survivor_rcode"],
-                    "rejoin_rcode": candidate_deadline["rejoin_rcode"],
-                    "warm_lookup_post_release_peer_queries": candidate_deadline["warm_lookup_post_release_peer_queries"],
-                },
-                "result": "matched timeout, EDE 0, retained flight, survivor/rejoin answers and one peer exchange",
-            },
-        },
         "compatibility_decision": {
             "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
-            "original_observation": "Both pinned-original trials recorded three native peer queries total, including one additional native A query after peer release; the third UDP caller still received a valid answer and the flight drained.",
-            "candidate_observation": "Both current Rust captures kept one flight after both TCP callers disconnected, returned the rejoin answer from the held response, and observed zero post-release peer queries.",
-            "intended_result": "Complete the rejoined lookup from the retained shared flight without issuing a redundant post-release peer A query.",
-            "reason": "Avoid redundant upstream work while preserving the successful client response and normal flight/cache cleanup.",
-            "scope": "The original used built-in iterative recursion and the Rust candidate used a configured synthetic UDP route. This decision covers the measured ownership/rejoin result, not total root-recursive query count.",
-            "regression": "crates/tdnsd/tests/q046_resource_comparison.rs;tools/reference/compare_q046_resource_reporting.py",
-            "review_status": "pending independent review",
+            "status": "superseded observation pending independent review",
+            "original_iterative_only": trial["lifecycle"]["native"],
+            "reason": "The old observer first drained queued packets after it answered. The retry was already queued before release. No intentional post-release behavior difference is established.",
+            "ttl": "Rust now rounds remaining lifetime to nearest seconds with ties to even. Both warm replies match the original byte for byte.",
         },
         "negative_controls_rejected": controls,
         "independent_review": "pending",
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate_a", type=Path)
     parser.add_argument("candidate_b", type=Path)
     parser.add_argument("--original", type=Path, required=True)
@@ -332,44 +399,43 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--controls", action="store_true")
     args = parser.parse_args()
-    first = read_json(args.candidate_a)
-    second = read_json(args.candidate_b)
-    original = read_json(args.original)
-    original_comparison = read_json(args.original_comparison)
+    paths = (args.candidate_a, args.candidate_b)
+    first, second = map(read_json, paths)
+    original, comparison = read_json(args.original), read_json(args.original_comparison)
+    validate_original(original, comparison, sha(args.original))
+    trials = original["trials"]
     for capture in (first, second):
-        validate_candidate(capture, original, original_comparison)
+        expect(capture, "candidate", schema="q046-candidate-resource-capture-v2", case_id=CASE,
+               source_commit=original["source_commit"], input_sha256=original["source_digests"]["input_sha256"],
+               rustc="1.99.1")
+        if not isinstance(capture.get("target"), str) or "-linux-" not in capture["target"]:
+            fail("expected a Linux target")
+        digest(capture["daemon_sha256"])
+        digest(capture["lockfile_sha256"])
+        if type(capture.get("capture_process_id")) is not int or capture["capture_process_id"] <= 0:
+            fail("missing candidate process identity")
+    budgets = validate_candidate(first, trials["a"])
+    validate_candidate(second, trials["b"])
     if first["capture_process_id"] == second["capture_process_id"]:
         fail("candidate captures reused a process")
-    if first["source_commit"] != second["source_commit"] or \
-            first["daemon_sha256"] != second["daemon_sha256"]:
-        fail("candidate captures used different source or daemon binaries")
-    if stable_candidate_projection(first) != stable_candidate_projection(second):
-        fail("candidate ownership or lifecycle fields differ across fresh runs")
-    controls = exercise_controls(first, original, original_comparison) if args.controls else []
-    result = comparison_report(
-        first, second, original, original_comparison,
-        (args.candidate_a, args.candidate_b), controls)
+    if stable_projection(first) != stable_projection(second):
+        fail("candidate build, ownership or lifecycle fields differ across runs")
+    controls = exercise_controls(first, trials["a"]) if args.controls else []
+    result = comparison_report(first, second, original, comparison, paths, budgets, controls)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "candidate-resource-report-a.json").write_text(
-        json.dumps(first, indent=2) + "\n")
-    (args.output_dir / "candidate-resource-report-b.json").write_text(
-        json.dumps(second, indent=2) + "\n")
-    (args.output_dir / "candidate-resource-comparison.json").write_text(
-        json.dumps(result, indent=2) + "\n")
-    print(json.dumps({
-        "verdict": result["verdict"],
-        "field_mappings": len(result["field_mapping"]),
-        "candidate_captures": 2,
-        "negative_controls_rejected": len(controls),
-        "deviation": result["compatibility_decision"]["deviation_id"],
-        "review_status": result["independent_review"],
-    }))
-    return 0
+    for label, path in zip(("a", "b"), paths, strict=True):
+        target = args.output_dir / f"candidate-resource-report-{label}.json"
+        if path.resolve() != target.resolve():
+            target.write_bytes(path.read_bytes())
+    (args.output_dir / "candidate-resource-comparison.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps({"verdict": result["verdict"], "field_mappings": len(result["field_mapping"]),
+                      "candidate_captures": 2, "negative_controls_rejected": len(controls),
+                      "review_status": result["independent_review"]}))
 
 
 if __name__ == "__main__":
     try:
-        raise SystemExit(main())
-    except ComparisonError as error:
+        main()
+    except (ValueError, KeyError, TypeError, OSError) as error:
         print(f"Q046 resource comparison: {error}", file=sys.stderr)
         raise SystemExit(1)

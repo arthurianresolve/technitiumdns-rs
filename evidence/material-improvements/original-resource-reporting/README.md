@@ -1,79 +1,90 @@
 # Q046 original-server resource telemetry
 
-This evidence records two fresh runs of the pinned Technitium DNS Server for
-`S01-RESOURCE-001`. Both ran the development-only .NET observer built from
-source commit `39a9dd358c02bc9d1a66a7f7152582d98ceb634f`, with one CPU in
-separate isolated network namespaces. The DnsServer source was
-`9c16176002f17d88a255180d2668169411dc39e7`, TechnitiumLibrary was
-`e977ca5c56e0eda080b17fcd6eb4291c108be7db`, and the SDK was `10.0.405`.
-Only synthetic loopback clients and peers were used.
+Two fresh processes ran the development-only [observer](../../../tools/reference/OriginalResourceReporting/Program.cs)
+for `S01-RESOURCE-001` at `c4cf0fc22e69a5b6c1b0d476974a0cd62fe238d0`.
+Each ran on one CPU in its own network namespace with synthetic clients and
+peers. The observer checked the loaded assemblies against the pinned builds
+of [DnsServer](https://github.com/TechnitiumSoftware/DnsServer/tree/9c16176002f17d88a255180d2668169411dc39e7)
+and [TechnitiumLibrary](https://github.com/TechnitiumSoftware/TechnitiumLibrary/tree/e977ca5c56e0eda080b17fcd6eb4291c108be7db).
+The SDK was 10.0.405 and the runtime was 10.0.16.
 
-[`observations.json`](observations.json) contains the measured queue,
-lifecycle, connection, cache, statistics and process samples for each run.
-[`comparison.json`](comparison.json) binds the observations to the fixture,
-runner and source digests, records process-sample bounds and seven rejected
-negative controls. Raw captures, generated certificates and built
-assemblies remain under the ignored `.reference/` directory.
+[Observations](observations.json) retain each trial's 28 checkpoints, configured
+limits, DNS replies, queue pressure and process samples. The [comparison](comparison.json)
+binds the observations to the capture, fixture and runner digests. Both runs
+passed nine groups of assertions and the checker rejected 14 negative controls.
+Raw logs, keys, certificates and binaries stay outside Git.
 
 ## Observed behavior
 
-- The original resolver pool used one worker and a queue allowance of 50.
-  With the worker held, all 50 queue slots were accepted, the next task was
-  rejected, and all 50 queued tasks completed after release. Queue occupancy
-  moved from 50 back to zero. This did not exercise the separate client QPM
-  limiter.
-- In each native and explicit DoT lifecycle, two TCP callers were connected
-  while one flight was held. After disconnecting the first and then the second,
-  one flight remained. A third UDP caller received the answer after peer
-  release, and the flight count returned to zero.
-- The native scenario observed one additional peer A query after release in
-  both runs. The observer answered it and waited for the resolver state to
-  drain. The explicit DoT scenario observed no additional query. These are
-  pinned-original observations; this capture does not decide whether the Rust
-  candidate should match them.
-- In the separate 1,200 ms deadline schedule, the first TCP caller received
-  SERVFAIL with EDE 0. A UDP survivor joined after 600 ms, the later UDP rejoin
-  shared the same flight, and both received answers after one peer exchange.
-  No post-release peer query was observed.
-- The original lifetime query counter increased by one for the successful
-  surviving response. Three request messages were sent in each lifecycle; the
-  two disconnected requests did not increase that counter.
-- Explicit DoT held one busy connection and transaction. After the answer it
-  retained one idle connection. Sampling plus a second unique request reused
-  the same connection (one accept, two queries). After imposing a 16-minute
-  last-query age, maintenance removed the expired pool entry.
-- After shutdown, both resolver samples showed zero flights and zero queued
-  tasks. RSS and descriptor counts were sampled; their deltas between the two
-  fresh runs stayed within the declared bounds.
+The resolver admitted one held worker and 50 queued tasks. It refused the
+next task, then completed all 50 and drained the queue. This exercises the
+resolver task pool. Loopback clients bypass QPM enforcement.
 
-## Unavailable measurements
+All three servers retained one flight as established TCP connections fell
+from two to one to zero. A third request over UDP joined before peer release.
+It got the expected A record and the flight drained. Only that completed
+request incremented the lifetime counter during each disconnect sequence.
+The two configured peers used a 1,200 ms client timeout. The iterative server
+used 10,000 ms. All held schedules waited 1,750 ms after the second close.
 
-The original server does not expose worker-acquisition waiter counts, a
-separate flight ceiling, cache byte charges, failure-entry totals, expiry-index
-record counts, client request-slot ownership or upstream socket ownership.
-Those fields remain explicitly unavailable. The resolver flight limit and RSS
-budget are unconfigured; sampled RSS is not a configured memory limit. Process
-socket descriptors include listeners and clients, so they do not establish an
-upstream socket total. The loopback clients bypass QPM, so client admission was
-not inferred from these pool-pressure measurements.
+| Upstream | Root NS | A requests before release | Extra A after release | Warm peer requests |
+|---|---:|---:|---:|---:|
+| Built-in iterative UDP | 1 | 2 | 0 | No warm probe |
+| Configured UDP | 0 | 1 | 0 | 0 |
+| Configured DoT | 0 | 1 | 0 | 0 |
 
-## Candidate comparison and review
+The configured routes returned TTL 60 on rejoin and 59 after the 500 ms
+quiet window and release sample. A second unique DoT name then completed
+over the same TLS stream. The observer saw one accept and two queries,
+one busy transaction during the hold and one idle connection after each
+answer. After imposing a 16-minute last-query age, it invoked the original
+maintenance callback and observed removal. All three shutdown samples had
+zero flights and empty queues.
 
-The paired Rust field mapping and both lifecycle schedules are recorded in the
-[candidate comparison](../candidate-resource-comparison.json). It records the
-candidate's no-repeat-query result as the pending
-`S01-RESOURCE-NATIVE-REPEAT` compatibility deviation. Candidate ownership checks are recorded in the [Q046 follow-up](../q046-ownership-follow-up.md); its explicit-peer lifecycle is candidate-only synthetic UDP evidence, not a DoT parity claim. Independent review and S01 acceptance remain open. These reports do
-not grant decision-coverage credit.
+In a separate iterative schedule the first TCP caller received SERVFAIL
+with EDE 0 at the 1,200 ms deadline. A UDP survivor joined at 600 ms.
+The survivor and the later rejoin received correlated answers from one peer
+exchange. The lifetime counter increased by three.
 
-Earlier observer iterations were excluded from the comparison: one waited for
-the lifetime counter to count disconnected requests, and another treated the
-post-release native peer query as an observer failure. The final observer
-separates sent request messages from completed lifetime counts and records and
-answers the repeated native peer query. The two committed captures use that
-final observer and agree on the measured behavior.
+## Why the native repeat observation changed
 
-Reproduce the two captures from the repository root with:
+The [earlier observations at 165b5f26](https://github.com/arthurianresolve/technitiumdns-rs/blob/165b5f261853f1490e87c48e2f4df0ac9e390037/evidence/material-improvements/original-resource-reporting/observations.json)
+name producer `47368df6`. The old observer read queued datagrams only after
+sending the first answer. Its count of one extra A request in that window
+could not establish when the retry arrived. The 1,750 ms hold exceeds the
+original 1,500 ms iterative timeout. Both new runs drained and validated
+the second A **before** answering either A request. Neither received another
+request during the subsequent quiet window. The three total requests include
+the root NS lookup.
 
-```sh
-tools/reference/capture_original_resource_reporting.sh
-```
+Both comparisons retained all 17 prior checkpoints. The common resolver,
+cache and TLS samples matched. Across the three previous lifecycle records,
+only the attribution of that retry changed. The new DoT warm lookup accounts
+for one additional cached response in the four later DoT statistics samples.
+The configured UDP case is new. The historical `S01-RESOURCE-NATIVE-REPEAT`
+entry preserves the correction for independent review. There is no established
+intentional post-release difference or matched iterative traffic claim.
+
+## Limits of the measurements
+
+The original exposes no worker-acquisition waiter counter, separate cache byte
+charges, failure or expiry counts, request-slot registry or upstream socket total.
+Flight and RSS ceilings are unconfigured. Sampled process descriptors include
+clients and listeners. RSS and descriptor deltas have explicit comparison bounds.
+
+An initial pair at `2c61ec7a` disagreed only on periodically sampled subnet
+counts at six late phases. The [server timer](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L6053-L6073)
+runs independently of the caller sequence. The checker retains absence as null
+and distinguishes an empty sample from one shared /24 plus one or two /32
+entries. Both counts and presence remain in each trial. The comparator
+rejects impossible counts and still compares request-slot availability,
+resolver state, cache, lifetime statistics and TLS ownership exactly.
+
+## Reproduction and review
+
+Run `tools/reference/capture_original_resource_reporting.sh` from the clean
+producer revision with the pinned local builds. Then follow the
+[paired replay instructions](../q046-ownership-follow-up.md#reproduction).
+The [candidate comparison](../candidate-resource-comparison.json) uses the
+configured UDP and DoT routes as counterparts. Independent review, structural
+coverage and S01 acceptance remain open.

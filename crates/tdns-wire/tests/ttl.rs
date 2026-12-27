@@ -61,3 +61,26 @@ fn round_trips_unit_and_unsigned_boundaries() {
         assert_eq!(ttl::parse(&ttl::format(value)), Ok(value));
     }
 }
+
+#[test]
+fn s01_resource_001_rounds_the_remaining_lifetime_with_even_midpoints() {
+    use std::time::Duration;
+    use tdns_wire::ttl::remaining_ttl;
+
+    for (ttl, nanos, expected) in [
+        (60, 499_999_999, 60),
+        (60, 500_000_000, 60),
+        (60, 500_000_001, 59),
+        (59, 500_000_000, 58),
+        (60, 1_500_000_000, 58),
+        (1, 499_999_999, 1),
+        (1, 500_000_000, 0),
+        (1, 1_000_000_000, 0),
+        (0, 0, 0),
+        (u32::MAX, 1, u32::MAX),
+        (u32::MAX, 500_000_000, u32::MAX - 1),
+    ] {
+        assert_eq!(remaining_ttl(ttl, Duration::from_nanos(nanos)), expected);
+    }
+    assert_eq!(remaining_ttl(u32::MAX, Duration::MAX), 0);
+}
