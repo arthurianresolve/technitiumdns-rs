@@ -106,7 +106,8 @@ def trial(binary, peer, listener, profile, environment):
                 result, _, _ = receive(client, wire, spec, ident, time.monotonic())
                 finish = time.monotonic_ns() - origin
                 quiet(fallback)
-                require(not peer.errors, str(peer.errors))
+                require(not peer.errors and len(peer.queries) == (1, 2, 2, 3, 3)[index],
+                        f'{profile} {phase}: {len(peer.queries)} requests, {result}, {peer.errors}')
                 phases.append(dict(phase=phase, reply=result, start_ns=start, finish_ns=finish,
                                    attempts=len(peer.queries), counters=server.snapshot()))
             shutdown = server.stop()
@@ -122,7 +123,7 @@ async def capture(binary, profiles):
         root = Path(work)
         env = certificates(root)
         (root / 'cert.pem').write_text(ssl.DER_cert_to_PEM_cert((root / 'cert.der').read_bytes()))
-        slots = asyncio.Semaphore(12)
+        slots = asyncio.Semaphore(6)
 
         async def run(profile):
             peer = Referral(spec)
