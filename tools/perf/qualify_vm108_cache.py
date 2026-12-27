@@ -53,7 +53,7 @@ def capture(args):
     identities = {role: build_identity(getattr(args, role), getattr(args, role + '_source'),
                                        getattr(args, role + '_build_log'))
                   for role in ('baseline', 'candidate')}
-    record = dict(schema=1, case='S15-IO-001', host_label='VM108', source_commit=commit,
+    record = dict(schema=2, case='S15-IO-001', host_label='VM108', source_commit=commit,
                   sources_sha256={path: sha256(ROOT / path) for path in SOURCES}, builds=identities,
                   rustc=subprocess.check_output(['rustc', '+1.99.1', '-vV'], text=True).strip(),
                   kernel=platform.release(), machine=platform.machine(), libc=list(platform.libc_ver()),
@@ -62,6 +62,7 @@ def capture(args):
                               churn_per_cycle=512, churn_batch=8, short_lived_entries=15,
                               short_ttl_secs=1, expiry_wait_secs=1.05, pressure_entries=15,
                               order=['baseline', 'candidate', 'candidate', 'baseline'],
+                              memory_sampling='paired VmRSS and VmHWM at boundaries and each cycle',
                               service_limits=None, comparison_margin=None,
                               background_load='shared host; sampled every five seconds',
                               qualification='descriptive fixed workload; no release acceptance'), runs=[])

@@ -70,6 +70,21 @@ def doq_trial(binary, folder, reuse, seed):
                     cpu_ticks=after['cpu_ticks'] - before['cpu_ticks'], peak_kib=after['peak_kib'])
 
 
+def memory_sample(status):
+    """Keep VmRSS and VmHWM from the same /proc status read."""
+    rss, hwm = status['rss_kib'], status['peak_kib']
+    require(type(rss) is int and type(hwm) is int and 0 < rss <= hwm,
+            'inconsistent cache memory sample')
+    return dict(rss_kib=rss, hwm_kib=hwm)
+
+
+def memory_summary(before, cycles, after):
+    # The final VmHWM can be lower than an earlier reading on Linux.
+    start, end = memory_sample(before), memory_sample(after)
+    peak = max(start['hwm_kib'], end['hwm_kib'], max(row['hwm_kib'] for row in cycles))
+    return dict(memory_before=start, memory_after=end, peak_kib=peak)
+
+
 def cache_trial(binary, folder, cycles):
     with ExitStack() as stack:
         peer = stack.enter_context(channel())
@@ -111,11 +126,12 @@ def cache_trial(binary, folder, cycles):
             require(not select.select([peer, client], [], [], .01)[0], 'late hot-read traffic')
             rows.append(dict(replies=replies + 1, peer_queries=upstream + int(refetch),
                              hot_peer_calls=int(refetch), churn_p99_us=percentile(latency, .99),
-                             rss_kib=usage(proc.pid)['rss_kib']))
+                             **memory_sample(usage(proc.pid))))
         after = usage(proc.pid)
         return dict(binary_sha256=sha256(binary), cycles=rows, matched=sum(row['replies'] for row in rows),
-                    elapsed_ns=time.monotonic_ns() - started, peak_kib=after['peak_kib'],
-                    cpu_ticks=after['cpu_ticks'] - before['cpu_ticks'])
+                    elapsed_ns=time.monotonic_ns() - started,
+                    cpu_ticks=after['cpu_ticks'] - before['cpu_ticks'],
+                    **memory_summary(before, rows, after))
 
 
 def main():
