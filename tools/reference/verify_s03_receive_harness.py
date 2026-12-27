@@ -14,8 +14,10 @@ from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_udp_destination_single.py'
-FOLDER = ROOT / 'evidence/s03/receive-harness-18046747'
-GROUP_SHA = 'd26fc0cabe1bb339923860bdab08fd8b8e0587d26cc3ac6366b5730fb6a8f835'
+ARCHIVE = ROOT / 'evidence/s03/receive-harness-18046747'
+ARCHIVE_GROUP_SHA = 'd26fc0cabe1bb339923860bdab08fd8b8e0587d26cc3ac6366b5730fb6a8f835'
+FOLDER = ROOT / 'evidence/s03/receive-harness-1e53ee8f'
+GROUP_SHA = 'b30ebc7b821c88aa001a8873f01be8d8c27f0ff1f160e84489dadb5f33b9ca78'
 
 
 def collector():
@@ -126,6 +128,10 @@ def validate_repetition(reports, *, current=True):
 def verify():
     require(GROUP_SHA is not None, 'receive current campaign is not qualified')
     from reviewed_evidence import verify_group
+    # The previous capture embedded its checkout path in the compiled
+    # source. Preserve its exact report bytes without reconstructing that path.
+    archived = [ARCHIVE / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, archived, ARCHIVE_GROUP_SHA, 'archived 18046747 receive harness')
     paths = [FOLDER / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, paths, GROUP_SHA, 'current receive harness qualification')
     return validate_repetition([json.loads(path.read_bytes()) for path in paths])

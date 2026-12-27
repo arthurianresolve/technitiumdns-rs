@@ -33,7 +33,7 @@ artifacts remain outside Git. The corrected collector produced the reports
 above without changing case expectations or production behavior.
 
 This group remains bound to its recorded runtime. Current-source qualification
-is in [receive-harness-18046747](../receive-harness-18046747/README.md).
+is in [receive-harness-1e53ee8f](../receive-harness-1e53ee8f/README.md).
 
 The combined receive, archived-follow-up, checker, fixture and freshness suite
 passes 53 tests. Its archived fixture now checks out only the pinned source

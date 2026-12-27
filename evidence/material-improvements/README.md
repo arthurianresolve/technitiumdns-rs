@@ -296,22 +296,30 @@ Dev advanced to `1f014ed2` during verification with a release-harness refresh
 and historical S03 checker corrections. Those incoming changes alter no Rust
 runtime inputs. Their immutable reports retain their recorded scope. The main
 verifier explicitly requires current egress/TLS and UDP-receive harness
-qualification before proceeding to historical S03 summaries. The freshness
-The release and receive harnesses are now current-source qualified and their
-campaign baselines use the exact captured runtime. The other fifteen registered
-campaigns still require requalification. None of the preceding receipts or
-functional test passes supplies independent review or slice acceptance.
+qualification before proceeding to historical S03 summaries. The release and receive
+campaigns both required new captures after the resource reporting changes.
 
-## Current UDP receive and truncation harness
+## UDP receive and truncation at `1e53ee8f`
 
-Two independent optimized builds replay the frozen wildcard, concrete and
-oversized-packet cases against runtime `18046747`. Twelve isolated executions
-have distinct processes and profiles; both compiled pairs reconstruct and all
-seven negative controls reject. The current receive qualification passes its
-raw audit and source guard. It grants no daemon release or accepted MC/DC
-credit. The other runtime campaigns remain unqualified, and the full evidence
-verifier still first rejects the integrated-forwarder runtime receipt. See
-[the current receive record](../s03/receive-harness-18046747/README.md).
+The [receive harness](../s03/receive-harness-1e53ee8f/README.md) now compiles
+the original Rust file unchanged. Both builds reproduced the wildcard,
+concrete and oversized-packet cases twice. The raw audit reconstructed all
+twelve profiles, and a separate checkout verified both reports. Each build
+rejected all seven controls. Independent review remains open. The freshness
+report at this revision flagged the other sixteen registered campaigns,
+including the egress/TLS harness. The integrated verifier stopped at the
+earlier forwarding runtime.
+
+## ECS stale refresh at `79e55d3b`
+
+For S05-STALE-002, four simultaneous single-CPU loopback runs on the
+`909a835d` runtime returned the stale /16 A record while a new /24 resolver
+loaded platform trust roots. Preparing the configuration once per plain
+ECS route allowed all four corrected runs to return the zero-TTL CNAME and
+target A, followed by the fresh recovery address. The stale wait remained
+200 ms. The two new regressions in `backend.rs` and `native/ecs_tests.rs`
+passed with the other eight S05-STALE-002 unit tests. These runs exercise
+the Rust candidate only.
 
 ## Consolidated resource reporting at `909a835d`
 
