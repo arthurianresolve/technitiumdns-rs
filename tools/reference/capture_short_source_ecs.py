@@ -26,14 +26,13 @@ import h2
 import capture_checked_ecs_routes as checked
 import capture_encrypted_zero_denial as encrypted
 import capture_signed_zero_denial as base
-from check_bind_ipv6_forwarding import service
 from checked_ecs_routes_fixture import signature_valid
 from independent_dnssec import LEAF, chain, generate as generate_chain
 from observe_s05_cache import POOL, PROBE, overlay, sha
 from replay_daemon_dnssec import certificates
 from replay_resolver_service import require
 from reference_runner_files import copy_reference_file
-from capture_process import collect_profiles, run_trial
+from capture_process import collect_profiles, native_daemon, run_trial, wait_for_listener
 from runtime_source import capture_runtime_source
 from short_source_ecs_case import ROOT, load_spec, parent_for, profiles, runner_source, source_paths, workload
 from zero_coexist_original import materialize_runner
@@ -312,14 +311,9 @@ async def trial(args, case):
         else:
             log = args.output / 'daemon.log'
             env['TDNS_SYNTHETIC_CACHE_OBSERVATIONS'] = str(args.output / 'snapshots.jsonl')
-            with service(case.native_settings(args, spec, anchor), args.output, log, env) as process:
-                for _ in range(300):
-                    require(process.poll() is None, 'short-source daemon exited before readiness')
-                    if 'DNS listening on ' in log.read_text():
-                        break
-                    await asyncio.sleep(.01)
-                else:
-                    raise ValueError('short-source daemon readiness timed out')
+            command = case.native_settings(args, spec, anchor)
+            async with native_daemon(command, args.output, log, env) as process:
+                await wait_for_listener(process, log)
                 require(Path(f'/proc/{process.pid}/exe').samefile(args.daemon), 'short-source native executable differs')
                 if hasattr(case, 'native_controls'):
                     controls = await case.native_controls(fallback, args, spec)
@@ -328,7 +322,6 @@ async def trial(args, case):
                     if args.position == 'native':
                         controls.append(await control(fallback, args.family, spec['fallback']['rule_name'], 30999))
                 authority, replies, retained = await case.schedule(peer, args)
-            require(process.returncode == 0, 'short-source native shutdown failed')
         await asyncio.sleep(.05)
         require(not peer.errors and not fallback.errors and not peer.tasks and not fallback.tasks,
                 f'short-source peer failed: {peer.errors}; {fallback.errors}')
