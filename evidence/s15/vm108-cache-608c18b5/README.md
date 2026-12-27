@@ -63,10 +63,9 @@ root with full Git history. The [checker](../../../tools/reference/verify_vm108_
 verifies both evidence sets, the retained baseline, the candidate's
 [stock release](../../s05/integrated-forwarder-608c18b5/build.json),
 the current runtime objects, all ID-wrap controls and per-cycle counts.
-The `608c18b5` replay is historical: after `647fc959` changed the vendored
-DNSSEC runtime, the current-source check rejects this candidate binding. These
-measurements remain scoped to their recorded binaries until a current-runtime
-replay passes.
+The `608c18b5` replay remains historical after `647fc959` changed the vendored
+DNSSEC runtime. The [replacement replay](../vm108-cache-d91aae8d/README.md)
+uses the corrected runtime and retains paired memory readings.
 
 Two runs per release under shared load support the observed refetch counts.
 They cannot establish a latency improvement, production memory requirements,

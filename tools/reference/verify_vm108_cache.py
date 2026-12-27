@@ -1,5 +1,6 @@
 """Verify the frozen VM108 pressure schedule, build identities and ID-wrap controls."""
 
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -15,11 +16,34 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / 'evidence/s15/vm108-cache-qualification'
-REPLAY = ROOT / 'evidence/s15/vm108-cache-608c18b5'
 ARCHIVE_SHA = 'd7e61e35d0a0bb526788ff98924175f03a0c517850e1ee322558653384bd2aa2'
-REPLAY_SHA = '856a273d929b1a8ecdc020f09e6e07756e417dd63ebf485ca4d6c268758a2106'
-BUILD = ROOT / 'evidence/s05/integrated-forwarder-608c18b5/build.json'
-BUILD_SHA = 'd9c9aae580aac65e3a3f2aeac234c30a70e056ebcc9895e3415f0c8295c324da'
+
+
+@dataclass(frozen=True)
+class Replay:
+    revision: str
+    measurements_sha256: str
+    build_sha256: str
+
+    @property
+    def folder(self):
+        return ROOT / f'evidence/s15/vm108-cache-{self.revision}'
+
+    @property
+    def build(self):
+        return ROOT / f'evidence/s05/integrated-forwarder-{self.revision}/build.json'
+
+
+PRE_LIFETIME = Replay(
+    '608c18b5',
+    '856a273d929b1a8ecdc020f09e6e07756e417dd63ebf485ca4d6c268758a2106',
+    'd9c9aae580aac65e3a3f2aeac234c30a70e056ebcc9895e3415f0c8295c324da',
+)
+CURRENT = Replay(
+    'd91aae8d',
+    '672c62e31438e55225f969e1a664c92f212b0c8c93a705b110c499e7b554de9a',
+    '45c2a5e27b4a596980b3747f38afbeda68b6e42a8b2b697fa3e567225ca05d7c',
+)
 SOURCES = ('tools/perf/qualify_vm108_cache.py', 'tools/perf/qualify_doq_cache.py',
            'tools/perf/socket_trial.py', 'tools/perf/profile_forwarding_tls.py',
            'tools/reference/replay_resolver_service.py')
@@ -38,18 +62,18 @@ def validate_environment(sample):
             'VM108 environment sample differs')
 
 
-def validate_builds(record, require_current):
+def validate_builds(record, replay):
     # The first experiment used both binaries from the shorter DoQ/cache campaign.
-    # This replay retains its baseline and uses the separately qualified stock release.
+    # Each replay retains that baseline and pins its own stock release.
     previous = json.loads((ROOT / 'evidence/s15/doq-cache-qualification/mixed-ttl.json').read_bytes())
     require(set(record['builds']) == set(ROLES), 'VM108 release build roles differ')
     for role in ROLES:
         build = record['builds'][role]
-        current = require_current and role == 'candidate'
+        current = replay is CURRENT and role == 'candidate'
         validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=current)
-        if current:
-            data = BUILD.read_bytes()
-            require(hashlib.sha256(data).hexdigest() == BUILD_SHA, 'VM108 forwarder build digest differs')
+        if replay is not None and role == 'candidate':
+            data = replay.build.read_bytes()
+            require(hashlib.sha256(data).hexdigest() == replay.build_sha256, 'VM108 forwarder build digest differs')
             release = json.loads(data)
             stock = release['stock']
             require(release['source_commit'] == build['source_commit'] and
@@ -70,8 +94,15 @@ def validate_builds(record, require_current):
 
 def validate(record, *, require_current=True):
     require(type(require_current) is bool, 'VM108 qualification mode must be boolean')
+    validate_run(record, CURRENT if require_current else None)
+
+
+def validate_run(record, replay):
     commit = record['source_commit']
-    require(type(record['schema']) is int and record['schema'] == 1 and record['case'] == 'S15-IO-001' and
+    validate_builds(record, replay)
+    paired = replay is CURRENT
+    require(type(record['schema']) is int and record['schema'] == (2 if paired else 1) and
+            record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
             record['rustc'].startswith('rustc 1.99.1 ') and record['affinity'] == [7] and
             type(record['clock_ticks_per_second']) is int and record['clock_ticks_per_second'] > 0,
@@ -87,8 +118,25 @@ def validate(record, *, require_current=True):
                     service_limits=None, comparison_margin=None,
                     background_load='shared host; sampled every five seconds',
                     qualification='descriptive fixed workload; no release acceptance')
+    if paired:
+        expected['memory_sampling'] = 'paired VmRSS and VmHWM at boundaries and each cycle'
+        require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
+                    for path, digest in record['sources_sha256'].items()), 'VM108 collector changed')
     require(same_record(method, expected), 'VM108 workload, order or qualification limits differ')
-    validate_builds(record, require_current)
+    validate_measurements(record, paired=paired)
+
+
+def validate_memory(run):
+    samples = [run.get('memory_before'), *run['cycles'], run.get('memory_after')]
+    require(all(type(row) is dict and type(row.get('rss_kib')) is int and
+                type(row.get('hwm_kib')) is int and 0 < row['rss_kib'] <= row['hwm_kib']
+                for row in samples), 'VM108 paired resource samples differ')
+    require(run['peak_kib'] == max(row['hwm_kib'] for row in samples),
+            'VM108 peak differs from observed high-water readings')
+
+
+def validate_measurements(record, *, paired):
+    method = record['method']
     require(len(record['runs']) == 4, 'VM108 paired run missing')
     for index, (run, role) in enumerate(zip(record['runs'], method['order'], strict=True)):
         require(type(run['run']) is int and run['run'] == index and run['role'] == role and
@@ -101,6 +149,8 @@ def validate(record, *, require_current=True):
                 'VM108 timing or resource samples missing')
         for sample in [run['environment_before'], run['environment_after'], *run['background_samples']]:
             validate_environment(sample)
+        if paired:
+            validate_memory(run)
         for cycle in run['cycles']:
             require(all(type(cycle[key]) is int for key in ('replies', 'peer_queries', 'hot_peer_calls')) and
                     cycle['replies'] == 544 and cycle['peer_queries'] == (544 if role == 'baseline' else 543)
@@ -139,22 +189,26 @@ def validate_replay_control(control, record, role):
     validate_id_wrap(control, 'after')
 
 
-def checked_run(folder, *, current):
-    names = ROLES if current else ('before', 'after')
+def checked_run(folder, replay=None):
+    names = ROLES if replay else ('before', 'after')
     controls = {(name, repeat): folder / f'id-wrap-{name}-{repeat}.json' for name in names for repeat in 'ab'}
     paths = [folder / 'plan.json', folder / 'report.json', *controls.values()]
-    if current:
+    if replay:
         paths.append(folder / 'REPLAY-PLAN.md')
-    verify_group(ROOT, paths, REPLAY_SHA if current else ARCHIVE_SHA, 'VM108 mixed-TTL measurements')
+    if replay is CURRENT:
+        paths.extend(folder / name for name in ('initial-plan.md', 'excluded-plan.json', 'excluded-rss.json',
+                                              'incomplete.json'))
+    digest = replay.measurements_sha256 if replay else ARCHIVE_SHA
+    verify_group(ROOT, paths, digest, 'VM108 mixed-TTL measurements')
     record = json.loads((folder / 'report.json').read_bytes())
     plan = json.loads((folder / 'plan.json').read_bytes())
     validate_plan(plan, record)
-    validate(record, require_current=current)
-    if not current:
+    validate_run(record, replay)
+    if not replay:
         stock = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())['runs'][0]
     for (name, _), path in controls.items():
         control = json.loads(path.read_bytes())
-        if current:
+        if replay:
             validate_replay_control(control, record, name)
         else:
             validate_id_wrap(control, name)
@@ -165,12 +219,19 @@ def checked_run(folder, *, current):
 
 def verify(folder=FOLDER, *, require_current=True):
     require(type(require_current) is bool, 'VM108 qualification mode must be boolean')
-    archive = checked_run(folder, current=False)
+    archive = checked_run(folder)
+    previous = checked_run(PRE_LIFETIME.folder, PRE_LIFETIME)
     record = archive
     if require_current:
-        record = checked_run(REPLAY, current=True)
-        require(same_record(record['builds']['baseline'], archive['builds']['baseline']) and
-                record['rustc'] == archive['rustc'], 'VM108 retained baseline or compiler differs')
+        record = checked_run(CURRENT.folder, CURRENT)
+        # Only the two collectors changed to preserve simultaneous memory readings.
+        unchanged = ('tools/perf/socket_trial.py', 'tools/perf/profile_forwarding_tls.py',
+                     'tools/reference/replay_resolver_service.py')
+        require(all(record['sources_sha256'][path] == previous['sources_sha256'][path]
+                    for path in unchanged), 'VM108 DNS workload changed between paired replays')
+    for replay in (previous, record):
+        require(same_record(replay['builds']['baseline'], archive['builds']['baseline']) and
+                replay['rustc'] == archive['rustc'], 'VM108 retained baseline or compiler differs')
     return sum(run['matched'] for run in record['runs'])
 
 

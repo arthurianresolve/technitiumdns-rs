@@ -3,7 +3,8 @@ import json
 import unittest
 
 from verify_vm108_cache import (
-    FOLDER, REPLAY, validate, validate_id_wrap, validate_plan, validate_replay_control, verify,
+    CURRENT, FOLDER, PRE_LIFETIME, validate, validate_id_wrap, validate_plan, validate_replay_control,
+    validate_measurements, validate_run, verify,
 )
 
 
@@ -12,22 +13,70 @@ def record():
 
 
 def replay():
-    return json.loads((REPLAY / 'report.json').read_bytes())
+    return json.loads((CURRENT.folder / 'report.json').read_bytes())
 
 
 class Vm108CacheTests(unittest.TestCase):
     def test_inconsistent_peak_excludes_the_whole_initial_attempt(self):
-        path = REPLAY / 'excluded-rss.json'
+        path = PRE_LIFETIME.folder / 'excluded-rss.json'
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
                          'ac30520d48c84fb7bbef5ebbd5fcd46b0731779b11e9876d9220e4fe6294c3ee')
         data = json.loads(path.read_bytes())
-        validate_plan(json.loads((REPLAY / 'plan.json').read_bytes()), data)
+        validate_plan(json.loads((PRE_LIFETIME.folder / 'plan.json').read_bytes()), data)
         run = data['runs'][3]
         self.assertEqual(run['peak_kib'], 12020)
         self.assertEqual(max(cycle['rss_kib'] for cycle in run['cycles']), 12156)
         self.assertEqual(sum(cycle['rss_kib'] > run['peak_kib'] for cycle in run['cycles']), 246)
         with self.assertRaisesRegex(ValueError, 'resource samples differ'):
+            validate_run(data, PRE_LIFETIME)
+
+    def test_interrupted_comparison_cannot_supply_a_partial_pair(self):
+        data = json.loads((CURRENT.folder / 'incomplete.json').read_bytes())
+        self.assertEqual(len(data['runs']), 3)
+        validate_plan(json.loads((CURRENT.folder / 'plan.json').read_bytes()), data)
+        with self.assertRaisesRegex(ValueError, 'paired run missing'):
             validate(data)
+
+    def test_terminal_only_measurement_excluded_after_lifetime_fix(self):
+        data = json.loads((CURRENT.folder / 'excluded-rss.json').read_bytes())
+        validate_plan(json.loads((CURRENT.folder / 'excluded-plan.json').read_bytes()), data)
+        self.assertEqual(data['builds'], replay()['builds'])
+        run = data['runs'][0]
+        self.assertEqual(run['peak_kib'], 11900)
+        self.assertEqual(max(c['rss_kib'] for c in run['cycles']), 12084)
+        self.assertEqual(sum(c['rss_kib'] > run['peak_kib'] for c in run['cycles']), 92)
+        with self.assertRaisesRegex(ValueError, 'resource samples differ'):
+            validate_measurements(data, paired=False)
+        with self.assertRaisesRegex(ValueError, 'qualification identity'):
+            validate(data)
+
+    def test_each_paired_sample_and_observed_maximum_are_required(self):
+        for key in ('memory_before', 'memory_after', 'cycle'):
+            data = replay()
+            run = data['runs'][0]
+            row = run['cycles'][0] if key == 'cycle' else run[key]
+            row['hwm_kib'] = row['rss_kib'] - 1
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'paired resource'):
+                validate(data)
+        data = replay()
+        del data['runs'][0]['cycles'][10]['hwm_kib']
+        with self.assertRaisesRegex(ValueError, 'paired resource'):
+            validate(data)
+        data = replay()
+        data['runs'][0]['peak_kib'] += 1
+        with self.assertRaisesRegex(ValueError, 'observed high-water'):
+            validate(data)
+
+    def test_previous_replay_stays_bound_to_its_own_release(self):
+        data = json.loads((PRE_LIFETIME.folder / 'report.json').read_bytes())
+        validate_run(data, PRE_LIFETIME)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs'):
+            validate(data)
+        with self.assertRaisesRegex(ValueError, 'stock release provenance'):
+            validate_run(replay(), PRE_LIFETIME)
+        data['builds']['candidate']['build_log_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'stock release provenance'):
+            validate_run(data, PRE_LIFETIME)
 
     def test_paired_workload(self):
         self.assertEqual(verify(require_current=False), 557056)
@@ -77,7 +126,7 @@ class Vm108CacheTests(unittest.TestCase):
 
     def test_current_control_must_use_the_expected_binary_and_harness(self):
         data = replay()
-        control = json.loads((REPLAY / 'id-wrap-candidate-a.json').read_bytes())
+        control = json.loads((CURRENT.folder / 'id-wrap-candidate-a.json').read_bytes())
         with self.assertRaisesRegex(ValueError, 'control binary'):
             validate_replay_control(control, data, 'baseline')
         control['source_commit'] = record()['source_commit']
@@ -86,11 +135,11 @@ class Vm108CacheTests(unittest.TestCase):
 
     def test_original_plan_and_results_must_bind_the_same_build_settings(self):
         data = replay()
-        plan = json.loads((REPLAY / 'plan.json').read_bytes())
+        plan = json.loads((CURRENT.folder / 'plan.json').read_bytes())
         plan['builds']['candidate']['incremental'] = 0
         with self.assertRaisesRegex(ValueError, 'premeasurement plan'):
             validate_plan(plan, data)
-        plan = json.loads((REPLAY / 'plan.json').read_bytes())
+        plan = json.loads((CURRENT.folder / 'plan.json').read_bytes())
         plan['runs'].append(data['runs'][0])
         with self.assertRaisesRegex(ValueError, 'premeasurement plan'):
             validate_plan(plan, data)
