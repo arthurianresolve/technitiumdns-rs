@@ -1,5 +1,6 @@
 //! Read-only capacity accounting; sampling never owns a connection pool.
 use super::{ConnectionBudget, MAX_CONNECTIONS, MAX_UPSTREAMS, Ordering};
+use std::fmt;
 
 /// Independently sampled counters, including connection attempts, idle sockets
 /// and background teardown. Reservations are capacity seats, not socket counts.
@@ -41,6 +42,38 @@ impl ConnectionBudgetSnapshot {
                     && upstreams.waiters == 0
                     && upstreams.retiring == 0
             })
+    }
+}
+
+impl fmt::Display for ConnectionBudgetSnapshot {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            out,
+            "managed_connection_limit={} managed_connections_reserved={} managed_connections_claimed={} managed_connection_waiters={} managed_connections_retiring={} managed_upstream_limit={}",
+            self.connection_limit,
+            self.reserved,
+            self.claimed,
+            self.global_waiters,
+            self.retiring,
+            self.upstream_limit,
+        )?;
+        if let Some(upstreams) = self.upstreams {
+            write!(
+                out,
+                " managed_upstreams_registered={} managed_upstream_connection_limit={} managed_upstream_connections_reserved={} managed_upstream_connections_claimed={} managed_upstream_waiters={} managed_upstreams_retiring={}",
+                upstreams.registered,
+                upstreams.connection_limit,
+                upstreams.reserved,
+                upstreams.claimed,
+                upstreams.waiters,
+                upstreams.retiring,
+            )
+        } else {
+            write!(
+                out,
+                " managed_upstreams_registered=unavailable managed_upstream_connection_limit=unavailable managed_upstream_connections_reserved=unavailable managed_upstream_connections_claimed=unavailable managed_upstream_waiters=unavailable managed_upstreams_retiring=unavailable"
+            )
+        }
     }
 }
 

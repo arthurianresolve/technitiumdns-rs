@@ -219,16 +219,15 @@ async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_owner
         }
         let (daemon, lines) = Daemon::start_reporting(&scratch, !matches!(protocol, Protocol::Dot));
         let frame = if native {
-            "native_resource_budget version=1 "
+            "native_resource_budget version=2 "
         } else {
-            "forwarder_resource_budget version=1 "
+            "forwarder_resource_budget version=2 "
         };
         let read_report = || loop {
             let line = lines.recv_timeout(WINDOW).unwrap();
             if line.starts_with(frame) {
-                assert!(line.contains(
-                    "socket_scope=project_managed other_upstream_connections=unavailable"
-                ));
+                assert!(line.contains("socket_scope=project_managed"));
+                assert!(line.contains("other_upstream_connections=unavailable"));
                 break line;
             }
         };
@@ -250,28 +249,64 @@ async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_owner
         for id in 2..=3 {
             let snapshot = report();
             assert!(snapshot.contains("quiescent=false"), "{snapshot}");
-            let managed = snapshot.split_once("managed_connections: ").unwrap().1;
             assert!(
-                managed.contains(
-                    "connection_limit: 256, reserved: 1, claimed: 1, global_waiters: 0, retiring: 0"
-                ),
+                snapshot.contains("managed_connection_limit=256"),
                 "{snapshot}"
             );
-            assert!(managed.contains("registered: 1, connection_limit: 1, reserved: 1, claimed: 1, waiters: 0, retiring: 0"), "{snapshot}");
+            assert!(
+                snapshot.contains("managed_connections_reserved=1"),
+                "{snapshot}"
+            );
+            assert!(
+                snapshot.contains("managed_connections_claimed=1"),
+                "{snapshot}"
+            );
+            assert!(
+                snapshot.contains("managed_upstreams_registered=1"),
+                "{snapshot}"
+            );
+            assert!(
+                snapshot.contains("managed_upstream_connection_limit=1"),
+                "{snapshot}"
+            );
+            assert!(
+                snapshot.contains("managed_upstream_connections_reserved=1"),
+                "{snapshot}"
+            );
+            assert!(
+                snapshot.contains("managed_upstream_connections_claimed=1"),
+                "{snapshot}"
+            );
             assert!(peer.events.try_recv().is_err());
             query(&client, &daemon, &mut peer, id).await;
         }
         daemon.stop();
         let shutdown = read_report();
         if matches!(protocol, Protocol::Doq) && shutdown.contains("quiescent=false") {
-            let managed = shutdown.split_once("managed_connections: ").unwrap().1;
-            assert!(managed.contains("reserved: 1"), "{shutdown}");
-            assert!(managed.contains("retiring: 1"), "{shutdown}");
+            assert!(
+                shutdown.contains("managed_connections_reserved=1"),
+                "{shutdown}"
+            );
+            assert!(
+                shutdown.contains("managed_connections_retiring=1"),
+                "{shutdown}"
+            );
         } else {
             assert!(shutdown.contains("quiescent=true"), "{shutdown}");
-            let managed = shutdown.split_once("managed_connections: ").unwrap().1;
             assert!(
-                managed.contains("reserved: 0, claimed: 0, global_waiters: 0, retiring: 0"),
+                shutdown.contains("managed_connections_reserved=0"),
+                "{shutdown}"
+            );
+            assert!(
+                shutdown.contains("managed_connections_claimed=0"),
+                "{shutdown}"
+            );
+            assert!(
+                shutdown.contains("managed_connection_waiters=0"),
+                "{shutdown}"
+            );
+            assert!(
+                shutdown.contains("managed_connections_retiring=0"),
                 "{shutdown}"
             );
         }

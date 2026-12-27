@@ -201,6 +201,22 @@ impl ClientAdmission {
 
     pub fn snapshot(&self) -> ClientAdmissionSnapshot {
         let state = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
+        Self::snapshot_state(&state)
+    }
+
+    /// Return `None` when ownership is changing under the state lock. Signal
+    /// reporting uses this nonblocking path so diagnostics cannot stall DNS.
+    pub fn try_snapshot(&self) -> Option<ClientAdmissionSnapshot> {
+        match self.inner.state.try_lock() {
+            Ok(state) => Some(Self::snapshot_state(&state)),
+            Err(std::sync::TryLockError::Poisoned(error)) => {
+                Some(Self::snapshot_state(&error.into_inner()))
+            }
+            Err(std::sync::TryLockError::WouldBlock) => None,
+        }
+    }
+
+    fn snapshot_state(state: &State) -> ClientAdmissionSnapshot {
         ClientAdmissionSnapshot {
             connections: state.totals[0],
             streams: state.totals[1],

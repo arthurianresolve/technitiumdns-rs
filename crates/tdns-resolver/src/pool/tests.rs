@@ -1038,6 +1038,125 @@ async fn wait_for(pool: &Pool, workers: usize, waiters: usize) {
 }
 
 #[tokio::test]
+async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure_expiry() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let pool = test_pool(&socket, 3, 2, 4000);
+    let monitor = pool.resource_monitor(Arc::default());
+    let cached = key("cached.resource.example.");
+    let failed = key("failed.resource.example.");
+    {
+        let mut state = pool.state.lock().unwrap();
+        state.publish(
+            &cached,
+            &Ok(scoped_answer(&cached, [192, 0, 2, 1], 0, 0)),
+            pool.limits,
+        );
+        state.remember_failure(&failed, Failure::Upstream, pool.limits);
+    }
+    let prefetch = pool.prefetch.clone().try_acquire_owned().unwrap();
+    let refresh = pool.refresh.clone().try_acquire_owned().unwrap();
+    let background = pool.background.clone().try_acquire_owned().unwrap();
+    let worker = pool.workers.clone().try_acquire_owned().unwrap();
+
+    let snapshot = monitor.snapshot();
+    assert_eq!(
+        (
+            snapshot.worker_limit,
+            snapshot.workers_in_use,
+            snapshot.queue_limit,
+            snapshot.queued_in_use,
+            snapshot.flights,
+        ),
+        (1, 1, 3, 0, Some(0))
+    );
+    assert_eq!((snapshot.waiter_limit, snapshot.waiters_in_use), (2, 0));
+    assert_eq!(
+        (snapshot.background_limit, snapshot.background_in_use),
+        (1, 1)
+    );
+    assert_eq!((snapshot.prefetch_limit, snapshot.prefetch_in_use), (1, 1));
+    assert_eq!((snapshot.refresh_limit, snapshot.refresh_in_use), (1, 1));
+    assert_eq!(snapshot.cache_entries, Some(1));
+    assert!(snapshot.cache_reserved_bytes.is_some_and(|bytes| bytes > 0));
+    assert_eq!(snapshot.failure_entry_limit, 1);
+    assert_eq!(snapshot.failure_entries, Some(1));
+    assert_eq!(snapshot.failure_expiry_records, Some(1));
+    assert_eq!(snapshot.failure_ttl_seconds, 10);
+    assert!(!snapshot.quiescent());
+
+    let mut report = Vec::new();
+    snapshot.write(&mut report).unwrap();
+    let report = String::from_utf8(report).unwrap();
+    assert!(report.contains("failure_expiry_records=1"));
+    assert!(report.contains("failure_byte_limit=unconfigured"));
+    assert!(report.contains("managed_connection_limit=256"));
+    assert!(report.contains("managed_upstreams_registered=0"));
+    assert!(report.contains("other_upstream_connections=unavailable"));
+    drop((prefetch, refresh, background, worker));
+    assert!(monitor.snapshot().quiescent());
+}
+
+#[tokio::test]
+async fn s01_resource_001_native_busy_collection_is_unavailable_without_blocking() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let pool = test_pool(&socket, 0, 2, 4000);
+    let monitor = pool.resource_monitor(Arc::default());
+    let state = pool.state.lock().unwrap();
+    let (send, receive) = std::sync::mpsc::channel();
+    let sampler = std::thread::spawn(move || send.send(monitor.snapshot()).unwrap());
+    let sampled = receive.recv_timeout(Duration::from_millis(100));
+    drop(state);
+    sampler.join().unwrap();
+    let snapshot = sampled.expect("resource sampling blocked on the resolver state lock");
+    assert_eq!(snapshot.flights, None);
+    assert_eq!(snapshot.queued_in_use, 0);
+    assert_eq!(snapshot.cache_entries, None);
+    assert_eq!(snapshot.cache_reserved_bytes, None);
+    assert_eq!(snapshot.failure_entries, None);
+    assert_eq!(snapshot.failure_expiry_records, None);
+    assert!(!snapshot.quiescent());
+}
+
+#[tokio::test]
+async fn s01_resource_001_native_monitor_counts_foreground_queue_waiters() {
+    let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let pool = test_pool(&socket, 1, 2, 4000);
+    let monitor = pool.resource_monitor(Arc::default());
+    let first = ask(&pool, "first.resource.example.");
+    let first_request = held(&socket).await;
+    let second = ask(&pool, "second.resource.example.");
+    timeout(Duration::from_secs(2), async {
+        while monitor.snapshot().queued_in_use != 1 {
+            yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+
+    let snapshot = monitor.snapshot();
+    assert_eq!(snapshot.workers_in_use, 1);
+    assert_eq!(snapshot.queue_limit, 1);
+    assert_eq!(snapshot.queued_in_use, 1);
+    assert_eq!(snapshot.flights, Some(2));
+    assert!(!snapshot.quiescent());
+
+    release(&socket, first_request).await;
+    assert!(first.await.unwrap().is_ok());
+    let second_request = held(&socket).await;
+    assert_eq!(
+        second_request.0.queries[0],
+        key("second.resource.example.").query
+    );
+    let snapshot = monitor.snapshot();
+    assert_eq!(snapshot.workers_in_use, 1);
+    assert_eq!(snapshot.queued_in_use, 0);
+    release(&socket, second_request).await;
+    assert!(second.await.unwrap().is_ok());
+    wait_for(&pool, 0, 0).await;
+    assert!(monitor.snapshot().quiescent());
+}
+
+#[tokio::test]
 async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_no_orphan() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let pool = test_pool(&socket, 0, 2, 4000);
@@ -1108,7 +1227,9 @@ fn s01_resource_001_native_busy_or_poisoned_state_never_blocks_reporting() {
     assert_eq!(busy.cache_entries, None);
     assert_eq!(busy.cache_reserved_bytes, None);
     assert_eq!(busy.failure_entries, None);
+    assert_eq!(busy.failure_expiry_records, None);
     assert_eq!(busy.workers_in_use, 0);
+    assert_eq!(busy.queued_in_use, 0);
     assert!(busy.managed_connections.quiescent());
     assert!(!busy.quiescent());
     drop(held);
@@ -1117,6 +1238,7 @@ fn s01_resource_001_native_busy_or_poisoned_state_never_blocks_reporting() {
     assert_eq!(available.cache_entries, Some(0));
     assert_eq!(available.cache_reserved_bytes, Some(0));
     assert_eq!(available.failure_entries, Some(0));
+    assert_eq!(available.failure_expiry_records, Some(0));
     assert!(available.quiescent());
     let poisoned = std::panic::catch_unwind(|| {
         let _held = monitor.state.lock().unwrap();

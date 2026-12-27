@@ -58,10 +58,13 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
     let read_report = |phase: &str| {
         loop {
             let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-            if line.starts_with("resource_budget version=1 ") {
+            if line.starts_with("resource_budget version=2 ") {
                 assert!(line.contains(&format!("phase={phase}")));
                 assert!(line.contains("rss_budget=unconfigured"));
                 assert!(line.contains("rss_bytes="));
+                assert!(line.contains("encrypted_connections_per_client=16"));
+                assert!(line.contains("encrypted_streams_per_client=16"));
+                assert!(line.contains("encrypted_waiters_per_client=8"));
                 break;
             }
         }
@@ -80,6 +83,10 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "forwarder_resource_budget unavailable=true"
+        );
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "resource_unmeasured version=1 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable"
         );
     };
     signal(&daemon, "-USR1");
@@ -152,11 +159,11 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         let mut observed_phase = false;
         loop {
             let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-            if line.starts_with("resource_budget version=1 ") {
+            if line.starts_with("resource_budget version=2 ") {
                 assert!(line.contains(&format!("phase={phase}")));
                 observed_phase = true;
             }
-            if line.starts_with("forwarder_resource_budget version=1 ") {
+            if line.starts_with("forwarder_resource_budget version=2 ") {
                 assert!(observed_phase);
                 break line;
             }
@@ -188,11 +195,14 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
     loop {
         signal(&daemon, "-USR1");
         let report = read_report("running");
-        if report.contains("waiters_in_use: 2") && report.contains("single_flights: Some(1)") {
+        if report.contains("waiters_in_use=2") && report.contains("single_flights=1") {
             assert!(report.contains("quiescent=false"));
-            assert!(report.contains("active_limit: 1") && report.contains("active_in_use: 1"));
-            assert!(report.contains("queue_limit: 50") && report.contains("queued_in_use: 0"));
-            assert!(report.contains("cache_entry_limit: 4"));
+            assert!(report.contains("managed_connection_limit=256"));
+            assert!(report.contains("managed_upstreams_registered=0"));
+            assert!(report.contains("active_limit=1") && report.contains("active_in_use=1"));
+            assert!(report.contains("queue_limit=50") && report.contains("queued_in_use=0"));
+            assert!(report.contains("cache_entry_limit=4"));
+            assert!(report.contains("failure_expiry_records=0"));
             break;
         }
         assert!(
@@ -245,10 +255,10 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         signal(&daemon, "-USR1");
         let report = read_report("running");
         if report.contains("quiescent=true") {
-            assert!(report.contains("cache_entries: Some(1)"));
+            assert!(report.contains("cache_entries=1"));
             assert!(
-                report.contains("cache_reserved_bytes: Some(")
-                    && !report.contains("cache_reserved_bytes: Some(0)")
+                report.contains("cache_reserved_bytes=")
+                    && !report.contains("cache_reserved_bytes=0")
             );
             break;
         }
@@ -270,10 +280,172 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
     let report = read_report("shutdown");
     if stop_with_held_work {
         assert!(report.contains("quiescent=false"));
-        assert!(report.contains("active_in_use: 1") && report.contains("single_flights: Some(1)"));
+        assert!(report.contains("active_in_use=1") && report.contains("single_flights=1"));
     } else {
         assert!(report.contains("quiescent=true"));
     }
+    assert!(daemon.0.wait().unwrap().success());
+}
+
+#[test]
+fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let path = std::env::temp_dir().join(format!(
+        "tdns-s01-native-resource-{}-{}.json",
+        std::process::id(),
+        peer.local_addr().unwrap().port()
+    ));
+    let config = serde_json::json!({
+        "views": [{"clients":"127.0.0.1/32","default":{
+            "mode":"udp","address":peer.local_addr().unwrap(),"validate":false
+        }}],
+        "limits":{"workers":1,"queue":0,"waiters":2,"entries":4,"cache_bytes":8192}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let mut daemon = Daemon(
+        Command::new(env!("CARGO_BIN_EXE_tdnsd"))
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--resource-report",
+                "--resolver-config",
+            ])
+            .arg(&path)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let stdout = daemon.0.stdout.take().unwrap();
+    let (ready, readiness) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if ready.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let stderr = daemon.0.stderr.take().unwrap();
+    let (output, lines) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if output.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let address: SocketAddr = loop {
+        let line = readiness.recv_timeout(Duration::from_secs(3)).unwrap();
+        if let Some(address) = line.strip_prefix("DNS listening on ") {
+            break address.parse().unwrap();
+        }
+    };
+    std::fs::remove_file(path).unwrap();
+    let read_report = |phase: &str| {
+        loop {
+            let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+            if line.starts_with("resource_budget version=2 ") {
+                assert!(line.contains(&format!("phase={phase}")));
+                break;
+            }
+        }
+        assert!(
+            lines
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap()
+                .starts_with("client_admission version=1")
+        );
+        for name in ["connection", "stream", "resolver_waiter"] {
+            assert!(
+                lines
+                    .recv_timeout(Duration::from_secs(3))
+                    .unwrap()
+                    .starts_with(&format!("resource={name} "))
+            );
+        }
+        let native = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(native.starts_with("native_resource_budget version=2 sampling=best_effort "));
+        assert!(native.contains("socket_scope=project_managed"));
+        assert!(native.contains("managed_connection_limit=256"));
+        assert!(native.contains("managed_upstreams_registered=0"));
+        assert!(native.contains("other_upstream_connections=unavailable"));
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "forwarder_resource_budget unavailable=true"
+        );
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "resource_unmeasured version=1 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable"
+        );
+        native
+    };
+
+    let first = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let second = UdpSocket::bind("127.0.0.1:0").unwrap();
+    for client in [&first, &second] {
+        client.connect(address).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+    }
+    let wire = b"\x51\x01\x01\0\0\x01\0\0\0\0\0\0\x04held\x08resource\x07example\0\0\x01\0\x01";
+    first.send(wire).unwrap();
+    let mut buffer = [0; 2048];
+    let (length, source) = peer.recv_from(&mut buffer).unwrap();
+    let query = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+    let mut joined = wire.to_vec();
+    joined[1] = 2;
+    second.send(&joined).unwrap();
+
+    let until = Instant::now() + Duration::from_secs(3);
+    loop {
+        signal(&daemon, "-USR1");
+        let report = read_report("running");
+        if report.contains("worker_limit=1 workers_in_use=1")
+            && report.contains("queue_limit=0 queued_in_use=0 flights=1")
+            && report.contains("waiter_limit=2 waiters_in_use=2")
+        {
+            assert!(report.contains("quiescent=false"));
+            break;
+        }
+        assert!(
+            Instant::now() < until,
+            "native shared work not observed: {report}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+
+    let mut reply =
+        hickory_proto::op::Message::response(query.metadata.id, hickory_proto::op::OpCode::Query);
+    reply.metadata.recursion_available = true;
+    reply.metadata.recursion_desired = true;
+    reply.add_query(query.queries[0].clone());
+    reply.add_answer(hickory_proto::rr::Record::from_rdata(
+        query.queries[0].name().clone(),
+        60,
+        hickory_proto::rr::RData::A(hickory_proto::rr::rdata::A([192, 0, 2, 78].into())),
+    ));
+    peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
+    for (client, id) in [(&first, 0x5101), (&second, 0x5102)] {
+        let length = client.recv(&mut buffer).unwrap();
+        let response = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(response.answers.len(), 1);
+        assert!(response.answers[0].to_string().contains("192.0.2.78"));
+    }
+
+    signal(&daemon, "-USR1");
+    let report = read_report("running");
+    assert!(report.contains("quiescent=true"));
+    assert!(report.contains("flights=0"));
+    assert!(report.contains("cache_entries=1"));
+    assert!(report.contains("cache_reserved_bytes=") && !report.contains("cache_reserved_bytes=0"));
+    signal(&daemon, "-TERM");
+    let report = read_report("shutdown");
+    assert!(report.contains("quiescent=true"));
     assert!(daemon.0.wait().unwrap().success());
 }
 

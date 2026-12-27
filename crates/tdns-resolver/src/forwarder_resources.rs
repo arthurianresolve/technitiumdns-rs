@@ -46,9 +46,10 @@ pub struct ForwarderResourceSnapshot {
     pub cache_reserved_bytes: Option<usize>,
     pub failure_entry_limit: usize,
     pub failure_entries: Option<usize>,
-    pub failure_order_entries: Option<usize>,
+    pub failure_expiry_records: Option<usize>,
     pub failure_byte_limit: usize,
     pub failure_reserved_bytes: Option<usize>,
+    pub failure_ttl_seconds: u64,
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 
@@ -60,8 +61,42 @@ impl ForwarderResourceSnapshot {
             && self.single_flights == Some(0)
             && self.multi_flights == Some(0)
             && self.cache_entries.is_some()
+            && self.cache_reserved_bytes.is_some()
             && self.failure_entries.is_some()
+            && self.failure_expiry_records.is_some()
+            && self.failure_reserved_bytes.is_some()
             && self.managed_connections.quiescent()
+    }
+
+    pub fn write(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
+        fn sampled(value: Option<usize>) -> String {
+            value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
+        }
+
+        writeln!(
+            out,
+            "forwarder_resource_budget version=2 sampling=best_effort socket_scope=project_managed quiescent={} active_limit={} active_in_use={} queue_limit={} queued_in_use={} waiter_limit={} waiters_in_use={} single_flights={} multi_flights={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_byte_limit={} failure_reserved_bytes={} failure_ttl_seconds={} other_upstream_connections=unavailable {}",
+            self.quiescent(),
+            self.active_limit,
+            self.active_in_use,
+            self.queue_limit,
+            self.queued_in_use,
+            self.waiter_limit,
+            self.waiters_in_use,
+            sampled(self.single_flights),
+            sampled(self.multi_flights),
+            self.cache_entry_limit,
+            sampled(self.cache_entries),
+            self.cache_byte_limit,
+            sampled(self.cache_reserved_bytes),
+            self.failure_entry_limit,
+            sampled(self.failure_entries),
+            sampled(self.failure_expiry_records),
+            self.failure_byte_limit,
+            sampled(self.failure_reserved_bytes),
+            self.failure_ttl_seconds,
+            self.managed_connections,
+        )
     }
 }
 
@@ -102,7 +137,7 @@ impl ForwarderResourceMonitor {
                 .get()
                 .min(MAX_INVALID_RESPONSE_ENTRIES),
             failure_entries: failures.map(|value| value.0),
-            failure_order_entries: failures.map(|value| value.2),
+            failure_expiry_records: failures.map(|value| value.2),
             failure_byte_limit: self
                 .limits
                 .cache
@@ -110,6 +145,7 @@ impl ForwarderResourceMonitor {
                 .get()
                 .min(MAX_INVALID_RESPONSE_BYTES),
             failure_reserved_bytes: failures.map(|value| value.1),
+            failure_ttl_seconds: crate::INVALID_RESPONSE_TTL.as_secs(),
             managed_connections: self.connections.snapshot(),
         }
     }
@@ -135,6 +171,7 @@ impl PeerForwarder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::InvalidResponseKey;
     use std::num::NonZeroUsize;
     use tdns_cache::CacheLimits;
     use tdns_transport::OutboundSources;
@@ -196,6 +233,63 @@ mod tests {
     }
 
     #[test]
+    fn s01_resource_001_failure_expiry_records_and_charged_bytes_are_reported() {
+        let forwarder = forwarder();
+        let namespace = tdns_cache::Namespace {
+            policy_view: 1,
+            route: 1,
+            route_generation: 1,
+            validation_policy: 0,
+            validation_generation: 1,
+            policy_generation: 1,
+        };
+        let key = InvalidResponseKey::Single(FlightKey {
+            namespace,
+            peer: "127.0.0.1:53".parse().unwrap(),
+            protocol: crate::PeerProtocol::Udp,
+            tls: None,
+            query: vec![1, 2, 3],
+        });
+        let now = tokio::time::Instant::now();
+        forwarder
+            .invalid_responses
+            .try_lock()
+            .unwrap()
+            .remember(key.clone(), now, 8, 8192);
+
+        let monitor = forwarder.resource_monitor();
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.failure_entry_limit, 8);
+        assert_eq!(snapshot.failure_entries, Some(1));
+        assert_eq!(snapshot.failure_expiry_records, Some(1));
+        assert!(
+            snapshot
+                .failure_reserved_bytes
+                .is_some_and(|bytes| bytes > 0)
+        );
+        assert_eq!(snapshot.failure_ttl_seconds, 10);
+        let mut report = Vec::new();
+        snapshot.write(&mut report).unwrap();
+        let report = String::from_utf8(report).unwrap();
+        assert!(report.contains("managed_connection_limit=256"));
+        assert!(report.contains("managed_upstreams_registered=0"));
+        assert!(report.contains("failure_expiry_records=1"));
+
+        let expired = now + crate::INVALID_RESPONSE_TTL + std::time::Duration::from_secs(1);
+        assert!(
+            !forwarder
+                .invalid_responses
+                .try_lock()
+                .unwrap()
+                .contains(&key, expired)
+        );
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.failure_entries, Some(0));
+        assert_eq!(snapshot.failure_expiry_records, Some(1));
+        assert_eq!(snapshot.failure_reserved_bytes, Some(0));
+    }
+
+    #[test]
     fn s01_resource_001_busy_collection_is_unavailable_without_blocking() {
         let forwarder = forwarder();
         let monitor = forwarder.resource_monitor();
@@ -216,7 +310,7 @@ mod tests {
         assert_eq!(snapshot.cache_entries, None);
         assert_eq!(snapshot.cache_reserved_bytes, None);
         assert_eq!(snapshot.failure_entries, None);
-        assert_eq!(snapshot.failure_order_entries, None);
+        assert_eq!(snapshot.failure_expiry_records, None);
         assert_eq!(snapshot.failure_reserved_bytes, None);
         assert_eq!(snapshot.single_flights, None);
         assert_eq!(snapshot.multi_flights, None);

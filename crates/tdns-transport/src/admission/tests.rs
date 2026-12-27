@@ -230,3 +230,17 @@ fn s03_client_fairness_001_snapshot_is_bounded_private_and_counters_saturate() {
     drop((one, two));
     assert_eq!(owner.snapshot().registered_clients, 0);
 }
+
+#[test]
+fn s01_resource_001_busy_client_ownership_is_unavailable_without_blocking() {
+    let owner = budget();
+    let connection = owner.connection(peer(1)).unwrap();
+    let state = owner.inner.state.lock().unwrap();
+    assert!(owner.try_snapshot().is_none());
+    drop(state);
+    let snapshot = owner.try_snapshot().unwrap();
+    assert_eq!(snapshot.connections.active, 1);
+    assert_eq!(snapshot.registered_clients, 1);
+    drop(connection);
+    assert_eq!(owner.try_snapshot().unwrap().registered_clients, 0);
+}

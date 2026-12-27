@@ -11,7 +11,10 @@ use ipnet::IpNet;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     mem::size_of,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 use tdns_cache::ecs_cache::{
@@ -470,6 +473,21 @@ struct Owner {
     limits: Limits,
 }
 
+struct QueueWaiter(Arc<AtomicUsize>);
+
+impl QueueWaiter {
+    fn new(count: Arc<AtomicUsize>) -> Self {
+        count.fetch_add(1, Ordering::AcqRel);
+        Self(count)
+    }
+}
+
+impl Drop for QueueWaiter {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 impl Owner {
     fn finish(&mut self, mut result: ResultRow) {
         if let Some(sender) = self.sender.take() {
@@ -544,15 +562,18 @@ impl Drop for Owner {
     }
 }
 
-/// A read-only resource monitor. Each semaphore is sampled separately from
-/// cache state, so concurrent observations are not a transaction. A busy or
-/// poisoned state lock is unavailable, rather than a measured zero.
+/// A read-only resource monitor. Semaphore, connection and collection
+/// observations are best-effort samples, not one transaction. Busy or poisoned
+/// registries are unavailable rather than measured zeroes.
 #[derive(Clone)]
 pub struct ResourceMonitor {
     state: Arc<Mutex<State>>,
     workers: Arc<Semaphore>,
+    queued: Arc<AtomicUsize>,
     waiters: Arc<Semaphore>,
     background: Arc<Semaphore>,
+    prefetch: Arc<Semaphore>,
+    refresh: Arc<Semaphore>,
     limits: Limits,
     connections: Arc<tdns_transport::ConnectionBudget>,
 }
@@ -562,55 +583,109 @@ pub struct ResourceSnapshot {
     pub worker_limit: usize,
     pub workers_in_use: usize,
     pub queue_limit: usize,
+    pub queued_in_use: usize,
     pub flights: Option<usize>,
     pub waiter_limit: usize,
     pub waiters_in_use: usize,
     pub background_limit: usize,
     pub background_in_use: usize,
+    pub prefetch_limit: usize,
+    pub prefetch_in_use: usize,
+    pub refresh_limit: usize,
+    pub refresh_in_use: usize,
     pub cache_entry_limit: usize,
     pub cache_entries: Option<usize>,
     pub cache_byte_limit: usize,
     pub cache_reserved_bytes: Option<usize>,
+    pub failure_entry_limit: usize,
     pub failure_entries: Option<usize>,
+    pub failure_expiry_records: Option<usize>,
+    pub failure_ttl_seconds: u64,
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 
 impl ResourceSnapshot {
     pub fn quiescent(&self) -> bool {
         self.flights == Some(0)
+            && self.queued_in_use == 0
             && self.workers_in_use == 0
             && self.waiters_in_use == 0
             && self.background_in_use == 0
+            && self.prefetch_in_use == 0
+            && self.refresh_in_use == 0
+            && self.cache_entries.is_some()
+            && self.cache_reserved_bytes.is_some()
+            && self.failure_entries.is_some()
+            && self.failure_expiry_records.is_some()
             && self.managed_connections.quiescent()
+    }
+
+    pub fn write(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
+        fn sampled(value: Option<usize>) -> String {
+            value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
+        }
+
+        writeln!(
+            out,
+            "native_resource_budget version=2 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} queue_limit={} queued_in_use={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured other_upstream_connections=unavailable {}",
+            self.quiescent(),
+            self.worker_limit,
+            self.workers_in_use,
+            self.queue_limit,
+            self.queued_in_use,
+            sampled(self.flights),
+            self.waiter_limit,
+            self.waiters_in_use,
+            self.background_limit,
+            self.background_in_use,
+            self.prefetch_limit,
+            self.prefetch_in_use,
+            self.refresh_limit,
+            self.refresh_in_use,
+            self.cache_entry_limit,
+            sampled(self.cache_entries),
+            self.cache_byte_limit,
+            sampled(self.cache_reserved_bytes),
+            self.failure_entry_limit,
+            sampled(self.failure_entries),
+            sampled(self.failure_expiry_records),
+            self.failure_ttl_seconds,
+            self.managed_connections,
+        )
     }
 }
 
 impl ResourceMonitor {
     pub fn snapshot(&self) -> ResourceSnapshot {
-        let state = self.state.try_lock().ok().map(|state| {
-            (
-                state.flights.len(),
-                state.cache.len(),
-                state.bytes,
-                state.failures.len(),
-            )
-        });
+        let workers_in_use = self.limits.workers - self.workers.available_permits();
+        let state = self.state.try_lock().ok();
+        let flights = state.as_ref().map(|state| state.flights.len());
         ResourceSnapshot {
             worker_limit: self.limits.workers,
-            workers_in_use: self.limits.workers - self.workers.available_permits(),
+            workers_in_use,
             queue_limit: self.limits.queue,
-            flights: state.map(|value| value.0),
+            queued_in_use: self.queued.load(Ordering::Acquire),
+            flights,
             waiter_limit: self.limits.waiters,
             waiters_in_use: self.limits.waiters - self.waiters.available_permits(),
             background_limit: self.limits.workers - self.limits.foreground_reserved,
             background_in_use: self.limits.workers
                 - self.limits.foreground_reserved
                 - self.background.available_permits(),
+            prefetch_limit: self.limits.prefetch_workers.unwrap_or(self.limits.workers),
+            prefetch_in_use: self.limits.prefetch_workers.unwrap_or(self.limits.workers)
+                - self.prefetch.available_permits(),
+            refresh_limit: self.limits.refresh_workers.unwrap_or(self.limits.workers),
+            refresh_in_use: self.limits.refresh_workers.unwrap_or(self.limits.workers)
+                - self.refresh.available_permits(),
             cache_entry_limit: self.limits.entries,
-            cache_entries: state.map(|value| value.1),
+            cache_entries: state.as_ref().map(|state| state.cache.len()),
             cache_byte_limit: self.limits.cache_bytes,
-            cache_reserved_bytes: state.map(|value| value.2),
-            failure_entries: state.map(|value| value.3),
+            cache_reserved_bytes: state.as_ref().map(|state| state.bytes),
+            failure_entry_limit: self.limits.entries.clamp(1, 1024),
+            failure_entries: state.as_ref().map(|state| state.failures.len()),
+            failure_expiry_records: state.as_ref().map(|state| state.failure_order.len()),
+            failure_ttl_seconds: u64::from(self.limits.failure_secs),
             managed_connections: self.connections.snapshot(),
         }
     }
@@ -621,6 +696,7 @@ pub(super) struct Pool {
     state: Arc<Mutex<State>>,
     waiters: Arc<Semaphore>,
     workers: Arc<Semaphore>,
+    queued: Arc<AtomicUsize>,
     background: Arc<Semaphore>,
     prefetch: Arc<Semaphore>,
     refresh: Arc<Semaphore>,
@@ -644,8 +720,11 @@ impl Pool {
         ResourceMonitor {
             state: Arc::clone(&self.state),
             workers: Arc::clone(&self.workers),
+            queued: Arc::clone(&self.queued),
             waiters: Arc::clone(&self.waiters),
             background: Arc::clone(&self.background),
+            prefetch: Arc::clone(&self.prefetch),
+            refresh: Arc::clone(&self.refresh),
             limits: self.limits,
             connections,
         }
@@ -666,6 +745,7 @@ impl Pool {
             )),
             backends: backends.into_iter().map(Arc::new).collect(),
             state: Arc::default(),
+            queued: Arc::default(),
             waiters: Arc::new(Semaphore::new(limits.waiters)),
             workers: Arc::new(Semaphore::new(limits.workers)),
             limits,
@@ -733,6 +813,7 @@ impl Pool {
             Some((class, background, worker))
         };
         let workers = self.workers.clone();
+        let queued = Arc::clone(&self.queued);
         let deadline = Instant::now() + Duration::from_millis(limits.worker_ms);
         let (sender, result) = watch::channel(None);
         let mut owner = Owner {
@@ -751,12 +832,18 @@ impl Pool {
         let task = tokio::spawn(async move {
             let outcome = timeout_at(deadline, async {
                 let _foreground = if admission.is_none() {
-                    Some(
-                        workers
-                            .acquire_owned()
-                            .await
-                            .map_err(|_| Failure::Upstream)?,
-                    )
+                    match workers.clone().try_acquire_owned() {
+                        Ok(permit) => Some(permit),
+                        Err(_) => {
+                            let queue_waiter = QueueWaiter::new(queued);
+                            let permit = workers
+                                .acquire_owned()
+                                .await
+                                .map_err(|_| Failure::Upstream)?;
+                            drop(queue_waiter);
+                            Some(permit)
+                        }
+                    }
                 } else {
                     None
                 };

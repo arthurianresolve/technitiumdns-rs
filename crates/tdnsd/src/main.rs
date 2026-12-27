@@ -1064,35 +1064,36 @@ fn write_resource_report(
     let resident = resident_bytes().map_or_else(|| "unavailable".into(), |bytes| bytes.to_string());
     writeln!(
         out,
-        "resource_budget version=1 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_requests={} encrypted_waiters={} rss_bytes={resident} rss_budget=unconfigured",
+        "resource_budget version=2 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_connections_per_client={} encrypted_streams={} encrypted_streams_per_client={} encrypted_waiters={} encrypted_waiters_per_client={} rss_bytes={resident} rss_budget=unconfigured",
         ingress.slots,
         ingress.slots_per_peer,
         ingress.max_request_bytes,
         limits.connections.total(),
+        limits.connections.per_client(),
         limits.streams.total(),
-        limits.resolver_waiters.total()
+        limits.streams.per_client(),
+        limits.resolver_waiters.total(),
+        limits.resolver_waiters.per_client()
     )?;
-    clients.snapshot().write(out)?;
+    if let Some(snapshot) = clients.try_snapshot() {
+        snapshot.write(out)?;
+    } else {
+        writeln!(out, "client_admission unavailable=true reason=busy")?;
+    }
     if let Some(monitor) = native {
-        let snapshot = monitor.snapshot();
-        writeln!(
-            out,
-            "native_resource_budget version=1 quiescent={} socket_scope=project_managed other_upstream_connections=unavailable {snapshot:?}",
-            snapshot.quiescent()
-        )?;
+        monitor.snapshot().write(out)?;
     } else {
         writeln!(out, "native_resource_budget unavailable=true")?;
     }
     if let Some(monitor) = forwarder {
-        let snapshot = monitor.snapshot();
-        writeln!(
-            out,
-            "forwarder_resource_budget version=1 quiescent={} socket_scope=project_managed other_upstream_connections=unavailable {snapshot:?}",
-            snapshot.quiescent()
-        )?;
+        monitor.snapshot().write(out)?;
     } else {
         writeln!(out, "forwarder_resource_budget unavailable=true")?;
     }
+    writeln!(
+        out,
+        "resource_unmeasured version=1 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable"
+    )?;
     Ok(())
 }
 
