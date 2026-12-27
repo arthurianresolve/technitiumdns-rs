@@ -189,9 +189,13 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 
 No recommendation row is accepted by this increment. Evidence-only rows remain open because their comparisons or reviews have not been performed here; future-slice rows remain deferred under the architecture gate. The source matrix retains the concrete observation and check details. The current candidate does not claim matrix-wide completion.
 
-The [pre-b272ca45 authority handoff](../evidence/s06/authority-handoff/README.md)
-records resource reports, shared cancellation, view isolation, online approval,
-catalogue publication and stale referral recovery across twelve native positions.
-The [Q040 complement](../evidence/s05/denial-handoff/README.md) retains its
-ordinary-path observations and open findings. The newer diagnostic runtime
-reopens source qualification for affected reports until their fresh replay.
+The [schema 4 authority handoff](../evidence/s06/authority-handoff/README.md)
+was captured again at `ddabd54e`: 212 fresh processes cover resource reports,
+shared cancellation, view isolation, online approval, catalogue publication
+and stale referral recovery across twelve native positions. The
+[Q040 complement](../evidence/s05/denial-handoff/README.md) was also recaptured:
+52 fresh processes, 142 resolver replies and 142 interleaved local authority
+controls. Both reports pass their source-bound checks on the `b272ca45`
+runtime. Their product findings and independent review remain open. Other
+affected campaigns require their own fresh replay; these two passes do not
+qualify the complete matrix.

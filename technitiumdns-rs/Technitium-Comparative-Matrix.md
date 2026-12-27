@@ -25,7 +25,7 @@ The [Q046 resource reports](Technitium-Material-Improvements.md#resource-reports
 
 </details>
 
-The Rust runtime changed at `b272ca45`, including native resource schema 4 and explicit-forwarder schema 3. Earlier qualification and wire observations retain their recorded source scope. Current-source replay is being refreshed.
+The Rust runtime changed at `b272ca45`, including native resource schema 4 and explicit-forwarder schema 3. Earlier qualification and wire observations retain their recorded source scope. The authority and complementary Q040 handoff reports have been recaptured and pass on this runtime; other affected campaigns are being refreshed. This is scoped requalification, with no new slice acceptance or independent review credit.
 
 ## Routing and transport
 
