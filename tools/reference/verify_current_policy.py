@@ -1,8 +1,7 @@
 """Check S04 input freshness, preserved archives and current feed observations.
 
-Policy test reports retain their actual producers. Unchanged scoped inputs can
-retain earlier observations; the changed CNAME dependency requires fresh test
-profiles. Feed observations belong to the separately pinned optimized daemon.
+The four policy test suites share one producer after the saved policy change.
+Feed observations belong to the separately pinned optimized daemon.
 None of these candidate pairs grants accepted structural-coverage credit.
 """
 
