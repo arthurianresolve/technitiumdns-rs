@@ -4,6 +4,7 @@ from compare import ROOT
 import observe_multi_ede_cache
 import verify_absent_peer_ecs_views
 import verify_authority_handoff
+import verify_background
 import verify_broad_expiry_routes
 import verify_broad_first
 import verify_checked_ecs_routes
@@ -80,6 +81,7 @@ CHECKS = (
     (verify_original_waiter_lifecycle, 'original caller continuations, bounded admission and unchanged common-input controls verified.'),
     (verify_stale_ttl, 'native stale TTL, retry deadlines, cache state and resolver counters verified.'),
     (verify_signed_stale_ttl, 'signed A, AAAA, NSEC and NSEC3 expiry and recovery verified.'),
+    (verify_background, 'foreground reservation, background caps, queue pressure and sharing verified.'),
 )
 
 

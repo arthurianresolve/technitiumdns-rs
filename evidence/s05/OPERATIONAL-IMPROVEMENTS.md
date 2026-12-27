@@ -14,7 +14,7 @@ evidence; historical reports remain immutable within their recorded scope.
 | Work group | Requirement | Existing capability and required work | Status |
 | --- | --- | --- | --- |
 | S05-A / P0 | Resolver observability | S03 exposes bounded transport/client snapshots. Add bounded resolver cache, stale, sharing, admission, refresh and upstream-work counters, with explicit event definitions and no client-controlled labels. | [All 16 counters checked in 72 native processes](stale-ttl-d465cf5e/README.md#cache-state-and-counters). Broader qualification open |
-| S05-A / P0 | Foreground capacity protection | Native prefetch currently shares the full worker budget. Add configurable foreground reservation and independent prefetch/refresh limits, keeping sharing, cancellation and ownership intact. | Native implementation and held-peer regressions added; full qualification open |
+| S05-A / P0 | Foreground capacity protection | By default prefetch can occupy the full worker budget. Reserve foreground capacity and cap prefetch and refresh independently while preserving sharing and publication. | [Pinned one-worker comparison and mixed daemon pressure](background-87ce2fb2/README.md) verified. Independent review open |
 | S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Opt-in bounded native DS/DNSKEY reuse added; signed and UDP regressions pass; review/comparison open |
 | S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Opt-in adaptive explicit-forwarder scheduling and physical peer regressions added; review/comparison open |
 | S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | [Configured comparison and signed expiry replay](stale-ttl-d465cf5e/README.md) complete. Independent review open |
@@ -92,8 +92,16 @@ turns off new work in that class). Both classes share `workers - foreground_rese
 background seats and acquire an active worker immediately. They cannot queue.
 The foreground queue retains its existing bound. Same-key flights can still be
 joined at capacity; waiter admission continues to apply. A caller expiring or
-cancelling does not revoke the worker's publication right. Compatibility
-comparisons for these intentional differences remain pending.
+cancelling does not revoke the worker's publication right. The [one-worker comparison](background-87ce2fb2/README.md)
+matched the original queue and all 24 client replies with the new controls
+omitted. Reserving the only worker let the miss proceed but prevented both
+background updates. Keep at least one worker available for background
+work when prefetch or stale refresh is required.
+
+In [eight three-worker trials](background-87ce2fb2/README.md#mixed-udp-and-tcp-pressure),
+the reserved seat served a UDP miss and TCP and UDP joiners, a queued
+name and a retry before either background release. Each run reconciled
+66 resolver requests, three joins, 48 rejections and nine peer exchanges.
 
 `stale_reply_ttl` is optional (0 through 86400 seconds). Unset preserves the
 prior retry-derived TTL or 30 seconds. It never changes `stale_secs`,
