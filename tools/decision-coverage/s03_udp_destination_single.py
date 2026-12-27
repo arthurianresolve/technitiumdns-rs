@@ -80,15 +80,31 @@ def prepare_harness():
     return output
 
 
-def branch(report, location, marker):
+def compiled_source(artifact):
+    # LLVM records the module relative to the build's harness, including
+    # both ".." components. Never resolve a producer path on the audit host.
+    harness = Path(artifact['target']['src_path'])
+    run_dir = harness.parent
+    if (not harness.is_absolute() or '..' in harness.parts or harness.name != 'harness.rs'
+            or run_dir.parent.name != '.reference' or not run_dir.name.startswith('s03-udp-receive.')
+            or artifact['manifest_path'] != str(run_dir / 'Cargo.toml')):
+        raise ValueError('receive build source path differs')
+    return run_dir / check_binding(RUST.read_text())
+
+
+def branch(report, location, marker, source):
     found = []
     for data in report['data']:
         for function in data['functions']:
             if marker not in function['name']:
                 continue
             for item in function['branches']:
-                if ((item[0], item[1]) == (location['line'], location['column'])
-                        and Path(function['filenames'][item[6]]).resolve() == SOURCE):
+                if (item[0], item[1]) != (location['line'], location['column']):
+                    continue
+                index = item[6]
+                if type(index) is not int or not 0 <= index < len(function['filenames']):
+                    raise ValueError('receive source file index differs')
+                if function['filenames'][index] == str(source):
                     found.append((function, item))
     if len(found) != 1:
         raise ValueError(f'receive source mapping is ambiguous: {len(found)}')
@@ -182,6 +198,7 @@ def replay(output):
                  and row.get('executable') and row['target']['name'] == 's03-udp-receive']
     if artifact['fresh'] is not False:
         raise ValueError('receive harness reused a preceding build')
+    source = compiled_source(artifact)
     llvm = Path(run('rustc', f'+{TOOLCHAIN}', '--print', 'sysroot').strip())
     llvm /= 'lib/rustlib/x86_64-unknown-linux-gnu/bin'
     selected = locations(SOURCE.read_text())
@@ -211,10 +228,10 @@ def replay(output):
                     or hashlib.sha256(export.encode()).hexdigest() != observation['export_sha256']):
                 raise ValueError(f'{stem}: original export differs')
             decoded = json.loads(export)
-            if branch(decoded, selected['receive'], 'Destination7receive') != observation['site']:
+            if branch(decoded, selected['receive'], 'Destination7receive', source) != observation['site']:
                 raise ValueError(f'{stem}: replay branch differs')
             if observation['truncation_site'] is not None and branch(
-                    decoded, selected['truncation'], 'receive_with_destination') != observation['truncation_site']:
+                    decoded, selected['truncation'], 'receive_with_destination', source) != observation['truncation_site']:
                 raise ValueError(f'{stem}: replay truncation branch differs')
     print(f'replayed six isolated UDP receive profiles: {output}')
 
@@ -276,6 +293,9 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
                  and row.get('executable') and row['target']['name'] == 's03-udp-receive']
     if artifact['fresh'] is not False:
         raise ValueError('receive harness reused a preceding build')
+    source = compiled_source(artifact)
+    if source != output / check_binding(RUST.read_text()):
+        raise ValueError('receive build belongs to another harness directory')
     binary = output / 'binary'
     shutil.copy2(artifact['executable'], binary)
     binary_digest = sha(binary)
@@ -306,10 +326,10 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
                          f'-instr-profile={profile}', SOURCE)
             exported.write_text(export)
             decoded = json.loads(export)
-            site = branch(decoded, selected['receive'], 'Destination7receive')
+            site = branch(decoded, selected['receive'], 'Destination7receive', source)
             if (site['true_count'], site['false_count']) != ((0, 1) if case == 'concrete' else (1, 0)):
                 raise ValueError(f'{case}: branch outcome differs')
-            truncation_site = (branch(decoded, selected['truncation'], 'receive_with_destination')
+            truncation_site = (branch(decoded, selected['truncation'], 'receive_with_destination', source)
                                if case != 'concrete' else None)
             if truncation_site is not None and (
                     truncation_site['true_count'], truncation_site['false_count']) != (
@@ -351,7 +371,7 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
         output / 'concrete-1.profraw', '-o', merged)
     exported = run(llvm / 'llvm-cov', 'export', output / 'binary', f'-instr-profile={merged}', SOURCE)
     try:
-        branch(json.loads(exported), selected['receive'], 'Destination7receive')
+        branch(json.loads(exported), selected['receive'], 'Destination7receive', source)
     except ValueError:
         controls.append('merged cases')
     else:

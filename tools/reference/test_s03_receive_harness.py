@@ -63,12 +63,34 @@ class ReceiveHarnessSourceTests(unittest.TestCase):
             with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, 'identity differs'):
                 collector.execution(dict(raw, **{key: value}))
 
+    def test_replay_uses_the_cargo_source_path_even_after_relocation(self):
+        run = Path('/absent/producer checkout/.reference/s03-udp-receive.first')
+        artifact = dict(target=dict(src_path=str(run / 'harness.rs')),
+                        manifest_path=str(run / 'Cargo.toml'))
+        source = collector.compiled_source(artifact)
+        self.assertEqual(source, run / '../../crates/tdns-transport/src/udp_destination.rs')
+        location = dict(line=5, column=12)
+        function = dict(name='Destination7receive', count=1, filenames=[str(source)],
+                        branches=[[5, 12, 5, 30, 1, 0, 0, 0, 4]])
+        report = dict(data=[dict(functions=[function])])
+        self.assertEqual(collector.branch(report, location, 'Destination7receive', source)['true_count'], 1)
+        for other in (collector.SOURCE, Path(str(source).replace('.first', '.second'))):
+            with self.subTest(other=other), self.assertRaisesRegex(ValueError, 'mapping is ambiguous'):
+                collector.branch(report, location, 'Destination7receive', other)
+        for index in (-1, True, 1):
+            function['branches'][0][6] = index
+            with self.subTest(index=index), self.assertRaisesRegex(ValueError, 'file index'):
+                collector.branch(report, location, 'Destination7receive', source)
+        artifact['manifest_path'] = str(run.parent / 'Cargo.toml')
+        with self.assertRaisesRegex(ValueError, 'build source path'):
+            collector.compiled_source(artifact)
+
     def test_isolated_branch_rejects_repeated_counts_wrong_coordinates_and_copies(self):
         location = dict(line=5, column=12)
         function = dict(name='Destination7receive', count=1, filenames=[str(collector.SOURCE)],
                         branches=[[5, 12, 5, 30, 1, 0, 0, 0, 4]])
         report = dict(data=[dict(functions=[function])])
-        self.assertEqual(collector.branch(report, location, 'Destination7receive')['true_count'], 1)
+        self.assertEqual(collector.branch(report, location, 'Destination7receive', collector.SOURCE)['true_count'], 1)
         for mutation in ('merged', 'copy', 'column', 'boolean'):
             changed = copy.deepcopy(report)
             fn = changed['data'][0]['functions'][0]
@@ -82,7 +104,7 @@ class ReceiveHarnessSourceTests(unittest.TestCase):
             else:
                 fn['count'] = True
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
-                collector.branch(changed, location, 'Destination7receive')
+                collector.branch(changed, location, 'Destination7receive', collector.SOURCE)
 
 
 class ReceiveHarnessEvidenceTests(unittest.TestCase):
