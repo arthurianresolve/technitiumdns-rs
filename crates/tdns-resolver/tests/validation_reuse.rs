@@ -1,9 +1,10 @@
 //! S05-DNSKEY-REUSE: real signatures, independent expectations and counted work.
+#[path = "validation_reuse/clock.rs"]
+mod clock;
 use futures_util::{Stream, stream};
 use hickory_net::{
     DnsHandle, NetError,
     dnssec::{AuthenticatedCache, DnssecDnsHandle, ValidationPolicy},
-    runtime::TokioRuntimeProvider,
     xfer::FirstAnswer,
 };
 use hickory_proto::{
@@ -26,10 +27,10 @@ use std::{
 struct Peer {
     replies: Arc<HashMap<(Name, RecordType), Vec<Record>>>,
     requests: Arc<Mutex<Vec<Query>>>,
-    ttl_override: Option<(Arc<std::sync::atomic::AtomicU32>, bool)>,
+    ttl_override: Option<(Arc<std::sync::atomic::AtomicU32>, RecordType)>,
 }
 impl DnsHandle for Peer {
-    type Runtime = TokioRuntimeProvider;
+    type Runtime = clock::Runtime;
     type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
     fn send(&self, request: DnsRequest) -> Self::Response {
         let q = request.queries[0].clone();
@@ -39,10 +40,10 @@ impl DnsHandle for Peer {
             msg.add_query(q.clone());
             msg.add_answers(records.clone());
             if q.query_type() == RecordType::DS
-                && let Some((ttl, signature_only)) = &self.ttl_override
+                && let Some((ttl, selected)) = &self.ttl_override
             {
                 for record in &mut msg.answers {
-                    if !signature_only || record.record_type() == RecordType::RRSIG {
+                    if record.record_type() == *selected {
                         record.ttl = record
                             .ttl
                             .min(ttl.load(std::sync::atomic::Ordering::Relaxed));
@@ -418,10 +419,10 @@ async fn s05_dnskey_reuse_signature_expiry_invalidates_still_ttl_live_keys() {
 #[tokio::test]
 async fn s05_dnskey_reuse_cached_proof_never_enlarges_fresh_ds_or_signature_ttl() {
     use std::sync::atomic::{AtomicU32, Ordering};
-    for signature_only in [false, true] {
+    for selected in [RecordType::DS, RecordType::RRSIG] {
         let (mut peer, anchors, zone) = fixture(60);
         let ttl = Arc::new(AtomicU32::new(u32::MAX));
-        peer.ttl_override = Some((ttl.clone(), signature_only));
+        peer.ttl_override = Some((ttl.clone(), selected));
         let h = DnssecDnsHandle::with_trust_anchor(peer.clone(), anchors.clone())
             .validation_cache_size(64);
         let query = Query::query(zone.clone(), RecordType::DS);
@@ -448,7 +449,7 @@ async fn s05_dnskey_reuse_cached_proof_never_enlarges_fresh_ds_or_signature_ttl(
             assert_eq!(response.answers.len(), 2);
             assert!(
                 response.answers.iter().all(|r| r.ttl == 0),
-                "fresh TTL enlarged; signature_only={signature_only}"
+                "fresh TTL enlarged; selected={selected:?}"
             );
             assert_eq!(cache.usage(), (0, 0));
         }
@@ -481,4 +482,107 @@ async fn s05_dnskey_reuse_cached_proof_does_not_restart_its_lifetime() {
             .all(|r| r.proof.is_secure() && r.ttl < initial)
     );
     assert_eq!(peer.count(&zone, RecordType::DS), 2);
+}
+
+#[tokio::test]
+async fn s05_dnskey_reuse_first_signature_ttl_bounds_later_ds_verdicts() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    let (mut peer, anchors, zone) = fixture(60);
+    let signature_ttl = Arc::new(AtomicU32::new(15));
+    peer.ttl_override = Some((signature_ttl.clone(), RecordType::RRSIG));
+    let handle =
+        DnssecDnsHandle::with_trust_anchor(peer.clone(), anchors).validation_cache_size(64);
+    let query = Query::query(zone.clone(), RecordType::DS);
+    for (received, expected) in [(15, 15), (60, 14)] {
+        if received == 60 {
+            tokio::time::sleep(Duration::from_millis(1100)).await;
+        }
+        signature_ttl.store(received, Ordering::Relaxed);
+        let reply = handle
+            .lookup(query.clone(), DnsRequestOptions::default())
+            .first_answer()
+            .await
+            .unwrap();
+        assert_eq!(reply.answers.len(), 2);
+        for record in &reply.answers {
+            assert!(record.proof.is_secure());
+            assert!(
+                record.ttl > 0 && record.ttl <= expected,
+                "TTL {}",
+                record.ttl
+            );
+        }
+    }
+    assert_eq!(peer.count(&zone, RecordType::DS), 2);
+    assert_eq!(peer.count(&Name::root(), RecordType::DNSKEY), 1);
+}
+
+#[tokio::test]
+async fn s05_dnskey_reuse_zero_signature_ttl_cannot_be_raised_by_a_cache_floor() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    let (mut peer, anchors, zone) = fixture(60);
+    let signature_ttl = Arc::new(AtomicU32::new(0));
+    peer.ttl_override = Some((signature_ttl.clone(), RecordType::RRSIG));
+    let handle = DnssecDnsHandle::with_trust_anchor(peer.clone(), anchors)
+        .validation_cache_size(64)
+        .positive_validation_ttl(Duration::from_secs(30)..=Duration::from_secs(60));
+    let query = Query::query(zone.clone(), RecordType::DS);
+    for ttl in [0, 60] {
+        signature_ttl.store(ttl, Ordering::Relaxed);
+        let reply = handle
+            .lookup(query.clone(), DnsRequestOptions::default())
+            .first_answer()
+            .await
+            .unwrap();
+        assert_eq!(reply.answers.len(), 2);
+        assert!(
+            reply
+                .answers
+                .iter()
+                .all(|r| r.proof.is_secure() && r.ttl == ttl)
+        );
+    }
+    assert_eq!(peer.count(&zone, RecordType::DS), 2);
+    assert_eq!(peer.count(&Name::root(), RecordType::DNSKEY), 2);
+}
+
+#[tokio::test]
+async fn s05_dnskey_reuse_wall_clock_jump_invalidates_the_same_signed_ds() {
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for outside in [now - 3600, now + 7200] {
+        let (peer, anchors, zone) = fixture(60);
+        let handle =
+            DnssecDnsHandle::with_trust_anchor(peer.clone(), anchors).validation_cache_size(64);
+        let query = Query::query(zone.clone(), RecordType::DS);
+        for wall in [now, outside] {
+            let reply = clock::WALL_SECONDS
+                .scope(wall, async {
+                    handle
+                        .lookup(query.clone(), DnsRequestOptions::default())
+                        .first_answer()
+                        .await
+                        .unwrap()
+                })
+                .await;
+            assert_eq!(reply.answers.len(), 2);
+            let ds = reply
+                .answers
+                .iter()
+                .find(|r| r.record_type() == RecordType::DS)
+                .unwrap();
+            assert_eq!(
+                ds.proof,
+                if wall == now {
+                    Proof::Secure
+                } else {
+                    Proof::Bogus
+                }
+            );
+        }
+        assert_eq!(peer.count(&zone, RecordType::DS), 2);
+        assert_eq!(peer.count(&Name::root(), RecordType::DNSKEY), 2);
+    }
 }

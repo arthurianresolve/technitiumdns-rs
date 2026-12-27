@@ -82,3 +82,12 @@ budgets gate reuse. It excludes unchecked, negative, alias and failed data.
 Native configuration and signed/UDP regressions are linked in
 `evidence/s05/OPERATIONAL-IMPROVEMENTS.md`. Independent compatibility review
 remains pending. This does not enable RFC 8198 synthesis.
+
+### S05-VALIDATION-TTL-CAP
+
+The validation key excludes wire TTLs. Apply the shortest data and selected
+signature lifetime before storing a verdict and again on reuse. A positive
+cache minimum cannot extend that bound. Skip zero-lifetime signed verdicts
+and recheck the selected signature's wall-clock window on cache hits.
+The [signed reuse tests](../../crates/tdns-resolver/tests/validation_reuse.rs)
+vary both initial and later TTLs and count parent lookups.

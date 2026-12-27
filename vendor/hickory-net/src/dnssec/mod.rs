@@ -213,8 +213,8 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
     /// # Arguments
     /// * `ttl` - A range of permissible TTL values for positive responses.
     ///
-    /// Validation cache TTLs are based on the Rrset TTL value, but will be clamped to
-    /// this value, if specified, for positive responses.
+    /// A configured minimum cannot extend an authenticated RRset or its selected
+    /// signature beyond the received lifetime.
     pub fn positive_validation_ttl(mut self, ttl: RangeInclusive<Duration>) -> Self {
         self.validation_cache.positive_ttl = Some(ttl);
         self
@@ -638,7 +638,8 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                     let proof = match context.rrset.record_type() {
                         RecordType::DNSKEY => self.verify_dnskey_rrset(&context).await,
                         _ => self.verify_default_rrset(&context).await,
-                    };
+                    }
+                    .map(|proof| proof.limit_to_received_ttls(&context));
 
                     match &proof {
                         // These could be transient errors that should be retried.
@@ -689,18 +690,6 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
                 rrsigs: current_rrsigs,
                 ..
             } = rrset.into_parts();
-
-            // Verification reuse cannot enlarge a newly received lifetime.
-            // Apply this to every secure RRset, including DS and denial data.
-            let adjusted_ttl = adjusted_ttl.map(|ttl| {
-                let signature = rrsig_idx.and_then(|index| current_rrsigs.get(index));
-                let ttl = current_rrset.iter().chain(signature)
-                    .fold(ttl, |ttl, record| ttl.min(record.ttl));
-                match (signature.and_then(|record| record.try_borrow::<RRSIG>()), current_rrset.first()) {
-                    (Some(signature), Some(record)) => ttl.min(signature.data().authenticated_ttl(record, current_time)),
-                    _ => ttl,
-                }
-            });
 
             for mut record in current_rrset {
                 record.proof = proof;
@@ -2088,6 +2077,31 @@ struct RrsetProof {
     mtl_signature: Option<Vec<u8>>,
 }
 
+impl RrsetProof {
+    // Apply RFC 4035 §5.3.3 before storing a verdict and again on every hit.
+    // The validation key deliberately ignores received TTLs.
+    fn limit_to_received_ttls(mut self, cx: &RrsetVerificationContext<'_>) -> Self {
+        self.adjusted_ttl = self.adjusted_ttl.map(|ttl| {
+            let signature = self.rrsig_index.and_then(|i| cx.rrset.rrsigs().get(i));
+            let ttl = cx
+                .rrset
+                .records(false)
+                .chain(signature)
+                .fold(ttl, |limit, record| limit.min(record.ttl));
+            match (
+                signature.and_then(|r| r.try_borrow::<RRSIG>()),
+                cx.rrset.record(),
+            ) {
+                (Some(sig), Some(record)) => {
+                    ttl.min(sig.data().authenticated_ttl(record, cx.current_time))
+                }
+                _ => ttl,
+            }
+        });
+        self
+    }
+}
+
 #[derive(Clone, Copy)]
 struct AuthenticatedDsSignal {
     requires_pq: bool,
@@ -2168,6 +2182,15 @@ impl ValidationCache {
         let now = Instant::now();
         if now < ttl {
             if let Ok(proof) = &mut cached {
+                // A monotonic deadline cannot detect a wall-clock jump.
+                if let Some(index) = proof.rrsig_index {
+                    let sig = context.rrset.rrsigs().get(index)?.try_borrow::<RRSIG>()?;
+                    let wall = SerialNumber::new(context.current_time);
+                    let input = sig.data().input();
+                    if !(wall >= input.sig_inception && wall < input.sig_expiration) {
+                        return None;
+                    }
+                }
                 let remaining = u32::try_from(ttl.duration_since(now).as_secs()).unwrap_or(u32::MAX);
                 proof.adjusted_ttl = proof.adjusted_ttl.map(|value| value.min(remaining));
             }
@@ -2176,7 +2199,7 @@ impl ValidationCache {
                 record_type = ?context.rrset.record_type(),
                 "returning cached DNSSEC validation",
             );
-            Some(cached)
+            Some(cached.map(|proof| proof.limit_to_received_ttls(context)))
         } else {
             debug!(
                 name = ?context.rrset.name(),
@@ -2217,6 +2240,11 @@ impl ValidationCache {
                 }
                 if let Some(adjusted_ttl) = proof.adjusted_ttl {
                     ttl = Ord::min(ttl, Duration::from_secs(adjusted_ttl.into()));
+                    // An operator floor must never overrule a signed lifetime.
+                    min = min.min(ttl);
+                    if ttl.is_zero() {
+                        return;
+                    }
                 }
             }
             Err(_) => {
