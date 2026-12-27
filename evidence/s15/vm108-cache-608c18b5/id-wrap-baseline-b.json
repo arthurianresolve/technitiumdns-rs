@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "first_ordinal": 65532,
+  "batch_size": 8,
+  "binary_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+  "source_commit": "3f2a15e409a9f7eb1c368bb1cb269bab7057e34d",
+  "source_sha256": {
+    "tools/perf/check_socket_batch_wrap.py": "9d4ab65375c13fecd2d0c6ddaabfeabcae91008f25288c038f58cf574e42e4eb",
+    "tools/perf/socket_trial.py": "ba5e851adf70a0d466aab82688909b3073dfb578bbf9e6e47f4d72ff2817e5b5"
+  },
+  "result": {
+    "offered": 8,
+    "replies": 8,
+    "unanswered_ids": [],
+    "upstream": 8
+  }
+}

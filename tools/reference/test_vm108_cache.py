@@ -1,16 +1,99 @@
+import hashlib
 import json
 import unittest
 
-from verify_vm108_cache import FOLDER, validate, validate_id_wrap, verify
+from verify_vm108_cache import (
+    FOLDER, REPLAY, validate, validate_id_wrap, validate_plan, validate_replay_control, verify,
+)
 
 
 def record():
     return json.loads((FOLDER / 'report.json').read_bytes())
 
 
+def replay():
+    return json.loads((REPLAY / 'report.json').read_bytes())
+
+
 class Vm108CacheTests(unittest.TestCase):
+    def test_inconsistent_peak_excludes_the_whole_initial_attempt(self):
+        path = REPLAY / 'excluded-rss.json'
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
+                         'ac30520d48c84fb7bbef5ebbd5fcd46b0731779b11e9876d9220e4fe6294c3ee')
+        data = json.loads(path.read_bytes())
+        validate_plan(json.loads((REPLAY / 'plan.json').read_bytes()), data)
+        run = data['runs'][3]
+        self.assertEqual(run['peak_kib'], 12020)
+        self.assertEqual(max(cycle['rss_kib'] for cycle in run['cycles']), 12156)
+        self.assertEqual(sum(cycle['rss_kib'] > run['peak_kib'] for cycle in run['cycles']), 246)
+        with self.assertRaisesRegex(ValueError, 'resource samples differ'):
+            validate(data)
+
     def test_paired_workload(self):
         self.assertEqual(verify(require_current=False), 557056)
+
+    def test_current_replay_and_archive_have_separate_build_bindings(self):
+        self.assertEqual(verify(), 557056)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs'):
+            validate(record())
+        with self.assertRaisesRegex(ValueError, 'release build binding'):
+            validate(replay(), require_current=False)
+        with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
+            verify(require_current=0)
+
+    def test_current_build_must_match_the_stock_compiler_artifacts(self):
+        data = replay()
+        data['builds']['candidate']['build_log_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'stock release provenance'):
+            validate(data)
+        data = replay()
+        data['builds']['candidate']['binary_sha256'] = data['builds']['baseline']['binary_sha256']
+        with self.assertRaisesRegex(ValueError, 'release build binding'):
+            validate(data)
+
+    def test_process_order_and_per_cycle_peer_work_are_independent(self):
+        data = replay()
+        data['runs'][1]['role'] = 'baseline'
+        with self.assertRaisesRegex(ValueError, 'per-process workload'):
+            validate(data)
+        for index, key, value in [(0, 'peer_queries', 543), (1, 'peer_queries', 544),
+                                  (1, 'hot_peer_calls', False), (0, 'hot_peer_calls', True)]:
+            data = replay()
+            data['runs'][index]['cycles'][0][key] = value
+            with self.subTest(index=index, key=key), self.assertRaisesRegex(ValueError, 'peer-work difference'):
+                validate(data)
+
+    def test_resource_measurements_require_finite_numbers_and_real_counters(self):
+        for key, value in [('rss_kib', True), ('churn_p99_us', float('inf'))]:
+            data = replay()
+            data['runs'][1]['cycles'][0][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'resource samples differ'):
+                validate(data)
+        for value in (float('nan'), float('inf'), True):
+            data = replay()
+            data['runs'][0]['background_samples'][0]['loadavg'][0] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'environment sample'):
+                validate(data)
+
+    def test_current_control_must_use_the_expected_binary_and_harness(self):
+        data = replay()
+        control = json.loads((REPLAY / 'id-wrap-candidate-a.json').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'control binary'):
+            validate_replay_control(control, data, 'baseline')
+        control['source_commit'] = record()['source_commit']
+        with self.assertRaisesRegex(ValueError, 'capture source'):
+            validate_replay_control(control, data, 'candidate')
+
+    def test_original_plan_and_results_must_bind_the_same_build_settings(self):
+        data = replay()
+        plan = json.loads((REPLAY / 'plan.json').read_bytes())
+        plan['builds']['candidate']['incremental'] = 0
+        with self.assertRaisesRegex(ValueError, 'premeasurement plan'):
+            validate_plan(plan, data)
+        plan = json.loads((REPLAY / 'plan.json').read_bytes())
+        plan['runs'].append(data['runs'][0])
+        with self.assertRaisesRegex(ValueError, 'premeasurement plan'):
+            validate_plan(plan, data)
 
     def test_missing_pressure_cycle(self):
         data = record()
