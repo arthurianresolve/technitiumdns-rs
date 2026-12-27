@@ -5,7 +5,8 @@ import subprocess
 
 from compare_policy_lists import require
 from verify_policy_decisions import verify_policy_decisions
-from verify_feed_decisions import validate as validate_feed_decisions
+from archived_s03_fixture import archived_root
+from verify_feed_decisions import validate as validate_feed_decisions, validate_current as validate_current_feed
 from compare_resolver_validation import same_record
 from compare_transport import EXPECTED as TRANSPORT_EXCHANGES
 from verify_doq_qualification import DECISION_FILES, verify as verify_doq_qualification
@@ -194,11 +195,16 @@ def verify_s04_decisions(root):
 
 def verify_s04_refresh(root, paths):
     verify_group(root, sorted((root / 'evidence/s04/current').glob('*.json')),
-                 '784f3c9e1c1b2d7da7f6ec77631f05c1347012f20820ffa736cad91476474209', 'S04 refreshed decisions')
+                 '784f3c9e1c1b2d7da7f6ec77631f05c1347012f20820ffa736cad91476474209', 'archived S04 decisions')
+    verify_group(root, sorted((root / 'evidence/s04/policy-accf4b56').glob('*.json')),
+                 'eb7352aeb0b8506370c9623000e0cf349ba811d90cac8baa2d66ea5ab090fa72', 'S04 policy refresh')
     verify_policy_decisions(root, paths)
     feed = root / 'evidence/s04/feed-status/decisions.json'
     verify_group(root, [feed], '0acb59ed39f660446787cb4d4b443d50f7a4d11c21dc0462e94f3aa778a1b207', 'S04 daemon feed paths')
-    validate_feed_decisions(root, json.loads(feed.read_bytes()))
+    validate_feed_decisions(archived_root(), json.loads(feed.read_bytes()))
+    current = root / 'evidence/s04/feed-status/decisions-06127c1f.json'
+    verify_group(root, [current], 'c8e9c7e818be9024f3a4fae211558b5a20bc006131271449ed45238c32c36ce3', 'S04 feed refresh')
+    validate_current_feed(root, json.loads(current.read_bytes()))
 
 
 def check_worker_trials(report):

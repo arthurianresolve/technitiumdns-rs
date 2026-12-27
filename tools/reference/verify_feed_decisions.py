@@ -1,6 +1,7 @@
 """S04-LISTS-001 read-back expectations for one independently launched refresh."""
 
 from hashlib import sha256
+import gzip
 import json
 import re
 
@@ -31,9 +32,33 @@ PAIRS = [(0, 'cold-304', 'warm-304'), (2, 'changed', 'unchanged'),
          (3, 'validator', 'unchanged'), (4, 'empty', 'changed')]
 
 
+def validate_current(root, report):
+    from runtime_qualification import qualify_runtime_source
+    from s03_cohort import INVENTORY, ROOT
+
+    inventory = json.loads(gzip.decompress((root / INVENTORY.relative_to(ROOT)).read_bytes()))
+    build = inventory['build']
+    qualify_runtime_source(build['runtime_source'], root, build['source_commit'])
+    spans = [[195, 30, 195, 54], [206, 12, 206, 41], [213, 29, 213, 52],
+             [214, 20, 214, 57], [220, 29, 220, 45]]
+    _validate(root, report, build['binary_sha256'], spans)
+    symbol = report['trials'][0]['cold']['occurrence']
+    sites = [site for site in inventory['sites']
+             if site['path'] == 'crates/tdns-policy/src/refresh.rs' and site['span'] in spans]
+    require(len(sites) == len(spans) and all(
+        site['span'] == span and same_record(site['compiled_occurrences'], [[symbol, index]])
+        for index, (site, span) in enumerate(zip(sites, spans, strict=True))),
+        'feed conditions differ from the compiled daemon inventory')
+
+
 def validate(root, report):
+    """Check the archived daemon against its original map and source coordinates."""
     base = json.loads((root / 'evidence/s03/current/map.json').read_bytes())
-    require(report['binary_sha256'] == base['binary_sha256'] and len(report['trials']) == 2,
+    _validate(root, report, base['binary_sha256'], SPANS)
+
+
+def _validate(root, report, binary, spans):
+    require(report['binary_sha256'] == binary and len(report['trials']) == 2,
             'feed daemon or trial count differs')
     for key, path in [('source', 'crates/tdns-policy/src/refresh.rs'), ('collector', 'tools/decision-coverage/s04_feed.py'),
                       ('inputs', 'tools/reference/verify_feed_decisions.py')]:
@@ -53,7 +78,7 @@ def validate(root, report):
             profiles.add(digest)
             symbols.add(row['occurrence'])
             counts = [{'F': [0, 1], 'T': [1, 0], '-': [0, 0]}[ch] for ch in path]
-            require(same_record(row['calls'], 1) and same_record(row['spans'], SPANS)
+            require(same_record(row['calls'], 1) and same_record(row['spans'], spans)
                     and same_record(row['counts'], counts), f'{name} refresh path differs')
         for index, left, right in PAIRS:
             require(trial[left]['counts'][index] == [0, 1] and trial[right]['counts'][index] == [1, 0],

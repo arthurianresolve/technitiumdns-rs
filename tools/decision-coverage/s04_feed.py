@@ -18,7 +18,7 @@ from s03_daemon_loopback_policy import ROOT, run, sha, llvm_tools
 
 sys.path.insert(0, str(ROOT / 'tools/reference'))
 from observe_feed_status import STATUS, stamp
-from verify_feed_decisions import CASES, OLD, ORIGINAL, validate
+from verify_feed_decisions import CASES, OLD, ORIGINAL, validate_current
 
 SOURCE = ROOT / 'crates/tdns-policy/src/refresh.rs'
 
@@ -109,7 +109,10 @@ def capture(binary, work):
     (work / 'capture.json').write_text(json.dumps(record) + '\n')
 
 
-def measure(binary, work):
+def measure(binary, work, build_root):
+    source = build_root / SOURCE.relative_to(ROOT)
+    if source.read_bytes() != SOURCE.read_bytes():
+        raise ValueError('compiled feed source differs')
     llvm = llvm_tools()
     report = json.loads((work / 'capture.json').read_bytes())
     if report['binary_sha256'] != sha(binary):
@@ -123,15 +126,15 @@ def measure(binary, work):
             raise ValueError('raw profile differs')
         profile = raw.with_suffix('.profdata')
         run(llvm / 'llvm-profdata', 'merge', raw, '-o', profile)
-        data, = json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={profile}', SOURCE))['data']
+        data, = json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={profile}', source))['data']
         function, = [f for f in data['functions'] if 'refresh_with_directory_sync' in f['name'] and f['count']]
-        branches = [b for b in function['branches'] if 187 <= b[0] <= 220 and Path(function['filenames'][b[6]]) == SOURCE]
+        branches = [b for b in function['branches'] if Path(function['filenames'][b[6]]) == source and 195 <= b[0] <= 220]
         row.update(occurrence=function['name'], calls=function['count'], spans=[b[:4] for b in branches],
                    counts=[b[4:6] for b in branches])
 
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(process, [(n, case) for n in range(2) for case in CASES]))
-    validate(ROOT, report)
+    validate_current(ROOT, report)
     return report
 
 
@@ -139,13 +142,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary', type=Path)
     parser.add_argument('work', type=Path)
+    parser.add_argument('--build-root', type=Path, default=ROOT)
     parser.add_argument('--replay', action='store_true')
     args = parser.parse_args()
     binary, work = args.binary.resolve(), args.work.resolve()
     target = work / 'decisions.json'
     if not args.replay:
         capture(binary, work)
-    report = measure(binary, work)
+    report = measure(binary, work, args.build_root.resolve())
     if args.replay:
         if report != json.loads(target.read_bytes()):
             raise ValueError('feed replay changed')

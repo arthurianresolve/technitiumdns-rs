@@ -24,8 +24,9 @@ These replays used the corrected ECS runtime.
 The verifier then stopped at the [S04 policy decisions](../tools/reference/verify_policy_decisions.py).
 All four [decision records](s04/current/) bind an older `Cargo.lock`.
 The [CNAME guard](s04/current/cname-guard-decisions.json) also binds a changed
-`crates/tdns-engine/src/lib.rs`. Refresh the affected measurements before
-claiming current coverage. Later checks did not run in that invocation.
+`crates/tdns-engine/src/lib.rs`. Later checks did not run in that invocation.
+The [subsequent policy and feed replay](s04/policy-accf4b56/README.md)
+passed 13 policy pairs and four release feed pairs on matching inputs.
 Both [DNSCrypt profiles](dnscrypt/DECISIONS.md) failed their separate
 input freshness check.
 
