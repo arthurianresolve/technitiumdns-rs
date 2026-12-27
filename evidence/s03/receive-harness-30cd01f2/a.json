@@ -1,0 +1,262 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-destination-harness-pairs.v2",
+  "source_commit": "30cd01f21bbe22e41365935eb93159ef37d75b9b",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "f86d098bb6185cf08253edd8e0c7e2c4aa758b30",
+      "vendor": "9ad67dc6d1676f0e118a25b10fa84acee42ab905",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "inputs": {
+    "crates/tdns-transport/src/udp_destination.rs": "5b1c4999e89847f0d8b01a4b447bcf079abecb93cd021ca4f9f602839d890b35",
+    "tools/decision-coverage/s03_udp_destination_single.rs": "4f5cd9490bf054005eae8af5b5ab9e63051221b733eeefe476e736e1a9686760",
+    "tools/decision-coverage/s03_udp_destination_single.py": "b9e1ce044ed575e498423aff5c8154905105afb4e207fe1aa8e6d9f3f08f8430",
+    "Cargo.lock": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4"
+  },
+  "crate_tree": "f86d098bb6185cf08253edd8e0c7e2c4aa758b30",
+  "source_sha256": "5b1c4999e89847f0d8b01a4b447bcf079abecb93cd021ca4f9f602839d890b35",
+  "source_sites": {
+    "receive": {
+      "line": 52,
+      "column": 12
+    },
+    "truncation": {
+      "line": 121,
+      "column": 16
+    }
+  },
+  "harness_sha256": "4f5cd9490bf054005eae8af5b5ab9e63051221b733eeefe476e736e1a9686760",
+  "collector_sha256": "b9e1ce044ed575e498423aff5c8154905105afb4e207fe1aa8e6d9f3f08f8430",
+  "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+  "profile": "nightly optimized release harness",
+  "observations": [
+    {
+      "case": "S03-UDP-DEST-RECEIVE-WILDCARD",
+      "application": "pass",
+      "stdout": "wildcard received one packet from 127.0.0.1:44236 at 127.0.0.1:50449",
+      "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+      "profile_sha256": "fe20cf279b14f6e5820ee0b04e1a4bea802912ba38f8cc778477fd98c76934d8",
+      "export_sha256": "ca648512acca426877b7e573e540762a9d9afa91b897c206c30bd8e79d4957a4",
+      "site": {
+        "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+        "line": 52,
+        "column": 12,
+        "function_count": 1,
+        "true_count": 1,
+        "false_count": 0
+      },
+      "execution": {
+        "pid": 709456,
+        "exit_code": 0,
+        "isolated_loopback": true
+      },
+      "worker_sha256": "1faf0ed910e8a66092530780a6431974f3d412efe4ac17a1ac484731a2d988c3",
+      "truncation_site": {
+        "compiled_occurrence": "_RNCNCNvNtCslmhjM2Qbkzn_15s03_udp_receive15udp_destination24receive_with_destination00B7_",
+        "line": 121,
+        "column": 16,
+        "function_count": 1,
+        "true_count": 0,
+        "false_count": 1
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-RECEIVE-CONCRETE",
+      "application": "pass",
+      "stdout": "concrete received one packet from 127.0.0.1:46873 at 127.0.0.1:52288",
+      "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+      "profile_sha256": "52d4bb367891839176819bcd8524fd98c82dce204622fb5988879010f7564365",
+      "export_sha256": "1a8d2556369fb614dd8de09064094d9f6b1068bbde43a10e464ee8ae5289115d",
+      "site": {
+        "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+        "line": 52,
+        "column": 12,
+        "function_count": 1,
+        "true_count": 0,
+        "false_count": 1
+      },
+      "execution": {
+        "pid": 709534,
+        "exit_code": 0,
+        "isolated_loopback": true
+      },
+      "worker_sha256": "5599376bd516a97a7f68a60b1672d6f008bffff11f5687e60ba035be4d2a1206",
+      "truncation_site": null
+    },
+    {
+      "case": "S03-UDP-DEST-RECEIVE-TRUNCATED",
+      "application": "pass",
+      "stdout": "truncated rejected oversized packet",
+      "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+      "profile_sha256": "25f1a5e7bc8238555ac087b7e5155b3f1908aeb858691c4b086f6fc3dde57d66",
+      "export_sha256": "e099bf4c919ba6d49763cb528fe9981c19f675d7278f719d67cf3b631e5e0b0c",
+      "site": {
+        "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+        "line": 52,
+        "column": 12,
+        "function_count": 1,
+        "true_count": 1,
+        "false_count": 0
+      },
+      "execution": {
+        "pid": 709619,
+        "exit_code": 0,
+        "isolated_loopback": true
+      },
+      "worker_sha256": "c02436dd83cc972d42bf1c1b5e6294bfa15d96f7e737d8c69f72e93793bcaf85",
+      "truncation_site": {
+        "compiled_occurrence": "_RNCNCNvNtCslmhjM2Qbkzn_15s03_udp_receive15udp_destination24receive_with_destination00B7_",
+        "line": 121,
+        "column": 16,
+        "function_count": 1,
+        "true_count": 1,
+        "false_count": 0
+      }
+    }
+  ],
+  "repeated_observations": [
+    {
+      "case": "S03-UDP-DEST-RECEIVE-WILDCARD",
+      "application": "pass",
+      "stdout": "wildcard received one packet from 127.0.0.1:58378 at 127.0.0.1:35510",
+      "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+      "profile_sha256": "e383691ad2fde0b68f021f0791fadfc720149368da3d19678f6890ec38804815",
+      "export_sha256": "ca648512acca426877b7e573e540762a9d9afa91b897c206c30bd8e79d4957a4",
+      "site": {
+        "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+        "line": 52,
+        "column": 12,
+        "function_count": 1,
+        "true_count": 1,
+        "false_count": 0
+      },
+      "execution": {
+        "pid": 709724,
+        "exit_code": 0,
+        "isolated_loopback": true
+      },
+      "worker_sha256": "c28e9e3cea5287fd47f9630a42b3bec88868132ff6d05280ad99fdf8df4a17ae",
+      "truncation_site": {
+        "compiled_occurrence": "_RNCNCNvNtCslmhjM2Qbkzn_15s03_udp_receive15udp_destination24receive_with_destination00B7_",
+        "line": 121,
+        "column": 16,
+        "function_count": 1,
+        "true_count": 0,
+        "false_count": 1
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-RECEIVE-CONCRETE",
+      "application": "pass",
+      "stdout": "concrete received one packet from 127.0.0.1:47087 at 127.0.0.1:35983",
+      "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+      "profile_sha256": "236460793ef1bf9680b06c2427d4cf7fc51f07d65a4af8f5717b936541994ab0",
+      "export_sha256": "1a8d2556369fb614dd8de09064094d9f6b1068bbde43a10e464ee8ae5289115d",
+      "site": {
+        "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+        "line": 52,
+        "column": 12,
+        "function_count": 1,
+        "true_count": 0,
+        "false_count": 1
+      },
+      "execution": {
+        "pid": 709821,
+        "exit_code": 0,
+        "isolated_loopback": true
+      },
+      "worker_sha256": "3a870fd9b70e72606367d7de774bedabf1f747ba639a160e93130402bb4ea73b",
+      "truncation_site": null
+    },
+    {
+      "case": "S03-UDP-DEST-RECEIVE-TRUNCATED",
+      "application": "pass",
+      "stdout": "truncated rejected oversized packet",
+      "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+      "profile_sha256": "4b8fedbc0891b41eaafa9af51354f1b2bfb0f813d216aa3f46e819d1ad49653f",
+      "export_sha256": "e099bf4c919ba6d49763cb528fe9981c19f675d7278f719d67cf3b631e5e0b0c",
+      "site": {
+        "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+        "line": 52,
+        "column": 12,
+        "function_count": 1,
+        "true_count": 1,
+        "false_count": 0
+      },
+      "execution": {
+        "pid": 709908,
+        "exit_code": 0,
+        "isolated_loopback": true
+      },
+      "worker_sha256": "6ebc5cdc91dc463c4a43f130510447e7d7a6823357a449aa5ca43ab0786f52fa",
+      "truncation_site": {
+        "compiled_occurrence": "_RNCNCNvNtCslmhjM2Qbkzn_15s03_udp_receive15udp_destination24receive_with_destination00B7_",
+        "line": 121,
+        "column": 16,
+        "function_count": 1,
+        "true_count": 1,
+        "false_count": 0
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "site": "S03-UDP-DEST-D02",
+      "cases": [
+        "S03-UDP-DEST-RECEIVE-WILDCARD",
+        "S03-UDP-DEST-RECEIVE-CONCRETE"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCslmhjM2Qbkzn_15s03_udp_receive15udp_destinationNtB7_11Destination7receive0B9_",
+      "verdict": "eligible harness singleton pair; independent review pending"
+    },
+    {
+      "site": "S03-UDP-DEST-D05",
+      "cases": [
+        "S03-UDP-DEST-RECEIVE-WILDCARD",
+        "S03-UDP-DEST-RECEIVE-TRUNCATED"
+      ],
+      "compiled_occurrence": "_RNCNCNvNtCslmhjM2Qbkzn_15s03_udp_receive15udp_destination24receive_with_destination00B7_",
+      "verdict": "eligible harness singleton pair; independent review pending"
+    }
+  ],
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition",
+    "profile": "release",
+    "target": "x86_64-unknown-linux-gnu",
+    "binary_sha256": "00f91ef5c0fb5d2351b5dc815219064c0f8a3bba06635e1936e90793029fa38c",
+    "build_log_sha256": "6ce1ea70ca43b99fb13593d88d9e100bec7d8efc1dd7e54f2d2bb7e4e9ba472a",
+    "harness_lock_sha256": "d54e3995904978c6edcf04332a9367e949aa7d5c3e1d40254aa391d59f138648",
+    "manifest_sha256": "f75dc6ce104b607089ebd2b7b3c6ea94bb0fea37ff98d2f02f36f90fc4bf7acb",
+    "harness_overlay_sha256": "4f5cd9490bf054005eae8af5b5ab9e63051221b733eeefe476e736e1a9686760",
+    "fresh_harness": true
+  },
+  "controls_rejected": [
+    "wrong binary",
+    "same case",
+    "reused profile",
+    "wrong occurrence",
+    "lost outcome",
+    "failed application",
+    "merged cases"
+  ],
+  "review_status": "pending independent review",
+  "daemon_release_credit": false,
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null
+}

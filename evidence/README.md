@@ -6,6 +6,15 @@ A report describes the source, inputs, build and schedule it names. Some
 archived filenames contain `current`. Use the source checks below to determine
 which reports still apply to the checked-out runtime.
 
+## Resource reporting changes at `0dc9aa56`
+
+The [UDP receive harness](s03/receive-harness-30cd01f2/README.md) and
+[listener TLS harness](s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification)
+passed source verification on the `30cd01f2` runtime. The other 16 of 18
+[registered campaigns](campaign-inputs.json) require requalification.
+The full verifier stops at the integrated forwarder's runtime check.
+Earlier results below apply to their recorded revisions.
+
 ## Requalification after the ECS fix
 
 All [17 registered campaigns](../technitiumdns-rs/Technitium-Material-Improvements.md#campaign-freshness)
