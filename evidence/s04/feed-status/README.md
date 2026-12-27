@@ -23,6 +23,6 @@ The capture's raw profiles and logs are transient work files and are not
 committed. The versioned report retains synthetic outcomes and their digests.
 
 The feed observations remain pinned to source `13a8b0b8`. After the full
-runtime changed at `647fc959`, the current feed check at `8299c2ca` rejects the old runtime
+runtime changed at `647fc959`, the current feed check at `07908f32` rejects the old runtime
 binding. Re-run the feed evidence on a build of the latest runtime before
 using it as current-source evidence. Proposed pairs remain unreviewed.

@@ -12,7 +12,7 @@ The [validation lifetime correction](s05/denial-corpus-647fc959/README.md)
 at `647fc959` reopened runtime qualification. At `867d4f8b`, four of 18
 registered campaigns passed: the [integrated forwarding replay](s05/integrated-forwarder-d91aae8d/README.md)
 and the [three transport harnesses](s03/receive-harness-d91aae8d/README.md).
-The full verifier at `8299c2ca` passed Q045 and forwarding, then stopped at
+The full verifier at `07908f32` passed Q045 and forwarding, then stopped at
 the S03 transport inventory. Fourteen campaigns still need fresh evidence: the nine
 resolver/authority campaigns and five S03 inventory, mapping, admission,
 listener-socket and HTTP checks. Thirteen fail runtime binding; client
@@ -32,8 +32,15 @@ critical denominator.
 
 The VM108 mixed-TTL replay at `608c18b5` is also historical. The
 [current-source checker](../tools/reference/verify_vm108_cache.py) rejects its
-recorded full-runtime binding at `8299c2ca`; the cache and resource results
+recorded full-runtime binding at `07908f32`; the cache and resource results
 remain specific to the recorded build pending a current-runtime replay.
+
+At `07908f32`, the campaign freshness report marks 15 of 18 campaigns for
+requalification and three unchanged. The extra path-level flag is the
+integrated-forwarder campaign: seven changed checker files are under its broad
+`tools/reference` input. Its [individual checker](../tools/reference/verify_integrated_forwarder.py)
+passes at `07908f32`; the freshness report tracks changed inputs and does not
+replace that result.
 
 ## Requalification after the ECS fix
 
