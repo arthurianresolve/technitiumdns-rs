@@ -13,7 +13,7 @@ This record follows the static review in [RFC8198-INDEPENDENT-AUDIT.md](RFC8198-
 | F7: exact-owner NSEC proof could authenticate NODATA for NSEC or RRSIG when bitmap bits were clear. | Exact-owner validation rejects NSEC and RRSIG NODATA regardless of bitmap bits. Fifteen signed synthetic variants across all six NSEC-EXACT cases pass. The pre-fix regression authenticated the empty-bitmap NSEC case. | Pinned-original comparison and independent review. |
 | F8: an authenticated NSEC from a parent or sibling zone could satisfy a child-zone denial using the child's SOA. | NSEC candidates are limited to the response SOA zone, including both owner and next-domain names. The parent-zone interval regression failed before the correction and passes after it. | Pinned-original comparison and independent review. |
 
-The [97-case corpus](RFC8198-REVIEW-CORPUS.json) spans 16 families, including seven RFC 5155 Appendix B controls. Forty case IDs across nine families are materialized and executed in 53 unique signed query/proof configurations; 57 remain symbolic or depend on the unimplemented proof-cache path. Expected results come from the case oracle and cited standards, not candidate output. No result qualifies aggressive synthesis.
+The [97-case corpus](RFC8198-REVIEW-CORPUS.json) spans 16 families, including seven RFC 5155 Appendix B controls. The initial library mapping covered 40 IDs across nine families in 53 signed configurations. The [subsequent daemon replay](denial-corpus-608c18b5/README.md) exercised all 40 specified questions and 19 additional IDs. It records the differences between direct dispatch, timeout and ordinary validation. Expected semantic verdicts come from the corpus. No result qualifies aggressive synthesis.
 
 ## Candidate checks
 
@@ -29,4 +29,4 @@ Earlier workspace and all-target Clippy runs at candidate `c15174e8` are histori
 
 ## Review status
 
-Ordinary fixes are implemented and pending independent review. Six compatibility items cite explicit original-evidence gaps and remain pending. Forty corpus cases are materialized and executed; 57 cases remain unmaterialized, and independent corpus review remains pending. No deviation is approved, no aggressive denial proof is reused, and S05-D remains open.
+Ordinary fixes are implemented and pending independent review. Six compatibility items cite explicit original-evidence gaps and remain pending. The signed daemon schedule leaves 38 corpus IDs and additional variations open. Independent corpus review and the S05-D decision remain pending. Aggressive synthesis stays disabled.

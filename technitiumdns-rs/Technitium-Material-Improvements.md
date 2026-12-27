@@ -26,7 +26,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-At `d2f47242`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.json) passed their individual checks. The five transport inventory, mapping and profile checks still need requalification. Each report retains its producer commit.
+At `6b3261d7`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.json) passed their individual checks. The five transport inventory, mapping and profile checks still need requalification. Each report retains its producer commit.
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
@@ -36,9 +36,9 @@ At `d2f47242`, 13 of the 18 [registered campaigns](../evidence/campaign-inputs.j
 | UDP receive harness | [Twelve relocated profiles at `70cfa3fb`](../evidence/s03/receive-harness-70cfa3fb/README.md) | Independently review the receive and truncation pairs. |
 | Current listener TLS | [Twenty profiles at `22a45fd9`](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) | Four candidate pairs remain pending independent review; this campaign is current for its declared inputs only. |
 
-At `d2f47242`, the [full verifier](../tools/reference/verify_evidence.py) passed Q045 and integrated forwarding, then stopped at the S03 inventory's runtime check. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from registered replay campaigns.
+At `6b3261d7`, the [full verifier](../tools/reference/verify_evidence.py) passed Q045 and integrated forwarding, then stopped at the S03 inventory's runtime check. The [DNSCrypt input check](Technitium-Rust-DNSCrypt.md#local-branch-integration) runs separately from registered replay campaigns.
 
-All [31 later S05 checks](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) passed separately, including the [12 ECS route and view comparisons](../evidence/s05/ECS-ROUTE-REPLAY-608C18B5.md) and [VM108 mixed-TTL replay](../evidence/s15/vm108-cache-608c18b5/README.md). These checks are outside the 18 registered campaigns.
+All [32 later S05 checks](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) passed separately, including the [12 ECS route and view comparisons](../evidence/s05/ECS-ROUTE-REPLAY-608C18B5.md), [signed denial replay](../evidence/s05/denial-corpus-608c18b5/README.md) and [VM108 mixed-TTL replay](../evidence/s15/vm108-cache-608c18b5/README.md). These checks are outside the 18 registered campaigns.
 
 ## Authority views
 

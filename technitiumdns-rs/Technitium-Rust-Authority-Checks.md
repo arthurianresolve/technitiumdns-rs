@@ -117,9 +117,9 @@ Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645ee
 
 ## Q040 Independent DNSSEC checks
 
-**Ordinary denial validation.** At `bb03ab7b` the [resolver package suite](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md#candidate-checks) passed, including 17 denial tests. The [RFC 8198 corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) maps 40 of 97 IDs in nine families to 53 distinct signed configurations. The other 57 cases still need fixtures or the proposed proof cache. Reconcile each mapped query and proof with its oracle before counting exact matches.
+**Ordinary denial validation.** At `bb03ab7b` the [resolver package suite](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md#candidate-checks) passed, including 17 denial tests. The [RFC 8198 corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) maps 40 of 97 IDs in nine families to 53 distinct signed configurations. The [daemon replay](../evidence/s05/denial-corpus-608c18b5/README.md) used the specified questions for all 40 mapped IDs and 19 more. Direct RRSIG dispatch ended in REFUSED. The unknown-algorithm and disallowed-flag cases timed out. The 38 remaining IDs and additional variations still need coverage.
 
-| Corpus case | Specified query | Executable regression |
+| Corpus case | Specified and replayed query | Earlier library regression |
 |---|---|---|
 | `R8198-NSEC3-ROLES/published-wildcard-positive` | MX for `a.z.w.example.` | [A for the same owner](../crates/tdns-resolver/tests/denial_review.rs#L876-L890) |
 | `R8198-DS-CUT/optout-complete-cpe` | DS for `c.example.` | [DS for `a.example.`](../crates/tdns-resolver/tests/denial_review.rs#L448-L468) |

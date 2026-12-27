@@ -11,17 +11,17 @@ still need the [common checks](#common-requirements-before-a-decision).
 
 ## Current-source freshness
 
-**All 31 later S05 checks passed separately at `d2f47242`.** They include
-the [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md) and the
-[VM108 mixed-TTL replay](../s15/vm108-cache-608c18b5/README.md).
-The replay resolves the last stale report in that group. The 50 case-specific
-gaps remain open.
+**All 32 later S05 checks passed separately at `6b3261d7`.** They include
+the [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md),
+[VM108 mixed-TTL replay](../s15/vm108-cache-608c18b5/README.md) and
+[new ordinary denial checks](#ordinary-dnssec-denial-validation).
+The 50 case-specific gaps remain open.
 
 **Integrated acceptance remains open.** The
 [full verifier](../../tools/reference/verify_evidence.py) passed Q045 and
 integrated forwarding, then stopped at the
 [S03 inventory](../s03/current-refresh-06127c1f/README.md), before reaching
-those 31 checks. Of the [18 registered campaigns](../campaign-inputs.json),
+those 32 checks. Of the [18 registered campaigns](../campaign-inputs.json),
 13 passed individually. The inventory, mapping, listener and HTTP checks
 rejected the runtime after the resource reporting change at `0dc9aa56`.
 The [client-admission report](../s03/current-refresh-06127c1f/client-admission-cli.json)
@@ -64,18 +64,28 @@ correction. The sibling-zone wrap was a negative control. Checking both NSEC
 endpoints against the SOA namespace alone cannot establish signer identity
 across nested zones.
 
-The [97-case corpus](RFC8198-REVIEW-CORPUS.json) maps 40 IDs in nine families
-to 53 signed configurations and lists 57 outstanding cases. The mapped count
-does not establish exact coverage. These examples compare the specified
-questions with the [mapped Rust tests](../../crates/tdns-resolver/tests/denial_review.rs).
+The [signed daemon replay](denial-corpus-608c18b5/README.md) exercised
+**59 of 97 corpus IDs** in 77 profiles per pass. It covered all 40 IDs
+from the [original mapping](RFC8198-REVIEW-CORPUS.json) and 19 additional
+IDs. Two passes in opposite order used 154 fresh processes, with 322
+client replies and 878 observed upstream requests. **38 IDs** remain
+outside the schedule.
 
-| Case under `S05-VALIDATION-002` | Corpus | Mapped fixture |
+The daemon used the specified questions below. These differ from the
+[earlier library tests](../../crates/tdns-resolver/tests/denial_review.rs).
+
+| Case under `S05-VALIDATION-002` | Corpus and daemon replay | Earlier library fixture |
 | --- | --- | --- |
 | `R8198-NSEC3-ROLES/published-wildcard-positive` | `a.z.w.example. MX` | `a.z.w.example. A` |
 | `R8198-DS-CUT/optout-complete-cpe` and `optout-missing-cpe` | `c.example. DS` | `a.example. DS` |
 | `R8198-DNAME/owner-missing-a` | `redir.corpus.example. A` | `ns1.example. A` |
 | `R8198-DNAME/descendant-denial` | `leaf.redir.corpus.example. A` | `child.ns1.example. A` |
 | `R8198-NSEC3-SHAPE/valid-shape` | `absent.corpus.example. A`, NXDOMAIN | `ns1.example. MX`, NODATA |
+
+A second name covered by the same NSEC or NSEC3 intervals still reached
+the peer in both passes. Direct RRSIG requests returned REFUSED before
+validation. Unknown NSEC3 algorithms and disallowed flags produced
+timeout diagnostics. Neither outcome proves validator rejection.
 
 Aggressive negative synthesis remains disabled. [Q040 and S05-D](RFC8198-REVIEW.md)
 remain open pending the remaining cases, pinned comparisons, signed integration

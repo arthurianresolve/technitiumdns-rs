@@ -11,11 +11,11 @@ positive DS/DNSKEY cache or from existing negative-answer caching.
 The separate [independent audit](RFC8198-INDEPENDENT-AUDIT.md) is a static
 review of candidate `07365661`. The [implementation correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
 tracks the ordinary validation fixes and their candidate checks. The
-[97-case corpus](RFC8198-REVIEW-CORPUS.json) is partially materialized: 40
-cases across nine families (53 unique signed fixture configurations) pass candidate tests; 57 cases remain
-unmaterialized or depend on the unimplemented proof-cache path;
-neither artifact records George's review decision or approves aggressive proof
-reuse.
+[97-case corpus](RFC8198-REVIEW-CORPUS.json) preserves the initial mapping
+of 40 IDs to 53 signed library configurations. The [ordinary daemon replay](denial-corpus-608c18b5/README.md)
+exercised 59 IDs, including those 40, in 77 profiles per pass. It records
+the direct RRSIG refusal and two timeout profiles separately. The other
+38 IDs, family variations and independent review remain open.
 
 Scope: RFC 8198 NSEC and NSEC3 denial-proof reuse for S05-VALIDATION-002 / Q040.
 Review against [RFC 8198](https://www.rfc-editor.org/rfc/rfc8198), RFC 4035,
