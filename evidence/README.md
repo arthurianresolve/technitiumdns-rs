@@ -8,11 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `711d286d`, all 18 [registered campaigns](campaign-inputs.json) and
-eleven of the 33 later S05 checks passed separately. The integrated verifier
-passed the [refreshed resolver checks](s05/RUNTIME-REPLAY-D91AAE8D.md)
-and stopped at the [VM108 pressure comparison](s15/vm108-cache-608c18b5/README.md).
-That comparison and 21 other checks still use earlier runtime evidence.
+At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)
+and all 33 later S05 checks passed separately. The integrated verifier
+passed through the S07 transfer checks, including 1,306 reference tests.
+The [resolver replay](s05/RUNTIME-REPLAY-D91AAE8D.md),
+[ECS route matrix](s05/ECS-ROUTE-REPLAY-D91AAE8D.md) and
+[VM108 pressure comparison](s15/vm108-cache-d91aae8d/README.md)
+use the runtime after the DNSSEC lifetime correction.
 The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
 tracks remaining evidence and independent decisions.
 
@@ -86,7 +88,7 @@ describe earlier builds.
 | S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-a0e0db54.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-a0e0db54/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-608c18b5/README.md) | The VM108 report is historical and fails current full-runtime binding. Re-run before current-source qualification; Q042 and release qualification remain open. |
+| S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-d91aae8d/README.md) | All 557,056 replies passed. The candidate avoided 512 hot refetches at higher observed CPU and memory cost. Q042 and release qualification remain open. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Separate feature configuration. Independent review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and

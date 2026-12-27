@@ -26,11 +26,13 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-At `711d286d`, all 18 [registered campaigns](../evidence/campaign-inputs.json) and
-eleven of the 33 later S05 checks passed separately. The integrated verifier
-passed the [refreshed resolver checks](../evidence/s05/RUNTIME-REPLAY-D91AAE8D.md)
-and stopped at the [VM108 pressure comparison](../evidence/s15/vm108-cache-608c18b5/README.md).
-That comparison and 21 other checks still use earlier runtime evidence.
+At `9226f9a0`, all 18 [registered campaigns](../evidence/campaign-inputs.json)
+and all 33 later S05 checks passed separately. The integrated verifier
+passed through the S07 transfer checks, including 1,306 reference tests.
+The [resolver replay](../evidence/s05/RUNTIME-REPLAY-D91AAE8D.md),
+[ECS route matrix](../evidence/s05/ECS-ROUTE-REPLAY-D91AAE8D.md) and
+[VM108 pressure comparison](../evidence/s15/vm108-cache-d91aae8d/README.md)
+use the runtime after the DNSSEC lifetime correction.
 The [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
 tracks remaining evidence and independent decisions.
 
@@ -43,10 +45,11 @@ tracks remaining evidence and independent decisions.
 
 The DNSCrypt input check runs separately from registered replay campaigns.
 The S05 ECS route/view, denial-corpus and VM108 checks also sit outside that
-registry. The [historical VM108 replay at `608c18b5`](../evidence/s15/vm108-cache-608c18b5/README.md)
-records zero candidate hot refetches alongside higher candidate CPU time, peak
-RSS and median cycle p99 than either baseline. Q042 service limits, independent
-review, current-runtime replay and slice acceptance remain open.
+registry. The [VM108 replay at `d91aae8d`](../evidence/s15/vm108-cache-d91aae8d/README.md)
+verified 557,056 replies. Hot refetches fell from 512 to zero. The candidate
+used more CPU and reached higher observed memory high-water marks in both
+runs. Median cycle p99 ranges overlapped. Q042 service limits, independent
+review and slice acceptance remain open.
 
 ## Authority views
 
