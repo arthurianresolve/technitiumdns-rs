@@ -5,7 +5,6 @@ import base64
 import json
 import os
 from pathlib import Path
-import sqlite3
 import subprocess
 import tempfile
 
@@ -54,11 +53,7 @@ def setup_zones(root, files):
             fields = [line.partition(';')[0].split() for line in util('zone', 'export-ds', zone).splitlines()]
             ds, = [f[-4:] for f in fields if len(f) >= 5 and f[-5].upper() == 'DS' and f[-2] == '2']
             children[parent] += f'{zone} 60 IN DS {" ".join(ds)}\n'
-    with sqlite3.connect(root / 'zones.sqlite3') as database:
-        row, = database.execute("SELECT id FROM cryptokeys WHERE domain IN ('','.')")
-    key = util('zone', 'export-dnskey', '.', str(row[0])).partition(';')[0].split()
-    require(key[-4:-1] == ['257', '3', '15'], 'missing public fixture root')
-    return base64.b64decode(key[-1], validate=True)
+    return base64.b64decode(auth.root_key(root, util), validate=True)
 
 
 def check_reply(row, start, end, label, name, target, rcode, *, failed=False):
@@ -99,7 +94,7 @@ def trial(root, daemon, recursor, files, before):
               ('ordinary', auth.RESOLVER, '127.0.0.31'),
               ('strict', auth.RESOLVER, '127.0.0.32')]
     rows = []
-    with (auth.service([files['server'], f'--config-dir={authority}'], root, peer_log, os.environ) as peer,
+    with (auth.authority_service(files, authority, peer_log) as peer,
           auth.service([recursor, f'--config-dir={root}'], root, root/'rec.log', os.environ) as rec,
           auth.service(rust, root, root/'daemon.log', os.environ) as resolver):
         for endpoint, process, executable in [(auth.PEER, peer, files['server']),

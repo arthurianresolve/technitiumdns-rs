@@ -2,6 +2,7 @@
 import argparse
 import base64
 from collections import Counter
+from contextlib import closing
 import hashlib
 import ipaddress
 import json
@@ -43,7 +44,7 @@ def package_files(prefix):
 
 def setup_database(root, files):
     database = root / 'zones.sqlite3'
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.executescript(files['schema'].read_text())
     (root / 'pdns.conf').write_text(f'''launch=bind
 module-dir={files['backend'].parent}
@@ -51,7 +52,7 @@ bind-config={root}/named.conf
 bind-dnssec-db={database}
 local-address={PEER[0]}
 local-port={PEER[1]}
-socket-dir={root}
+socket-dir=.
 disable-syslog=yes
 security-poll-suffix=
 log-dns-queries=yes
@@ -96,8 +97,12 @@ def setup_zones(root, files, scenario):
             if scenario == 'online-bad-ds' and origin == ZONE:
                 ds[-1] = ('0' if ds[-1][0] != '0' else '1') + ds[-1][1:]
             delegation = f'{origin} 60 IN NS {ns}\n{ns} 60 IN A {PEER[0]}\n{origin} 60 IN DS {" ".join(ds)}\n'
-    # IDs come from SQLite; export only the root public DNSKEY via pdnsutil.
-    with sqlite3.connect(root / 'zones.sqlite3') as db:
+    return root_key(root, util)
+
+
+def root_key(root, util):
+    # IDs come from SQLite. Export only the root public DNSKEY via pdnsutil.
+    with closing(sqlite3.connect(root / 'zones.sqlite3')) as db:
         row, = db.execute("SELECT id FROM cryptokeys WHERE domain IN ('','.')")
     public = util('zone', 'export-dnskey', '.', str(row[0])).partition(';')[0].split()
     require(public[-4:-1] == ['257', '3', '15'], 'missing public fixture root')
@@ -213,8 +218,14 @@ def peer_queries(path):
     return events
 
 
+def authority_service(files, root, log):
+    # The server and pdns_control share a short socket name in a private directory.
+    return service([files['server'], f'--config-dir={root}'], root, log, os.environ)
+
+
 def counters(control, root):
-    raw = subprocess.check_output([control, f'--config-dir={root}', 'show', '*'], text=True, timeout=4)
+    raw = subprocess.check_output([control, f'--config-dir={root}', 'show', '*'],
+                                  cwd=root, text=True, timeout=4)
     return {k: int(v) for k, v in re.findall(r'(?:^|,)(udp-queries|tcp-queries)=(\d+)', raw)}
 
 
@@ -230,7 +241,7 @@ def trial(prefix, daemon, scenario):
         views = [dict(clients=f'127.0.0.{n}/32', default=route, require_pq_dnssec=n == 32) for n in (31, 32)]
         (root / 'resolver.json').write_text(json.dumps(dict(views=views)))
         args = [daemon, '--resolver-config', 'resolver.json', '--admin-listen', '127.0.0.1:0', '--dns-listen', '127.0.0.1:15354']
-        with service([files['server'], f'--config-dir={root}'], root, root / 'peer.log', os.environ) as peer:
+        with authority_service(files, root, root / 'peer.log') as peer:
             wait_port(PEER, peer)
             with service(args, root, root / 'daemon.log', os.environ) as resolver:
                 wait_port(RESOLVER, resolver)

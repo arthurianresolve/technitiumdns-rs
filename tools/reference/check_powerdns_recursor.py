@@ -46,7 +46,7 @@ recursor:
   threads: 1
   serve_rfc6761: false
   security_poll_suffix: ""
-  socket_dir: "{folder}"
+  socket_dir: "."
   forward_zones:
     - zone: .
       forwarders: ["{auth.PEER[0]}:{auth.PEER[1]}"]
@@ -98,7 +98,7 @@ def trial(prefix, binary, daemon, scenario, root):
     configure(root, key)
     rust = [daemon, '--resolver-config', 'resolver.json', '--admin-listen', '127.0.0.1:0',
             '--dns-listen', f'{auth.RESOLVER[0]}:{auth.RESOLVER[1]}']
-    with (auth.service([files['server'], f'--config-dir={authority}'], root, root/'peer.log', os.environ) as peer,
+    with (auth.authority_service(files, authority, root/'peer.log') as peer,
           auth.service([binary, f'--config-dir={root}'], root, root/'rec.log', os.environ) as rec,
           auth.service(rust, root, root/'daemon.log', os.environ) as resolver):
         for addr, proc, exe in [(auth.PEER, peer, files['server']), (REC_ADDR, rec, binary), (auth.RESOLVER, resolver, daemon)]:
