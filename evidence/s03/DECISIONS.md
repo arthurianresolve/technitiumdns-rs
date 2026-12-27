@@ -201,6 +201,16 @@ candidate pairs remain shared with `S03-EARLY` and canonically owned by
 current pairs remain pending independent review. This harness grants no
 `tdnsd` release credit and does not prove the full early-data dispatch path.
 
+The [current egress/TLS release harness](release-harness-current-30cd01f2/README.md)
+repeats the four frozen deadline and TLS-policy cases in two independent
+optimized builds. Eight profiles reconstruct and all seven controls are
+rejected per build. Four pairs remain pending review with zero accepted
+coverage credit. The [current UDP receive harness](receive-harness-current-30cd01f2/README.md)
+repeats wildcard, concrete and truncated packet cases in two independent
+builds. Twelve profiles reconstruct and all seven controls are rejected per
+build. Its two pairs also remain pending review with zero accepted credit.
+Neither harness grants daemon release coverage.
+
 A [source-validation harness](EGRESS-SOURCE-PAIR-REVIEW.md) replayed 24 profiles
 for twelve `OutboundSources::new` inputs. Ten leaf condition sites had isolated
 masking pairs; the two outer decision outcomes remain separate from that

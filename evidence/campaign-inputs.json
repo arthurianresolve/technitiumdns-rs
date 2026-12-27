@@ -534,7 +534,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "06127c1f8ffc12301a0a99a2db8c25c86d6c2186",
+      "baseline": "30cd01f21bbe22e41365935eb93159ef37d75b9b",
       "inputs": [
         "crates",
         "vendor",

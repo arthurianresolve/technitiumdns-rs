@@ -18,8 +18,8 @@ ARCHIVE = ROOT / 'evidence/s03/release-harness-e2918637'
 ARCHIVE_GROUP_SHA = '8a8e8c715436778d143682d28f013c49da178db002418fcb1c7a010bd068342e'
 PRIOR = ROOT / 'evidence/s03/release-harness-8f28c25d'
 PRIOR_SHA = 'c3d17f2bf1a0c66a626c25bfa0b4c8dc86e16b5525d84b7419df090dd13c5483'
-FOLDER = ROOT / 'evidence/s03/release-harness-06127c1f'
-GROUP_SHA = '51ae7546f550681c40a7f2798e6008df9be34c34a63dc71b4ddde5ae99f9a578'
+FOLDER = ROOT / 'evidence/s03/release-harness-current-30cd01f2'
+GROUP_SHA = '7bc407d1b6ccad7a0c65c22b26f71e7dc0534abf64e28c73f2c09b4dff7ee83d'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
