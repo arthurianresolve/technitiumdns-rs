@@ -8,12 +8,17 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `fc1e1e4e`, the [integrated verifier](../tools/reference/verify_evidence.py)
-passed through S07 transfer checks, including **1,355 reference tests**.
-All 18 [registered campaigns](campaign-inputs.json) and all 37
+At `ba9cdf55`, the [integrated verifier](../tools/reference/verify_evidence.py)
+passed through S07 transfer checks, including **1,363 reference tests**.
+All 18 [registered campaigns](campaign-inputs.json) and all 40
 [additional S05 checks](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 also passed separately. The [input check](../tools/reference/evidence_freshness.py)
 reported no changed or missing campaign inputs after requalification.
+
+The [signed comparison](s05/signed-original-90402015/README.md) verified
+330 processes across the original denial and lifetime schedules, paired
+alias and MX outages, and the Rust replay with a co-hosted authority.
+All 192 signed lifetime replies matched with reporting on and off.
 
 The [foreground admission replay](s05/background-87ce2fb2/README.md)
 verified 24 isolated processes and 136 snapshots. In all eight mixed trials

@@ -223,6 +223,13 @@ tests passed across 53 signed configurations. The [daemon replay](denial-corpus-
 later exercised 59 of 97 corpus IDs. Direct RRSIG refusals and two timeout
 profiles limit what the client replies establish about validation.
 
+The [pinned replay](signed-original-90402015/README.md) compared all
+322 ordinary client replies and counted DNSKEY and fallback requests.
+The [co-hosted lifetime controls](signed-original-90402015/README.md#ttl-and-signature-boundaries)
+confirmed the reporting-on results in 72 additional Rust processes.
+The [signed alias and MX comparisons](signed-original-90402015/README.md#outages-and-signed-answer-shapes)
+separate stale eligibility from signature expiry.
+
 F5 remains open. Aggressive proof admission and synthesis remain disabled
 pending George Dietrichsbruckner’s review of proof ownership, lifetime
 and scope. The [adjudication queue](COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation)
