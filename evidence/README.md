@@ -8,6 +8,11 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [signature-expiry correction](s05/denial-corpus-8564f04e/README.md)
+reopened runtime qualification. Three signed schedules exercised 71 of 97
+Q040 cases. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+tracks the remaining reruns. The last full pass below predates this change.
+
 At `9226f9a0`, all 18 [registered campaigns](campaign-inputs.json)
 and all 33 later S05 checks passed separately. The integrated verifier
 passed through the S07 transfer checks, including 1,306 reference tests.

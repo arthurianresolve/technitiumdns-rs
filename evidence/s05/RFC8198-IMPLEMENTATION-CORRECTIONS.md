@@ -29,4 +29,6 @@ Earlier workspace and all-target Clippy runs at candidate `c15174e8` are histori
 
 ## Review status
 
-Ordinary fixes are implemented and pending independent review. Six compatibility items cite explicit original-evidence gaps and remain pending. The [paired lifetime replay](denial-corpus-647fc959/README.md) adds six IDs, leaving 32 corpus IDs and additional variations open. It exposed a separate F3 storage error at `45e0ce2d`. The correction at `647fc959` limits the stored verdict by the first selected signature and checks wall time again on reuse. Independent corpus review and the S05-D decision remain pending. Aggressive synthesis stays disabled.
+Ordinary fixes are implemented and pending independent review. Six compatibility items cite explicit original-evidence gaps and remain pending. The [paired lifetime replay](denial-corpus-647fc959/README.md) added six DS cases. It exposed a separate F3 storage error at `45e0ce2d`. The correction at `647fc959` limits the stored verdict by the first selected signature and checks wall time again on reuse.
+
+The [boundary replay](denial-corpus-8564f04e/README.md) reproduced a second error. At exact signature expiration the resolver cached SERVFAIL for a fresh denial. At `3d2df51c` fresh validation includes that second and returns TTL zero. Reuse still requires positive remaining time. Five lifetime cases and one mixed NSEC3 case bring coverage to 71 of 97 IDs. The remaining 26 IDs, additional variations, independent corpus review and the S05-D decision remain open. Aggressive synthesis stays disabled.

@@ -12,6 +12,16 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
+**The last full pass predates the signature-expiry correction.** At
+`1a2fcc90`, the [input report](../../tools/reference/evidence_freshness.py)
+flagged all 18 registered campaigns for requalification. The integrated
+verifier stopped at the earlier forwarder build after both Q045 checks
+passed. The [three signed denial schedules](#ordinary-dnssec-denial-validation)
+passed on the corrected runtime. The new [boundary check](../../tools/reference/verify_denial_bounds.py)
+brings the number of additional S05 checks to 34.
+
+### Last full verification
+
 At `9226f9a0`, the [integrated verifier](../../tools/reference/verify_evidence.py)
 passed through S07 transfer verification, including all 1,306 reference tests.
 Separate runs passed all 18 [registered campaigns](../campaign-inputs.json)
@@ -19,9 +29,9 @@ and 33 additional S05 checks. The [input report](../../tools/reference/evidence_
 found no changed or missing campaign inputs at `caec25ab`.
 These checks verify the recorded observations, including known differences.
 
-| Refreshed evidence | Result and review scope |
+| Evidence at `9226f9a0` | Result and review scope |
 | --- | --- |
-| [Resolver and DNSSEC replay](RUNTIME-REPLAY-D91AAE8D.md) | The [default cache](cache-default-d91aae8d/README.md), [signed cache](cache-signed-d91aae8d/README.md), signed routes and multi-EDE reports passed current-runtime checks. The two [signed denial schedules](#ordinary-dnssec-denial-validation) covered 65 of 97 corpus IDs. |
+| [Resolver and DNSSEC replay](RUNTIME-REPLAY-D91AAE8D.md) | The [default cache](cache-default-d91aae8d/README.md), [signed cache](cache-signed-d91aae8d/README.md), signed routes and multi-EDE reports passed on that runtime. The [two denial schedules](denial-corpus-647fc959/README.md) covered 65 of 97 corpus IDs. |
 | [VM108 pressure replay](../s15/vm108-cache-d91aae8d/README.md) | All 557,056 replies passed. The candidate avoided 512 hot refetches. Both candidate runs used more CPU and reached higher observed memory high-water marks than either baseline run. Median cycle p99 ranges overlapped. Q042 service limits remain open. |
 | [ECS routes and views](ECS-ROUTE-REPLAY-D91AAE8D.md) | 8,832 Rust processes covered 30,720 paired replies. Ten summaries matched the archived comparisons. The [shorter-source and absent-peer-ECS views](ECS-ROUTE-REPLAY-D91AAE8D.md#ttl-observations) differed only in TTL measurements, by at most one second on warm reads. |
 | [Caller deadlines](RESOLVER-REPLAY-a0e0db54.md) | All 32 caller-deadline and 56 retry-deadline reply pairs matched byte for byte. The upstream DNSSEC OK (DO) flag differed in 10 and 18 profiles respectively. |
@@ -89,26 +99,29 @@ ran serially.
 
 ### Ordinary DNSSEC denial validation
 
-**The two signed daemon schedules covered 65 of 97 Q040 corpus IDs, leaving 32 open.**
-The [ordinary replay](denial-corpus-608c18b5/README.md#coverage) covered
-59 IDs, including all 40 in the [original library mapping](RFC8198-REVIEW-CORPUS.json).
-At `647fc959`, the [corrected daemon](denial-corpus-647fc959/README.md)
-ran 77 profiles in both orders across 154 processes, 322 client
-replies and 878 upstream requests. The [paired lifetime replay](denial-corpus-647fc959/README.md#paired-observations)
-added six distinct DS reuse IDs across 104 processes and 392 replies.
+**The [three signed schedules](denial-corpus-8564f04e/README.md) exercised
+71 of 97 Q040 corpus IDs. The other 26 remain open.** The daemon at
+`8564f04e` repeated the [59 ordinary cases](denial-corpus-608c18b5/README.md#coverage)
+and [six DS lifetime cases](denial-corpus-647fc959/README.md#paired-observations).
+The [new schedule](denial-corpus-8564f04e/README.md#observations) added five
+signature and TTL cases and one NSEC3 case. Each build ran 36 profiles in
+both orders across 72 processes and 192 replies.
 
-| Outside the two schedules | IDs | Remaining checks |
+| Outside the three schedules | IDs | Remaining checks |
 | --- | ---: | --- |
-| Denial proofs and wire behavior | 9 | DS at the child apex and mixed parent/child proofs, DNAME redirection and CNAME target denial, unsigned referral and opt-out synthesis, multiple complete NSEC3 parameter sets, wire limits and client diagnostics. |
-| Signature and proof lifetimes | 6 | Minimum and zero TTLs, exact inception and expiration, out-of-window signatures, clock and publication changes. |
-| Isolation, budgets and lifecycle | 17 | Six isolation cases, six budget cases and five lifecycle cases, including cancellation, expiry during a lookup and foreground progress. |
+| Denial proofs and wire behavior | 8 | DS at the child apex and mixed parent/child proofs, DNAME redirection and CNAME target denial, unsigned referral and opt-out synthesis, wire limits and client diagnostics. |
+| Signature and proof lifetimes | 1 | Clock and authority publication changes during validation. |
+| Isolation, budgets and lifecycle | 17 | Six isolation cases, six budget cases and five lifecycle cases, including cancellation, expiry during lookup and foreground progress. |
 
-The [corpus](RFC8198-REVIEW-CORPUS.json) distinguishes fresh validation at
-the exact expiration second from reuse. The [validator](../../vendor/hickory-net/src/dnssec/mod.rs#L2046)
-includes that second. At `caec25ab`, the [resolver](../../crates/tdns-resolver/src/reply.rs#L72)
-requires time strictly before expiration even for [fresh checked replies](../../crates/tdns-resolver/src/reply.rs#L358).
-Verify fresh NSEC and NSEC3 replies at TTL zero separately from cached and
-stale rejection. The six DS reuse cases do not establish this boundary.
+At exact signature expiration, the [earlier daemon](denial-corpus-8564f04e/bounds-before.json.gz)
+returned SERVFAIL with EDE 6 and retained the failure. After the
+[resolver correction](../../crates/tdns-resolver/src/reply.rs#L64), fresh
+NSEC and NSEC3 replies returned authenticated NXDOMAIN with TTL zero.
+[Immediate repeats](denial-corpus-8564f04e/bounds.json.gz) fetched the leaf
+and DNSKEY again. Neither answer nor failure remained cached.
+The [Rust regression](../../crates/tdns-resolver/src/reply.rs#L1146) checks
+strict expiry for reuse, including serial wraparound. A daemon replay with
+a previously cached answer falling due during an outage remains open.
 
 The [earlier correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
 reports 17 passing denial tests and a passing resolver suite at `bb03ab7b`.
@@ -116,7 +129,9 @@ After disk exhaustion interrupted the first retries, the workspace passed
 1,080 tests with 16 ignored. All-target Clippy passed with default features
 and with DNSCrypt. The [later lifetime correction](denial-corpus-647fc959/README.md#regression-and-coverage)
 records 1,121 workspace tests passed, 16 ignored, and passing formatting
-and all-target Clippy checks. The exact-owner NSEC and parent-zone interval
+and all-target Clippy checks. At `1a2fcc90`, the same runtime as the new
+denial replay passed formatting, both Clippy configurations and 1,122
+workspace tests with 16 ignored. The exact-owner NSEC and parent-zone interval
 regressions reproduced before correction. The sibling-zone wrap was a
 negative control. Endpoint checks alone cannot establish signer identity
 across nested zones.
@@ -254,11 +269,11 @@ differences separately from compatibility matches.
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
 | S05-ADAPTIVE-UPSTREAM | Peer checks exercised latency preference, bounded recovery probes and retry spacing. The [release replay](integrated-forwarder-d91aae8d/README.md) verified a single-peer query and rejected a zero retry minimum and conflicting health options. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
-| S05-VALIDATION-TTL-CAP | In the [paired replay](denial-corpus-647fc959/README.md), a 15-second signature yielded a later 59-second DS reply before correction and 14 seconds after. Zero-TTL DS replies added no positive cache charge. The [clock controls](../../crates/tdns-resolver/tests/validation_reuse.rs) reject reuse outside the signature window. | Compare zero and shorter TTLs with pinned Technitium. Check [exact signature expiration](#ordinary-dnssec-denial-validation) for fresh, cached and stale answers and repeat signed integration. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
+| S05-VALIDATION-TTL-CAP | The [DS replay](denial-corpus-647fc959/README.md#paired-observations) reduced a later reply from 59 to 14 seconds under a 15-second signature. At [exact expiration](#ordinary-dnssec-denial-validation), fresh denials authenticated with TTL zero and left no reusable entry. | Compare zero and shorter TTLs with pinned Technitium. Exercise previously cached and stale replies at exact expiry and repeat signed integration. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
 | S05-NSEC3-OPTOUT-AD | In the [signed replay](denial-corpus-647fc959/README.md#regression-and-coverage), opt-out NXDOMAIN and wildcard responses cleared AD. The non-opt-out NXDOMAIN and exact-owner controls set AD. | Compare complete and incomplete opt-out responses with pinned Technitium. Check the unsigned referral separately. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
 | S05-DS-OPTOUT-COMPLETE | For `c.example. DS`, the [complete opt-out proof](denial-corpus-647fc959/README.md#regression-and-coverage) returned NOERROR with AD clear. Omitting the closest provable encloser returned SERVFAIL. | Compare both proofs with pinned Technitium. Repeat with an integrated signed authority and cover child-apex and mixed parent/child proofs. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |
 | S05-DNAME-OWNER-NODATA | [NSEC and NSEC3](denial-corpus-647fc959/README.md#regression-and-coverage) both yielded authenticated A NODATA at the DNAME owner and SERVFAIL for denial below it. | Compare both cases with pinned Technitium. Check descendant redirection and denial at a CNAME target. | Should DNAME permit exact-owner NODATA while preventing denial below the owner? |
-| S05-NSEC3-INTERVAL-CONTEXT | The [signed replay](denial-corpus-647fc959/README.md#regression-and-coverage) returned SERVFAIL for malformed endpoints and mixed zones, salts or iteration counts. Unknown algorithms and disallowed flags timed out before key lookup. | Compare malformed and mixed proofs with pinned Technitium. Trace the timeouts, test multiple complete parameter sets and repeat integrated validation. | Should every proof role require valid endpoints and the same zone, algorithm, salt and iteration count? |
+| S05-NSEC3-INTERVAL-CONTEXT | [Malformed endpoints and mixed contexts](denial-corpus-647fc959/README.md#regression-and-coverage) returned SERVFAIL. [Two complete chains](denial-corpus-8564f04e/README.md#observations) authenticated separately. Together both orders returned SERVFAIL with EDE 6 and cached the diagnostic. | Compare malformed and mixed proofs with pinned Technitium. Trace unknown-algorithm and disallowed-flag timeouts and repeat integrated validation. | Should every proof role require valid endpoints and the same zone, algorithm, salt and iteration count? |
 | S05-NSEC-SELF-RRSIG | Across [five bitmap variants](denial-corpus-647fc959/README.md#regression-and-coverage), NSEC queries returned SERVFAIL. Direct RRSIG queries returned REFUSED before validation. Only the [library tests](../../crates/tdns-resolver/tests/denial_review.rs) exercised both validator paths. | Compare NSEC and RRSIG NODATA with clear and set bits against pinned Technitium. Distinguish dispatch refusal from validator rejection. | Should Rust reject both NODATA claims regardless of the bitmap? |
 | S05-NSEC-ZONE-CONTEXT | With a child SOA, the [parent interval and sibling wrap](denial-corpus-647fc959/README.md#regression-and-coverage) both returned SERVFAIL. Only the parent interval reproduced the pre-fix error. | Compare both cases with pinned Technitium. Verify signer identity when nested zones share a namespace. | Are the endpoint checks sufficient to bind a denial to the correct zone? |
 | S05-AUTHENTICATED-REUSE | Signed checks cover opt-in DS and DNSKEY reuse within a route and view. The [paired replay](denial-corpus-647fc959/README.md#paired-observations) tested reuse off and with one entry. Zero-lifetime DS data left the cached parent key and its byte charge unchanged. | Compare configured behavior with pinned Technitium, complete the policy matrix and repeat integrated validation. | Should eligible queries share authenticated data under the tested trust, policy, lifetime and isolation limits? |

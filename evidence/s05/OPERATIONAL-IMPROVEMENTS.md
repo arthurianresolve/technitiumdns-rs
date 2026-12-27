@@ -18,7 +18,7 @@ evidence; historical reports remain immutable within their recorded scope.
 | S05-B / P0 | DNSSEC validation reuse | The explicit validating adapter already has a bounded delegation cache. Trace the native validation path and add eligible delegation/DNSKEY reuse with trust, policy, lifetime and view isolation. | Opt-in bounded native DS/DNSKEY reuse added; signed and UDP regressions pass; review/comparison open |
 | S05-C / P1 | Adaptive upstream selection | Passive health currently uses fixed 50-ms hedging and a ten-second recovery window. Add latency estimates, bounded recovery and configurable retries, retaining protocol/source/view identity. | Opt-in adaptive explicit-forwarder scheduling and physical peer regressions added; review/comparison open |
 | S05-C / P1 | Independent stale-response TTL | The explicit-peer `StalePolicy` already separates reply TTL and retry delay. Add the equivalent native control, preserving authenticated-data lifetime enforcement. | Native optional control and TTL regressions added; comparison/review open |
-| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. Independent DNSSEC review precedes proof admission and synthesis. | The [two signed schedules](denial-corpus-647fc959/README.md) exercised 65 of 97 IDs. The other 32, remaining variations and George Dietrichsbruckner’s review are open. Aggressive synthesis remains disabled. |
+| S05-D / P1 | RFC 8198 denial reuse | Prepare a bounded NSEC/NSEC3 proof-cache design, isolated proof corpus and failure cases. Independent DNSSEC review precedes proof admission and synthesis. | The [three signed schedules](denial-corpus-8564f04e/README.md) exercised 71 of 97 IDs. The other 26, remaining variations and George Dietrichsbruckner’s review are open. Aggressive synthesis remains disabled. |
 | S05-E / P2 | Indexed ECS cache selection | Preserve exact-source fallback, scope-zero distinctions, expiry/accounting and per-view isolation. Compare a prefix-index candidate against the current scanner in representative daemon workloads. | Measurement required before adoption |
 | S05-E / P2 | Optional persistent positive cache | Evaluate cold-start benefit and I/O/memory cost. A candidate must enforce expiration, clock rollback handling, trust/configuration generation, isolation and admission budgets. | Measurement required before adoption |
 
@@ -63,7 +63,8 @@ direct task state. Measure overhead separately from functional evidence.
   The [audit correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
   covers ordinary validation. Review the timeout and RRSIG dispatch limits
   separately from the [six lifetime cases](denial-corpus-647fc959/README.md),
-  the remaining 32 IDs and proof-cache work.
+  the [six expiry and NSEC3 cases](denial-corpus-8564f04e/README.md),
+  the remaining 26 IDs and proof-cache work.
 - **S05-E:** `S05-ECS-001`, `S05-CACHE-ADMISSION-001`. Preserve all current
   selection/cleanup assertions; evaluate both families, views, overlapping and
   exact-source entries, expiration and memory accounting. Persistence tests
