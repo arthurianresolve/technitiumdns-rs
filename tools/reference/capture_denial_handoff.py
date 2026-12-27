@@ -210,8 +210,10 @@ def trial(binary, case, ordinal):
                 before = server.snapshot()
                 samples[phase] = before
                 last = 42 if suffix in EXPIRES or phase.startswith('new-authority') else 41
+                client_ip = '127.0.0.2' if phase == 'target-context' else LOCAL
+                row['local_client'] = client_ip
                 row['local_authority'] = probe(
-                    server, LOCAL, ident + 10 + len(replies), f'192.0.2.{last}',
+                    server, client_ip, ident + 10 + len(replies), f'192.0.2.{last}',
                     name='www.local.example.net.')
                 quiet(upstream, .01)
                 row['local_after'] = server.snapshot()
@@ -276,8 +278,7 @@ def trial(binary, case, ordinal):
                 with channel('127.0.0.2') as other:
                     other.connect(server.addr)
                     query = question(case, ident + 1, ecs='198.51.100.10' if scoped else None)
-                    replies.append(peer.exchange(other, query, 'target-context'))
-                    samples['target-context'] = server.snapshot()
+                    observe(peer.exchange(other, query, 'target-context'))
                 exchange('source-warm', ecs='203.0.113.10' if scoped else None)
             elif suffix == 'authority-publication-changed':
                 exchange('before-publication')
@@ -334,6 +335,9 @@ def capture(binary, output):
                                                   len(r['peer'])) for r in row['replies']], flush=True)
         report['passes'].append(dict(order=order, rows=rows))
     require(source == provenance('denial', binary), 'Q040 inputs changed during capture')
+    require(all('local_authority' in reply and 'local_after' in reply and 'local_client' in reply
+                for current in report['passes'] for row in current['rows'] for reply in row['replies']),
+            'Q040 local authority controls are incomplete')
     (output / 'denial.json.gz').write_bytes(gzip.compress(encode(report), mtime=0))
 
 
