@@ -1,6 +1,6 @@
 # Complementary Q040 ordinary-path observations
 
-At `21fa642f93fe16681b98d427ca6355dd08d20545`, two reversed schedules ran
+At `ddabd54e1701acb19b9195e8a13bb6499546f87d`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
 52 independently generated trust roots, 142 client replies and 444
@@ -60,7 +60,7 @@ physical exchange counts match. Counter checks preserve that distinction.
 The executable and full runtime snapshot match the
 [stock build used by the authority handoff](../../s06/authority-handoff/README.md).
 The executable digest is
-`63e513d51dec4390fac5fefabe412cdc71507c914c2b849959a706c4cacff889`.
+`812b4ce71801a93a2e0a7747592dec9ef26e53e50fcc1b04042232b718905d95`.
 Only the development fixture-root feature was enabled. The Rust daemon
 ran independently of the original server. A new Ed25519 chain was
 generated and validated by dnspython in each process. Private keys and
@@ -100,3 +100,18 @@ Next work is authenticated DNAME support, an independent insecure-child
 completion control, adjudication of truncated AD, the remaining boundary
 and reconfiguration variations, original-server comparison and independent
 review. The pending RFC 8198 store has its own acceptance requirements.
+
+## Native resource schema 4 requalification
+
+Both complete passes were captured again after runtime commit `b272ca45`.
+The producer is `ddabd54e`; the frozen stock build is `10cb0fa1`.
+The current report supersedes the earlier runtime observations, which remain
+recoverable from Git history. Resource samples require schema 4 and retain
+separate expiry-reclaim and live-entry FIFO eviction counters. Exact-key
+expiry uses generic removal and is outside the expiry-reclaim counter; a
+zero here does not mean no entries expired. The counter covers scoped
+pruning and admission-pressure reclamation.
+The one-entry eviction schedule observed FIFO counts 0, 1, 1 and 2;
+its expiry-reclaim counter stayed zero. These expectations were fixed from
+the implementation before replay. The recorded findings and scope gaps
+remain open; requalification grants no new accepted corpus IDs.

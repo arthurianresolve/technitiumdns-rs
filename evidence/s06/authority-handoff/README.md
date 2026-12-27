@@ -1,7 +1,7 @@
 # Live S05/S06 handoff
 
 The stock daemon completed 212 fresh processes across two passes at
-`66d7351f8f3bee9db0e3e862820db2588490be10`. The
+`ddabd54e1701acb19b9195e8a13bb6499546f87d`. The
 [portable report](report.json.gz) contains typed synthetic observations.
 The [offline checker](../../../tools/reference/verify_authority_handoff.py)
 checks the full schedule, recorded source, executable build, counters,
@@ -96,12 +96,12 @@ comparisons and invalid 86,401 rejection are recorded in the
 
 The executable was frozen by
 [`native_stock_build.py`](../../../tools/reference/native_stock_build.py)
-at `d7a041115b0a68aafa35c9b0cca037de53079ab5` using Rust 1.99.1,
+at `10cb0fa1049e32ac1fed68ab6aa83ea46ef2324b` using Rust 1.99.1,
 locked offline dependencies and only the development fixture-root feature.
 Its full runtime snapshot matches the producing commit. Later changes
 through the capture commit affected documentation and development tools.
 The executable digest is
-`63e513d51dec4390fac5fefabe412cdc71507c914c2b849959a706c4cacff889`.
+`812b4ce71801a93a2e0a7747592dec9ef26e53e50fcc1b04042232b718905d95`.
 
 Run the offline checks from the repository root.
 
@@ -143,3 +143,15 @@ existing isolated-package critical-section link failure. A workspace
 build retry was interrupted during host memory pressure. These attempts
 supply no passing Rust test claim. The live daemon observations and 27
 offline mutation and integration tests passed.
+
+## Native resource schema 4 requalification
+
+Both complete passes were captured again after runtime commit `b272ca45`.
+The producer is `ddabd54e`; the frozen stock build is `10cb0fa1`.
+The current report supersedes the earlier runtime observations, which remain
+recoverable from Git history. Resource samples require schema 4 and retain
+separate expiry-reclaim and live-entry FIFO eviction counters. Exact-key
+expiry uses generic removal and is outside the expiry-reclaim counter; a
+zero here does not mean no entries expired. The counter covers scoped
+pruning and admission-pressure reclamation.
+Both new maintenance counters were zero throughout this schedule.
