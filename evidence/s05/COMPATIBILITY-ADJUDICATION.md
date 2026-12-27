@@ -14,16 +14,18 @@ behavior, implementation, regressions and review status.
 
 **All 18 [registered campaigns](../campaign-inputs.json) passed separately
 at `1b1c6016`. Integrated verification remains open.** The
-[input report](../../tools/reference/evidence_freshness.py) covers the registered
-campaigns only.
+[integrated verifier](../../tools/reference/verify_evidence.py) passed the
+S03 inventory and profiles, the [nine resolver and authority campaigns](RESOLVER-REPLAY-1024c3eb.md),
+the [S04 feed checks](../s04/feed-status/README.md) and the
+[native resolver replay](NATIVE-REPLAY-A7330B6F.md). It then stopped at the
+[algorithm 19 MTL interoperability report](pq-dnssec-mtl-forks-d91aae8.json).
+Its runtime predates the [signature-expiry change](../../crates/tdns-resolver/src/reply.rs).
+This check falls outside the [registered inputs](../../tools/reference/evidence_freshness.py).
 
-At `7603beb4`, all 18 campaigns passed. The integrated verifier passed the
-S03 inventory and daemon profiles, the [nine resolver and authority campaigns](RESOLVER-REPLAY-1024c3eb.md)
-and the [S04 feed checks](../s04/feed-status/README.md). It then stopped at
-the [earlier zero-cap pair](resolver-ecs-cap-zero-native-d91aae8-pair.json).
-The [native replay](NATIVE-REPLAY-A7330B6F.md) repeated both ECS comparisons,
-360 minimized-name replies and both stale-referral recovery orders after the
-[signature-expiry change](../../crates/tdns-resolver/src/reply.rs).
+At `7603beb4`, all 18 campaigns passed, but the integrated verifier stopped
+at the [earlier zero-cap pair](resolver-ecs-cap-zero-native-d91aae8-pair.json).
+The replacement runs verified zero-cap and unsolicited ECS, 360 minimized-name
+replies and both stale-referral recovery orders.
 
 At `1a2fcc90`, all 18 campaigns needed requalification. A
 [fresh forwarding replay](integrated-forwarder-a7330b6f/README.md) cleared the

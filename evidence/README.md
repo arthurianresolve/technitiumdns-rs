@@ -16,9 +16,10 @@ accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
 passed those inventory and daemon checks and the
 [nine resolver and authority campaigns](s05/RESOLVER-REPLAY-1024c3eb.md).
 
-The [native resolver replay](s05/NATIVE-REPLAY-A7330B6F.md) covers zero-cap
-and unsolicited ECS, minimized NXDOMAIN and stale referrals after the
-[signature-expiry correction](s05/denial-corpus-8564f04e/README.md).
+The [native resolver replay](s05/NATIVE-REPLAY-A7330B6F.md) passed for zero-cap
+and unsolicited ECS, minimized NXDOMAIN and stale referrals. The verifier
+then stopped at the [S05 algorithm 19 MTL report](s05/pq-dnssec-mtl-forks-d91aae8.json),
+which predates the [signature-expiry correction](s05/denial-corpus-8564f04e/README.md).
 Three signed schedules exercised 71 of 97 Q040 cases on the corrected runtime.
 The [S05 adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
 tracks remaining verification and independent decisions.
