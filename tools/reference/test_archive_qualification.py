@@ -19,6 +19,7 @@ CHECKERS = (
     'verify_udp_checked_ecs_cache', 'verify_private_ecs_routes',
     'verify_iterative_cache_boundary', 'verify_encrypted_padding',
     'verify_pinned_pq_positive', 'verify_vm108_cache', 'verify_denial_corpus', 'verify_validation_lifetimes',
+    'verify_signed_original', 'verify_signed_shapes', 'verify_integrated_bounds',
     'verify_background', 'verify_denial_bounds', 'verify_stale_ttl', 'verify_signed_stale_ttl',
     'verify_s05_gap_evidence',
     'observe_multi_ede_cache', 'verify_zero_coexistence', 'verify_short_source_ecs',

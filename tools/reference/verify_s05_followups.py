@@ -16,6 +16,7 @@ import verify_exact_overlap
 import verify_expired_inside
 import verify_expired_short_source
 import verify_ipv6_encrypted_zero_denial
+import verify_integrated_bounds
 import verify_iterative_cache_boundary
 import verify_original_waiter_lifecycle
 import verify_original_zero_coexistence
@@ -26,6 +27,8 @@ import verify_private_ecs_routes
 import verify_s05_gap_evidence
 import verify_short_source_ecs
 import verify_short_source_views
+import verify_signed_original
+import verify_signed_shapes
 import verify_signed_stale_ttl
 import verify_signed_zero_denial
 import verify_stale_ttl
@@ -77,6 +80,9 @@ CHECKS = (
     (verify_original_waiter_lifecycle, 'original caller continuations, bounded admission and unchanged common-input controls verified.'),
     (verify_stale_ttl, 'native stale TTL, retry deadlines, cache state and resolver counters verified.'),
     (verify_signed_stale_ttl, 'signed A, AAAA, NSEC and NSEC3 expiry and recovery verified.'),
+    (verify_signed_original, 'pinned denial, lifetime, peer-work and signed outage observations verified.'),
+    (verify_signed_shapes, 'paired signed alias and MX outages and replacement reads verified.'),
+    (verify_integrated_bounds, 'reporting-off lifetime boundaries and local authority controls verified.'),
     (verify_background, 'foreground reservation, background caps, queue pressure and sharing verified.'),
 )
 

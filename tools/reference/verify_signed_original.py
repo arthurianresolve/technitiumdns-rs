@@ -1,0 +1,241 @@
+"""Audit signed Technitium observations independently of the candidate verdicts."""
+
+from compare_policy_lists import require
+from compare_resolver_validation import same_record
+from denial_corpus_cases import FOLDER, PLAN, PLAN_SHA, ROOT
+from denial_replay import pinned
+from runtime_qualification import qualify_runtime_source
+from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, reads, schedule, sources
+from verify_denial_bounds import SECOND, check_fixture as check_bounds
+from verify_denial_corpus import REPORT_SHA as CORPUS_SHA
+from verify_denial_corpus import WRONG_DS, check_fixture as check_corpus, digest, request_digest
+from verify_signed_stale_ttl import check_fixture as check_outage
+from verify_validation_lifetimes import APEX, CHAIN, fixture as check_positive
+
+
+CAPTURE = '904020159ec40cf1e5ddbc7d25770006e17dbd4f'
+REPORT = ROOT / 'evidence/s05/signed-original-90402015/report.json.gz'
+REPORT_SHA = '82fbfea1309d5f70ce79db91a7ddcb04ddcd92f6f819ccb0624720fcb0ba6a9c'
+DRIVER_SHA = '8fc38db7fd604fec36163dac1956f7588b6914d7193726cce1099567ae5fff28'
+
+# Observations on the pinned original. The independent RFC verdicts for
+# ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
+MISSING = {
+    'qtype-present', 'cname-present', 'existing-owner-nxdomain', 'missing-query-role',
+    'missing-wildcard-role', 'wildcard-exists', 'nsec-ent-nxdomain', 'owner-endpoint',
+    'successor-endpoint', 'parent-ds-present', 'non-ds-at-cut', 'optout-missing-cpe',
+    'true-delegation-control', 'missing-or-wrong-role', 'missing-cpe', 'next-closer-not-optout',
+    'mixed-zones', 'unrelated-signed-component',
+}
+FAILURES = {WRONG_DS: [9], 'wrong-key-or-untrusted-signer': [9], 'ad-only-peer-assertion': [5]}
+
+
+def corpus_reply(profile, phase, query):
+    case, variant = profile
+    suffix = case['case_suffix']
+    if phase == 'dispatch':
+        return 0x8185, [21]
+    if suffix in FAILURES:
+        return 0x8182, FAILURES[suffix]
+    if suffix == 'expired-or-not-yet-valid':
+        return 0x8182, [7 if variant == 'expired' else 8]
+    if suffix == 'unknown-algorithm-or-flags' and variant == 'algorithm':
+        return 0x8182, [0, 13]
+    if query['cd']:
+        return 0x8193, [9]
+    missing = (suffix in MISSING or (suffix == 'descendant-denial' and variant == 'nsec3')
+               or (suffix == 'known-nsec-or-rrsig' and variant in ('NSEC-2', 'NSEC-4')))
+    if missing and phase == 'repeat':
+        return 0x8182, [12]
+    clear = ((phase == 'cold' and suffix == 'valid-selected-plus-unverified-spare')
+             or (phase == 'repeat' and not query['do']))
+    return (0x8180 if clear else 0x81a0) | (3 if case['input_rcode'] == 'NXDOMAIN' else 0), [12] if missing else []
+
+
+def check_peer(events, query, group, profile, phase, refetch):
+    leaf = (query['name'], query['kind'])
+    suffix = profile[0]['case_suffix'] if group == 'corpus' else None
+    code = 'NOERROR'
+    if group == 'corpus':
+        code = profile[0]['input_rcode']
+    elif group == 'bounds' or (group == 'outage' and profile['kind'] in ('NSEC', 'NSEC3')):
+        code = 'NXDOMAIN'
+    elif phase == 'outage':
+        code = 'SERVFAIL'
+    work = []
+    if phase in ('cold', 'prime'):
+        work = [leaf, *reversed(CHAIN)]
+        if group == 'corpus':
+            if profile[0]['zone'] == 'example.':
+                work = work[:-2]
+            if suffix == 'mixed-zones' or profile[1] == 'sibling':
+                work.extend([('other.example.', 'DS'), ('other.example.', 'DNSKEY')])
+            if suffix == 'ad-only-peer-assertion':
+                work.append(('a.' + APEX, 'DS'))
+    elif refetch or phase == 'covered':
+        work = [leaf] * (2 if group == 'positive' and query['kind'] == 'DNSKEY' else 1)
+    require(len(events) == len(work), 'reference peer count differs')
+    for event, (name, kind) in zip(events, work, strict=True):
+        rcode = code if (name, kind) == leaf else 'SERVFAIL' if name == 'a.' + APEX else 'NOERROR'
+        meta = dict(name=name, kind=kind, rdclass=1, flags=0x110, edns=0, ednsflags=0x8000, payload=1232,
+                    options=[], rcode=rcode, ad=suffix == 'ad-only-peer-assertion' and (name, kind) == leaf)
+        require(same_record({k: event[k] for k in meta}, meta)
+                and digest(event['query_sha256']) and digest(event['reply_sha256']), 'reference peer work differs')
+
+
+def check_read(row, profile, index, offset, phase, query, reply):
+    group = row['group']
+    start, end = reply['before_ns'], reply['after_ns']
+    require(all(type(v) is int for v in (start, end, reply['elapsed_ns'])) and
+            start >= row['generated'] * SECOND and 0 < reply['elapsed_ns'] <= end - start + 1000000
+            and (not offset or start > row['replies'][offset - 1]['after_ns']), 'reference timing differs')
+    age = (start - row['replies'][0]['after_ns']) // SECOND if offset else 0
+    answers, authority, refetch = [], [], False
+    flags, ede = 0x81a3, []
+    if group == 'corpus':
+        flags, ede = corpus_reply(profile, phase, query)
+        if flags & 15 in (0, 3):
+            answers = row['answers']
+            authority = row['authority'] if query['do'] else row['authority'][:1]
+    elif group == 'outage':
+        second = PHASES[offset][1]
+        require(start // SECOND == end // SECOND == row['generated'] + second, 'outage boundary missed')
+        positive = profile['kind'] not in ('NSEC', 'NSEC3')
+        if positive:
+            refetch = phase == 'outage'
+            flags, ede = 0x81a0, [3] if second else []
+            answers = [dict(rr, ttl=12 - second if second else 1) for rr in row['supplied']]
+        else:
+            authority = row['supplied']
+            age = second
+    else:
+        positive = group == 'positive'
+        value = min(profile[1]) if positive else profile['value']
+        if value in ('inception', 'expiration'):
+            require(start // SECOND == end // SECOND == row['generated'], 'fresh boundary missed')
+        if value in ('expired', 'future'):
+            flags, ede = 0x8182, [7 if value == 'expired' else 8]
+        else:
+            require(age == {'cold': 0, 'repeat': 0, 'aged': 1, 'expired': value}[phase],
+                    'reference cache age differs')
+            expired = phase == 'expired' or (value == 0 and phase == 'repeat')
+            refetch = expired and (profile[1][0] == value if positive else profile['bound'] in ('minimum', 'soa'))
+            if refetch:
+                age = 0
+            supplied = [dict(rr, ttl=max(2, rr['ttl'] - age)) for rr in row['supplied']]
+            if positive:
+                flags, ede = 0x81a0, [3] if expired and not refetch else []
+                answers = supplied
+            else:
+                authority = supplied
+    ident = 50000 + 10 * index + offset
+    meta = dict(phase=phase, id=ident, flags=flags, edns=0, ednsflags=0x8000 if query['do'] else 0,
+                payload=1232, query_sha256=request_digest(query, ident), ede=ede)
+    require(same_record({k: reply[k] for k in meta}, meta) and digest(reply['reply_sha256']),
+            'reference question, flags or diagnostic differs')
+    for actual, expected in ((reply['answers'], answers), (reply['authority'], authority)):
+        require(len(actual) == len(expected), 'reference section count differs')
+        for rr, source in zip(actual, expected, strict=True):
+            # Cache TTLs are integer seconds. Prime finishes partway through
+            # second zero, so a denial can age by one fewer whole second.
+            if group == 'outage' and not positive:
+                require(rr['ttl'] in (60 - age, min(60, 61 - age)), 'reference denial TTL differs')
+                source = dict(source, ttl=rr['ttl'])
+            require(same_record(rr, source), 'reference returned a different RRset or TTL')
+    check_peer(reply['peer'], query, group, profile, phase, refetch)
+
+
+def compare_corpus(rows):
+    # The independent fixture plan fixes the case IDs and phase order.
+    # Compare like-for-like work without equating flags with full wire parity.
+    stock = pinned(FOLDER / 'report.json.gz', CORPUS_SHA)
+    candidate = [r for run in stock['passes'] for r in run['rows']]
+    original = [r for r in rows if r['group'] == 'corpus']
+    flags = diagnostics = 0
+    for reference, native in zip(original, candidate, strict=True):
+        require(reference['label'] == native['id'], 'denial comparison order differs')
+        for left, right in zip(reference['replies'], native['exchanges'], strict=True):
+            require(left['phase'] == right['phase'], 'denial comparison phase differs')
+            flags += left['flags'] == right['flags']
+            diagnostics += (left['flags'], left['ede']) == (right['flags'], right['ede'])
+    require((flags, diagnostics) == (184, 116), 'denial comparison changed')
+
+    def work(exchanges):
+        requests = [event for reply in exchanges for event in reply['peer']]
+        return (len(requests), sum(event['kind'] == 'DNSKEY' for event in requests),
+                sum(len(reply['peer']) for reply in exchanges if reply['phase'] == 'repeat'))
+
+    require(work([t for r in original for t in r['replies']]) == (894, 444, 0)
+            and work([t for r in candidate for t in r['exchanges']]) == (878, 434, 4),
+            'denial peer totals changed')
+
+
+def validate(record, *, require_current=True):
+    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+            record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1')
+            and record['driver_sha256'] == DRIVER_SHA, 'reference collector differs')
+    qualify_runtime_source(record['runtime_source'], ROOT, CAPTURE, require_current=require_current)
+    require(record['sources'] == sources(CAPTURE, require_current), 'signed reference inputs differ')
+    plan = pinned(PLAN, PLAN_SHA)
+    assemblies = pinned(ROOT / REFERENCE, REFERENCE_SHA)['provenance']['assemblies']
+    profiles = list(schedule())
+    require(len(record['rows']) == 2 * len(profiles) == 250, 'reference schedule incomplete')
+    pids, anchors = set(), set()
+    replies = peers = 0
+    for index, (item, row) in enumerate(zip(profiles + profiles[::-1], record['rows'], strict=True)):
+        group, label, profile = item
+        pid = row['identity']['pid']
+        require(type(pid) is int and pid > 0 and pid not in pids and same_record(row['exit_code'], 0)
+                and same_record(row['identity'], dict(pid=pid, runtime='10.0.16', assemblies=assemblies))
+                and row['group'] == group and row['label'] == label and digest(row['anchor']),
+                'reference process, assembly or profile differs')
+        pids.add(pid)
+        if index % len(profiles) == 0:
+            pairs, chains = {}, {}
+        if group == 'corpus':
+            check_corpus(dict(row, anchor_sha256=row['anchor'], signature_checks=row['signatures']),
+                         *profile, plan[label])
+            if profile[0]['case_suffix'] in ('anchored-valid', WRONG_DS):
+                pairs[profile[0]['case_suffix']] = row
+        elif group == 'bounds':
+            check_bounds(row, profile)
+            if profile['bound'] == 'chains':
+                chains[profile['value']] = row
+        elif group == 'positive':
+            check_positive(row, profile[0], plan)
+            query = next(reads(group, profile))[1]
+            original = row['chain'][query['name'] + '/' + query['kind']]
+            require(same_record(row['supplied'], [dict(r, ttl=t) for r, t in zip(original, profile[1], strict=True)]),
+                    'positive data or signature input differs')
+        else:
+            check_outage(row, profile)
+        if not ((group == 'corpus' and profile[0]['case_suffix'] == WRONG_DS)
+                or (group == 'bounds' and profile['bound'] == 'chains' and profile['value'] != 'plain')):
+            require(row['anchor'] not in anchors, 'reference trust context reused')
+            anchors.add(row['anchor'])
+        if (index + 1) % len(profiles) == 0:
+            good, bad = pairs['anchored-valid'], pairs[WRONG_DS]
+            require(good['anchor'] == bad['anchor'] and good['authority'] == bad['authority']
+                    and [k for k in good['chain'] if good['chain'][k] != bad['chain'][k]] == [APEX + '/DS']
+                    and good['chain'][APEX + '/DS'][0] != bad['chain'][APEX + '/DS'][0], 'DS control differs')
+            base = chains['plain']
+            for order, case in chains.items():
+                supplied = base['supplied'][:2] + [r for key in order.split('+') for r in chains[key]['supplied'][2:]]
+                require(case['anchor'] == base['anchor'] and case['chain'] == base['chain']
+                        and supplied == case['supplied'], 'NSEC3 chain order control differs')
+        phases = list(reads(group, profile))
+        require(len(phases) == len(row['replies']), 'reference read missing')
+        for offset, ((phase, query), reply) in enumerate(zip(phases, row['replies'], strict=True)):
+            check_read(row, profile, index, offset, phase, query, reply)
+            replies += 1
+            peers += len(reply['peer'])
+    compare_corpus(record['rows'])
+    return dict(processes=len(pids), anchors=len(anchors), replies=replies, peers=peers)
+
+
+def verify(*, require_current=True):
+    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+
+
+if __name__ == '__main__':
+    print(verify())
