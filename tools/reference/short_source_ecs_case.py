@@ -41,7 +41,8 @@ def source_paths(commit):
     # Older captures predate optional capture utilities. Bind each only in
     # revisions whose source tree contains it, keeping archived manifests exact.
     shared = subprocess.check_output(['git', 'ls-tree', '--name-only', commit, '--',
-        'tools/reference/reference_runner_files.py', 'tools/reference/capture_process.py'], cwd=ROOT, text=True).splitlines()
+        'tools/reference/reference_runner_files.py', 'tools/reference/capture_process.py',
+        'tools/reference/ecs_capture_daemon.py'], cwd=ROOT, text=True).splitlines()
     return list(dict.fromkeys((*checked_sources(commit), *SOURCES, *parents, *shared)))
 
 

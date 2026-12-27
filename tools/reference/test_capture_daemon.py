@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from capture_process import native_daemon, wait_for_listener
+from ecs_capture_daemon import native_daemon, wait_for_listener
 
 
 # A separate process cannot observe an asyncio.Event in the collector.

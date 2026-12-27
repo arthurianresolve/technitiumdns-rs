@@ -65,12 +65,19 @@ readiness timeouts and one UDP receive timeout. We excluded it too.
 The old harness blocked its event loop while waiting for daemon shutdown.
 A [process regression](../../tools/reference/test_capture_daemon.py)
 reproduced this with a child awaiting a peer callback. The child exited
-with status 41 before the callback could run. The [corrected harness](../../tools/reference/capture_process.py)
+with status 41 before the callback could run. The [corrected harness](../../tools/reference/ecs_capture_daemon.py)
 allows the callback to finish during shutdown and the child exits with
 status zero. Readiness now checks the final poll at the deadline.
 The harness still rejects early exit, unclean shutdown and timeouts.
 The process test isolates a harness defect. It does not establish the
 cause of every live timeout.
+
+At `8b5dbe65`, the admission, forwarding-index and cache-state checks
+rejected the change to their shared process helper. The ECS lifecycle
+code now lives in a separate module with the same function bodies as
+the tested code at `946a9264`. The [source manifest](../../tools/reference/short_source_ecs_case.py)
+includes the new module for subsequent captures. Older reports retain
+their exact collector sources.
 
 We repeated the full overlap schedule with three positions for one build
 at a time. The first source-zero view attempt overlapped two four-worker

@@ -32,7 +32,8 @@ from observe_s05_cache import POOL, PROBE, overlay, sha
 from replay_daemon_dnssec import certificates
 from replay_resolver_service import require
 from reference_runner_files import copy_reference_file
-from capture_process import collect_profiles, native_daemon, run_trial, wait_for_listener
+from capture_process import collect_profiles, run_trial
+from ecs_capture_daemon import native_daemon, wait_for_listener
 from runtime_source import capture_runtime_source
 from short_source_ecs_case import ROOT, load_spec, parent_for, profiles, runner_source, source_paths, workload
 from zero_coexist_original import materialize_runner
