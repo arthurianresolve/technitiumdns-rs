@@ -32,9 +32,11 @@ That remote changed evidence, tools and plans; its complete Rust runtime tree
 matches these current builds. Q046 candidate/original field mapping and
 independent review remain open.
 
-The [registered verification record](current-campaign-verification.json) at
-`fb8e0476` has **21 of 22 campaign checks passing**. The separately registered
-followup campaign remains open. Its audit ran all 42 S05 checks: **9 passed,
+The [latest registered verification record](campaign-verification-3b52ea51.json)
+at `3b52ea51` has **22 of 23 campaign checks passing**, including the new S04
+policy/feed checker. The [preceding record](current-campaign-verification.json)
+retains its own tested revision. The separately registered followup campaign
+remains open; its audit at `fb8e0476` ran all 42 S05 checks: **9 passed,
 33 rejected stale runtime source bindings**. VM108 is the first remaining
 followup. These require genuine fresh capture, not source relabelling. The
 broader followup checker is now registered separately, so a scoped campaign
