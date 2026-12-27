@@ -26,6 +26,7 @@ pub struct ForwarderResourceMonitor {
     limits: ForwarderLimits,
     queued_capacity: usize,
     connections: Arc<tdns_transport::ConnectionBudget>,
+    omitted_diagnostics: Arc<std::sync::atomic::AtomicU64>,
 }
 
 /// Independently sampled owners. A busy collection is `None`, never a measured
@@ -50,6 +51,7 @@ pub struct ForwarderResourceSnapshot {
     pub failure_byte_limit: usize,
     pub failure_reserved_bytes: Option<usize>,
     pub failure_ttl_seconds: u64,
+    pub omitted_diagnostics: u64,
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 
@@ -75,7 +77,7 @@ impl ForwarderResourceSnapshot {
 
         writeln!(
             out,
-            "forwarder_resource_budget version=2 sampling=best_effort socket_scope=project_managed quiescent={} active_limit={} active_in_use={} queue_limit={} queued_in_use={} waiter_limit={} waiters_in_use={} single_flights={} multi_flights={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_byte_limit={} failure_reserved_bytes={} failure_ttl_seconds={} other_upstream_connections=unavailable {}",
+            "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent={} active_limit={} active_in_use={} queue_limit={} queued_in_use={} waiter_limit={} waiters_in_use={} single_flights={} multi_flights={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_byte_limit={} failure_reserved_bytes={} failure_ttl_seconds={} response_diagnostics_omitted={} other_upstream_connections=unavailable {}",
             self.quiescent(),
             self.active_limit,
             self.active_in_use,
@@ -95,6 +97,7 @@ impl ForwarderResourceSnapshot {
             self.failure_byte_limit,
             sampled(self.failure_reserved_bytes),
             self.failure_ttl_seconds,
+            self.omitted_diagnostics,
             self.managed_connections,
         )
     }
@@ -146,6 +149,9 @@ impl ForwarderResourceMonitor {
                 .min(MAX_INVALID_RESPONSE_BYTES),
             failure_reserved_bytes: failures.map(|value| value.1),
             failure_ttl_seconds: crate::INVALID_RESPONSE_TTL.as_secs(),
+            omitted_diagnostics: self
+                .omitted_diagnostics
+                .load(std::sync::atomic::Ordering::Relaxed),
             managed_connections: self.connections.snapshot(),
         }
     }
@@ -164,6 +170,7 @@ impl PeerForwarder {
             limits: self.limits,
             queued_capacity: self.queued_capacity,
             connections: self.connections.clone(),
+            omitted_diagnostics: self.omitted_diagnostics.clone(),
         }
     }
 }
@@ -227,9 +234,26 @@ mod tests {
         assert!(!snapshot.quiescent());
         assert_eq!(snapshot.cache_entries, Some(0));
         assert_eq!(snapshot.cache_reserved_bytes, Some(0));
+        assert_eq!(snapshot.omitted_diagnostics, 0);
         assert!(other.resource_monitor().snapshot().quiescent());
         drop((active, queued, waiter));
         assert!(monitor.snapshot().quiescent());
+    }
+
+    #[test]
+    fn s01_resource_001_omitted_diagnostics_are_reported_without_payloads() {
+        let forwarder = forwarder();
+        forwarder
+            .omitted_diagnostics
+            .store(3, std::sync::atomic::Ordering::Relaxed);
+        let mut report = Vec::new();
+        forwarder
+            .resource_monitor()
+            .snapshot()
+            .write(&mut report)
+            .unwrap();
+        let report = String::from_utf8(report).unwrap();
+        assert!(report.contains("response_diagnostics_omitted=3"));
     }
 
     #[test]

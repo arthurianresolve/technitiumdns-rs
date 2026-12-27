@@ -491,9 +491,15 @@ impl Datagram {
     /// payloads. Discard the diagnostic tail first; the caller places the
     /// latest peer's diagnostics at the front.
     pub fn fit_response_ede(&mut self) -> Result<(), WireError> {
+        self.fit_response_ede_count().map(|_| ())
+    }
+
+    /// Fit a failure reply and return the number of EDE options omitted.
+    pub fn fit_response_ede_count(&mut self) -> Result<usize, WireError> {
+        let mut omitted = 0;
         loop {
             match self.encode_internal() {
-                Ok(_) => return Ok(()),
+                Ok(_) => return Ok(omitted),
                 Err(WireError::Oversized | WireError::CannotEncode) => {}
                 Err(error) => return Err(error),
             }
@@ -508,6 +514,7 @@ impl Datagram {
                 return Err(WireError::Oversized);
             };
             options.remove(index);
+            omitted = omitted.saturating_add(1);
         }
     }
 

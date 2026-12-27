@@ -1078,6 +1078,8 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
     assert_eq!((snapshot.refresh_limit, snapshot.refresh_in_use), (1, 1));
     assert_eq!(snapshot.cache_entries, Some(1));
     assert!(snapshot.cache_reserved_bytes.is_some_and(|bytes| bytes > 0));
+    assert_eq!(snapshot.cache_expiry_reclaims, Some(0));
+    assert_eq!(snapshot.cache_fifo_evictions, Some(0));
     assert_eq!(snapshot.failure_entry_limit, 1);
     assert_eq!(snapshot.failure_entries, Some(1));
     assert_eq!(snapshot.failure_expiry_records, Some(1));
@@ -1088,6 +1090,7 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
     snapshot.write(&mut report).unwrap();
     let report = String::from_utf8(report).unwrap();
     assert!(report.contains("failure_expiry_records=1"));
+    assert!(report.contains("cache_expiry_reclaims=0 cache_fifo_evictions=0"));
     assert!(report.contains("failure_byte_limit=unconfigured"));
     assert!(report.contains(
         "foreground_queue_allowance=3 foreground_flight_limit=4 worker_acquisition_waiters=0"
@@ -1117,6 +1120,8 @@ async fn s01_resource_001_native_busy_collection_is_unavailable_without_blocking
     assert_eq!(snapshot.worker_acquisition_waiters, 0);
     assert_eq!(snapshot.cache_entries, None);
     assert_eq!(snapshot.cache_reserved_bytes, None);
+    assert_eq!(snapshot.cache_expiry_reclaims, None);
+    assert_eq!(snapshot.cache_fifo_evictions, None);
     assert_eq!(snapshot.failure_entries, None);
     assert_eq!(snapshot.failure_expiry_records, None);
     assert!(!snapshot.quiescent());
@@ -1704,6 +1709,8 @@ fn byte_pressure_reclaims_two_expired_victims_within_one_bounded_search() {
     for (i, k) in keys.iter().enumerate() {
         assert_eq!(state.cache.contains_key(k), ![6, 15].contains(&i), "{i}");
     }
+    assert_eq!(state.cache_expiry_reclaims, 2);
+    assert_eq!(state.cache_fifo_evictions, 0);
 }
 
 #[test]
@@ -1724,6 +1731,8 @@ fn pressure_falls_back_to_fifo_when_the_only_aged_entry_is_outside_the_window() 
     assert_eq!(state.cache.len(), limits.entries);
     assert!(!state.cache.contains_key(&keys[0]));
     assert!(state.cache.contains_key(&keys[16]));
+    assert_eq!(state.cache_expiry_reclaims, 0);
+    assert_eq!(state.cache_fifo_evictions, 1);
 }
 
 #[test]

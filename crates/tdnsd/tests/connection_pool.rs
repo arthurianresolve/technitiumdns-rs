@@ -219,9 +219,9 @@ async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_owner
         }
         let (daemon, lines) = Daemon::start_reporting(&scratch, !matches!(protocol, Protocol::Dot));
         let frame = if native {
-            "native_resource_budget version=3 "
+            "native_resource_budget version=4 "
         } else {
-            "forwarder_resource_budget version=2 "
+            "forwarder_resource_budget version=3 "
         };
         let read_report = || loop {
             let line = lines.recv_timeout(WINDOW).unwrap();
