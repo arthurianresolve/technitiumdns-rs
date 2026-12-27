@@ -21,6 +21,15 @@ pub struct GroupSelector<G> {
     networks: Vec<(IpNet, G)>,
 }
 
+/// Which input selected a group, without exposing the address or hostname.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Selection {
+    HttpsAuthority,
+    TlsName,
+    Socket,
+    ClientNetwork,
+}
+
 impl<G> GroupSelector<G> {
     pub fn new(listeners: Vec<(ListenerRule, G)>, networks: Vec<(IpNet, G)>) -> Self {
         Self {
@@ -30,7 +39,23 @@ impl<G> GroupSelector<G> {
     }
 
     pub fn select(&self, listener: ListenerContext<'_>, client: IpAddr) -> Option<&G> {
-        for (host, port) in [listener.doh, listener.domain].into_iter().flatten() {
+        self.select_with_source(listener, client)
+            .map(|(group, _)| group)
+    }
+
+    /// Return the winning group and its selector in the same precedence walk.
+    pub fn select_with_source(
+        &self,
+        listener: ListenerContext<'_>,
+        client: IpAddr,
+    ) -> Option<(&G, Selection)> {
+        for (endpoint, source) in [
+            (listener.doh, Selection::HttpsAuthority),
+            (listener.domain, Selection::TlsName),
+        ] {
+            let Some((host, port)) = endpoint else {
+                continue;
+            };
             if let Some(group) = self.listeners.iter().find_map(|(rule, group)| match rule {
                 ListenerRule::Host {
                     name,
@@ -40,7 +65,7 @@ impl<G> GroupSelector<G> {
                 }
                 _ => None,
             }) {
-                return Some(group);
+                return Some((group, source));
             }
         }
         if let Some(address) = listener.socket
@@ -49,9 +74,10 @@ impl<G> GroupSelector<G> {
                 _ => None,
             })
         {
-            return Some(group);
+            return Some((group, Selection::Socket));
         }
-        self.select_network(client).map(|(_, group)| group)
+        self.select_network(client)
+            .map(|(_, group)| (group, Selection::ClientNetwork))
     }
 
     pub(crate) fn select_network(&self, client: IpAddr) -> Option<(IpNet, &G)> {

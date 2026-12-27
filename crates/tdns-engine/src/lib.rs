@@ -16,6 +16,28 @@ use crate::blocking::{AdvancedPolicy, CoreFeedPolicy, Decision, PolicyQuery};
 pub use tdns_authority::{Delegation, LookupResult, valid_forwarder_name};
 pub use tdns_policy::forwarding::ForwardRoute;
 
+// Transfers and private policy types have no ordinary-query route.
+fn query_type_error(
+    kind: RecordType,
+    transport: Transport,
+    available: bool,
+) -> Option<(ResponseCode, bool)> {
+    let code = match kind {
+        RecordType::AXFR if matches!(transport, Transport::Udp | Transport::DnsCryptUdp) => {
+            return Some((ResponseCode::FormErr, false));
+        }
+        RecordType::AXFR | RecordType::IXFR => ResponseCode::NotImp,
+        RecordType::RRSIG | RecordType::Unknown(65_281..=65_284) => ResponseCode::Refused,
+        RecordType::OPT | RecordType::TSIG | RecordType::Unknown(128) => ResponseCode::FormErr,
+        _ => return None,
+    };
+    Some((code, available))
+}
+
+fn truncate_any(kind: RecordType, transport: Transport) -> bool {
+    matches!(transport, Transport::Udp | Transport::DnsCryptUdp) && kind == RecordType::ANY
+}
+
 pub trait Lookup: Send + Sync {
     fn lookup(
         &self,
@@ -304,24 +326,12 @@ where
         if class != DNSClass::IN {
             return error(ResponseCode::Refused);
         }
-        // Transfers and private policy types have no ordinary-query route.
-        match kind {
-            RecordType::AXFR
-                if matches!(ingress.transport, Transport::Udp | Transport::DnsCryptUdp) =>
-            {
-                return Some(query.reply(ResponseCode::FormErr, false, self.udp_limit));
-            }
-            RecordType::AXFR | RecordType::IXFR => return error(ResponseCode::NotImp),
-            RecordType::RRSIG | RecordType::Unknown(65_281..=65_284) => {
-                return error(ResponseCode::Refused);
-            }
-            RecordType::OPT | RecordType::TSIG | RecordType::Unknown(128) => {
-                return error(ResponseCode::FormErr);
-            }
-            _ => {}
+        if let Some((code, available)) =
+            query_type_error(kind, ingress.transport, recursion_available)
+        {
+            return Some(query.reply(code, available, self.udp_limit));
         }
-        let any_udp = matches!(ingress.transport, Transport::Udp | Transport::DnsCryptUdp)
-            && kind == RecordType::ANY;
+        let any_udp = truncate_any(kind, ingress.transport);
         let local_reply = |mut local: Datagram, available| {
             if any_udp {
                 return query.truncated_reply(
@@ -382,7 +392,14 @@ where
             ));
         }
         let check_cnames = if self.blocking.is_some() || self.advanced.is_some() {
-            match self.blocking_decision(query, kind, ingress, listener_name, recursion_available) {
+            match self.blocking_decision(
+                query,
+                kind,
+                ingress,
+                listener_name,
+                recursion_available,
+                None,
+            ) {
                 Decision::Block(reply) => return Some(reply),
                 Decision::Allow => false,
                 Decision::Pass => true,
@@ -433,7 +450,14 @@ where
                 let Some(target_query) = query.cname_policy_query(target, self.udp_limit) else {
                     continue;
                 };
-                match self.blocking_decision(&target_query, kind, ingress, listener_name, true) {
+                match self.blocking_decision(
+                    &target_query,
+                    kind,
+                    ingress,
+                    listener_name,
+                    true,
+                    None,
+                ) {
                     Decision::Pass => {}
                     Decision::Allow => break,
                     Decision::Block(blocked) => {
@@ -457,6 +481,7 @@ where
         ingress: Ingress,
         listener_name: Option<&ListenerName>,
         recursion_available: bool,
+        mut trace: Option<&mut blocking::Trace>,
     ) -> Decision {
         let name = query.feed_name().map(|mut name| {
             name.make_ascii_lowercase();
@@ -464,14 +489,22 @@ where
         });
         let name = name.as_deref();
         let core = match (&self.blocking, name) {
-            (Some(policy), Some(name)) => {
-                policy.decide(query, name, kind, recursion_available, self.udp_limit)
-            }
+            (Some(policy), Some(name)) => policy.decide(
+                query,
+                name,
+                kind,
+                recursion_available,
+                self.udp_limit,
+                trace.as_deref_mut(),
+            ),
             _ => Decision::Pass,
         };
         if matches!(core, Decision::Allow) {
             return Decision::Allow;
         }
+        // Preserve the core match until the same precedence decision selects
+        // both the response and its explanation. Never re-read a live feed.
+        let core_match = trace.as_deref_mut().and_then(|trace| trace.matched.take());
         let advanced = self.advanced.as_ref().map_or(Decision::Pass, |policy| {
             let input = PolicyQuery {
                 name,
@@ -479,11 +512,22 @@ where
                 ingress,
                 listener_name,
             };
-            policy.decide(query, input, recursion_available, self.udp_limit)
+            policy.decide(
+                query,
+                input,
+                recursion_available,
+                self.udp_limit,
+                trace.as_deref_mut(),
+            )
         });
         match (core, advanced) {
             (_, Decision::Allow) => Decision::Allow,
-            (block @ Decision::Block(_), _) => block,
+            (block @ Decision::Block(_), _) => {
+                if let Some(trace) = trace {
+                    trace.matched = core_match;
+                }
+                block
+            }
             (_, advanced) => advanced,
         }
     }

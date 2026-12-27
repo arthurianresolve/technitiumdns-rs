@@ -1,6 +1,10 @@
 //! Core and Advanced Blocking policy on the recursive path.
 
 mod advanced;
+mod explain;
+
+pub(crate) use explain::Trace;
+pub use explain::{Explanation, GroupMatch, MAX_POLICY_TARGETS, MatchedRule, RuleSource, Verdict};
 
 use tdns_policy::Action;
 use tdns_wire::datagram::{BlockingSoa, Datagram, RecordType};
@@ -16,13 +20,22 @@ pub(crate) enum Decision {
     Block(Datagram),
 }
 
+/// Identity of one configured feed. A public label affects DNS reports only.
+/// Keep the local ID separate so that diagnostics never need a download URL.
 #[derive(Clone)]
 pub enum ReportSource {
     FeedId(String),
-    PublicUrl(String),
+    PublicUrl { feed_id: String, url: String },
 }
 
 impl ReportSource {
+    // Diagnostics identify the subscription independently of its public DNS label.
+    fn feed_id(&self) -> &str {
+        match self {
+            Self::FeedId(id) | Self::PublicUrl { feed_id: id, .. } => id,
+        }
+    }
+
     fn text(&self, domain: &str) -> String {
         let (field, value) = self.field();
         format!("source=block-list-zone; {field}={value}; domain={domain}")
@@ -31,7 +44,7 @@ impl ReportSource {
     fn field(&self) -> (&str, &str) {
         match self {
             Self::FeedId(value) => ("feedId", value),
-            Self::PublicUrl(value) => ("blockListUrl", value),
+            Self::PublicUrl { url, .. } => ("blockListUrl", url),
         }
     }
 }
@@ -63,6 +76,7 @@ impl CoreFeedPolicy {
         kind: RecordType,
         recursion_available: bool,
         udp_limit: u16,
+        trace: Option<&mut Trace>,
     ) -> Decision {
         let include_source =
             self.reporting && (query.edns_version().is_some() || kind == RecordType::TXT);
@@ -72,7 +86,10 @@ impl CoreFeedPolicy {
             let Some(rules) = feed.current() else {
                 continue;
             };
-            if rules.find(name, Action::Allow).is_some() {
+            if let Some(rule) = rules.find(name, Action::Allow) {
+                if let Some(trace) = trace {
+                    trace.matched = Some(MatchedRule::core(rule, [source]));
+                }
                 return Decision::Allow;
             }
             let Some(rule) = rules.find(name, Action::Block) else {
@@ -82,7 +99,7 @@ impl CoreFeedPolicy {
                 most_specific = Some(rule.len());
                 sources.clear();
             }
-            if include_source && most_specific == Some(rule.len()) {
+            if (include_source || trace.is_some()) && most_specific == Some(rule.len()) {
                 sources.push(source);
             }
         }
@@ -92,19 +109,24 @@ impl CoreFeedPolicy {
         let rule = &name[name.len() - length..];
         let parent_labels = rule.bytes().filter(|byte| *byte == b'.').count();
         let reports: Option<Vec<_>> = self.reporting.then(|| {
-            sources
-                .into_iter()
-                .map(|source| source.text(rule))
-                .collect()
+            if include_source {
+                sources.iter().map(|source| source.text(rule)).collect()
+            } else {
+                Vec::new()
+            }
         });
-        self.authority
-            .reply(
-                query,
-                parent_labels,
-                recursion_available,
-                udp_limit,
-                reports.as_deref(),
-            )
-            .map_or(Decision::Pass, Decision::Block)
+        let Some(reply) = self.authority.reply(
+            query,
+            parent_labels,
+            recursion_available,
+            udp_limit,
+            reports.as_deref(),
+        ) else {
+            return Decision::Pass;
+        };
+        if let Some(trace) = trace {
+            trace.matched = Some(MatchedRule::core(rule, sources));
+        }
+        Decision::Block(reply)
     }
 }

@@ -1,3 +1,6 @@
+#[path = "blocking/check.rs"]
+mod check;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};

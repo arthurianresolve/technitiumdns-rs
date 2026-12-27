@@ -2,7 +2,7 @@
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use hickory_proto::op::{Edns, Message, MessageType, OpCode};
+use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::opt::EdnsOption;
 use hickory_proto::rr::rdata::{A, AAAA, NS, SOA, TXT};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
@@ -168,7 +168,51 @@ fn add_reports(reply: &mut Datagram, reports: Option<&[String]>) {
     }
 }
 
+fn policy_name(text: &str) -> Result<Name, WireError> {
+    if text == "." {
+        return Ok(Name::root());
+    }
+    let text = text.strip_suffix('.').unwrap_or(text);
+    if text.len() > 253
+        || text
+            .split('.')
+            .any(|label| label.is_empty() || !is_feed_label(label.as_bytes()))
+    {
+        return Err(WireError::InvalidMessage);
+    }
+    Name::from_labels(text.split('.').map(str::as_bytes)).map_err(|_| WireError::InvalidMessage)
+}
+
 impl Datagram {
+    /// Build a recursive IN question for local policy evaluation. Accept only
+    /// unambiguous ASCII labels, with an optional final dot. No lookup occurs.
+    pub fn policy_question(
+        text: &str,
+        kind: RecordType,
+        edns_payload: Option<u16>,
+    ) -> Result<Self, WireError> {
+        let mut packet = Message::new(0, MessageType::Query, OpCode::Query);
+        packet.metadata.recursion_desired = true;
+        packet.add_query(Query::query(policy_name(text)?, kind));
+        if let Some(payload) = edns_payload {
+            let mut edns = Edns::new();
+            edns.set_max_payload(payload);
+            packet.edns = Some(edns);
+        }
+        Ok(Self(packet))
+    }
+
+    /// Apply the serving path's CNAME question rules to a supplied target.
+    pub fn policy_target(&self, text: &str, udp_limit: u16) -> Result<Self, WireError> {
+        self.cname_policy_query(&policy_name(text)?, udp_limit)
+            .ok_or(WireError::InvalidMessage)
+    }
+
+    /// Number of records synthesized before transport-specific truncation.
+    pub fn answer_count(&self) -> usize {
+        self.0.answers.len()
+    }
+
     /// The targets in the leading CNAME records, in answer order.
     pub fn cname_targets(&self) -> impl Iterator<Item = &Name> {
         self.0.answers.iter().map_while(|record| {

@@ -1,9 +1,11 @@
-use tdns_policy::selector::{GroupSelector, ListenerContext};
+use std::borrow::Cow;
+
+use tdns_policy::selector::{GroupSelector, ListenerContext, Selection};
 use tdns_policy::{Action, DomainZones};
 use tdns_transport::{Ingress, ListenerName};
 use tdns_wire::datagram::{BlockingMode, BlockingSoa, Datagram, RecordType};
 
-use super::{Decision, FeedRules, ReportSource};
+use super::{Decision, FeedRules, GroupMatch, MatchedRule, ReportSource, RuleSource, Trace};
 
 pub struct AdvancedPolicy {
     selector: GroupSelector<usize>,
@@ -33,9 +35,15 @@ impl AdvancedPolicy {
         }
     }
 
-    fn select(&self, listener: ListenerContext<'_>, ingress: Ingress) -> Option<&AdvancedGroup> {
-        let index = self.selector.select(listener, ingress.peer.ip())?;
-        self.groups.get(*index)
+    fn select(
+        &self,
+        listener: ListenerContext<'_>,
+        ingress: Ingress,
+    ) -> Option<(&AdvancedGroup, Selection)> {
+        let (index, selection) = self
+            .selector
+            .select_with_source(listener, ingress.peer.ip())?;
+        Some((self.groups.get(*index)?, selection))
     }
 
     pub(crate) fn decide(
@@ -44,6 +52,7 @@ impl AdvancedPolicy {
         input: PolicyQuery<'_>,
         recursion_available: bool,
         udp_limit: u16,
+        mut trace: Option<&mut Trace>,
     ) -> Decision {
         let PolicyQuery {
             name,
@@ -59,28 +68,37 @@ impl AdvancedPolicy {
         // The reference replaces the DS question for allow checks, losing its listener metadata.
         let ds = kind == RecordType::DS;
         if ds
-            && self
-                .select(ListenerContext::default(), ingress)
-                .is_some_and(|group| {
-                    matches!(
-                        group.evaluate(name, subject, GroupCheck::Allow),
-                        GroupDecision::Allow
-                    )
-                })
+            && let Some((group, selection)) = self.select(ListenerContext::default(), ingress)
+            && let GroupDecision::Allow(matched) =
+                group.evaluate(name, subject, GroupCheck::Allow, trace.is_some())
         {
+            if let Some(trace) = trace {
+                trace.group = Some(group.describe(selection));
+                trace.matched = matched;
+            }
             return Decision::Allow;
         }
-        let Some(group) = self.select(listener_context(ingress, listener_name), ingress) else {
+        let Some((group, selection)) =
+            self.select(listener_context(ingress, listener_name), ingress)
+        else {
             return Decision::Pass;
         };
+        if let Some(trace) = trace.as_deref_mut() {
+            trace.group = Some(group.describe(selection));
+        }
         let check = if ds {
             GroupCheck::Block
         } else {
             GroupCheck::Both
         };
-        let blocked = match group.evaluate(name, subject, check) {
+        let blocked = match group.evaluate(name, subject, check, trace.is_some()) {
             GroupDecision::Pass => return Decision::Pass,
-            GroupDecision::Allow => return Decision::Allow,
+            GroupDecision::Allow(matched) => {
+                if let Some(trace) = trace {
+                    trace.matched = matched;
+                }
+                return Decision::Allow;
+            }
             GroupDecision::Block(blocked) => blocked,
         };
         let (rule_field, rule, labels) = match &blocked.rule {
@@ -98,11 +116,12 @@ impl AdvancedPolicy {
             }
         };
         let report = group.reporting.then(|| {
-            let source = blocked.source.map_or_else(String::new, |source| {
+            let source = blocked.feed.map_or_else(String::new, |feed| {
+                let source = &feed.source;
                 let (mut field, value) = source.field();
                 if matches!(
                     (&blocked.rule, source),
-                    (Rule::Pattern(_), ReportSource::PublicUrl(_))
+                    (Rule::Pattern(_), ReportSource::PublicUrl { .. })
                 ) {
                     field = "regexBlockListUrl";
                 }
@@ -113,16 +132,20 @@ impl AdvancedPolicy {
                 group.name
             )
         });
-        self.authority
-            .advanced_reply(
-                query,
-                labels,
-                blocked.mode,
-                recursion_available,
-                udp_limit,
-                report,
-            )
-            .map_or(Decision::Pass, Decision::Block)
+        let Some(reply) = self.authority.advanced_reply(
+            query,
+            labels,
+            blocked.mode,
+            recursion_available,
+            udp_limit,
+            report,
+        ) else {
+            return Decision::Pass;
+        };
+        if let Some(trace) = trace {
+            trace.matched = Some(blocked.rule.describe(blocked.feed));
+        }
+        Decision::Block(reply)
     }
 }
 
@@ -164,7 +187,7 @@ pub struct AdvancedFeed {
     pub mode: Option<BlockingMode>,
 }
 
-#[derive(Clone, Copy, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AdvancedFeedKind {
     Hosts,
     Regex,
@@ -179,14 +202,14 @@ enum GroupCheck {
 
 enum GroupDecision<'a> {
     Pass,
-    Allow,
+    Allow(Option<MatchedRule>),
     Block(Blocked<'a>),
 }
 
 struct Blocked<'a> {
     rule: Rule<'a>,
     mode: &'a BlockingMode,
-    source: Option<&'a ReportSource>,
+    feed: Option<&'a AdvancedFeed>,
 }
 
 enum Rule<'a> {
@@ -194,20 +217,46 @@ enum Rule<'a> {
     Pattern(Cow<'a, str>),
 }
 
+impl Rule<'_> {
+    fn describe(&self, feed: Option<&AdvancedFeed>) -> MatchedRule {
+        let (source, text) = match self {
+            Self::Domain(domain) => (RuleSource::ExplicitDomain, *domain),
+            Self::Pattern(pattern) => (RuleSource::ExplicitRegex, pattern.as_ref()),
+        };
+        MatchedRule {
+            source: feed.map_or(source, |feed| RuleSource::Feed(feed.kind)),
+            text: text.to_owned(),
+            feed_ids: feed
+                .into_iter()
+                .map(|feed| feed.source.feed_id().to_owned())
+                .collect(),
+        }
+    }
+}
+
 impl AdvancedGroup {
+    fn describe(&self, selection: Selection) -> GroupMatch {
+        GroupMatch {
+            name: self.name.clone(),
+            selection,
+            enabled: self.enabled,
+        }
+    }
+
     fn evaluate<'a>(
         &'a self,
         name: Option<&'a str>,
         subject: Option<&str>,
         check: GroupCheck,
+        explain: bool,
     ) -> GroupDecision<'a> {
         if !self.enabled {
             return GroupDecision::Pass;
         }
         let check_allow = !matches!(check, GroupCheck::Block);
         let check_block = !matches!(check, GroupCheck::Allow);
-        if check_allow && allows(&self.domains, name, subject) {
-            return GroupDecision::Allow;
+        if check_allow && let Some(rule) = allow_rule(&self.domains, name, subject) {
+            return GroupDecision::Allow(explain.then(|| rule.describe(None)));
         }
         let explicit = check_block
             .then(|| name.and_then(|name| self.domains.find(name, Action::Block)))
@@ -222,8 +271,8 @@ impl AdvancedGroup {
             let Some(rules) = feed.rules.current() else {
                 continue;
             };
-            if check_allow && allows(&rules, name, subject) {
-                return GroupDecision::Allow;
+            if check_allow && let Some(rule) = allow_rule(&rules, name, subject) {
+                return GroupDecision::Allow(explain.then(|| rule.describe(Some(feed))));
             }
             if !check_block || explicit.is_some() {
                 continue;
@@ -252,14 +301,14 @@ impl AdvancedGroup {
                 *first = Some(Blocked {
                     rule,
                     mode: feed.mode.as_ref().unwrap_or(&self.mode),
-                    source: Some(&feed.source),
+                    feed: Some(feed),
                 });
             }
         }
         let in_group = |rule| Blocked {
             rule,
             mode: &self.mode,
-            source: None,
+            feed: None,
         };
         explicit
             .map(|rule| in_group(Rule::Domain(rule)))
@@ -272,9 +321,17 @@ impl AdvancedGroup {
             .map_or(GroupDecision::Pass, GroupDecision::Block)
     }
 }
-use std::borrow::Cow;
 
-fn allows(rules: &DomainZones, name: Option<&str>, subject: Option<&str>) -> bool {
-    name.is_some_and(|name| rules.find(name, Action::Allow).is_some())
-        || subject.is_some_and(|subject| rules.find_pattern(subject, Action::Allow).is_some())
+fn allow_rule<'a>(
+    rules: &'a DomainZones,
+    name: Option<&str>,
+    subject: Option<&str>,
+) -> Option<Rule<'a>> {
+    name.and_then(|name| rules.find(name, Action::Allow))
+        .map(Rule::Domain)
+        .or_else(|| {
+            subject
+                .and_then(|subject| rules.find_pattern(subject, Action::Allow))
+                .map(|pattern| Rule::Pattern(Cow::Borrowed(pattern)))
+        })
 }

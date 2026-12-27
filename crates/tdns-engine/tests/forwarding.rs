@@ -898,7 +898,7 @@ async fn q024_compares_policy_snapshots_with_independently_observed_peers() {
                     mode: BlockingMode::NxDomain,
                     feeds: vec![AdvancedFeed {
                         rules,
-                        source: ReportSource::PublicUrl(IMPACT_LIST_URL.into()),
+                        source: ReportSource::PublicUrl { feed_id: "impact".into(), url: IMPACT_LIST_URL.into() },
                         kind: AdvancedFeedKind::Adblock,
                         mode: None,
                     }],
