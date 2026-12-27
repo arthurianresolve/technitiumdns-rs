@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
+import reply_expiry_requalification
 from runtime_qualification import qualify_runtime_source
 
 
@@ -52,7 +53,8 @@ class ArchiveQualificationTests(unittest.TestCase):
             checker = importlib.import_module(name)
             with self.subTest(checker=name):
                 self.assertIs(inspect.signature(checker.verify).parameters['require_current'].default, True)
-                with patch.object(runtime_source, 'objects', side_effect=changed):
+                with patch.object(runtime_source, 'objects', side_effect=changed), \
+                        patch.object(reply_expiry_requalification, 'objects', side_effect=changed):
                     with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                         checker.verify()
 
