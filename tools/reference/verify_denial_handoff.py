@@ -14,8 +14,11 @@ from runtime_source import objects
 
 
 REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
-REPORT_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
-CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
+REPORT_SHA = 'da69b792055b88bd93532e97c970bf548f7e39024679ff38bb0b5aadb41bed26'
+CAPTURE = '6f3bb89a33879fe4ac015a947d85ad0f2283ec52'
+BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
+BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
+BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
 PHASES = {
     'child-apex-no-ds': ('cold', 'repeat'),
     'mixed-parent-child': ('cold', 'repeat'),
@@ -47,11 +50,12 @@ PHASES = {
 # These are observations needing product or policy investigation. They grant
 # no deviation approval or acceptance credit.
 DIFFERENCES = {
-    'descendant-redirection': 'authenticated DNAME redirection returns SERVFAIL',
     'complete-unsigned-referral': 'referral returns SERVFAIL without an independent child completion control',
     'wire-limit': 'truncated UDP reply retains AD under the proposed conservative profile',
     'query-work-limit': 'signature fanout produces truncated client replies retaining AD',
 }
+BEFORE_DIFFERENCES = {'descendant-redirection': 'authenticated DNAME redirection returns SERVFAIL',
+                      **DIFFERENCES}
 SCOPE_GAPS = {
     'different-view-or-route': 'static views only, dynamic route replacement untested',
     'changed-trust-or-policy': 'static distinct anchors only, same-context trust reconfiguration untested',
@@ -72,7 +76,9 @@ def digest(value):
     return type(value) is str and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
 
 
-def checked_result(suffix, phase):
+def checked_result(suffix, phase, *, before_dname):
+    if suffix == 'descendant-redirection' and not before_dname:
+        return 'NOERROR', True, []
     failure = suffix in ('child-apex-no-ds', 'mixed-parent-child', 'descendant-redirection',
                           'complete-unsigned-referral', 'iteration-policy-limit', *EXPIRES)
     failure |= suffix == 'changed-trust-or-policy' and phase == 'target-context'
@@ -109,7 +115,7 @@ def check_quiescent(sample, *, byte_limit, fifo_evictions=0):
             'response cache charge differs from admission')
 
 
-def check_trial(row, case):
+def check_trial(row, case, *, before_dname):
     equal(row['case'], case['case_id'], 'Q040 question identity differs')
     suffix = case['case_suffix']
     limits = dict(workers=1, queue=0, waiters=2, entries=8, cache_bytes=32768,
@@ -149,7 +155,7 @@ def check_trial(row, case):
         equal({k: v for k, v in reply['local_after'].items() if k != 'budget'},
               {k: v for k, v in row['samples'][phase].items() if k != 'budget'},
               'local authority changed resolver counters or peer attempts')
-        rcode, ad, ede = checked_result(suffix, phase)
+        rcode, ad, ede = checked_result(suffix, phase, before_dname=before_dname)
         truncated = suffix == 'query-work-limit' or phase == 'udp-truncated'
         equal((reply['rcode'], bool(reply['flags'] & 0x20), reply['ede']), (rcode, ad, ede),
               f'{suffix}/{phase} observed verdict changed, review before changing the disposition')
@@ -197,8 +203,11 @@ def check_trial(row, case):
                 require(set(rrset['rdata_sha256']) <= {c['signature_sha256'] for c in fixture['signature_checks']},
                         'served signature has no independent validation witness')
     if suffix in ('entry-or-byte-or-zone-limit', 'partial-admission', *EXPIRES,
-                  'child-apex-no-ds', 'mixed-parent-child', 'descendant-redirection', 'complete-unsigned-referral'):
+                  'child-apex-no-ds', 'mixed-parent-child', 'complete-unsigned-referral') or (
+            suffix == 'descendant-redirection' and before_dname):
         equal((final['cache_entries'], final['cache_reserved_bytes']), (0, 0), 'failed or oversized proof retained')
+    if suffix == 'descendant-redirection' and not before_dname:
+        check_dname_redirection(row, case)
     if suffix in EXPIRES:
         expiry = min(c['expiration'] for c in fixture['signature_checks']) * 10**9
         require(fixture['held_at_ns'] < expiry and fixture['published_at_ns'] >= expiry + 10**9,
@@ -243,14 +252,59 @@ def check_trial(row, case):
     return anchor
 
 
-def validate(record, *, require_current=True):
-    equal((record['schema'], record['role'], record['source_commit']), (1, 'denial', CAPTURE),
+def check_dname_redirection(row, case):
+    """The standards-derived target and warm selection are independent of Rust."""
+    def name_wire(value):
+        return b''.join(bytes([len(label)]) + label.encode('ascii')
+                        for label in value.rstrip('.').lower().split('.')) + b'\0'
+
+    expected = {
+        ('DNAME', 'redir.corpus.example.'): sha(name_wire('target.corpus.example.')),
+        ('CNAME', case['query']['qname']): sha(name_wire('leaf.target.corpus.example.')),
+        ('A', 'leaf.target.corpus.example.'): sha(bytes((192, 0, 2, 48))),
+    }
+    signatures = {check['signature_sha256'] for check in row['fixture']['signature_checks']}
+    for reply in row['replies']:
+        data = [record for record in reply['answer'] if record['kind'] != 'RRSIG']
+        equal(sorted((record['kind'], record['owner'], record['rdata_sha256']) for record in data),
+              sorted((kind, owner, [digest]) for (kind, owner), digest in expected.items()),
+              'DNAME derived answer differs')
+        require(len(data) == 3 and all(type(record['ttl']) is int and 0 < record['ttl'] <= 60
+                                      for record in data), 'DNAME answer lifetime differs')
+        ttl = {record['kind']: record['ttl'] for record in data}
+        require(ttl['CNAME'] <= ttl['DNAME'], 'DNAME derived alias outlives its DNAME')
+        sigs = [record for record in reply['answer'] if record['kind'] == 'RRSIG']
+        require(len(sigs) == 2 and {record['owner'] for record in sigs} == {
+                'redir.corpus.example.', 'leaf.target.corpus.example.'} and all(
+                    len(record['rdata_sha256']) == 1 and set(record['rdata_sha256']) <= signatures
+                    for record in sigs),
+                'DNAME answer signature witness or synthesized CNAME signature differs')
+        require(all(record['rdclass'] == 1 for record in reply['answer']), 'DNAME answer class differs')
+        require(not reply['authority'] and not reply['additional'], 'DNAME reply leaked extra records')
+    cold, warm = row['replies']
+    equal([(event['name'], event['kind']) for event in cold['peer']],
+          [(case['query']['qname'], 'A'), ('corpus.example.', 'DNSKEY'),
+           ('corpus.example.', 'DS'), ('example.', 'DNSKEY'), ('example.', 'DS'), ('.', 'DNSKEY')],
+          'DNAME alias performed unrelated or missing peer work')
+    equal(warm['peer'], [], 'DNAME warm read refetched')
+    sample = row['samples']['repeat']
+    equal((sample['requests'], sample['cache_hits'], sample['cache_misses']), (2, 1, 1),
+          'DNAME cold/warm accounting differs')
+    require(row['shutdown']['cache_entries'] == 1 and row['shutdown']['cache_reserved_bytes'] > 0,
+            'DNAME warm answer not retained')
+
+
+def validate(record, *, require_current=True, before_dname=False):
+    require(type(before_dname) is bool and not (before_dname and require_current),
+            'pre-fix DNAME observations cannot qualify the current runtime')
+    producer = BEFORE_CAPTURE if before_dname else CAPTURE
+    equal((record['schema'], record['role'], record['source_commit']), (1, 'denial', producer),
           'Q040 capture identity differs')
     build = record['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
     validate_build(build, require_current=require_current)
-    equal(build['runtime_source']['objects'], objects(ROOT, CAPTURE), 'Q040 capture and executable differ')
-    equal(record['sources'], sources('denial', CAPTURE, current=require_current), 'Q040 harness or corpus differs')
+    equal(build['runtime_source']['objects'], objects(ROOT, producer), 'Q040 capture and executable differ')
+    equal(record['sources'], sources('denial', producer, current=require_current), 'Q040 harness or corpus differs')
     equal(record['versions'], dict(dnspython='2.9.2', cryptography='51.0.1'), 'Q040 fixture dependencies differ')
     cases = schedule()
     require(len(record['passes']) == 2, 'missing Q040 capture pass')
@@ -260,17 +314,19 @@ def validate(record, *, require_current=True):
         equal(current['order'], order, 'Q040 pass order differs')
         require(len(current['rows']) == len(questions), 'missing Q040 question')
         for row, case in zip(current['rows'], questions, strict=True):
-            anchors.append(check_trial(row, case))
+            anchors.append(check_trial(row, case, before_dname=before_dname))
             processes.append(row['process'])
             replies += len(row['replies'])
             peers += len(row['peer'])
     require(len(processes) == len(set(processes)) == len(set(anchors)) == 52 and all(digest(p) for p in processes),
             'Q040 process or independently generated root reused')
     return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
-                differences=DIFFERENCES, scope_gaps=SCOPE_GAPS, accepted_new_ids=0)
+                differences=BEFORE_DIFFERENCES if before_dname else DIFFERENCES,
+                scope_gaps=SCOPE_GAPS, accepted_new_ids=0)
 
 
 def verify(*, require_current=True):
+    validate(pinned(BEFORE, BEFORE_SHA), require_current=False, before_dname=True)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

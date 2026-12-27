@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "case": "S05-VALIDATION-002/R8198-DNAME/descendant-redirection",
+  "source_commit": "6f3bb89a33879fe4ac015a947d85ad0f2283ec52",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "887a68ba3851421a606b40a170d6a7d628de8a18",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "commands": [
+    [
+      "python3",
+      "-B",
+      "tools/run_workspace_tests.py"
+    ],
+    [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "--workspace",
+      "--locked",
+      "--offline"
+    ],
+    [
+      "cargo",
+      "+1.99.1",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--locked",
+      "--offline",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    [
+      "python3",
+      "-B",
+      "tools/reference/verify_denial_handoff.py"
+    ]
+  ],
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_BUILD_JOBS": "4",
+    "test_temporary_directory": "private socket-safe child directory selected by repository runner"
+  },
+  "workspace": {
+    "passed": 1134,
+    "failed": 0,
+    "ignored": 16
+  },
+  "dname_regressions": {
+    "passed": 6,
+    "failed": 0
+  },
+  "wire_regression": {
+    "passed": 1,
+    "failed": 0
+  },
+  "handoff_tests": {
+    "passed": 29,
+    "failed": 0
+  },
+  "build_exit_code": 0,
+  "clippy_exit_code": 0,
+  "test_overlay_sha256": "3b34c01826906dcd9e97313cdc9cb91362e072bffd60e4302fc08d452c9daaae",
+  "source_committed_clean": true,
+  "daemon_sha256": "4216e1c5800b498820e7508ce0e7ffff4bfb3992096d4e475664e37bf2672ad6",
+  "stock_build_record_sha256": "74e1de952ab3c82f38ca601f4e0fd5007f1aa6963ae1fe7abe70d31e35d3c315",
+  "before_report_sha256": "a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0",
+  "after_report_sha256": "da69b792055b88bd93532e97c970bf548f7e39024679ff38bb0b5aadb41bed26",
+  "logs_sha256": {
+    "workspace_tests": "fffa2c955ff494f98dec738138da8f32ad0f8744485ff06178a227ba4c195d8e",
+    "workspace_build": "bf6abc97dfa70c2e8f4441c7a17777cf32f7236a8d2496b1a4e5b9ef59ec16a6",
+    "workspace_clippy": "d3eb0590ab42fda49318a6331a9abd398103413910e8391ce0d628445913e285",
+    "handoff": "41ae2e457b4746fa28955b60d6027126d3e7c5b42ea15b4f5b304c6f7bf8d394",
+    "handoff_tests": "b12ba13b0da3e4d0f07684aa5fdea0791c527a8deac37bc921740031541b4b6b",
+    "baseline": "41280ee8b38dedb1a6b2a11a2e2f259f207d55e16d1322083068573b93a7bcc7",
+    "dname_tests": "6227a936065e536fb3826d75810831aa70922047031dcc6d8012829d54066bf9",
+    "wire_test": "4f4cb51965edf2aad146810bf1a71863971ae9cdef5252728231426bdf9bdd40"
+  },
+  "handoff": {
+    "processes": 52,
+    "question_ids": 26,
+    "replies": 142,
+    "local_authority_replies": 142,
+    "peer_queries": 442,
+    "remaining_difference_categories": 3,
+    "scope_gaps": 8,
+    "accepted_new_ids": 0
+  },
+  "excluded_attempts": [
+    {
+      "log_sha256": "cdecd909727f02e5362d92065a37be07954288587af56fbb39b9daaf89f955e3",
+      "reason": "bypassed socket-safe runner; long inherited temporary path exceeded Unix socket path limit"
+    },
+    {
+      "log_sha256": "d095bb9e84a45373c43bbeed3cb857c26508270116e23a053b9bee9992d3618a",
+      "reason": "initial regression did not compile because SigningKey trait import was missing; not a behavioral reproduction"
+    }
+  ],
+  "review_status": "pending independent review; no deviation approval, MC/DC acceptance or slice acceptance"
+}

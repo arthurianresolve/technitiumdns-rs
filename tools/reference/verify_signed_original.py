@@ -2,12 +2,11 @@
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
-from denial_corpus_cases import FOLDER, PLAN, PLAN_SHA, ROOT
+from denial_corpus_cases import PLAN, PLAN_SHA, ROOT
 from denial_replay import pinned
 from runtime_qualification import qualify_runtime_source
 from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, reads, schedule, sources
 from verify_denial_bounds import SECOND, check_fixture as check_bounds
-from verify_denial_corpus import REPORT_SHA as CORPUS_SHA
 from verify_denial_corpus import WRONG_DS, check_fixture as check_corpus, digest, request_digest
 from verify_signed_stale_ttl import check_fixture as check_outage
 from verify_validation_lifetimes import APEX, CHAIN, fixture as check_positive
@@ -17,6 +16,8 @@ CAPTURE = '904020159ec40cf1e5ddbc7d25770006e17dbd4f'
 REPORT = ROOT / 'evidence/s05/signed-original-90402015/report.json.gz'
 REPORT_SHA = '82fbfea1309d5f70ce79db91a7ddcb04ddcd92f6f819ccb0624720fcb0ba6a9c'
 DRIVER_SHA = '8fc38db7fd604fec36163dac1956f7588b6914d7193726cce1099567ae5fff28'
+CORPUS = ROOT / 'evidence/s05/denial-corpus-8564f04e/report.json.gz'
+CORPUS_SHA = '9a489a3ba6b18131a8a56346fb909aa051f3f70707105218863e93e08d4d31f3'
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -148,7 +149,7 @@ def check_read(row, profile, index, offset, phase, query, reply):
 def compare_corpus(rows):
     # The independent fixture plan fixes the case IDs and phase order.
     # Compare like-for-like work without equating flags with full wire parity.
-    stock = pinned(FOLDER / 'report.json.gz', CORPUS_SHA)
+    stock = pinned(CORPUS, CORPUS_SHA)
     candidate = [r for run in stock['passes'] for r in run['rows']]
     original = [r for r in rows if r['group'] == 'corpus']
     flags = diagnostics = 0

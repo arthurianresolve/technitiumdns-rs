@@ -1,9 +1,9 @@
 # Complementary Q040 ordinary-path observations
 
-At `e36353e1c9f300a4dd250f4f13b44201e7571fed`, two reversed schedules ran
+At `6f3bb89a33879fe4ac015a947d85ad0f2283ec52`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
-52 independently generated trust roots, 142 client replies and 444
+52 independently generated trust roots, 142 client replies and 442
 physical upstream exchanges and 142 interleaved local authority replies.
 Every resolver result was followed by an authoritative A query from the
 same client IP address. Before-and-after samples confirmed unchanged resolver
@@ -13,7 +13,7 @@ peer traffic, cache charges, cancellation and strict expiry.
 
 These are complementary observations. **They add no accepted corpus IDs.**
 The earlier [71-ID qualification](../denial-corpus-8564f04e/README.md)
-retains its scope. The four recorded difference categories and eight
+retains its scope. The three current difference categories and eight
 scope gaps below remain open. RFC 8198 aggressive synthesis remains
 disabled and awaits the independently reviewed design. Tests of ordinary
 response caching do not qualify a future proof store.
@@ -23,7 +23,7 @@ response caching do not qualify a future proof store.
 | Corpus family or case | Observed result and remaining work |
 | --- | --- |
 | DS-CUT child apex and mixed parent/child | Both checked reads returned SERVFAIL with AD clear and EDE 6. The child-apex run supplied a child-side NSEC3 proof before allowing the separate parent DS control. No answer-cache entry remained. The mixed response carried independently signed parent and child components without a complete parent denial. |
-| DNAME descendant redirection | The fixture contains a signed DNAME, its derived unsigned CNAME and a separately signed terminal A. The daemon returned SERVFAIL with EDE 6. The expected authenticated redirection remains an unresolved product finding. |
+| DNAME descendant redirection | The [correction at `6f3bb89a`](../dname-resolution/README.md) authenticates the signed DNAME, exact derived unsigned CNAME and independently signed terminal A. Both orders returned NOERROR with AD cold and warm; six cold exchanges and zero warm exchanges were measured. The pre-fix SERVFAIL remains in the separately pinned archive. Original-server comparison and independent review remain open. |
 | CNAME terminal denial | The signed alias in `corpus.example.` and complete terminal denial in `other.example.` returned authenticated NXDOMAIN, then remained warm without peer work. |
 | Complete unsigned referral | The RFC 5155 B.3 closest-encloser proofs and unsigned delegation returned SERVFAIL with EDE 6. A separate completed insecure-child lookup is absent. Investigate this fixture/path boundary before assigning a product disposition. |
 | Covering opt-out | Both independently queried names returned NXDOMAIN with AD clear. The new name reached the peer. Repeating that name used the ordinary response cache. No aggressive synthesis is claimed. |
@@ -57,10 +57,12 @@ physical exchange counts match. Counter checks preserve that distinction.
 
 ## Reproduction and exclusions
 
-The executable and full runtime snapshot match the
-[stock build used by the authority handoff](../../s06/authority-handoff/README.md).
-The executable digest is
-`812b4ce71801a93a2e0a7747592dec9ef26e53e50fcc1b04042232b718905d95`.
+The report embeds the frozen stock build and full runtime snapshot at
+`6f3bb89a`. The executable digest is
+`4216e1c5800b498820e7508ce0e7ffff4bfb3992096d4e475664e37bf2672ad6`.
+The interleaved local authority controls belong to this current executable;
+the full [authority route handoff](../../s06/authority-handoff/README.md) retains
+its earlier source identity and requires its own current-source rerun.
 Only the development fixture-root feature was enabled. The Rust daemon
 ran independently of the original server. A new Ed25519 chain was
 generated and validated by dnspython in each process. Private keys and
@@ -96,16 +98,17 @@ at `943acac8` omitted six target-context authority probes. The completeness
 check rejected that report. The corrected producer requires a control and
 client identity for every result and covers those target contexts.
 
-Next work is authenticated DNAME support, an independent insecure-child
-completion control, adjudication of truncated AD, the remaining boundary
+Next work is an independent original DNAME comparison, the remaining alias
+variants, an independent insecure-child completion control, adjudication of
+truncated AD, the remaining boundary
 and reconfiguration variations, original-server comparison and independent
 review. The pending RFC 8198 store has its own acceptance requirements.
 
-## Native resource schema 4 requalification
+## Historical native resource schema 4 requalification
 
 Both complete passes were captured again after runtime commit `b272ca45`.
 The producer is `ddabd54e`; the frozen stock build is `10cb0fa1`.
-The current report supersedes the earlier runtime observations, which remain
+That report superseded the earlier runtime observations, which remain
 recoverable from Git history. Resource samples require schema 4 and retain
 separate expiry-reclaim and live-entry FIFO eviction counters. Exact-key
 expiry uses generic removal and is outside the expiry-reclaim counter; a
@@ -127,3 +130,14 @@ publication remains mandatory. Boundary tests exercise wall-clock rollover
 and the maximum strict-expiry wait. Both complete schedules at `e36353e1`
 passed on the full `68dc24e0` crate tree, with the original difference
 categories and eight scope gaps unchanged. The stock build is `c6e0574f`.
+
+## DNAME correction requalification
+
+The two complete schedules at `6f3bb89a` use the unchanged corpus, fixture
+producer and independent signature checks. Only the authenticated positive
+DNAME outcome changed. The [pre-fix capture](../dname-resolution/before-handoff.json.gz)
+at `94f86e40` remains separately pinned and validates in explicit historical
+mode. Mutation tests reject a wrong derived target, overlong alias TTL, warm
+peer work and historical data offered as a current result. The current report
+retains all three other behavior differences and eight scope gaps. No slice,
+deviation or decision-coverage approval follows from this recapture.

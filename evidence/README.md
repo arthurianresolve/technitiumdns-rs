@@ -8,8 +8,10 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-**Requalification is open after the Q046 ownership merge (`c9143453`) and
-resource API doc comments changed the full crate tree.** See the
+**Broad requalification is open after the Q046 ownership merge (`c9143453`),
+resource API doc comments and DNAME correction (`6f3bb89a`) changed the source.**
+The [DNAME record](s05/dname-resolution/README.md) has a fresh 52-daemon handoff,
+six focused signed regressions and 1,134 passing workspace tests. See the
 [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest
 completed captures, excluded VM108 attempts and remaining gaps. The results
 below describe their recorded revisions, not the merged candidate.

@@ -26,6 +26,8 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
+The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression and fresh cold/warm daemon controls. The final workspace has 1,134 passing tests and 16 explicit ignores; build and strict all-target Clippy pass. The broader S05 audit remains at 2 of 42 passing, with 40 needing requalification. Further DNAME variants, original comparison, independent review and acceptance remain open.
+
 The Q046 ownership merge (`c9143453`) and resource API Rustdoc changed the full
 crate tree. Current-runtime qualification is open; earlier report identities
 remain intact. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md)

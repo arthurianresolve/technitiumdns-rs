@@ -4,7 +4,8 @@ import copy
 import unittest
 
 from denial_replay import pinned
-from verify_denial_handoff import REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS, validate
+from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
+                                   BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, validate)
 
 
 class DenialHandoffTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class DenialHandoffTests(unittest.TestCase):
     def test_complete_complement_keeps_disposition_separate(self):
         result = validate(self.record)
         self.assertEqual((result['processes'], result['question_ids'], result['replies'], result['peers']),
-                         (52, 26, 142, 444))
+                         (52, 26, 142, 442))
         self.assertEqual(result['accepted_new_ids'], 0)
         self.assertEqual(result['local_authority_replies'], 142)
         self.assertEqual(result['differences'], DIFFERENCES)
@@ -109,11 +110,38 @@ class DenialHandoffTests(unittest.TestCase):
                       lambda r: r['replies'][1].__setitem__('name', r['replies'][0]['name']),
                       'client identity')
 
-    def test_existing_dname_difference_requires_review_if_changed(self):
+    def test_dname_failure_cannot_be_relabelled_as_the_corrected_result(self):
         def change(row):
             reply = row['replies'][0]
-            reply.update(rcode='NOERROR', flags=0x81a0, ede=[])
+            reply.update(rcode='SERVFAIL', flags=0x8182, ede=[6])
         self.rejected('descendant-redirection', change, 'review before changing')
+
+    def test_dname_alias_target_is_checked_against_the_independent_substitution(self):
+        def change(row):
+            alias = next(r for r in row['replies'][0]['answer'] if r['kind'] == 'CNAME')
+            alias['rdata_sha256'] = ['0' * 64]
+        self.rejected('descendant-redirection', change, 'DNAME derived answer differs')
+
+    def test_dname_warm_read_requires_no_additional_peer_work(self):
+        self.rejected('descendant-redirection',
+                      lambda r: r['replies'][1]['peer'].append(copy.deepcopy(r['replies'][0]['peer'][0])),
+                      'DNAME warm read refetched')
+
+    def test_dname_alias_ttl_cannot_exceed_the_received_lifetime(self):
+        def change(row):
+            alias = next(r for r in row['replies'][0]['answer'] if r['kind'] == 'CNAME')
+            alias['ttl'] = 61
+        self.rejected('descendant-redirection', change, 'DNAME answer lifetime differs')
+
+    def test_dname_before_observation_remains_historical_and_keeps_its_failure(self):
+        before = pinned(BEFORE, BEFORE_SHA)
+        result = validate(before, require_current=False, before_dname=True)
+        self.assertEqual(result['differences'], BEFORE_DIFFERENCES)
+        self.assertEqual(result['peers'], 444)
+        with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
+            validate(before, before_dname=True)
+        with self.assertRaisesRegex(ValueError, 'capture identity differs'):
+            validate(before, require_current=False)
 
     def test_served_signature_requires_independent_witness(self):
         def change(row):

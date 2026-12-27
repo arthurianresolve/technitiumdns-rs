@@ -1,5 +1,36 @@
 # Requalification checkpoint
 
+## Authenticated positive DNAME correction
+
+Runtime `6f3bb89a` fixes the independently reproduced synthesized-CNAME failure.
+The [correction record](../s05/dname-resolution/README.md) retains the exact
+pre-fix source plus regression overlay and its three failures. Six signed
+regressions and the canonical wire test pass after the correction. The final
+socket-safe workspace run passed **1,134 tests, zero failures and 16 explicit
+ignores**; locked offline workspace build and strict all-target Clippy passed.
+
+Both [current denial handoff](../s05/denial-handoff/README.md) schedules passed:
+52 fresh daemons, 142 resolver replies, 142 live-authority controls and 442 peer
+exchanges. Positive DNAME replies now authenticate cold and warm, using six
+cold exchanges and zero warm exchanges. The separately pinned pre-fix report
+retains SERVFAIL and 444 exchanges. Three other behavior differences and eight
+scope gaps remain; this supplies zero accepted corpus IDs or independent
+approvals. The full authority-route cohort still needs its own fresh capture.
+
+The S05 followup audit at this runtime reports **2 of 42 passing, 40 open**.
+Three historical checkers initially read the newer denial build through a
+shared catalog. Their build and baseline pins now belong to their own recorded
+cohort. Historical replay works again, while default verification still
+rejects changed current source. Nineteen archive, source-guard, signed-comparison,
+followup and register tests pass, as do 29 handoff/source-scope tests. Those
+repairs grant no current credit to historical captures.
+
+Before a broad recapture, continue the independent insecure-child completion
+control and remaining DNAME alias/negative and iterative variants. The original
+DNAME redirection observation, independent review, compiled decision coverage
+and integrated acceptance remain open. RFC 8198 aggressive synthesis stays
+disabled. The passing checks above cover their stated scopes only.
+
 ## Q046 ownership merge and resource Rustdoc
 
 The candidate now includes remote `c9143453`, whose Q046 ownership tests change
@@ -11,9 +42,9 @@ or producer identity has been relabelled to satisfy a current-source guard.
 The [denial/lifetime tranche](../s05/denial-corpus-68dc24e0/README.md) passed all
 three verifiers before the merge. Refreshed authority and denial handoffs at
 `94f86e40` passed their verifiers, with 212 and 52 fresh processes respectively.
-The 26 focused denial/lifetime tests and 48 handoff tests passed. Denial handoff
-still reports four behavior differences, eight scope gaps and zero newly
-accepted IDs. Its passing verifier does not close those findings.
+The 26 focused denial/lifetime tests and 48 handoff tests passed. That pre-fix
+handoff reported four behavior differences, eight scope gaps and zero newly
+accepted IDs. Its passing verifier did not close those findings.
 
 The complete [new VM108 attempt](../s15/vm108-cache-68dc24e0-excluded/EXCLUDED.md)
 matched all 557,056 replies and retained its original plan and builds. It is

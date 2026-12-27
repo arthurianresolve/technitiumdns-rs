@@ -5,18 +5,21 @@ import subprocess
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import INPUTS, ROOT, schedule, sha
-from denial_corpus_cases import BUILD_SHA, FOLDER
 from denial_replay import pinned
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
 from verify_background import authority
-from verify_denial_bounds import AFTER_SHA, SECOND, check_chains, check_fixture, check_peer, check_trial
+from verify_denial_bounds import SECOND, check_chains, check_fixture, check_peer, check_trial
 from verify_denial_corpus import digest
 
 
 CAPTURE = 'c82ed6217a85e4f35365acc15638a67b25e67369'
 REPORT = ROOT / 'evidence/s05/signed-original-90402015/integrated.json.gz'
 REPORT_SHA = '5eb656f019ccd5dc9683a3082ea6fdc0ed39f74c2f32709bef56cee8f684eecd'
+BUILD = ROOT / 'evidence/s05/denial-corpus-8564f04e/build.json'
+BUILD_SHA = 'fb1dab0615287e0b9a940d5e22037c8e4d0ca1526a815c5935f04ee9028bcc18'
+BASELINE = ROOT / 'evidence/s05/denial-corpus-8564f04e/bounds.json.gz'
+BASELINE_SHA = '8bddb8fcfc6edf835b0d8af7f81a7b90edf5f1166bab88e6ef188ec138f3a666'
 PATHS = (*INPUTS, 'tools/reference/capture_integrated_bounds.py', 'tools/reference/background_cases.py',
          'tools/reference/stale_ttl_cases.py', 'tools/reference/compare_resolver_sharing.py',
          'tools/reference/compare_resolver_stale.py', 'tools/reference/policy_report_wire.py')
@@ -52,7 +55,7 @@ def check_visible(row, baseline, profile, index):
 def validate(record, *, require_current=True):
     require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'integrated capture differs')
-    build = pinned(FOLDER / 'build.json', BUILD_SHA)
+    build = pinned(BUILD, BUILD_SHA)
     require(same_record(record['build'], build), 'integrated daemon build differs')
     qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
     validate_build(build, require_current=require_current)
@@ -60,7 +63,7 @@ def validate(record, *, require_current=True):
     require(record['sources'] == inputs and
             (not require_current or all(sha((ROOT / p).read_bytes()) == d for p, d in inputs.items())),
             'integrated source differs')
-    baseline = pinned(FOLDER / 'bounds.json.gz', AFTER_SHA)
+    baseline = pinned(BASELINE, BASELINE_SHA)
     profiles = list(schedule())
     require(len(record['rows']) == 2 * len(profiles) == 72 and same_record(baseline['build'], build),
             'integrated schedule or baseline differs')

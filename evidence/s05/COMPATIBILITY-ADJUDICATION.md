@@ -13,7 +13,9 @@ behavior, implementation, regressions and review status.
 ## Current-source freshness
 
 **Current-source qualification is open again:** the Q046 ownership merge at
-`c9143453` and resource API doc comments changed the complete crate tree.
+`c9143453`, resource API doc comments and the DNAME correction at `6f3bb89a`
+changed the complete source. The positive DNAME regression and its fresh
+52-daemon handoff pass; the other affected campaigns require fresh evidence.
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md) preserves
 the pre-merge denial/lifetime and handoff results and excludes both recent
 VM108 attempts from performance qualification. The passing results below apply
@@ -150,9 +152,9 @@ ran serially.
 **The [three signed schedules](denial-corpus-8564f04e/README.md) exercised
 71 of 97 Q040 corpus IDs.** The [complementary handoff](denial-handoff/README.md)
 ran the other 26 questions in both orders with live authority, 52 fresh processes,
-142 resolver replies, 142 interleaved local authority replies and 444 physical peer exchanges. Four difference categories and eight
-scope gaps remain open, with no new accepted-ID credit. The DNAME redirection
-path returned SERVFAIL. The unsigned referral lacks an independent child-completion
+142 resolver replies, 142 interleaved local authority replies and 442 physical peer exchanges at `6f3bb89a`. Three difference categories and eight
+scope gaps remain open, with no new accepted-ID credit. The [DNAME correction](dname-resolution/README.md)
+now returns authenticated NOERROR cold and warm; its pre-fix SERVFAIL is separately archived. The unsigned referral lacks an independent child-completion
 control. Truncated AD and the remaining variations still need disposition. The daemon at
 `8564f04e` repeated the [59 ordinary cases](denial-corpus-608c18b5/README.md#coverage)
 and [six DS lifetime cases](denial-corpus-647fc959/README.md#paired-observations).
@@ -168,7 +170,7 @@ all 192 Rust boundary replies matched the reporting-on schedule alongside
 
 | Complementary scope | IDs | Remaining checks |
 | --- | ---: | --- |
-| Denial proofs and wire behavior | 8 | Ordinary DS, alias, opt-out and metadata controls have observations. Resolve authenticated DNAME redirection, add an independent insecure-child completion control and review truncated AD and remaining proof variations. |
+| Denial proofs and wire behavior | 8 | Ordinary DS, alias, opt-out and metadata controls have observations. Review the corrected positive DNAME comparison and remaining alias variants; add an independent insecure-child completion control and review truncated AD and remaining proof variations. |
 | Signature and proof lifetimes | 1 | Strict expiry across publication has a live ordinary-path control. Retain the original comparison and remaining boundary variations for review. |
 | Isolation, budgets and lifecycle | 17 | Ordinary same-name views, roots, ECS, cancellation, timeout recovery and cache pressure have observations. Dynamic reconfiguration, soft iteration limits and aggressive-store budgets, transactions, indexes and concurrent cleanup remain open. |
 
@@ -340,7 +342,7 @@ differences separately from compatibility matches.
 | S05-VALIDATION-TTL-CAP | [Technitium](signed-original-90402015/README.md#ttl-and-signature-boundaries) refetched expired DS and DNSKEY data but kept AD with EDE 3 when only the signature TTL elapsed. At exact expiration it returned fresh denials at TTL 60. Rust returned TTL zero and refetched. All 192 Rust replies matched with reporting on and off. | — | Should the shortest applicable data, signature and proof lifetime cap reuse? |
 | S05-NSEC3-OPTOUT-AD | [Technitium](signed-original-90402015/README.md#denial-proofs-and-peer-work) set AD on the opt-out name error and wildcard answers. Rust cleared AD for opt-out dependence and retained AD for the non-opt-out and exact-owner controls. | Check the unsigned referral separately. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
 | S05-DS-OPTOUT-COMPLETE | [Technitium](signed-original-90402015/README.md#denial-proofs-and-peer-work) set AD with complete and incomplete opt-out DS proofs. The incomplete proof carried EDE 12 and failed on repeat. Rust cleared AD on the complete proof and rejected the incomplete proof immediately. | Repeat with an integrated signed authority and cover child-apex and mixed parent/child proofs. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |
-| S05-DNAME-OWNER-NODATA | [Both resolvers](signed-original-90402015/README.md#denial-proofs-and-peer-work) authenticated A NODATA at the DNAME owner. Below it Technitium returned authenticated NXDOMAIN for NSEC and NSEC3. Only NSEC3 failed on repeat. Rust rejected both denials. | Check descendant redirection and denial at a CNAME target. | Should DNAME permit exact-owner NODATA while preventing denial below the owner? |
+| S05-DNAME-OWNER-NODATA | [Both resolvers](signed-original-90402015/README.md#denial-proofs-and-peer-work) authenticated A NODATA at the DNAME owner. Below it Technitium returned authenticated NXDOMAIN for NSEC and NSEC3. Only NSEC3 failed on repeat. Rust rejected both denials. | The positive DNAME regression and current cold/warm daemon case pass. Complete the independent original redirection capture, further alias/negative and iterative variants, and review the existing terminal-denial comparison. | Should DNAME permit exact-owner NODATA while preventing denial below the owner? |
 | S05-NSEC3-INTERVAL-CONTEXT | [Technitium](signed-original-90402015/README.md#denial-proofs-and-peer-work) authenticated malformed endpoints, mixed salt or iteration counts and both orders of two complete chains. Rust rejected them. Both accepted each complete chain separately. The [integrated replay](signed-original-90402015/README.md#ttl-and-signature-boundaries) confirmed the complete-chain controls. | Trace unknown-algorithm and disallowed-flag timeouts and repeat the malformed cases with integrated authority. | Should every proof role require valid endpoints and the same zone, algorithm, salt and iteration count? |
 | S05-NSEC-SELF-RRSIG | Across [five bitmaps](signed-original-90402015/README.md#denial-proofs-and-peer-work), Technitium returned authenticated NSEC NODATA cold. With the NSEC bit set it added EDE 12 and failed on repeat. Rust returned SERVFAIL throughout. Both refused RRSIG without peer traffic. The [library tests](../../crates/tdns-resolver/tests/denial_review.rs) exercised both validator paths. | — | Should Rust reject both NODATA claims regardless of the bitmap? |
 | S05-NSEC-ZONE-CONTEXT | With a child SOA, [Technitium](signed-original-90402015/README.md#denial-proofs-and-peer-work) authenticated both the parent interval and sibling wrap. Rust rejected both. Only the parent reproduced the pre-fix error. | Verify signer identity when nested zones share a namespace and both endpoints lie inside the child. | Are the endpoint checks sufficient to bind a denial to the correct zone? |
