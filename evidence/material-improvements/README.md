@@ -348,3 +348,27 @@ loop in the updated report test; it was simplified and strict Clippy rerun.
 Matched original resource telemetry, independent review and S01 decision
 coverage remain open under Q046. These candidate tests do not accept S01 or
 transfer structural coverage credit.
+
+## Resource report follow-up at `b272ca4`
+
+The current candidate reports daemon budgets at version 3, native resolver
+budgets at version 4, explicit-forwarder budgets at version 3, unmeasured
+resources at version 2 and client admission at version 1. Native cache expiry
+reclamations are distinct from FIFO evictions. Explicit multi-target forwarding
+counts omitted response diagnostics without retaining their payloads. A new
+two-peer regression drives both peers to return oversized EDE diagnostics and
+checks that the route report records both omissions exactly once.
+
+The follow-up worktree is based on `b272ca4525d722282a9f52beb50600594db03e68`.
+Rust 1.99.1 formatting, `git diff --check`, the focused `multi_target` case and
+workspace all-target Clippy (`-D warnings`) pass. A broader locked rerun of the
+`tdns-wire`, `tdns-resolver` and `tdnsd` packages was interrupted before
+completion while separate fixture builds were active and `df` reported the
+host filesystem at 100% use; it supplies no pass or failure result. The prior locked workspace run
+remains the broader pass, and the new test has its own focused pass. No
+pinned-original resource telemetry or independent Q046 review was produced. The freshness
+report marks 18 registered S03–S06 campaigns for requalification after the
+resolver/wire source change; `verify_evidence.py` stops at the integrated
+forwarder because its recorded runtime-source binding differs from this
+candidate. Those historical campaign reports do not qualify the current
+candidate.
