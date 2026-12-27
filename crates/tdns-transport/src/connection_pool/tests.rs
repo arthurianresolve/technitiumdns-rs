@@ -191,6 +191,42 @@ async fn s03_pool_lifecycle_001_cancellation_returns_a_partial_capacity_reservat
 }
 
 #[tokio::test]
+async fn s01_resource_001_endpoint_exhaustion_is_visible_with_aggregate_headroom() {
+    let budget = ConnectionBudget::default();
+    let upstream = budget
+        .upstream(
+            Transport::Dot,
+            "127.0.0.1:853".parse().unwrap(),
+            settings(10_000, 60_000),
+        )
+        .unwrap();
+    let held = upstream
+        .acquire(Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+    let mut waiting = Box::pin(upstream.acquire(Instant::now() + Duration::from_secs(1)));
+    let mut cx = Context::from_waker(std::task::Waker::noop());
+    assert!(waiting.as_mut().poll(&mut cx).is_pending());
+
+    let snapshot = budget.snapshot();
+    assert_eq!(snapshot.connection_limit, 256);
+    assert_eq!(
+        (snapshot.reserved, snapshot.claimed, snapshot.global_waiters),
+        (1, 1, 0)
+    );
+    let endpoints = snapshot.upstreams.unwrap();
+    assert_eq!(endpoints.connection_limit, 1);
+    assert_eq!(
+        (endpoints.reserved, endpoints.claimed, endpoints.waiters),
+        (1, 1, 1)
+    );
+    drop(waiting);
+    assert_eq!(budget.snapshot().upstreams.unwrap().waiters, 0);
+    drop(held);
+    assert!(budget.snapshot().quiescent());
+}
+
+#[tokio::test]
 async fn s03_pool_lifecycle_001_disabling_idle_reuse_and_dropping_pool_close_sockets() {
     let dropped = Arc::new(AtomicUsize::new(0));
     let options =

@@ -1064,7 +1064,7 @@ fn write_resource_report(
     let resident = resident_bytes().map_or_else(|| "unavailable".into(), |bytes| bytes.to_string());
     writeln!(
         out,
-        "resource_budget version=2 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_connections_per_client={} encrypted_streams={} encrypted_streams_per_client={} encrypted_waiters={} encrypted_waiters_per_client={} rss_bytes={resident} rss_budget=unconfigured",
+        "resource_budget version=3 phase={phase} ingress_slots_per_listener={} ingress_slots_per_peer={} request_bytes={} encrypted_connections={} encrypted_connections_per_client={} encrypted_streams={} encrypted_streams_per_client={} encrypted_waiters={} encrypted_waiters_per_client={} listener_ingress_ownership=unavailable rss_bytes={resident} rss_budget=unconfigured",
         ingress.slots,
         ingress.slots_per_peer,
         ingress.max_request_bytes,
@@ -1075,11 +1075,7 @@ fn write_resource_report(
         limits.resolver_waiters.total(),
         limits.resolver_waiters.per_client()
     )?;
-    if let Some(snapshot) = clients.try_snapshot() {
-        snapshot.write(out)?;
-    } else {
-        writeln!(out, "client_admission unavailable=true reason=busy")?;
-    }
+    write_client_admission_report(out, clients.try_snapshot())?;
     if let Some(monitor) = native {
         monitor.snapshot().write(out)?;
     } else {
@@ -1092,9 +1088,23 @@ fn write_resource_report(
     }
     writeln!(
         out,
-        "resource_unmeasured version=1 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable"
+        "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
     )?;
     Ok(())
+}
+
+fn write_client_admission_report(
+    out: &mut impl io::Write,
+    snapshot: Option<tdns_transport::ClientAdmissionSnapshot>,
+) -> io::Result<()> {
+    if let Some(snapshot) = snapshot {
+        snapshot.write(out)
+    } else {
+        writeln!(
+            out,
+            "client_admission unavailable=true reason=busy_or_poisoned"
+        )
+    }
 }
 
 fn resident_bytes() -> Option<u64> {
@@ -1353,6 +1363,47 @@ mod tests {
         assert!(config.require_hybrid);
         assert!(config.dns.require_hybrid);
         assert_eq!(config.resolver, Some(PathBuf::from("resolver.json")));
+    }
+
+    #[test]
+    fn s01_resource_001_unavailable_client_report_does_not_claim_zero_ownership() {
+        let mut report = Vec::new();
+        write_client_admission_report(&mut report, None).unwrap();
+        assert_eq!(
+            String::from_utf8(report).unwrap(),
+            "client_admission unavailable=true reason=busy_or_poisoned\n"
+        );
+    }
+
+    #[test]
+    fn s01_resource_001_running_and_shutdown_reports_reconcile_live_client_ownership() {
+        let ingress = IngressLimits::default();
+        let clients = tdns_transport::ClientAdmission::for_ingress(ingress).unwrap();
+        let connection = clients
+            .connection("127.0.0.2:40000".parse().unwrap())
+            .unwrap();
+        let stream = connection.scope().request().unwrap();
+        let mut running = Vec::new();
+        write_resource_report(&mut running, ingress, &clients, None, None, "running").unwrap();
+        let running = String::from_utf8(running).unwrap();
+        assert!(running.lines().any(|line| {
+            line == "resource=connection active=1 admitted=1 rejected_global=0 rejected_client=0"
+        }));
+        assert!(running.lines().any(|line| {
+            line == "resource=stream active=1 admitted=1 rejected_global=0 rejected_client=0"
+        }));
+
+        drop((stream, connection));
+        let mut shutdown = Vec::new();
+        write_resource_report(&mut shutdown, ingress, &clients, None, None, "shutdown").unwrap();
+        let shutdown = String::from_utf8(shutdown).unwrap();
+        assert!(shutdown.lines().any(|line| {
+            line == "resource=connection active=0 admitted=1 rejected_global=0 rejected_client=0"
+        }));
+        assert!(shutdown.lines().any(|line| {
+            line == "resource=stream active=0 admitted=1 rejected_global=0 rejected_client=0"
+        }));
+        assert!(shutdown.contains("phase=shutdown"));
     }
 
     #[cfg(feature = "dnscrypt")]

@@ -100,6 +100,7 @@ impl Backend {
             refused_fallback: None,
             refused_fallback_unchecked: None,
             validate: anchor.is_some(),
+            validation_reuse: None,
             peer: None,
             ecs: false,
             ecs_target: None,

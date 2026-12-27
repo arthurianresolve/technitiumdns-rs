@@ -488,6 +488,37 @@ mod tests {
     use super::*;
     use serde_json::{Value, json};
 
+    #[test]
+    fn s01_resource_001_native_report_samples_enabled_validation_reuse_budget() {
+        let setup = Setup::read(
+            json!({
+                "limits": {"validation_reuse_entries": 8, "validation_reuse_bytes": 65536},
+                "views": [{
+                    "clients": "127.0.0.2/32",
+                    "default": {"mode": "udp", "address": "127.0.0.1:53", "validate": true}
+                }]
+            })
+            .to_string()
+            .as_bytes(),
+        )
+        .unwrap();
+        let snapshot = setup.service.resource_monitor().snapshot();
+        assert_eq!(snapshot.validation_reuse_routes, 1);
+        assert_eq!(snapshot.validation_reuse_entry_limit, 8);
+        assert_eq!(snapshot.validation_reuse_byte_limit, 65536);
+        assert_eq!(snapshot.validation_reuse_entries, Some(0));
+        assert_eq!(snapshot.validation_reuse_reserved_bytes, Some(0));
+        let mut report = Vec::new();
+        snapshot.write(&mut report).unwrap();
+        let report = String::from_utf8(report).unwrap();
+        assert!(report.contains("validation_reuse_routes=1"));
+        assert!(report.contains("validation_reuse_entry_limit=8"));
+        assert!(report.contains("validation_reuse_byte_limit=65536"));
+        assert!(report.contains("validation_reuse_entries=0"));
+        assert!(report.contains("validation_reuse_reserved_bytes=0"));
+        assert!(report.contains("hickory_validation_cache=unavailable"));
+    }
+
     #[tokio::test]
     async fn s01_resource_001_native_monitor_shares_budget_without_retaining_pools() {
         let target = json!({"mode":"tls","address":"127.0.0.1:853","tls_name":"localhost","validate":false,"connection_pool":{"maxConnections":1}});

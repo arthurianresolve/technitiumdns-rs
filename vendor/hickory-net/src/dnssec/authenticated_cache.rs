@@ -14,7 +14,7 @@ use parking_lot::Mutex;
 use std::{
     collections::{HashMap, VecDeque},
     mem::size_of,
-    sync::Arc,
+    sync::{Arc, Weak},
     time::{Duration, Instant},
 };
 
@@ -30,6 +30,30 @@ pub struct AuthenticatedCache {
     entries: usize,
     bytes: usize,
     state: Arc<Mutex<State>>,
+}
+
+/// Weak, nonblocking observation of one authenticated cache. The handle does
+/// not keep route state or cached DNS records alive.
+#[derive(Clone)]
+pub struct AuthenticatedCacheMonitor {
+    state: Weak<Mutex<State>>,
+    entry_limit: usize,
+    byte_limit: usize,
+}
+
+impl AuthenticatedCacheMonitor {
+    /// Configured per-route capacity for this cache.
+    pub fn limits(&self) -> (usize, usize) {
+        (self.entry_limit, self.byte_limit)
+    }
+
+    /// Current entries and charged bytes, or `None` when the cache is busy or
+    /// its owning route has been released.
+    pub fn try_usage(&self) -> Option<(usize, usize)> {
+        let state = self.state.upgrade()?;
+        let state = state.try_lock()?;
+        Some((state.values.len(), state.bytes))
+    }
 }
 #[derive(Default)]
 struct State {
@@ -95,6 +119,15 @@ impl AuthenticatedCache {
     pub fn usage(&self) -> (usize, usize) {
         let state = self.state.lock();
         (state.values.len(), state.bytes)
+    }
+
+    /// Create a weak observation handle that does not retain cache entries.
+    pub fn monitor(&self) -> AuthenticatedCacheMonitor {
+        AuthenticatedCacheMonitor {
+            state: Arc::downgrade(&self.state),
+            entry_limit: self.entries,
+            byte_limit: self.bytes,
+        }
     }
 
     pub(super) fn compatible(&self, anchors: &Arc<TrustAnchors>, policy: ValidationPolicy) -> bool {

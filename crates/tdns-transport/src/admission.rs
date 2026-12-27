@@ -209,9 +209,9 @@ impl ClientAdmission {
     pub fn try_snapshot(&self) -> Option<ClientAdmissionSnapshot> {
         match self.inner.state.try_lock() {
             Ok(state) => Some(Self::snapshot_state(&state)),
-            Err(std::sync::TryLockError::Poisoned(error)) => {
-                Some(Self::snapshot_state(&error.into_inner()))
-            }
+            // A poisoned registry may be internally inconsistent. A diagnostic
+            // sample must not turn it into plausible ownership counters.
+            Err(std::sync::TryLockError::Poisoned(_)) => None,
             Err(std::sync::TryLockError::WouldBlock) => None,
         }
     }

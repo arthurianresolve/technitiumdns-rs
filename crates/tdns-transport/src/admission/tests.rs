@@ -244,3 +244,20 @@ fn s01_resource_001_busy_client_ownership_is_unavailable_without_blocking() {
     drop(connection);
     assert_eq!(owner.try_snapshot().unwrap().registered_clients, 0);
 }
+
+#[test]
+fn s01_resource_001_poisoned_client_ownership_is_unavailable_to_nonblocking_samples() {
+    let owner = budget();
+    let poisoned = owner.clone();
+    let panic = std::thread::spawn(move || {
+        let _state = poisoned.inner.state.lock().unwrap();
+        panic!("poison admission registry for report regression");
+    })
+    .join();
+    assert!(panic.is_err());
+    assert!(owner.try_snapshot().is_none());
+
+    // The established SIGUSR2 snapshot contract continues to recover the
+    // poisoned mutex and return its counters.
+    assert_eq!(owner.snapshot().registered_clients, 0);
+}

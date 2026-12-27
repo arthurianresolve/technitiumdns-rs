@@ -485,6 +485,9 @@ pub(super) struct Backend {
     refused_fallback: Option<Client>,
     refused_fallback_unchecked: Option<Client>,
     pub validate: bool,
+    /// Weak nonblocking ownership observation for the opt-in authenticated
+    /// DS/DNSKEY cache. Hickory's internal recursor cache remains unmeasured.
+    pub validation_reuse: Option<hickory_net::dnssec::AuthenticatedCacheMonitor>,
     peer: Option<SocketAddr>,
     pub ecs: bool,
     ecs_target: Option<EcsTarget>,
@@ -801,6 +804,7 @@ impl Backend {
                 .then(|| make(true, false, false))
                 .transpose()?,
             validate: target.validate,
+            validation_reuse: validation.cache.as_ref().map(|cache| cache.monitor()),
             peer,
             ecs: target.ecs,
             ecs_target,
