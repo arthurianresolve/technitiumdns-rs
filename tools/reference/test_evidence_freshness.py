@@ -3,7 +3,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
+import evidence_freshness
 from evidence_freshness import assess
 
 
@@ -41,6 +43,45 @@ class FreshnessTests(unittest.TestCase):
         (self.root / 'notes.md').write_text('unrelated')
         self.commit()
         self.assertEqual(self.result()['status'], 'unchanged_inputs')
+
+    def test_shared_trees_keep_separate_scopes_and_refresh_between_calls(self):
+        first = self.registry['campaigns'][0]
+        self.registry['campaigns'].append(dict(first, id='other', inputs=['new dir', 'absent']))
+        (self.root / 'new dir').mkdir()
+        (self.root / 'new dir/file').write_text('added')
+        self.commit()
+        with patch.object(evidence_freshness, 'git', wraps=evidence_freshness.git) as calls:
+            results = assess(self.root, self.registry, working_tree=False)['campaigns']
+        self.assertEqual(sum(call.args[1] == 'ls-tree' for call in calls.call_args_list), 2)
+        self.assertEqual(results[0]['status'], 'unchanged_inputs')
+        self.assertEqual(results[1]['missing_inputs'], ['absent'])
+        self.assertEqual(results[1]['changed'], ['new dir/file'])
+        (self.root / 'absent').write_text('now tracked')
+        self.commit()
+        later = assess(self.root, self.registry, working_tree=False)['campaigns']
+        self.assertEqual(later[1]['missing_inputs'], [])
+        self.assertEqual(later[1]['changed'], ['absent', 'new dir/file'])
+
+    def test_repeated_queries_share_git_work_without_leaking_dirty_paths(self):
+        first = self.registry['campaigns'][0]
+        self.registry['campaigns'].extend([
+            dict(first, id='same'),
+            dict(first, id='other', inputs=['Cargo.lock']),
+        ])
+        (self.root / 'crates/source.rs').write_text('changed')
+        (self.root / 'crates/new.rs').touch()
+        (self.root / '.cargo').mkdir()
+        (self.root / '.cargo/config.toml').touch()
+        with patch.object(evidence_freshness, 'git', wraps=evidence_freshness.git) as calls:
+            results = assess(self.root, self.registry)['campaigns']
+        queries = [call.args for call in calls.call_args_list]
+        self.assertEqual(len(queries), len(set(queries)))
+        self.assertEqual(results[0]['uncommitted'],
+                         ['.cargo/config.toml', 'crates/new.rs', 'crates/source.rs'])
+        self.assertEqual(results[0]['uncommitted'], results[1]['uncommitted'])
+        self.assertEqual(results[2]['uncommitted'], ['.cargo/config.toml'])
+        (self.root / 'crates/new.rs').unlink()
+        self.assertNotIn('crates/new.rs', self.result()['uncommitted'])
 
     def test_runtime_changes_include_exact_files(self):
         (self.root / 'crates/source.rs').write_text('changed')

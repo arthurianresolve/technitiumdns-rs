@@ -13,7 +13,18 @@ for approval.
 
 ## Current-source freshness
 
-**Integrated acceptance remains open.** The [forwarder replay](integrated-forwarder-8c282fed/README.md)
+**Integrated acceptance remains open.** At [`3500eb13`](../README.md#source-checks-at-3500eb13)
+the [integrated forwarder](integrated-forwarder-06127c1f/README.md) and
+[nine resolver and authority campaigns](RESOLVER-REPLAY-74d2b654.md) used
+matching runtime inputs. Each signed run retained 32 signature differences
+for review. The serial cache-state replay covered 13 schedules. In the
+[separate concurrent regression](../material-improvements/README.md#ecs-stale-refresh-at-79e55d3b)
+all four corrected runs returned the zero-TTL CNAME and target A before
+recovery, with the original 200 ms stale wait. Representative load remains open.
+
+### Earlier comparisons
+
+The [forwarder replay](integrated-forwarder-8c282fed/README.md)
 at `8c282fed` passed both 109-result signed schedules, 94 authority controls,
 512 encrypted ECS replies, 256 selections, 16 denial publications and 57
 release tests. The 32 signature differences per signed pass remain pending.
@@ -24,7 +35,7 @@ stock daemon. A concurrent changed-CNAME run served the stale answer.
 [Two complete serial runs](integrated-forwarder-8c282fed/README.md#timing-and-reproduction)
 passed with unchanged deadlines. Concurrent timing remains open.
 
-The [current replays](RESOLVER-REPLAY-4fc0c7d8.md) cover all nine
+The [replays at `4fc0c7d8`](RESOLVER-REPLAY-4fc0c7d8.md) cover all nine
 [accounting campaigns](ACCOUNTING-REFRESH.md). The [S03 inventory](../s03/current-refresh-d08ea0f9/README.md)
 and all 58 profiles passed reconstruction. The
 [canonical peer review](../s03/canonical-peer-condition-pairs.md) accepted
@@ -57,7 +68,11 @@ has been recorded.
 
 ### Forwarding-index comparison status
 
-The [current Q033 comparison](forwarding-index-4fc0c7d8/report.json) for
+The [Q033 replay at `74d2b654`](forwarding-index-74d2b654/report.json) ran
+both original passes before the indexed, linear and observer variants.
+It repeated the selector and daemon schedules below on the corrected ECS runtime.
+
+The [Q033 comparison at `4fc0c7d8`](forwarding-index-4fc0c7d8/report.json) for
 `S05-FORWARD-001` used producer `4fc0c7d8` and verification at `712e9def`.
 The index and prior scanner each matched all 480 original selector rows
 in both passes. Six Rust daemon runs matched client bytes, selected peers

@@ -1,5 +1,12 @@
 # S04 feed refresh and publication verification
 
+The [Q047 feed-edit checks](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q047--feed-edits-during-refresh)
+reopen S04. The [candidate tests](../material-improvements/README.md) hold a
+download across configuration changes, including A-to-B-to-A. The original
+management comparison and S09 transactions remain open. The
+[HTTP transport checks](FEED-TRANSPORT.md) and Q022 observations below
+cover the downloader and publication path.
+
 The Q022 loopback integration couples the Rust HTTP downloader, per-feed
 writer, durable cache and immutable reader snapshots. The reader path never
 holds the writer lock while waiting for an HTTP reply or a disk operation.

@@ -1,6 +1,12 @@
 # S06 functional review
 
-**Current-source review remains open.** The
+**Current-source review remains open.** The [routing and referral replay](native-integration-74d2b654/report.json)
+covered 38 daemons in two passes on the [corrected ECS runtime](../s05/RESOLVER-REPLAY-74d2b654.md).
+The [candidate tests](../material-improvements/README.md) cover client-prefix
+views and online publication. [Q048 and Q049](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#authority-view-and-online-publication-extensions)
+still require live integration and independent review.
+
+The
 [routing/referral refresh](native-integration-admission-refresh/README.md) at
 `8f9330b9` repeats that scope after shared client admission, with retained raw
 audit and current-source checks. Other integrated comparisons, measured coverage
@@ -279,7 +285,7 @@ walking and remote CNAME completion remain outside the single-hop subset.
 
 ### Admission-runtime routing and referral refresh
 
-The [current source-bound replay](native-integration-admission-refresh/README.md)
+The [source-bound replay](native-integration-admission-refresh/README.md)
 at `8f9330b9` records 38 daemons and 450 observations after 19 unrecorded control
 daemons. Raw audit and current-source verification pass. Both named routing
 and explicit-child Rust regressions pass on the same runtime manifest with

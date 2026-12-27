@@ -197,6 +197,15 @@ the historical reviewed build; its SNI exclusion does not describe the later
 candidate. A follow-up original-server capture observed the configured name
 in both DoT ClientHellos. S05/S06 integrated acceptance remains open.
 
+### Additional historical records
+
+| Scope | Reports |
+| --- | --- |
+| 17 December integration | [CI failures](CI-2026-12-17.md), [`9966a22`](INTEGRATION-2026-12-17-9966A22.md), [after DNSCrypt integration](INTEGRATION-2026-12-17-POST-DNSCRYPT.md) |
+| 18 December integration | [`15444e6`](INTEGRATION-2026-12-18-15444E6.md), [`4df8ca3`](INTEGRATION-2026-12-18-4DF8CA3.md), [`7ff3ab1`](INTEGRATION-2026-12-18-7FF3AB1.md), [`a6211ab`](INTEGRATION-2026-12-18-A6211AB.md), [`b8bac9f`](INTEGRATION-2026-12-18-B8BAC9F.md), [`e4b2bcd`](INTEGRATION-2026-12-18-E4B2BCD.md), [`f682384`](INTEGRATION-2026-12-18-F682384.md) |
+| Resolver CI | [`a2f7c6c`](PQ-DNSSEC-CI-RERUN-A2F7C6C.md), [`bd90384`](PQ-DNSSEC-CI-RERUN-BD90384.md) |
+| Transport regressions | [Ingress recovery](INGRESS-RECOVERY.md), [direct TCP forwarding](RESOLVER-DIRECT-TCP.md) |
+
 ## Reproduction and handoff
 
 Run from the repository root on Linux. Use the exact namespace setup and

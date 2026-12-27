@@ -1,9 +1,33 @@
 # Shared campaigns for remaining S05 evidence
 
-Shared measurements can close several related evidence gaps in one campaign.
-The starting queue had 35 decision-only rows and 44 rows with evidence gaps.
-Each row still needs its own observed trigger, response, state and work.
-Independent compatibility decisions and integrated acceptance remain open.
+Use the [adjudication queue](COMPATIBILITY-ADJUDICATION.md) for current
+counts and dispositions. At `3500eb13`, 50 of 91 entries listed additional
+evidence gaps. The other 41 still required the common checks and independent
+review. Each row needs its own trigger, response, state and work observations.
+
+## Shared setup for the next replay
+
+The [integrated forwarder](integrated-forwarder-06127c1f/README.md) and
+[nine companion campaigns](RESOLVER-REPLAY-74d2b654.md) used matching runtime
+inputs across three producers. For the next runtime change, use the
+[source checks](../README.md#source-checks-at-3500eb13) to identify affected
+comparisons and plan the following work on one candidate.
+
+| Shared setup | What to repeat and record separately |
+| --- | --- |
+| Freeze the [stock daemon](STOCK-BUILD-ISOLATION.md) before the release tests replace it. Reuse its identity where the build roles match. | Bind each producer and observer to its own sources and executable. Retain the [original-first ordering](forwarding-index-74d2b654/report.json) and fresh indexed, linear and observer builds. |
+| Use held peers and caller attachment events for waiter limits, deadlines, retries and Q046 [resource reporting](../material-improvements/README.md#consolidated-resource-reporting-at-909a835d). | With reporting off and on, record cancellation, remaining owners, cache charges, connection retirement and shutdown for native and explicit peers. Keep unavailable samples distinct from zero. |
+| Reuse the [cache-state schedules](cache-state-5d958d51/report.json) and controlled peer data for admission and [S05-STALE-002](../material-improvements/README.md#ecs-stale-refresh-at-79e55d3b). | Check the stale A, changed CNAME and recovery answers, peer requests and publication state under the original deadlines. Preserve the concurrent failure and repeat serial and concurrent schedules separately. |
+| Extend the [routing and referral setup](../s06/native-integration-74d2b654/report.json) with live authority views and publication under [Q048 and Q049](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#authority-view-and-online-publication-extensions). | Hold a prior generation during publication. Check per-view answers and recursive work, scoped removal approval, rejected updates and restart against independent expectations. |
+
+Keep both original runs independent. Follow the [combination limits](#boundaries-for-combining-evidence)
+for changed inputs, instrumented builds and performance runs.
+
+## Campaign history
+
+The remaining sections describe the builds and queue counts at each
+checkpoint. The starting queue had 35 decision-only rows and 44 rows with
+evidence gaps. References to current checks below apply to those revisions.
 
 | Campaign | Shared measurements | Gaps it can address |
 | --- | --- | --- |
@@ -308,8 +332,8 @@ repository path package once, then sharing qualified frozen binaries, avoids
 rebuilding for each dependent campaign while preserving actual build identity.
 New schedules still need their own independent expectations and observations.
 
-The queue remains 41 recorded evidence cells and 39 row-specific gaps. The full
-verifier now reaches the separate integrated-forwarder guard at `68700e9`.
+At this checkpoint the queue had 41 recorded evidence cells and 39 gaps.
+The full verifier reached the runtime guard at `68700e9`.
 Representative load, service limits, physical cancellation, remaining route and
 lifetime schedules, measured structural coverage and independent review remain
 open. Shared setup grants no inherited behavior, coverage or acceptance credit.
@@ -366,6 +390,6 @@ further target use.
 This gives S05-A through S05-E a preserved current baseline and a reusable
 regression matrix. New runtime changes still require fresh applicable evidence.
 Signed authority integration, source-port reuse, representative workloads,
-structural coverage and independent review remain separate. The row-specific
-ledger stays at 41 recorded cells and 39 gaps; the ninth campaign closes only
-its common source-freshness scope.
+structural coverage and independent review remain separate. The ninth
+campaign closed only its common source-freshness scope. The ledger then had
+41 recorded cells and 39 gaps.

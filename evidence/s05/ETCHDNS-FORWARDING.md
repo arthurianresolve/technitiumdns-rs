@@ -4,7 +4,12 @@ The useful ideas in EtchDNS at `eba1f57` were to protect frequently reused answe
 
 ## Integrated replay after S05-A
 
-The [current-source replay](integrated-forwarder-8c282fed/README.md) reproduced
+The [combined replay at `06127c1f`](integrated-forwarder-06127c1f/README.md)
+includes explicit forwarding, signed authority, encrypted ECS and denial
+checks. See [source freshness](COMPATIBILITY-ADJUDICATION.md#current-source-freshness)
+before reusing the result.
+
+The [earlier replay](integrated-forwarder-8c282fed/README.md) reproduced
 the release cache and retry outcomes below. It checked 57 forwarding tests,
 signed routes with a co-hosted authority, both scoped TTL-zero denial schedules
 and all six signed encrypted ECS profiles. The earlier capture below remains

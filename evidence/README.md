@@ -6,21 +6,46 @@ A report describes the source, inputs, build and schedule it names. Some
 archived filenames contain `current`. Use the source checks below to determine
 which reports still apply to the checked-out runtime.
 
-The [S00–S04 revalidation](S00-S04-REVALIDATION.md) records the earlier
-`b83dc4c1` runtime. For the later transport, pool and admission changes,
-start with the [S03 follow-up](s03/OPERATIONAL-FOLLOWUP-2026-12-24.md).
-The [release inventory](s03/current-refresh-1773846f/README.md) separates
-the new build from the [archived daemon ledgers](s03/current/README.md).
+## Source checks at `3500eb13`
+
+The [input report](../tools/reference/evidence_freshness.py) flagged 15 of
+17 [registered campaigns](campaign-inputs.json) against the older
+`f698fba4` and `a3b4dec1` baselines. Only the [UDP receive](s03/receive-harness-1e53ee8f/README.md)
+and [egress/TLS](s03/release-harness-06127c1f/README.md) harnesses had
+unchanged inputs. The report compares paths and cannot establish whether
+a later capture passed.
+
+The [integrated verifier](../tools/reference/verify_evidence.py) checked
+both [Q045 comparisons](s03/Q045-REVIEW-HANDOFF.md), the [integrated forwarder](s05/integrated-forwarder-06127c1f/README.md),
+the [transport inventory and profiles](s03/current-refresh-06127c1f/README.md),
+both harnesses and the [nine resolver and authority campaigns](s05/RESOLVER-REPLAY-74d2b654.md).
+These replays used the corrected ECS runtime.
+
+The verifier then stopped at the [S04 policy decisions](../tools/reference/verify_policy_decisions.py).
+All four [decision records](s04/current/) bind an older `Cargo.lock`.
+The [CNAME guard](s04/current/cname-guard-decisions.json) also binds a changed
+`crates/tdns-engine/src/lib.rs`. Refresh the affected measurements before
+claiming current coverage. Later checks did not run in that invocation.
+Both [DNSCrypt profiles](dnscrypt/DECISIONS.md) failed their separate
+input freshness check.
+
+See the [shared replay plan](s05/EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
+for work that can reuse the same setup across slices.
+The [S00–S04 revalidation](S00-S04-REVALIDATION.md) and
+[S03 operational follow-up](s03/OPERATIONAL-FOLLOWUP-2026-12-24.md)
+describe earlier builds.
 
 ## Review by scope
 
 | Scope | Entry point | Review status |
 | --- | --- | --- |
-| S00–S02 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md), [workspace](s01/REVIEW.md), [codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scopes. |
-| S03 | [Transport review](s03/EXIT.md), [two-interface UDP](s03/multi-interface-udp/README.md), [admission options](s03/client-admission-cli/README.md), [listener sockets](s03/listener-socket-pairs/README.md) | Open. The admission and listener campaigns each report four candidate pairs. Independent review, Q045 and the release MC/DC denominator remain open. |
-| S04 | [Policy review](s04/REVIEW-02.md) | Accepted for its reviewed scope. The internal per-feed clock observation remains open. |
-| S05 | [Forwarding index](s05/forwarding-index-current/README.md), [cache admission](s05/admission-cache-current/README.md), [cache state](s05/cache-state-current/README.md), [forwarder trials](s05/ETCHDNS-FORWARDING.md#release-replay-at-056dcffc), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) distinguishes scoped replays, outstanding evidence and reviewer decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-admission-refresh/README.md), [integrated handoff](../technitiumdns-rs/Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) | Open for integration. The earlier acceptance covers its original subset. |
+| S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
+| S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. Original telemetry and independent review remain open. |
+| S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-06127c1f/README.md) | Open. The inventory recorded eleven candidate pairs. Independent review, Q045 and the release MC/DC denominator remain open. |
+| S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md) | Reopened for Q047 on edits during refresh. The internal per-feed clock remains unobserved. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-74d2b654.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-74d2b654/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL trials](s15/vm108-cache-qualification/README.md) | Candidate diagnostics. Q042 and release qualification remain open. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Separate feature configuration. Independent review remains open. |
@@ -39,13 +64,15 @@ queue tracks remaining evidence separately from reviewer decisions.
 Run the checks separately from the root of a clean checkout with full Git
 history. The [reference checker tests](s03/EVIDENCE-QUALIFICATION.md) exercise
 both archived reports and rejection of changed inputs. Passing those tests
-does not qualify the current runtime. The integrated verifier stops when
-the runtime differs from `68700e9a`, after checking the newer scoped
-campaigns. Checks after that guard have not run in that invocation.
+does not qualify the current runtime. Omit `--committed-only` to include
+local changes. The input report identifies affected campaigns. Each campaign
+checker verifies the observations and their source bindings.
 
 ```sh
+python3 -B tools/reference/evidence_freshness.py --committed-only
 PYTHONPATH=tools/reference python3 -B -m unittest discover -s tools/reference
-python3 -B tools/reference/verify_forwarder_trials.py
+python3 -B tools/reference/verify_s03_receive_harness.py
+python3 -B tools/reference/verify_integrated_forwarder.py
 python3 -B tools/decision-coverage/dnscrypt_freshness_test.py
 python3 -B tools/decision-coverage/dnscrypt.py --freshness
 python3 -B tools/transport/dnscrypt/paired.py evidence/dnscrypt/paired.json --check

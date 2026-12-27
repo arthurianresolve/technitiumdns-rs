@@ -1,8 +1,12 @@
 # S03 functional acceptance
 
 **S03 is open.** The original acceptance below covers the tested transport
-and dispatcher scope. [Q045](FOLLOWUP-2026-12-22.md) still requires independent
+and dispatcher scope. [Q045](Q045-REVIEW-HANDOFF.md) still requires independent
 review of the link-local IPv6 reply source on wildcard UDP listeners. The pinned-original result and per-reply source variation are in [the paired two-interface report](multi-interface-udp/paired-interface-report.json).
+
+The [earlier follow-up](FOLLOWUP-2026-12-22.md), [PROXY ingress](PROXY.md),
+[DoT daemon pairs](DOT-DAEMON-PAIR-REVIEW.md) and [UDP ANY pairs](UDP-ANY-PAIR-REVIEW.md)
+retain their recorded scopes.
 
 The [operational improvement plan](OPERATIONAL-IMPROVEMENTS.md) orders the six
 material transport recommendations and identifies shared verification work.

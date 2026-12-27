@@ -2,6 +2,7 @@
 """Report changed inputs for registered campaigns without granting replay credit."""
 
 import argparse
+from functools import cache
 import json
 from pathlib import Path
 import subprocess
@@ -30,14 +31,27 @@ def paths(items):
     return items
 
 
-def changed_names(root, *args):
-    return sorted(set(p.decode() for p in git(root, *args).split(b'\0') if p))
-
-
 def assess(root, registry, candidate='HEAD', *, working_tree=True):
     if registry.get('schema') != 1 or not isinstance(registry.get('campaigns'), list):
         raise ValueError('unsupported campaign registry')
-    candidate = revision(root, candidate)
+
+    # Share immutable Git data within this assessment only. Include tree
+    # entries so a directory input is checked just as literally as a file.
+    @cache
+    def resolve(ref):
+        return revision(root, ref)
+
+    @cache
+    def tracked(commit):
+        return set(git(root, 'ls-tree', '-r', '-t', '--name-only', '-z', commit).split(b'\0'))
+
+    # Several campaigns issue identical diffs and working-tree queries.
+    # Cache only exact argument matches and keep each report's lists independent.
+    @cache
+    def names(*args):
+        return frozenset(p.decode() for p in git(root, *args).split(b'\0') if p)
+
+    candidate = resolve(candidate)
     results = []
     seen = set()
     for campaign in registry['campaigns']:
@@ -46,27 +60,25 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
             raise ValueError('campaign IDs must be unique nonempty strings')
         seen.add(name)
         inputs = paths(campaign['inputs'])
-        baseline = revision(root, campaign['baseline'])
+        baseline = resolve(campaign['baseline'])
         missing = [path for path in inputs if path != '.cargo'
-                   and not git(root, 'ls-tree', baseline, '--', path)
-                   and not git(root, 'ls-tree', candidate, '--', path)
+                   and path.encode() not in tracked(baseline)
+                   and path.encode() not in tracked(candidate)
                    and not (working_tree and (root / path).exists())]
-        changed = changed_names(root, 'diff', '--name-only', '-z', baseline, candidate,
-                                '--', *inputs)
+        changed = sorted(names('diff', '--name-only', '-z', baseline, candidate, '--', *inputs))
         uncommitted = []
         if working_tree:
             # Compare directly with the selected commit, including staged changes.
-            uncommitted = changed_names(root, 'diff', '--name-only', '-z', candidate,
-                                        '--', *inputs)
-            uncommitted += changed_names(root, 'ls-files', '--others',
-                                         '--exclude-standard', '-z', '--', *inputs)
+            dirty = names('diff', '--name-only', '-z', candidate, '--', *inputs)
+            new = names('ls-files', '--others', '--exclude-standard', '-z', '--', *inputs)
             # An ignored Cargo configuration still changes how a build is produced.
-            uncommitted += changed_names(root, 'ls-files', '--others', '--ignored',
-                                         '--exclude-standard', '-z', '--', '.cargo')
+            ignored = names('ls-files', '--others', '--ignored', '--exclude-standard', '-z',
+                            '--', '.cargo')
+            uncommitted = sorted(dirty | new | ignored)
         results.append({
             'id': name, 'slice': campaign['slice'], 'cases': campaign['cases'],
             'baseline': baseline, 'candidate': candidate, 'changed': changed,
-            'uncommitted': sorted(set(uncommitted)), 'missing_inputs': missing,
+            'uncommitted': uncommitted, 'missing_inputs': missing,
             'checker': campaign['checker'],
             'status': 'requalification_required' if changed or uncommitted or missing else 'unchanged_inputs',
         })

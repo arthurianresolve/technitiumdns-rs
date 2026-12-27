@@ -1,10 +1,11 @@
 # DNSCrypt decision reconciliation
 
-The [24 December refresh](REVIEW.md#decision-replay-at-056dcffc) covers
-the protocol and administration inputs at `056dcffc`. It supersedes the
-[earlier build](REVIEW.md#decision-record-after-forwarding-and-cache-changes)
-for source freshness. Run `python3 -B tools/decision-coverage/dnscrypt.py --freshness`
-from the repository root to compare the record with the checkout.
+The [replay at `712e9def`](REVIEW.md#decision-replay-at-712e9def) reproduced
+the 57 protocol and 18 administration site maps from the
+[earlier build](REVIEW.md#decision-replay-at-056dcffc). At `3500eb13`,
+`python3 -B tools/decision-coverage/dnscrypt.py --freshness` rejected both
+input digests. Repeat the [release capture and independent replay](REVIEW.md#decision-replay-at-056dcffc)
+before relying on either profile for a changed runtime.
 
 The [decision record](decisions.json) covers Linux x86_64 on Rust 1.99.1 with the DNSCrypt feature enabled and private roots disabled. The [refresh at `999407e`](SOURCE-REFRESH-999407E.md) reproduced 75 instrumented source sites and their prior event paths. Each section binds the Hickory protocol, network and resolver sources and manifests in its `inputs` digest. The `workspace` digest records the wider crate and fixture inputs. The workflow compiles and replays both sections. Use the symbol, path, line, ordered operands, invocations and paths from the record with the [review](REVIEW.md#decision-evidence). DC-TRACE-2 site IDs use the section and site name. An unnumbered invocation means the first. Shared decision obligations apply to each build.
 
