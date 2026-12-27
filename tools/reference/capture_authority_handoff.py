@@ -19,7 +19,7 @@ import dns.rcode
 import dns.rrset
 
 from compare_policy_lists import require
-from denial_corpus_cases import sha
+from handoff_cases import sha
 from replay_resolver_service import channel, quiet, target
 
 
