@@ -375,8 +375,54 @@ def main() -> int:
         "independent_review": "pending",
     }
     (args.record / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
+    observations = {
+        "case_id": "S01-RESOURCE-001",
+        "capture_sha256": result["capture_sha256"],
+        "source_commit": provenance["source_commit"],
+        "source_digests": {
+            "dns_server": provenance["dns_server_commit"],
+            "technitium_library": provenance["technitium_library_commit"],
+            "dotnet_sdk": provenance["dotnet_sdk"],
+            "input_sha256": provenance["input_sha256"],
+            "runner_dll_sha256": provenance["runner_dll_sha256"],
+            "observer_sources": provenance["source_sha256"],
+        },
+        "verdict": result["verdict"],
+        "process_sample_bounds": result["process_sample_bounds"],
+        "observed_process_sample_deltas": sample_variation,
+        "negative_controls_rejected": controls,
+        "interpretation": {
+            "candidate_comparison": "See the paired candidate comparison; these rows retain only pinned-original observations.",
+            "client_query_counter": "Three messages were sent per lifecycle; the base native and explicit DoT runs counted one successful response, while the deadline run counted all three client queries.",
+            "deadline_lifecycle": "At a 1200 ms resolver deadline, the 600 ms survivor and later rejoin shared one flight and both received answers from one peer exchange.",
+            "explicit_dot_repeat_query": "Neither original trial observed an extra DoT peer query after release.",
+            "independent_review": "Pending.",
+            "native_repeat_query": "Each original trial observed one extra native peer A query after release in the all-callers-disconnected/rejoin lifecycle; the deadline/rejoin lifecycle observed none.",
+        },
+        "trials": {
+            label: {
+                "configured": report["metadata"]["configured"],
+                "reference_runtime": report["metadata"]["runtime"],
+                "queue_pressure": report["pressure"],
+                "lifecycle": {
+                    "native": report["native"],
+                    "explicit_dot": report["explicit_dot"],
+                    "native_deadline": report["deadline"],
+                },
+                "tls_reuse": report["reuse"],
+                "tls_retirement": report["retirement"],
+                "samples": [
+                    {key: value for key, value in sample.items() if key != "record"}
+                    for _, sample in sorted(report["samples"].items())
+                ],
+            }
+            for label, report in zip(("a", "b"), reports, strict=True)
+        },
+    }
+    (args.record / "observations.json").write_text(json.dumps(observations, indent=2) + "\n")
     print(json.dumps({"verdict": result["verdict"],
                       "assertions": len(result["deterministic_assertions"]),
+                      "sample_phases": len(reports[0]["samples"]),
                       "negative_controls_rejected": len(controls),
                       "independent_review": result["independent_review"]}))
     return 0

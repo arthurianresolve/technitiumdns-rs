@@ -128,3 +128,6 @@ done
 
 python3 -B tools/reference/compare_original_resource_reporting.py "$record" --inputs "$inputs" --controls
 sha256sum "$record/comparison.json"
+evidence_dir="$root/evidence/material-improvements/original-resource-reporting"
+cp -- "$record/comparison.json" "$evidence_dir/comparison.json"
+cp -- "$record/observations.json" "$evidence_dir/observations.json"
