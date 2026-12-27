@@ -93,11 +93,12 @@ struct ClientView {
 pub struct Service {
     views: Vec<ClientView>,
     pool: pool::Pool,
+    connection_budget: Arc<tdns_transport::ConnectionBudget>,
 }
 
 impl Service {
     pub fn resource_monitor(&self) -> ResourceMonitor {
-        self.pool.resource_monitor()
+        self.pool.resource_monitor(self.connection_budget.clone())
     }
     pub fn counters(&self) -> crate::ResolverCounters {
         self.pool.counters.clone()

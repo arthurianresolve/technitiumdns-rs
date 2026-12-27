@@ -1077,7 +1077,7 @@ fn write_resource_report(
         let snapshot = monitor.snapshot();
         writeln!(
             out,
-            "native_resource_budget version=1 quiescent={} {snapshot:?}",
+            "native_resource_budget version=1 quiescent={} socket_scope=project_managed other_upstream_connections=unavailable {snapshot:?}",
             snapshot.quiescent()
         )?;
     } else {
@@ -1087,7 +1087,7 @@ fn write_resource_report(
         let snapshot = monitor.snapshot();
         writeln!(
             out,
-            "forwarder_resource_budget version=1 quiescent={} {snapshot:?}",
+            "forwarder_resource_budget version=1 quiescent={} socket_scope=project_managed other_upstream_connections=unavailable {snapshot:?}",
             snapshot.quiescent()
         )?;
     } else {

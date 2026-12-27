@@ -1041,7 +1041,7 @@ async fn wait_for(pool: &Pool, workers: usize, waiters: usize) {
 async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_no_orphan() {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let pool = test_pool(&socket, 0, 2, 4000);
-    let monitor = pool.resource_monitor();
+    let monitor = pool.resource_monitor(Arc::default());
     assert!(monitor.snapshot().quiescent());
     let first = ask(&pool, "a.example.");
     let request = held(&socket).await;
@@ -1050,7 +1050,7 @@ async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_n
     let active = monitor.snapshot();
     assert_eq!(
         (active.flights, active.workers_in_use, active.waiters_in_use),
-        (1, 1, 2)
+        (Some(1), 1, 2)
     );
     assert!(!active.quiescent());
     assert!(matches!(
@@ -1074,7 +1074,7 @@ async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_n
             abandoned.workers_in_use,
             abandoned.waiters_in_use
         ),
-        (1, 1, 0)
+        (Some(1), 1, 0)
     );
     release(&socket, request).await;
     wait_for(&pool, 0, 0).await;
@@ -1088,13 +1088,44 @@ async fn cancelled_waiter_releases_only_its_slot_and_failed_reservations_leave_n
     wait_for(&pool, 0, 0).await;
     let recovered = monitor.snapshot();
     assert!(recovered.quiescent());
-    assert_eq!(recovered.cache_entries, 1);
+    assert_eq!(recovered.cache_entries, Some(1));
     let state = pool.state.lock().unwrap();
     assert_eq!(state.cache.len(), 1);
     assert_eq!(state.order.len(), 1);
     assert!(!state.cache.contains_key(&key("a.example.")));
     assert_eq!(state.bytes, state.cache[&key("b.example.")].charge);
-    assert_eq!(recovered.cache_reserved_bytes, state.bytes);
+    assert_eq!(recovered.cache_reserved_bytes, Some(state.bytes));
+}
+
+#[test]
+fn s01_resource_001_native_busy_or_poisoned_state_never_blocks_reporting() {
+    let pool = Pool::new(Vec::new(), Limits::default());
+    let monitor = pool.resource_monitor(Arc::default());
+    drop(pool);
+    let held = monitor.state.lock().unwrap();
+    let busy = monitor.snapshot();
+    assert_eq!(busy.flights, None);
+    assert_eq!(busy.cache_entries, None);
+    assert_eq!(busy.cache_reserved_bytes, None);
+    assert_eq!(busy.failure_entries, None);
+    assert_eq!(busy.workers_in_use, 0);
+    assert!(busy.managed_connections.quiescent());
+    assert!(!busy.quiescent());
+    drop(held);
+    let available = monitor.snapshot();
+    assert_eq!(available.flights, Some(0));
+    assert_eq!(available.cache_entries, Some(0));
+    assert_eq!(available.cache_reserved_bytes, Some(0));
+    assert_eq!(available.failure_entries, Some(0));
+    assert!(available.quiescent());
+    let poisoned = std::panic::catch_unwind(|| {
+        let _held = monitor.state.lock().unwrap();
+        panic!("synthetic native state poison");
+    });
+    assert!(poisoned.is_err());
+    let unavailable = monitor.snapshot();
+    assert_eq!(unavailable.flights, None);
+    assert!(!unavailable.quiescent());
 }
 
 #[test]

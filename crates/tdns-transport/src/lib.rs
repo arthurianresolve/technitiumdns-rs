@@ -26,7 +26,10 @@ pub use admission::{
     ClientAdmissionLimits, ClientAdmissionSnapshot, ClientPermit, ClientScope, ResourceLimits,
     acquire_client_waiter,
 };
-pub use connection_pool::{ConnectionBudget, ConnectionPermit, UpstreamBudget};
+pub use connection_pool::{
+    ConnectionBudget, ConnectionBudgetSnapshot, ConnectionPermit, UpstreamBudget,
+    UpstreamBudgetSnapshot,
+};
 pub use counters::{TransportCounters, TransportEvent, record_malformed_dns, transport_counters};
 pub use crypto::TlsKeyExchangePolicy;
 pub use doh::{serve_doh2, serve_doh2_with_admission};

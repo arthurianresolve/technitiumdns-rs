@@ -365,3 +365,131 @@ async fn s03_pool_lifecycle_001_draining_capacity_does_not_trigger_extra_idle_ev
     assert_eq!(upstream.claimed.load(Ordering::Relaxed), 0);
     assert_eq!(budget.claimed.load(Ordering::Relaxed), 0);
 }
+
+#[tokio::test]
+async fn s01_resource_001_snapshot_distinguishes_peer_and_global_waiters() {
+    let budget = ConnectionBudget::default();
+    let options =
+        ConnectionPoolSettings::new(256, 0, Duration::from_secs(10), Duration::from_secs(60))
+            .unwrap();
+    let first = budget
+        .upstream(Transport::Dot, "127.0.0.1:853".parse().unwrap(), options)
+        .unwrap();
+    let second = budget
+        .upstream(Transport::Doh2, "127.0.0.1:443".parse().unwrap(), options)
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut held = Vec::new();
+    for _ in 0..256 {
+        held.push(first.acquire(deadline).await.unwrap());
+    }
+    // Reach the capacity wait, rather than a cooperative scheduling yield.
+    let mut peer_waiter = Box::pin(tokio::task::unconstrained(first.acquire(deadline)));
+    let mut global_waiter = Box::pin(tokio::task::unconstrained(second.acquire(deadline)));
+    let mut cx = Context::from_waker(std::task::Waker::noop());
+    assert!(peer_waiter.as_mut().poll(&mut cx).is_pending());
+    assert!(global_waiter.as_mut().poll(&mut cx).is_pending());
+    let full = budget.snapshot();
+    assert_eq!(full.connection_limit, 256);
+    assert_eq!(
+        (full.reserved, full.claimed, full.global_waiters),
+        (256, 256, 1)
+    );
+    let endpoints = full.upstreams.unwrap();
+    assert_eq!(endpoints.registered, 2);
+    assert_eq!(endpoints.connection_limit, 512);
+    assert_eq!(
+        (endpoints.reserved, endpoints.claimed, endpoints.waiters),
+        (257, 257, 1)
+    );
+    assert!(!full.quiescent());
+    drop((peer_waiter, global_waiter));
+    let cancelled = budget.snapshot();
+    assert_eq!(cancelled.global_waiters, 0);
+    assert_eq!(cancelled.upstreams.unwrap().waiters, 0);
+    assert_eq!(cancelled.upstreams.unwrap().reserved, 256);
+    drop(held);
+    assert!(budget.snapshot().quiescent());
+}
+
+#[tokio::test]
+async fn s01_resource_001_cloned_permit_and_drain_are_counted_once_until_release() {
+    let budget = ConnectionBudget::default();
+    let options = settings(10, 40);
+    let first = budget
+        .upstream(Transport::Doq, "127.0.0.1:853".parse().unwrap(), options)
+        .unwrap();
+    let alias = budget
+        .upstream(
+            Transport::Doq,
+            "[::ffff:127.0.0.1]:853".parse().unwrap(),
+            options,
+        )
+        .unwrap();
+    assert!(Arc::ptr_eq(&first, &alias));
+    let permit = first
+        .acquire(Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+    let copy = permit.clone();
+    drop(permit);
+    assert_eq!(budget.snapshot().reserved, 1);
+    assert_eq!(budget.snapshot().upstreams.unwrap().registered, 1);
+    let draining = copy.retiring().hold_while(std::future::pending::<()>());
+    let snapshot = budget.snapshot();
+    assert_eq!(
+        (snapshot.reserved, snapshot.claimed, snapshot.retiring),
+        (1, 1, 1)
+    );
+    assert_eq!(snapshot.upstreams.unwrap().retiring, 1);
+    assert!(!snapshot.quiescent());
+    drop(draining);
+    assert!(budget.snapshot().quiescent());
+}
+
+#[test]
+fn s01_resource_001_busy_or_poisoned_registry_is_unavailable_without_mutation() {
+    let budget = ConnectionBudget::default();
+    let upstream = budget
+        .upstream(Transport::Dot, key(0, 1).peer, settings(10, 40))
+        .unwrap();
+    let locked = budget.upstreams.lock().unwrap();
+    let snapshot = budget.snapshot();
+    assert_eq!(snapshot.upstreams, None);
+    assert_eq!(snapshot.reserved, 0);
+    assert!(!snapshot.quiescent());
+    drop(locked);
+    let empty = budget.snapshot();
+    assert!(empty.quiescent());
+    assert_eq!(empty.upstream_limit, 256);
+    assert_eq!(empty.upstreams.unwrap().registered, 1);
+    drop(upstream);
+    assert_eq!(budget.snapshot(), empty);
+    let poisoned = std::panic::catch_unwind(|| {
+        let _locked = budget.upstreams.lock().unwrap();
+        panic!("synthetic registry poison");
+    });
+    assert!(poisoned.is_err());
+    assert_eq!(budget.snapshot().upstreams, None);
+    assert!(!budget.snapshot().quiescent());
+}
+
+#[tokio::test(start_paused = true)]
+async fn s01_resource_001_idle_pool_ownership_releases_without_monitor_retention() {
+    let budget = Arc::new(ConnectionBudget::default());
+    let pool = ExclusivePool::new(Transport::Dot, budget.clone());
+    let dropped = Arc::new(AtomicUsize::new(0));
+    pool.recycle(
+        fresh(&pool, 0, 1, settings(10, 40))
+            .await
+            .connected(Socket(dropped.clone())),
+    );
+    assert_eq!(pool.idle_count(), 1);
+    let idle = budget.snapshot();
+    assert_eq!((idle.reserved, idle.claimed), (1, 1));
+    assert!(!idle.quiescent());
+    assert_eq!(pool.idle_count(), 1);
+    drop(pool);
+    assert_eq!(dropped.load(Ordering::Relaxed), 1);
+    assert!(budget.snapshot().quiescent());
+}

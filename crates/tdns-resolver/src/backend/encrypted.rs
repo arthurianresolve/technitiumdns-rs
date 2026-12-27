@@ -41,6 +41,10 @@ impl Default for Pools {
 }
 
 impl Pools {
+    pub(in super::super) fn connection_budget(&self) -> Arc<ConnectionBudget> {
+        self.budget.clone()
+    }
+
     pub(super) fn register(&self, target: &Target) -> io::Result<()> {
         let transport = match target.mode {
             Mode::Tls => Transport::Dot,

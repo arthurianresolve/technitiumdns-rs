@@ -108,11 +108,28 @@ impl Daemon {
         command
     }
     fn start(scratch: &Scratch, reuse: bool) -> Self {
-        let mut child = Self::command(scratch, reuse)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .unwrap();
+        Self::start_command(Self::command(scratch, reuse))
+    }
+    fn start_reporting(
+        scratch: &Scratch,
+        reuse: bool,
+    ) -> (Self, std::sync::mpsc::Receiver<String>) {
+        let mut command = Self::command(scratch, reuse);
+        command.arg("--resource-report").stderr(Stdio::piped());
+        let mut daemon = Self::start_command(command);
+        let stderr = daemon.0.stderr.take().unwrap();
+        let (output, lines) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                if output.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        (daemon, lines)
+    }
+    fn start_command(mut command: Command) -> Self {
+        let mut child = command.stdout(Stdio::piped()).spawn().unwrap();
         let stdout = child.stdout.take().unwrap();
         let (ready, readiness) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
@@ -180,6 +197,88 @@ async fn query(client: &UdpSocket, daemon: &Daemon, peer: &mut Peer, id: u16) ->
     let observed = Message::from_vec(&observed).unwrap();
     assert_eq!(observed.queries[0].name().to_ascii(), name + ".");
     answer
+}
+
+#[tokio::test]
+async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_ownership() {
+    for (native, protocol) in [
+        (false, Protocol::Dot),
+        (false, Protocol::H2),
+        (false, Protocol::Doq),
+        (true, Protocol::Dot),
+        (true, Protocol::H2),
+    ] {
+        let mut peer = Peer::start(protocol, 1, true).await;
+        let scratch = Scratch::new();
+        let settings =
+            json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000});
+        if native {
+            scratch.native_config(&peer, protocol, settings);
+        } else {
+            scratch.config(&peer, protocol, settings);
+        }
+        let (daemon, lines) = Daemon::start_reporting(&scratch, !matches!(protocol, Protocol::Dot));
+        let frame = if native {
+            "native_resource_budget version=1 "
+        } else {
+            "forwarder_resource_budget version=1 "
+        };
+        let read_report = || loop {
+            let line = lines.recv_timeout(WINDOW).unwrap();
+            if line.starts_with(frame) {
+                assert!(line.contains(
+                    "socket_scope=project_managed other_upstream_connections=unavailable"
+                ));
+                break line;
+            }
+        };
+        let report = || {
+            assert!(
+                Command::new("kill")
+                    .args(["-USR1", &daemon.0.id().to_string()])
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            read_report()
+        };
+        let initial = report();
+        assert!(initial.contains("quiescent=true"), "{initial}");
+        let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+        query(&client, &daemon, &mut peer, 1).await;
+        peer.event(Event::Accepted(1)).await;
+        for id in 2..=3 {
+            let snapshot = report();
+            assert!(snapshot.contains("quiescent=false"), "{snapshot}");
+            let managed = snapshot.split_once("managed_connections: ").unwrap().1;
+            assert!(
+                managed.contains(
+                    "connection_limit: 256, reserved: 1, claimed: 1, global_waiters: 0, retiring: 0"
+                ),
+                "{snapshot}"
+            );
+            assert!(managed.contains("registered: 1, connection_limit: 1, reserved: 1, claimed: 1, waiters: 0, retiring: 0"), "{snapshot}");
+            assert!(peer.events.try_recv().is_err());
+            query(&client, &daemon, &mut peer, id).await;
+        }
+        daemon.stop();
+        let shutdown = read_report();
+        if matches!(protocol, Protocol::Doq) && shutdown.contains("quiescent=false") {
+            let managed = shutdown.split_once("managed_connections: ").unwrap().1;
+            assert!(managed.contains("reserved: 1"), "{shutdown}");
+            assert!(managed.contains("retiring: 1"), "{shutdown}");
+        } else {
+            assert!(shutdown.contains("quiescent=true"), "{shutdown}");
+            let managed = shutdown.split_once("managed_connections: ").unwrap().1;
+            assert!(
+                managed.contains("reserved: 0, claimed: 0, global_waiters: 0, retiring: 0"),
+                "{shutdown}"
+            );
+        }
+        peer.event(Event::Closed(1)).await;
+        assert!(peer.requests.try_recv().is_err());
+        peer.finish().await;
+    }
 }
 
 #[tokio::test]

@@ -545,7 +545,8 @@ impl Drop for Owner {
 }
 
 /// A read-only resource monitor. Each semaphore is sampled separately from
-/// cache state, so concurrent observations are not a transaction.
+/// cache state, so concurrent observations are not a transaction. A busy or
+/// poisoned state lock is unavailable, rather than a measured zero.
 #[derive(Clone)]
 pub struct ResourceMonitor {
     state: Arc<Mutex<State>>,
@@ -553,6 +554,7 @@ pub struct ResourceMonitor {
     waiters: Arc<Semaphore>,
     background: Arc<Semaphore>,
     limits: Limits,
+    connections: Arc<tdns_transport::ConnectionBudget>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -560,35 +562,44 @@ pub struct ResourceSnapshot {
     pub worker_limit: usize,
     pub workers_in_use: usize,
     pub queue_limit: usize,
-    pub flights: usize,
+    pub flights: Option<usize>,
     pub waiter_limit: usize,
     pub waiters_in_use: usize,
     pub background_limit: usize,
     pub background_in_use: usize,
     pub cache_entry_limit: usize,
-    pub cache_entries: usize,
+    pub cache_entries: Option<usize>,
     pub cache_byte_limit: usize,
-    pub cache_reserved_bytes: usize,
-    pub failure_entries: usize,
+    pub cache_reserved_bytes: Option<usize>,
+    pub failure_entries: Option<usize>,
+    pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 
 impl ResourceSnapshot {
     pub fn quiescent(&self) -> bool {
-        self.flights == 0
+        self.flights == Some(0)
             && self.workers_in_use == 0
             && self.waiters_in_use == 0
             && self.background_in_use == 0
+            && self.managed_connections.quiescent()
     }
 }
 
 impl ResourceMonitor {
     pub fn snapshot(&self) -> ResourceSnapshot {
-        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        let state = self.state.try_lock().ok().map(|state| {
+            (
+                state.flights.len(),
+                state.cache.len(),
+                state.bytes,
+                state.failures.len(),
+            )
+        });
         ResourceSnapshot {
             worker_limit: self.limits.workers,
             workers_in_use: self.limits.workers - self.workers.available_permits(),
             queue_limit: self.limits.queue,
-            flights: state.flights.len(),
+            flights: state.map(|value| value.0),
             waiter_limit: self.limits.waiters,
             waiters_in_use: self.limits.waiters - self.waiters.available_permits(),
             background_limit: self.limits.workers - self.limits.foreground_reserved,
@@ -596,10 +607,11 @@ impl ResourceMonitor {
                 - self.limits.foreground_reserved
                 - self.background.available_permits(),
             cache_entry_limit: self.limits.entries,
-            cache_entries: state.cache.len(),
+            cache_entries: state.map(|value| value.1),
             cache_byte_limit: self.limits.cache_bytes,
-            cache_reserved_bytes: state.bytes,
-            failure_entries: state.failures.len(),
+            cache_reserved_bytes: state.map(|value| value.2),
+            failure_entries: state.map(|value| value.3),
+            managed_connections: self.connections.snapshot(),
         }
     }
 }
@@ -625,13 +637,17 @@ impl Drop for Pool {
 }
 
 impl Pool {
-    pub fn resource_monitor(&self) -> ResourceMonitor {
+    pub fn resource_monitor(
+        &self,
+        connections: Arc<tdns_transport::ConnectionBudget>,
+    ) -> ResourceMonitor {
         ResourceMonitor {
             state: Arc::clone(&self.state),
             workers: Arc::clone(&self.workers),
             waiters: Arc::clone(&self.waiters),
             background: Arc::clone(&self.background),
             limits: self.limits,
+            connections,
         }
     }
     pub fn new(backends: Vec<Backend>, limits: Limits) -> Self {

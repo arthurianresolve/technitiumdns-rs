@@ -288,6 +288,8 @@ impl<F: Future + Unpin, P: Unpin> Future for Held<F, P> {
 
 mod exclusive;
 pub(crate) use exclusive::{Checkout, ExclusivePool, PoolKey, Pooled};
+mod resources;
+pub use resources::{ConnectionBudgetSnapshot, UpstreamBudgetSnapshot};
 
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,73 @@
+//! Read-only capacity accounting; sampling never owns a connection pool.
+use super::{ConnectionBudget, MAX_CONNECTIONS, MAX_UPSTREAMS, Ordering};
+
+/// Independently sampled counters, including connection attempts, idle sockets
+/// and background teardown. Reservations are capacity seats, not socket counts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ConnectionBudgetSnapshot {
+    pub connection_limit: usize,
+    pub reserved: usize,
+    pub claimed: usize,
+    pub global_waiters: usize,
+    pub retiring: usize,
+    pub upstream_limit: usize,
+    /// A busy or poisoned registry is unavailable, distinct from an empty one.
+    pub upstreams: Option<UpstreamBudgetSnapshot>,
+}
+
+/// Aggregate protocol/endpoint capacity domains. No peer, source, view or trust
+/// identity is exported, and clones of a domain are counted once.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct UpstreamBudgetSnapshot {
+    pub registered: usize,
+    pub connection_limit: usize,
+    pub reserved: usize,
+    pub claimed: usize,
+    pub waiters: usize,
+    pub retiring: usize,
+}
+
+impl ConnectionBudgetSnapshot {
+    /// Idle connections and draining endpoints still own capacity. A missing
+    /// registry sample cannot establish that all owners have been released.
+    pub fn quiescent(&self) -> bool {
+        self.reserved == 0
+            && self.claimed == 0
+            && self.global_waiters == 0
+            && self.retiring == 0
+            && self.upstreams.is_some_and(|upstreams| {
+                upstreams.reserved == 0
+                    && upstreams.claimed == 0
+                    && upstreams.waiters == 0
+                    && upstreams.retiring == 0
+            })
+    }
+}
+
+impl ConnectionBudget {
+    /// Never waits for the registry lock, prunes entries or acquires capacity.
+    /// Global and endpoint samples are separate observations, not a transaction.
+    pub fn snapshot(&self) -> ConnectionBudgetSnapshot {
+        let upstreams = self.upstreams.try_lock().ok().map(|entries| {
+            let mut snapshot = UpstreamBudgetSnapshot::default();
+            for entry in entries.iter() {
+                snapshot.registered += 1;
+                snapshot.connection_limit += entry.settings.max_connections();
+                snapshot.reserved += entry.reserved();
+                snapshot.claimed += entry.claimed.load(Ordering::Relaxed);
+                snapshot.waiters += entry.waiting.load(Ordering::Relaxed);
+                snapshot.retiring += entry.retiring.load(Ordering::Relaxed);
+            }
+            snapshot
+        });
+        ConnectionBudgetSnapshot {
+            connection_limit: MAX_CONNECTIONS,
+            reserved: MAX_CONNECTIONS - self.total.available_permits(),
+            claimed: self.claimed.load(Ordering::Relaxed),
+            global_waiters: self.waiting.load(Ordering::Relaxed),
+            retiring: self.retiring.load(Ordering::Relaxed),
+            upstream_limit: MAX_UPSTREAMS,
+            upstreams,
+        }
+    }
+}

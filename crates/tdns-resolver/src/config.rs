@@ -477,6 +477,7 @@ impl Setup {
             service: Service {
                 views: client_views,
                 pool: Pool::new(backends, limits),
+                connection_budget: encrypted_pools.connection_budget(),
             },
         })
     }
@@ -486,6 +487,49 @@ impl Setup {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[tokio::test]
+    async fn s01_resource_001_native_monitor_shares_budget_without_retaining_pools() {
+        let target = json!({"mode":"tls","address":"127.0.0.1:853","tls_name":"localhost","validate":false,"connection_pool":{"maxConnections":1}});
+        let setup = Setup::read(
+            json!({"views":[
+                {"clients":"127.0.0.2/32","default":target},
+                {"clients":"127.0.0.3/32","default":target}
+            ]})
+            .to_string()
+            .as_bytes(),
+        )
+        .unwrap();
+        let monitor = setup.service.resource_monitor();
+        let budget = &setup.service.connection_budget;
+        let upstream = budget
+            .upstream(
+                tdns_transport::Transport::Dot,
+                "127.0.0.1:853".parse().unwrap(),
+                tdns_transport::ConnectionPoolSettings::new(
+                    1,
+                    1,
+                    Duration::from_secs(10),
+                    Duration::from_secs(60),
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        let permit = upstream
+            .acquire(tokio::time::Instant::now() + Duration::from_secs(1))
+            .await
+            .unwrap();
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.workers_in_use, 0);
+        assert_eq!(snapshot.managed_connections.reserved, 1);
+        assert_eq!(
+            snapshot.managed_connections.upstreams.unwrap().registered,
+            1
+        );
+        assert!(!snapshot.quiescent());
+        drop((permit, upstream, setup));
+        assert!(monitor.snapshot().quiescent());
+    }
 
     #[test]
     fn s03_pool_lifecycle_001_native_settings_validate_transport_and_endpoint_aliases() {

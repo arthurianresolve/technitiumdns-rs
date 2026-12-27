@@ -25,6 +25,7 @@ pub struct ForwarderResourceMonitor {
     multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,
     limits: ForwarderLimits,
     queued_capacity: usize,
+    connections: Arc<tdns_transport::ConnectionBudget>,
 }
 
 /// Independently sampled owners. A busy collection is `None`, never a measured
@@ -48,6 +49,7 @@ pub struct ForwarderResourceSnapshot {
     pub failure_order_entries: Option<usize>,
     pub failure_byte_limit: usize,
     pub failure_reserved_bytes: Option<usize>,
+    pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 
 impl ForwarderResourceSnapshot {
@@ -59,6 +61,7 @@ impl ForwarderResourceSnapshot {
             && self.multi_flights == Some(0)
             && self.cache_entries.is_some()
             && self.failure_entries.is_some()
+            && self.managed_connections.quiescent()
     }
 }
 
@@ -107,6 +110,7 @@ impl ForwarderResourceMonitor {
                 .get()
                 .min(MAX_INVALID_RESPONSE_BYTES),
             failure_reserved_bytes: failures.map(|value| value.1),
+            managed_connections: self.connections.snapshot(),
         }
     }
 }
@@ -123,6 +127,7 @@ impl PeerForwarder {
             multi_flights: self.multi_flights.clone(),
             limits: self.limits,
             queued_capacity: self.queued_capacity,
+            connections: self.connections.clone(),
         }
     }
 }
@@ -229,6 +234,37 @@ mod tests {
         let monitor = forwarder.resource_monitor();
         drop(forwarder);
         assert!(dot.upgrade().is_none() && doh.upgrade().is_none() && doq.upgrade().is_none());
+        assert!(monitor.snapshot().quiescent());
+    }
+
+    #[tokio::test]
+    async fn s01_resource_001_monitor_observes_shared_upstream_ownership() {
+        let forwarder = forwarder();
+        let peer = forwarder
+            .for_peer("127.0.0.1:53002".parse().unwrap(), crate::PeerProtocol::Tcp)
+            .unwrap();
+        let monitor = peer.resource_monitor();
+        let upstream = forwarder
+            .connections
+            .upstream(
+                tdns_transport::Transport::Dot,
+                "127.0.0.1:853".parse().unwrap(),
+                tdns_transport::ConnectionPoolSettings::default(),
+            )
+            .unwrap();
+        let permit = upstream
+            .acquire(tokio::time::Instant::now() + std::time::Duration::from_secs(1))
+            .await
+            .unwrap();
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.active_in_use, 0);
+        assert_eq!(snapshot.managed_connections.reserved, 1);
+        assert_eq!(
+            snapshot.managed_connections.upstreams.unwrap().registered,
+            1
+        );
+        assert!(!snapshot.quiescent());
+        drop(permit);
         assert!(monitor.snapshot().quiescent());
     }
 }

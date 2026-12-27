@@ -11,7 +11,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
 | S06-PUBLISH-001/002 | View-aware Store publication and opt-in online control | Tests pin old snapshots, reject regressed serials and stale preview identity, verify restart recovery, and require scoped removal names. The real daemon keeps serving during a partial control frame and preview, rejects wrong digest/base, publishes the reviewed answer and recovers after restart. |
 
-The earlier S05 integration evidence retains its original source. The [fresh integrated qualification](../s05/integrated-forwarder-24c7c879/README.md) matches the current runtime and frozen expectations. The [fresh transport cohort](../s03/current-refresh-875966b3/README.md) repeats the inventory, 11 candidate pairs and 16 two-interface replies without transferring accepted coverage. The freshness report identifies other changed campaigns and does not rewrite archived results or expected packets.
+The earlier S05 integration evidence retains its original source. The [integrated qualification at 24c7c879](../s05/integrated-forwarder-24c7c879/README.md) matched the runtime then tested and the frozen expectations. The [fresh transport cohort](../s03/current-refresh-875966b3/README.md) repeats the inventory, 11 candidate pairs and 16 two-interface replies without transferring accepted coverage. The freshness report identifies other changed campaigns and does not rewrite archived results or expected packets.
 
 The first default workspace run failed the existing future-signature ECS test at its one-second peer deadline under shared-host load. Its isolated rerun passed. The two-thread workspace run then exposed extra diagnostic frames appended to the established signal output. Consolidated resource reporting is now opt-in with `--resource-report`. The existing counter collectors and a new running/shutdown report test verify the correction.
 
@@ -227,3 +227,62 @@ release harness correctly reject the stale receipts. The full evidence gate
 therefore remains open. Fresh captures, independent compatibility decisions,
 condition coverage and the remaining material recommendations are still
 required; this publication grants no slice acceptance.
+
+
+## Managed upstream connection ownership
+
+The next S01 increment exposes the existing shared connection-budget counters
+without adding instrumentation to connection acquisition or release. Both
+resolver monitors retain the budget and its registry, without retaining DoT,
+DoH or DoQ pools. Snapshots report configured aggregate capacity, reserved
+seats, claimed owners, global waiters and retirement, plus aggregate endpoint
+capacity and ownership. Cloned views and canonical endpoint aliases share one
+registered domain. A busy or poisoned registry is unavailable; sampling does
+not wait, prune the registry or change reuse. Idle connections and draining
+endpoints prevent a quiescence claim even when resolver work is complete.
+
+These are independently sampled capacity counters, not physical socket counts.
+A peer reservation can belong to a caller waiting for aggregate capacity.
+Reports label the scope `socket_scope=project_managed` and expose
+`other_upstream_connections=unavailable`. Default Hickory pooling and other
+unbudgeted upstream paths remain unmeasured, as do future application owners.
+No process-wide socket reconciliation is claimed.
+
+Ten focused library tests cover endpoint and global waits,
+cancellation, cloned permits, canonical aliases, retirement, unavailable
+registries, non-mutating samples and pool release. The native sampler also returns
+unavailable flights/cache/failure fields under a held or poisoned state lock,
+while retaining separately sampled permits and managed connection counts. The
+previous sampler used a blocking state lock; a replay against its old executable
+was not captured, so the exact prior stall remains a reproduction gap.
+Twelve daemon tests pass across the connection-pool and transport-counter suites. The new daemon case
+uses five real encrypted peer configurations: explicit DoT, HTTP/2 and DoQ,
+and native DoT and HTTP/2. Each observes one retained connection through three
+queries and repeated resource reports. Shutdown either releases the managed
+capacity or exposes retained QUIC draining ownership. Existing default signal
+output and held-worker shutdown controls also pass.
+
+The first capacity-wait test observed a cooperative scheduler yield before
+its second capacity acquisition, so it had not reached the intended global
+wait. Its corrected manual poll runs unconstrained until the actual capacity
+wait; production scheduling and capacity code are unchanged. The excluded
+first attempt and successful rerun are retained outside Git. The first workspace
+run passed 1,104 tests with sixteen ignored before the
+native sampler correction. The final locked Rust 1.99.1 workspace run passes
+**1,105 tests, sixteen ignored**, across 95 result summaries. The full
+DNSCrypt-enabled daemon package passes **171 tests, four ignored**. Strict
+workspace Clippy with all targets and features (`-D warnings`), the locked
+workspace build and formatting pass. The API-plan check covers 287 pairs;
+optional client and upstream-source comparisons remain skipped. Twenty-eight
+merged reference-integrity, freshness and deviation tests pass. Matched
+original-server telemetry, independent review and condition coverage remain
+open under S01-RESOURCE-001/Q046.
+
+Dev advanced to `1f014ed2` during verification with a release-harness refresh
+and historical S03 checker corrections. Those incoming changes alter no Rust
+runtime inputs. Their immutable reports retain their recorded scope. The main
+verifier explicitly requires current egress/TLS and UDP-receive harness
+qualification before proceeding to historical S03 summaries. The freshness
+report still marks all seventeen registered campaigns for requalification on
+this material runtime. None of the preceding receipts or functional test
+passes supplies current-source replay, independent review or slice acceptance.
