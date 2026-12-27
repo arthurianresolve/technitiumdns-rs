@@ -6,6 +6,28 @@ already supplies the expected DO value. This closes an evidence-record gap.
 Every comparison below retains the original frozen answer fields and reports
 the Rust differences separately. No deviation has independent approval.
 
+## Replay after the signature-expiry correction
+
+At `a7330b6f` the [first native run](native-a7330b6f-a.json) and
+[repeat](native-a7330b6f-b.json) used 36 fresh Rust processes. The
+[first negative run](negative-a7330b6f-a.json) and [repeat](negative-a7330b6f-b.json)
+used 12 more. The [policy replay](../pq-dnssec-policy-a7330b6.json)
+identifies the fixture-root daemon and signing peer. The checker retains
+the original controls and pins the [previous replay](../RUNTIME-REPLAY-D91AAE8D.md#cache-and-signed-route-comparisons)
+separately.
+
+For `S05-MULTI-EDE-BOUND`, two ordinary daemons and two instrumented
+daemons each returned a [41,136-byte SERVFAIL](../multi-ede-cache-a7330b6f.json)
+with extended DNS errors 23, 22 and 13 in order. Both observers recorded
+zero retained entries and bytes at each of four checkpoints. The shared
+lookup was absent after release.
+
+An initial instrumentation command targeted the producer checkout.
+The signed-route source check rejected the incomplete repeat, and the
+multi-EDE collector rejected the uninstrumented observer before trials.
+We restored the producer, applied the probe in a separate checkout and
+repeated both campaigns in full. Neither initial attempt contributed data.
+
 ## Original and Rust observations
 
 The [original pair](original.json) records 36 fresh pinned Technitium
@@ -31,11 +53,11 @@ For validating routes, valid data has AD, invalid data fails checked reads,
 and CD inspection preserves the independently recorded fields. All warm and
 CD reads make zero additional peer requests.
 
-The [Rust first run](native-608c18b5-a.json) and [repeat](native-608c18b5-b.json) each use 18
+The [Rust first run](native-a7330b6f-a.json) and [repeat](native-a7330b6f-b.json) each use 18
 fresh daemons with the fixture-root feature. Every process also answers a
 local authoritative A query and a no-EDNS control. Together they record 144
 DO replies, 36 no-EDNS replies and 36 authoritative controls. The executable
-and peer match the [locked `608c18b5` test build](../pq-dnssec-policy-608c18b.json).
+and peer match the [locked `a7330b6f` test build](../pq-dnssec-policy-a7330b6.json).
 The [earlier signed](native-a.json) and [negative](negative-a.json) runs
 and their repetitions retain their own source and digest checks. The new
 runs reproduce all typed replies and peer observations.
@@ -54,7 +76,7 @@ validation setting explicit when reviewing these observations.
 
 ## Exact signed-negative schedules with local authority
 
-The [first negative replay](negative-608c18b5-a.json) and [repeat](negative-608c18b5-b.json)
+The [first negative replay](negative-a7330b6f-a.json) and [repeat](negative-a7330b6f-b.json)
 each run the four frozen signed-negative scenarios and both contradictory
 NSEC controls in six fresh daemons. Every daemon first answers a local
 authoritative query. The 48 resolver replies preserve the valid denial,

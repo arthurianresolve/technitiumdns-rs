@@ -3,7 +3,7 @@ import json
 import unittest
 
 from verify_vm108_cache import (
-    CURRENT, FOLDER, PRE_LIFETIME, validate, validate_id_wrap, validate_plan, validate_replay_control,
+    CURRENT, FOLDER, PRE_EXPIRY, PRE_LIFETIME, validate, validate_id_wrap, validate_plan, validate_replay_control,
     validate_measurements, validate_run, verify,
 )
 
@@ -31,16 +31,18 @@ class Vm108CacheTests(unittest.TestCase):
             validate_run(data, PRE_LIFETIME)
 
     def test_interrupted_comparison_cannot_supply_a_partial_pair(self):
-        data = json.loads((CURRENT.folder / 'incomplete.json').read_bytes())
-        self.assertEqual(len(data['runs']), 3)
-        validate_plan(json.loads((CURRENT.folder / 'plan.json').read_bytes()), data)
-        with self.assertRaisesRegex(ValueError, 'paired run missing'):
-            validate(data)
+        for campaign in (PRE_EXPIRY, CURRENT):
+            with self.subTest(revision=campaign.revision):
+                data = json.loads((campaign.folder / 'incomplete.json').read_bytes())
+                self.assertEqual(len(data['runs']), 3)
+                validate_plan(json.loads((campaign.folder / 'plan.json').read_bytes()), data)
+                with self.assertRaisesRegex(ValueError, 'paired run missing'):
+                    validate_run(data, campaign)
 
     def test_terminal_only_measurement_excluded_after_lifetime_fix(self):
-        data = json.loads((CURRENT.folder / 'excluded-rss.json').read_bytes())
-        validate_plan(json.loads((CURRENT.folder / 'excluded-plan.json').read_bytes()), data)
-        self.assertEqual(data['builds'], replay()['builds'])
+        data = json.loads((PRE_EXPIRY.folder / 'excluded-rss.json').read_bytes())
+        validate_plan(json.loads((PRE_EXPIRY.folder / 'excluded-plan.json').read_bytes()), data)
+        self.assertEqual(data['builds'], json.loads((PRE_EXPIRY.folder / 'report.json').read_bytes())['builds'])
         run = data['runs'][0]
         self.assertEqual(run['peak_kib'], 11900)
         self.assertEqual(max(c['rss_kib'] for c in run['cycles']), 12084)
@@ -48,6 +50,12 @@ class Vm108CacheTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'resource samples differ'):
             validate_measurements(data, paired=False)
         with self.assertRaisesRegex(ValueError, 'qualification identity'):
+            validate_run(data, PRE_EXPIRY)
+
+    def test_earlier_paired_capture_cannot_supply_current_measurements(self):
+        data = json.loads((PRE_EXPIRY.folder / 'report.json').read_bytes())
+        validate_run(data, PRE_EXPIRY)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs'):
             validate(data)
 
     def test_each_paired_sample_and_observed_maximum_are_required(self):

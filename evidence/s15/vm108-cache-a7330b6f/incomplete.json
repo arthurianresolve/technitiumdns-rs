@@ -1,0 +1,7786 @@
+{
+  "schema": 2,
+  "case": "S15-IO-001",
+  "host_label": "VM108",
+  "source_commit": "48af38e98178df025f137dd44086d96e2aa3827b",
+  "sources_sha256": {
+    "tools/perf/qualify_vm108_cache.py": "196570039350e464e47baaddff531c21e3248e91aae9c577a6ba1e51a9aaa7e9",
+    "tools/perf/qualify_doq_cache.py": "33379290cb89a358c7e8501ab098e096af468d44a1fb3b198f28e1eb3f861bd0",
+    "tools/perf/socket_trial.py": "ba5e851adf70a0d466aab82688909b3073dfb578bbf9e6e47f4d72ff2817e5b5",
+    "tools/perf/profile_forwarding_tls.py": "98c42122578e5ab9e08b17b5cb073823766f0dd05361841596686050860d19a6",
+    "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195"
+  },
+  "builds": {
+    "baseline": {
+      "source_commit": "825426c58be7f77859fc577c218b5f0e02a534a1",
+      "runtime_source": {
+        "schema": 1,
+        "objects": {
+          "crates": "ba968930c81b0bd774746b319a18fdaa49c6ce12",
+          "vendor": "668e3cf2b511713c76d01a7382fe6645b02d41c1",
+          "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+          "Cargo.lock": "6607f904888883c66e8d49ad7fa612100163a6ed",
+          "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+          ".cargo": null,
+          "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+        }
+      },
+      "binary_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+      "build_log_sha256": "257cbae1f4a2c03ea319cc6d82d3ee4a5039f88a7a128d6815c3338d0c3d57ab",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd"
+      ],
+      "features": "default",
+      "incremental": false,
+      "inherited_rustflags": null,
+      "inherited_encoded_rustflags": null
+    },
+    "candidate": {
+      "source_commit": "a7330b6f5d464a352272f6fbd762f3308f0cf8ea",
+      "runtime_source": {
+        "schema": 1,
+        "objects": {
+          "crates": "318ce61af204e904fae55a5d527bad9992f5e823",
+          "vendor": "f9aade4608daf62a02416641c175e1d8c13f81ef",
+          "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+          "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+          "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+          ".cargo": null,
+          "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+        }
+      },
+      "binary_sha256": "884f224c097626159d210e59281c8930c0eeb21551655e7a65ace45058f77187",
+      "build_log_sha256": "1a53c12ccd0e8be2640330465dcdbd6812bcfc1f42565a3e91e0badd3e85ceec",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd"
+      ],
+      "features": "default",
+      "incremental": false,
+      "inherited_rustflags": null,
+      "inherited_encoded_rustflags": null
+    }
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "kernel": "6.12.122+deb13-cloud-amd64",
+  "machine": "x86_64",
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "affinity": [
+    7
+  ],
+  "clock_ticks_per_second": 100,
+  "method": {
+    "cycles": 256,
+    "cache_entries": 16,
+    "replies_per_cycle": 544,
+    "churn_per_cycle": 512,
+    "churn_batch": 8,
+    "short_lived_entries": 15,
+    "short_ttl_secs": 1,
+    "expiry_wait_secs": 1.05,
+    "pressure_entries": 15,
+    "order": [
+      "baseline",
+      "candidate",
+      "candidate",
+      "baseline"
+    ],
+    "memory_sampling": "paired VmRSS and VmHWM at boundaries and each cycle",
+    "service_limits": null,
+    "comparison_margin": null,
+    "background_load": "shared host; sampled every five seconds",
+    "qualification": "descriptive fixed workload; no release acceptance"
+  },
+  "runs": [
+    {
+      "binary_sha256": "9afb87dee0e01c364842ba7dfa0db9c3493ac34cc0a7ddb190ab6e80fe289a96",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1304,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1819,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1217,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1391,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1283,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1122,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1230,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1434,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1159,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1185,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1241,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1188,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1255,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1526,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1240,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1162,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1110,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1427,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1266,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 6463,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1166,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1512,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1078,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1286,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1245,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1377,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1163,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1587,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1828,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1144,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1296,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1388,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1280,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1647,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4982,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5092,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4066,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1309,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1175,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1202,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1322,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1662,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5456,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5062,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4302,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 2957,
+          "rss_kib": 12096,
+          "hwm_kib": 12096
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1222,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1280,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1205,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1078,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1231,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1233,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1145,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1144,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1282,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1418,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1085,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1267,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1265,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1321,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1173,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1259,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1195,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1541,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1137,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1127,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1331,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1132,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1163,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1250,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1089,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1338,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1565,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1377,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1156,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1085,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1163,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1101,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1094,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1215,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1489,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3862,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5130,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1307,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1105,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1202,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1204,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1231,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1191,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4764,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4882,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4832,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3499,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1225,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1163,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1154,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1490,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1191,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1437,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4746,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4724,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4238,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1263,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1269,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1111,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1179,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1239,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1403,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1246,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1263,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1212,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1162,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4721,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4091,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1371,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1192,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1233,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1399,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1131,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1694,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1227,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1112,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1332,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1248,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1213,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1154,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1445,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1105,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1242,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1252,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1234,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1210,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1212,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1426,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1116,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1154,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1227,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1563,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1152,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1125,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1212,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1187,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1101,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1196,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1108,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1444,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1130,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1288,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1535,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1488,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1173,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1154,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1407,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 3640,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4433,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1207,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1121,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1197,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1288,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1146,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1333,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1179,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1351,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1432,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1247,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5113,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5865,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1162,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1161,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1305,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1321,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1267,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1561,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1416,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4335,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5626,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5581,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1193,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1194,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1278,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1383,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1348,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1184,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1104,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1315,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1254,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1147,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1208,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1304,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1173,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1290,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1334,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1341,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1458,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1210,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1475,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1298,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1395,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1369,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1208,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1111,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1207,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1185,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1177,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1156,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1271,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1145,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1407,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1368,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1249,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1358,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1243,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1234,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1234,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1359,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1333,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4922,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5056,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1455,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1177,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1200,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1292,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1302,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1235,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1256,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 4985,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1241,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1585,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1190,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1166,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1244,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1427,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1195,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1508,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1248,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1310,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1412,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1404,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1534,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1142,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1242,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1394,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1274,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1498,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1551,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1218,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1268,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1590,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1180,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1195,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1185,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 5412,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1254,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1380,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1284,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        },
+        {
+          "replies": 544,
+          "peer_queries": 544,
+          "hot_peer_calls": 1,
+          "churn_p99_us": 1705,
+          "rss_kib": 12104,
+          "hwm_kib": 12104
+        }
+      ],
+      "matched": 139264,
+      "elapsed_ns": 296333445694,
+      "cpu_ticks": 1215,
+      "memory_before": {
+        "rss_kib": 9580,
+        "hwm_kib": 9580
+      },
+      "memory_after": {
+        "rss_kib": 12104,
+        "hwm_kib": 12104
+      },
+      "peak_kib": 12104,
+      "role": "baseline",
+      "run": 0,
+      "wall_elapsed_ns": 296362041854,
+      "environment_before": {
+        "loadavg": [
+          1.591796875,
+          3.638671875,
+          4.79150390625
+        ],
+        "available_memory_kib": 2674288
+      },
+      "environment_after": {
+        "loadavg": [
+          1.44677734375,
+          2.12451171875,
+          3.791015625
+        ],
+        "available_memory_kib": 2508848
+      },
+      "background_samples": [
+        {
+          "loadavg": [
+            1.4638671875,
+            3.578125,
+            4.765625
+          ],
+          "available_memory_kib": 2909832
+        },
+        {
+          "loadavg": [
+            1.34619140625,
+            3.5185546875,
+            4.73974609375
+          ],
+          "available_memory_kib": 2836700
+        },
+        {
+          "loadavg": [
+            1.23828125,
+            3.4599609375,
+            4.7138671875
+          ],
+          "available_memory_kib": 2842800
+        },
+        {
+          "loadavg": [
+            1.138671875,
+            3.40234375,
+            4.6884765625
+          ],
+          "available_memory_kib": 2848028
+        },
+        {
+          "loadavg": [
+            1.04736328125,
+            3.345703125,
+            4.6630859375
+          ],
+          "available_memory_kib": 2840436
+        },
+        {
+          "loadavg": [
+            0.96337890625,
+            3.2900390625,
+            4.6376953125
+          ],
+          "available_memory_kib": 2846304
+        },
+        {
+          "loadavg": [
+            0.88623046875,
+            3.2353515625,
+            4.6123046875
+          ],
+          "available_memory_kib": 2846444
+        },
+        {
+          "loadavg": [
+            1.0556640625,
+            3.23095703125,
+            4.603515625
+          ],
+          "available_memory_kib": 2705156
+        },
+        {
+          "loadavg": [
+            0.970703125,
+            3.17724609375,
+            4.57861328125
+          ],
+          "available_memory_kib": 2779304
+        },
+        {
+          "loadavg": [
+            1.45361328125,
+            3.24072265625,
+            4.591796875
+          ],
+          "available_memory_kib": 2707804
+        },
+        {
+          "loadavg": [
+            1.3369140625,
+            3.1865234375,
+            4.56689453125
+          ],
+          "available_memory_kib": 2674580
+        },
+        {
+          "loadavg": [
+            1.3095703125,
+            3.14990234375,
+            4.54736328125
+          ],
+          "available_memory_kib": 2682596
+        },
+        {
+          "loadavg": [
+            1.20458984375,
+            3.09716796875,
+            4.5224609375
+          ],
+          "available_memory_kib": 2899152
+        },
+        {
+          "loadavg": [
+            1.10791015625,
+            3.04541015625,
+            4.498046875
+          ],
+          "available_memory_kib": 2899600
+        },
+        {
+          "loadavg": [
+            1.01904296875,
+            2.99462890625,
+            4.4736328125
+          ],
+          "available_memory_kib": 2849372
+        },
+        {
+          "loadavg": [
+            0.93701171875,
+            2.94482421875,
+            4.44921875
+          ],
+          "available_memory_kib": 2842228
+        },
+        {
+          "loadavg": [
+            0.86181640625,
+            2.8955078125,
+            4.42529296875
+          ],
+          "available_memory_kib": 2839068
+        },
+        {
+          "loadavg": [
+            0.79248046875,
+            2.84716796875,
+            4.4013671875
+          ],
+          "available_memory_kib": 2841400
+        },
+        {
+          "loadavg": [
+            0.9697265625,
+            2.85009765625,
+            4.3935546875
+          ],
+          "available_memory_kib": 2704356
+        },
+        {
+          "loadavg": [
+            0.8916015625,
+            2.802734375,
+            4.36962890625
+          ],
+          "available_memory_kib": 2778388
+        },
+        {
+          "loadavg": [
+            1.140625,
+            2.82275390625,
+            4.3671875
+          ],
+          "available_memory_kib": 2703000
+        },
+        {
+          "loadavg": [
+            1.048828125,
+            2.77587890625,
+            4.34326171875
+          ],
+          "available_memory_kib": 2711464
+        },
+        {
+          "loadavg": [
+            1.04443359375,
+            2.74609375,
+            4.3251953125
+          ],
+          "available_memory_kib": 2684020
+        },
+        {
+          "loadavg": [
+            0.96044921875,
+            2.7001953125,
+            4.3017578125
+          ],
+          "available_memory_kib": 2683896
+        },
+        {
+          "loadavg": [
+            0.88330078125,
+            2.6552734375,
+            4.2783203125
+          ],
+          "available_memory_kib": 2919760
+        },
+        {
+          "loadavg": [
+            0.89306640625,
+            2.62744140625,
+            4.26025390625
+          ],
+          "available_memory_kib": 2827568
+        },
+        {
+          "loadavg": [
+            0.8212890625,
+            2.58349609375,
+            4.2373046875
+          ],
+          "available_memory_kib": 2762728
+        },
+        {
+          "loadavg": [
+            0.75537109375,
+            2.54052734375,
+            4.21435546875
+          ],
+          "available_memory_kib": 2768616
+        },
+        {
+          "loadavg": [
+            0.69482421875,
+            2.498046875,
+            4.19140625
+          ],
+          "available_memory_kib": 2734812
+        },
+        {
+          "loadavg": [
+            0.63916015625,
+            2.45654296875,
+            4.16845703125
+          ],
+          "available_memory_kib": 2734848
+        },
+        {
+          "loadavg": [
+            0.587890625,
+            2.41552734375,
+            4.14599609375
+          ],
+          "available_memory_kib": 2743232
+        },
+        {
+          "loadavg": [
+            0.62109375,
+            2.3916015625,
+            4.12890625
+          ],
+          "available_memory_kib": 2740236
+        },
+        {
+          "loadavg": [
+            0.5712890625,
+            2.3515625,
+            4.1064453125
+          ],
+          "available_memory_kib": 2747420
+        },
+        {
+          "loadavg": [
+            0.525390625,
+            2.3125,
+            4.083984375
+          ],
+          "available_memory_kib": 2731004
+        },
+        {
+          "loadavg": [
+            0.48291015625,
+            2.27392578125,
+            4.06201171875
+          ],
+          "available_memory_kib": 2735404
+        },
+        {
+          "loadavg": [
+            0.44384765625,
+            2.23583984375,
+            4.0400390625
+          ],
+          "available_memory_kib": 2709268
+        },
+        {
+          "loadavg": [
+            0.56884765625,
+            2.2314453125,
+            4.02880859375
+          ],
+          "available_memory_kib": 2829676
+        },
+        {
+          "loadavg": [
+            0.68359375,
+            2.2275390625,
+            4.017578125
+          ],
+          "available_memory_kib": 2621624
+        },
+        {
+          "loadavg": [
+            0.708984375,
+            2.20703125,
+            4.0009765625
+          ],
+          "available_memory_kib": 2618916
+        },
+        {
+          "loadavg": [
+            0.732421875,
+            2.1865234375,
+            3.984375
+          ],
+          "available_memory_kib": 2652856
+        },
+        {
+          "loadavg": [
+            0.75390625,
+            2.16650390625,
+            3.96826171875
+          ],
+          "available_memory_kib": 2634932
+        },
+        {
+          "loadavg": [
+            1.01416015625,
+            2.197265625,
+            3.96875
+          ],
+          "available_memory_kib": 2604800
+        },
+        {
+          "loadavg": [
+            1.0126953125,
+            2.17724609375,
+            3.95263671875
+          ],
+          "available_memory_kib": 2599492
+        },
+        {
+          "loadavg": [
+            1.01123046875,
+            2.1572265625,
+            3.9365234375
+          ],
+          "available_memory_kib": 2608188
+        },
+        {
+          "loadavg": [
+            1.6513671875,
+            2.27099609375,
+            3.9638671875
+          ],
+          "available_memory_kib": 2591748
+        },
+        {
+          "loadavg": [
+            1.759765625,
+            2.283203125,
+            3.95849609375
+          ],
+          "available_memory_kib": 2591060
+        },
+        {
+          "loadavg": [
+            1.779296875,
+            2.2783203125,
+            3.94775390625
+          ],
+          "available_memory_kib": 2575952
+        },
+        {
+          "loadavg": [
+            1.79736328125,
+            2.2734375,
+            3.93701171875
+          ],
+          "available_memory_kib": 2592224
+        },
+        {
+          "loadavg": [
+            1.81396484375,
+            2.2685546875,
+            3.92626953125
+          ],
+          "available_memory_kib": 2768472
+        },
+        {
+          "loadavg": [
+            2.3095703125,
+            2.36376953125,
+            3.9482421875
+          ],
+          "available_memory_kib": 2638304
+        },
+        {
+          "loadavg": [
+            2.28466796875,
+            2.357421875,
+            3.9375
+          ],
+          "available_memory_kib": 2630120
+        },
+        {
+          "loadavg": [
+            2.1015625,
+            2.31787109375,
+            3.916015625
+          ],
+          "available_memory_kib": 2617948
+        },
+        {
+          "loadavg": [
+            2.01318359375,
+            2.2958984375,
+            3.89990234375
+          ],
+          "available_memory_kib": 2603532
+        },
+        {
+          "loadavg": [
+            1.8515625,
+            2.25732421875,
+            3.87890625
+          ],
+          "available_memory_kib": 2599952
+        },
+        {
+          "loadavg": [
+            1.703125,
+            2.2197265625,
+            3.85791015625
+          ],
+          "available_memory_kib": 2611160
+        },
+        {
+          "loadavg": [
+            1.56640625,
+            2.1826171875,
+            3.8369140625
+          ],
+          "available_memory_kib": 2607420
+        },
+        {
+          "loadavg": [
+            1.44091796875,
+            2.14599609375,
+            3.81591796875
+          ],
+          "available_memory_kib": 2604136
+        },
+        {
+          "loadavg": [
+            1.48583984375,
+            2.1435546875,
+            3.80615234375
+          ],
+          "available_memory_kib": 2598044
+        },
+        {
+          "loadavg": [
+            1.44677734375,
+            2.12451171875,
+            3.791015625
+          ],
+          "available_memory_kib": 2499176
+        }
+      ]
+    },
+    {
+      "binary_sha256": "884f224c097626159d210e59281c8930c0eeb21551655e7a65ace45058f77187",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1392,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1720,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1224,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1194,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1783,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1348,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1464,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1375,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4793,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1464,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1522,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1389,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1227,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1311,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1306,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1353,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1270,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1244,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1484,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1216,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1214,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1439,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1219,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1345,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1273,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1247,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1367,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1254,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1253,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1244,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1692,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1720,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1209,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1442,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1194,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1233,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1432,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1226,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1352,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4710,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1589,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1276,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1224,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1258,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1464,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1264,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1192,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1400,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1267,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1528,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1228,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1737,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1254,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1258,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1312,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1500,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1214,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1676,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1375,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1190,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1357,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1239,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1214,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1169,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1585,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1334,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1392,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1390,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1194,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5159,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5326,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5431,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4979,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4617,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 7349,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 6035,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1436,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1226,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1315,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1307,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1320,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1552,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1314,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1592,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5732,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5597,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5341,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5411,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1734,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1170,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1228,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1564,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1246,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1168,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1369,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1669,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1289,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1569,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1326,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1323,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1390,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1258,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1206,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1305,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1291,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1250,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1362,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1224,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1297,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1420,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1199,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1225,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1219,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4208,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1254,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1212,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1251,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1316,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1541,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1574,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1409,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1404,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1441,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1545,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1652,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1789,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1365,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1379,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1525,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1377,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1578,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 6023,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1347,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1419,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1376,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1418,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1440,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1509,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1387,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1399,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1426,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1473,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1393,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1920,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1372,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1634,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1367,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1493,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1332,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1442,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1342,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1366,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1341,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1383,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1308,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1709,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1617,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1319,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1315,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1471,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1365,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1531,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1711,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1475,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1287,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1324,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1742,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1445,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1348,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1373,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1325,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1331,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1282,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1342,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1338,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1345,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1268,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1301,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1298,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1428,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1440,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1350,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1224,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1348,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1482,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1276,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1362,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1286,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1231,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1291,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1325,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1401,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1284,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1336,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 6252,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1635,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1539,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1233,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1247,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1279,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1348,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1373,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1239,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1254,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1343,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1291,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1337,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1546,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1423,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1253,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1396,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1232,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5464,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1342,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1333,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1423,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1300,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1241,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1340,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1270,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1273,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1355,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1354,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1386,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1250,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1281,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1467,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4301,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4420,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4310,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5107,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 7061,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 3180,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1464,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1307,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1301,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1313,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1332,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1291,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1306,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1371,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1507,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1351,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1283,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1282,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1277,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1280,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1257,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1347,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1246,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1294,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1302,
+          "rss_kib": 12588,
+          "hwm_kib": 12656
+        }
+      ],
+      "matched": 139264,
+      "elapsed_ns": 298430172750,
+      "cpu_ticks": 1350,
+      "memory_before": {
+        "rss_kib": 10048,
+        "hwm_kib": 10048
+      },
+      "memory_after": {
+        "rss_kib": 12588,
+        "hwm_kib": 12656
+      },
+      "peak_kib": 12656,
+      "role": "candidate",
+      "run": 1,
+      "wall_elapsed_ns": 298459783753,
+      "environment_before": {
+        "loadavg": [
+          1.44677734375,
+          2.12451171875,
+          3.791015625
+        ],
+        "available_memory_kib": 2508848
+      },
+      "environment_after": {
+        "loadavg": [
+          0.97314453125,
+          1.6396484375,
+          3.142578125
+        ],
+        "available_memory_kib": 2774760
+      },
+      "background_samples": [
+        {
+          "loadavg": [
+            1.5712890625,
+            2.13916015625,
+            3.78662109375
+          ],
+          "available_memory_kib": 2553028
+        },
+        {
+          "loadavg": [
+            1.60595703125,
+            2.13671875,
+            3.77685546875
+          ],
+          "available_memory_kib": 2634620
+        },
+        {
+          "loadavg": [
+            1.55712890625,
+            2.11767578125,
+            3.76171875
+          ],
+          "available_memory_kib": 2581892
+        },
+        {
+          "loadavg": [
+            1.5927734375,
+            2.115234375,
+            3.751953125
+          ],
+          "available_memory_kib": 2601868
+        },
+        {
+          "loadavg": [
+            1.46484375,
+            2.080078125,
+            3.7314453125
+          ],
+          "available_memory_kib": 2604256
+        },
+        {
+          "loadavg": [
+            1.42724609375,
+            2.06201171875,
+            3.71630859375
+          ],
+          "available_memory_kib": 2599176
+        },
+        {
+          "loadavg": [
+            1.392578125,
+            2.0439453125,
+            3.70166015625
+          ],
+          "available_memory_kib": 2596380
+        },
+        {
+          "loadavg": [
+            1.6015625,
+            2.07666015625,
+            3.70361328125
+          ],
+          "available_memory_kib": 2599664
+        },
+        {
+          "loadavg": [
+            1.55322265625,
+            2.05859375,
+            3.68896484375
+          ],
+          "available_memory_kib": 2601756
+        },
+        {
+          "loadavg": [
+            1.5087890625,
+            2.041015625,
+            3.67431640625
+          ],
+          "available_memory_kib": 2598868
+        },
+        {
+          "loadavg": [
+            1.4677734375,
+            2.0234375,
+            3.65966796875
+          ],
+          "available_memory_kib": 2601264
+        },
+        {
+          "loadavg": [
+            1.43017578125,
+            2.00634765625,
+            3.64501953125
+          ],
+          "available_memory_kib": 2599260
+        },
+        {
+          "loadavg": [
+            1.3154296875,
+            1.97265625,
+            3.625
+          ],
+          "available_memory_kib": 2599260
+        },
+        {
+          "loadavg": [
+            1.37060546875,
+            1.97314453125,
+            3.6162109375
+          ],
+          "available_memory_kib": 2740284
+        },
+        {
+          "loadavg": [
+            1.3408203125,
+            1.95654296875,
+            3.60205078125
+          ],
+          "available_memory_kib": 2732912
+        },
+        {
+          "loadavg": [
+            1.39404296875,
+            1.95751953125,
+            3.59326171875
+          ],
+          "available_memory_kib": 2677616
+        },
+        {
+          "loadavg": [
+            2.08349609375,
+            2.09130859375,
+            3.6279296875
+          ],
+          "available_memory_kib": 2653484
+        },
+        {
+          "loadavg": [
+            2.6376953125,
+            2.2060546875,
+            3.6572265625
+          ],
+          "available_memory_kib": 2616908
+        },
+        {
+          "loadavg": [
+            2.50634765625,
+            2.185546875,
+            3.642578125
+          ],
+          "available_memory_kib": 2624720
+        },
+        {
+          "loadavg": [
+            2.7060546875,
+            2.232421875,
+            3.64990234375
+          ],
+          "available_memory_kib": 2486384
+        },
+        {
+          "loadavg": [
+            2.97021484375,
+            2.29541015625,
+            3.66259765625
+          ],
+          "available_memory_kib": 2543672
+        },
+        {
+          "loadavg": [
+            2.81201171875,
+            2.2734375,
+            3.64794921875
+          ],
+          "available_memory_kib": 2540340
+        },
+        {
+          "loadavg": [
+            2.74658203125,
+            2.2685546875,
+            3.638671875
+          ],
+          "available_memory_kib": 2545696
+        },
+        {
+          "loadavg": [
+            2.5263671875,
+            2.23046875,
+            3.61865234375
+          ],
+          "available_memory_kib": 2552760
+        },
+        {
+          "loadavg": [
+            2.40380859375,
+            2.2099609375,
+            3.6044921875
+          ],
+          "available_memory_kib": 2562624
+        },
+        {
+          "loadavg": [
+            2.2109375,
+            2.1728515625,
+            3.5849609375
+          ],
+          "available_memory_kib": 2725824
+        },
+        {
+          "loadavg": [
+            2.19384765625,
+            2.169921875,
+            3.576171875
+          ],
+          "available_memory_kib": 2728860
+        },
+        {
+          "loadavg": [
+            2.4189453125,
+            2.21728515625,
+            3.583984375
+          ],
+          "available_memory_kib": 2732212
+        },
+        {
+          "loadavg": [
+            2.38525390625,
+            2.21337890625,
+            3.5751953125
+          ],
+          "available_memory_kib": 2662656
+        },
+        {
+          "loadavg": [
+            2.19384765625,
+            2.17626953125,
+            3.5556640625
+          ],
+          "available_memory_kib": 2642012
+        },
+        {
+          "loadavg": [
+            2.6591796875,
+            2.2734375,
+            3.57958984375
+          ],
+          "available_memory_kib": 2715612
+        },
+        {
+          "loadavg": [
+            2.44580078125,
+            2.2353515625,
+            3.56005859375
+          ],
+          "available_memory_kib": 2728912
+        },
+        {
+          "loadavg": [
+            2.24951171875,
+            2.19775390625,
+            3.54052734375
+          ],
+          "available_memory_kib": 2739460
+        },
+        {
+          "loadavg": [
+            2.0693359375,
+            2.1611328125,
+            3.521484375
+          ],
+          "available_memory_kib": 2737524
+        },
+        {
+          "loadavg": [
+            1.9033203125,
+            2.125,
+            3.50244140625
+          ],
+          "available_memory_kib": 2740212
+        },
+        {
+          "loadavg": [
+            1.75048828125,
+            2.08935546875,
+            3.4833984375
+          ],
+          "available_memory_kib": 2749140
+        },
+        {
+          "loadavg": [
+            1.60986328125,
+            2.05419921875,
+            3.46435546875
+          ],
+          "available_memory_kib": 2749272
+        },
+        {
+          "loadavg": [
+            1.64111328125,
+            2.05322265625,
+            3.4560546875
+          ],
+          "available_memory_kib": 2882860
+        },
+        {
+          "loadavg": [
+            1.50927734375,
+            2.01904296875,
+            3.43701171875
+          ],
+          "available_memory_kib": 2817652
+        },
+        {
+          "loadavg": [
+            1.38818359375,
+            1.9853515625,
+            3.41845703125
+          ],
+          "available_memory_kib": 2816260
+        },
+        {
+          "loadavg": [
+            1.4375,
+            1.98583984375,
+            3.41064453125
+          ],
+          "available_memory_kib": 2822284
+        },
+        {
+          "loadavg": [
+            1.322265625,
+            1.95263671875,
+            3.39208984375
+          ],
+          "available_memory_kib": 2827096
+        },
+        {
+          "loadavg": [
+            1.21630859375,
+            1.919921875,
+            3.37353515625
+          ],
+          "available_memory_kib": 2827352
+        },
+        {
+          "loadavg": [
+            1.11865234375,
+            1.8876953125,
+            3.35498046875
+          ],
+          "available_memory_kib": 2827384
+        },
+        {
+          "loadavg": [
+            1.02880859375,
+            1.85595703125,
+            3.3369140625
+          ],
+          "available_memory_kib": 2827948
+        },
+        {
+          "loadavg": [
+            1.0263671875,
+            1.84130859375,
+            3.32421875
+          ],
+          "available_memory_kib": 2756180
+        },
+        {
+          "loadavg": [
+            0.94384765625,
+            1.810546875,
+            3.30615234375
+          ],
+          "available_memory_kib": 2770736
+        },
+        {
+          "loadavg": [
+            0.8681640625,
+            1.7802734375,
+            3.2880859375
+          ],
+          "available_memory_kib": 2778460
+        },
+        {
+          "loadavg": [
+            0.79833984375,
+            1.75048828125,
+            3.27001953125
+          ],
+          "available_memory_kib": 2789492
+        },
+        {
+          "loadavg": [
+            0.734375,
+            1.72119140625,
+            3.25244140625
+          ],
+          "available_memory_kib": 2895336
+        },
+        {
+          "loadavg": [
+            0.67529296875,
+            1.6923828125,
+            3.23486328125
+          ],
+          "available_memory_kib": 2829724
+        },
+        {
+          "loadavg": [
+            0.62109375,
+            1.6640625,
+            3.21728515625
+          ],
+          "available_memory_kib": 2837108
+        },
+        {
+          "loadavg": [
+            0.5712890625,
+            1.63623046875,
+            3.19970703125
+          ],
+          "available_memory_kib": 2838364
+        },
+        {
+          "loadavg": [
+            0.68603515625,
+            1.642578125,
+            3.19287109375
+          ],
+          "available_memory_kib": 2729544
+        },
+        {
+          "loadavg": [
+            1.27197265625,
+            1.74853515625,
+            3.21875
+          ],
+          "available_memory_kib": 2780820
+        },
+        {
+          "loadavg": [
+            1.169921875,
+            1.71923828125,
+            3.201171875
+          ],
+          "available_memory_kib": 2783828
+        },
+        {
+          "loadavg": [
+            1.076171875,
+            1.6904296875,
+            3.18359375
+          ],
+          "available_memory_kib": 2785512
+        },
+        {
+          "loadavg": [
+            1.150390625,
+            1.69580078125,
+            3.1767578125
+          ],
+          "available_memory_kib": 2764256
+        },
+        {
+          "loadavg": [
+            1.05810546875,
+            1.66748046875,
+            3.15966796875
+          ],
+          "available_memory_kib": 2764256
+        }
+      ]
+    },
+    {
+      "binary_sha256": "884f224c097626159d210e59281c8930c0eeb21551655e7a65ace45058f77187",
+      "cycles": [
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1479,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1273,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1551,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1264,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1250,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 2291,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1265,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1349,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1337,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1726,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1305,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1305,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1293,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1491,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1270,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1337,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1248,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1445,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1413,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1254,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1375,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1293,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1411,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1238,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1261,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1224,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1544,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1309,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1387,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1304,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1368,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1447,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1292,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1276,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1532,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1357,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1350,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1331,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1289,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1275,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1300,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1336,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1274,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1352,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4845,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4897,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1669,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1235,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1245,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1320,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1383,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1259,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1336,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1249,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1723,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1226,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1370,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1447,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1291,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1481,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1277,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1705,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1359,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1280,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1233,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1713,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1250,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1309,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1240,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1277,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1464,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1289,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1297,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1862,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1272,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1351,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1332,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1265,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1316,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1371,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1398,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1378,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1424,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1256,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1276,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1428,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1335,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1358,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1350,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1490,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 3181,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5624,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1388,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1206,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1675,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1259,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1226,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1294,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1303,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1300,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1275,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1241,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1291,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1229,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1460,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1233,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1250,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1343,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1526,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1270,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1374,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1252,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1294,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1399,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1271,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1279,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1405,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1239,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1330,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1246,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1301,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1372,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1318,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1514,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1247,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1350,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1257,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1208,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1410,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1343,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1239,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1317,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1525,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1296,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1337,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1238,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1262,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1314,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1322,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1488,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1307,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1329,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1440,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1499,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1290,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1315,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1528,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1269,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1297,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1400,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4512,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 4451,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 5440,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1384,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1297,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1445,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1368,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1582,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1420,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1264,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1488,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1474,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1361,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1317,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1585,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1447,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1521,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1284,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1570,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1560,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1311,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1652,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1349,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1439,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1474,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1376,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1549,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1459,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 2805,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1515,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1627,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1341,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1352,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1554,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 2004,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1666,
+          "rss_kib": 12604,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1574,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1389,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1611,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1491,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1405,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1569,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1577,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1492,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1406,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1496,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1440,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1577,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1498,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1449,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1441,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1297,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1270,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1478,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1310,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1315,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1486,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1392,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1585,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1341,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1296,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1525,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1284,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1305,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1466,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1599,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1498,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1415,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1314,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1329,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1268,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1332,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1496,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1521,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1317,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1438,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1481,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1281,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1452,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1337,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1317,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1471,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1391,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1490,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1349,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1367,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1512,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1296,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1513,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1620,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1566,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1380,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1469,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1349,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1336,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1462,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1373,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1528,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1403,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1404,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1295,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1391,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1395,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        },
+        {
+          "replies": 544,
+          "peer_queries": 543,
+          "hot_peer_calls": 0,
+          "churn_p99_us": 1516,
+          "rss_kib": 5212,
+          "hwm_kib": 12680
+        }
+      ],
+      "matched": 139264,
+      "elapsed_ns": 297320116312,
+      "cpu_ticks": 1325,
+      "memory_before": {
+        "rss_kib": 9940,
+        "hwm_kib": 9940
+      },
+      "memory_after": {
+        "rss_kib": 5212,
+        "hwm_kib": 12680
+      },
+      "peak_kib": 12680,
+      "role": "candidate",
+      "run": 2,
+      "wall_elapsed_ns": 297355476537,
+      "environment_before": {
+        "loadavg": [
+          0.97314453125,
+          1.6396484375,
+          3.142578125
+        ],
+        "available_memory_kib": 2774648
+      },
+      "environment_after": {
+        "loadavg": [
+          1.36767578125,
+          1.22900390625,
+          2.513671875
+        ],
+        "available_memory_kib": 2736768
+      },
+      "background_samples": [
+        {
+          "loadavg": [
+            0.89501953125,
+            1.6123046875,
+            3.12548828125
+          ],
+          "available_memory_kib": 2777004
+        },
+        {
+          "loadavg": [
+            0.8232421875,
+            1.58544921875,
+            3.1083984375
+          ],
+          "available_memory_kib": 2771236
+        },
+        {
+          "loadavg": [
+            0.7568359375,
+            1.55908203125,
+            3.09130859375
+          ],
+          "available_memory_kib": 2890760
+        },
+        {
+          "loadavg": [
+            0.69580078125,
+            1.53271484375,
+            3.07421875
+          ],
+          "available_memory_kib": 2890548
+        },
+        {
+          "loadavg": [
+            0.6396484375,
+            1.5068359375,
+            3.0576171875
+          ],
+          "available_memory_kib": 2887056
+        },
+        {
+          "loadavg": [
+            0.58837890625,
+            1.4814453125,
+            3.041015625
+          ],
+          "available_memory_kib": 2887348
+        },
+        {
+          "loadavg": [
+            0.541015625,
+            1.45654296875,
+            3.0244140625
+          ],
+          "available_memory_kib": 2890460
+        },
+        {
+          "loadavg": [
+            0.49755859375,
+            1.43212890625,
+            3.0078125
+          ],
+          "available_memory_kib": 2887312
+        },
+        {
+          "loadavg": [
+            0.45751953125,
+            1.408203125,
+            2.9912109375
+          ],
+          "available_memory_kib": 2855340
+        },
+        {
+          "loadavg": [
+            0.42041015625,
+            1.384765625,
+            2.97509765625
+          ],
+          "available_memory_kib": 2862376
+        },
+        {
+          "loadavg": [
+            0.46728515625,
+            1.3779296875,
+            2.96435546875
+          ],
+          "available_memory_kib": 2750408
+        },
+        {
+          "loadavg": [
+            0.4296875,
+            1.35498046875,
+            2.9482421875
+          ],
+          "available_memory_kib": 2751640
+        },
+        {
+          "loadavg": [
+            0.39501953125,
+            1.33203125,
+            2.93212890625
+          ],
+          "available_memory_kib": 2713116
+        },
+        {
+          "loadavg": [
+            0.36328125,
+            1.3095703125,
+            2.916015625
+          ],
+          "available_memory_kib": 2748676
+        },
+        {
+          "loadavg": [
+            0.333984375,
+            1.28759765625,
+            2.89990234375
+          ],
+          "available_memory_kib": 2820796
+        },
+        {
+          "loadavg": [
+            0.30712890625,
+            1.26611328125,
+            2.88427734375
+          ],
+          "available_memory_kib": 2825760
+        },
+        {
+          "loadavg": [
+            0.2822265625,
+            1.24462890625,
+            2.86865234375
+          ],
+          "available_memory_kib": 2828068
+        },
+        {
+          "loadavg": [
+            0.25927734375,
+            1.2236328125,
+            2.85302734375
+          ],
+          "available_memory_kib": 2786824
+        },
+        {
+          "loadavg": [
+            0.23828125,
+            1.203125,
+            2.83740234375
+          ],
+          "available_memory_kib": 2806572
+        },
+        {
+          "loadavg": [
+            0.21875,
+            1.18310546875,
+            2.82177734375
+          ],
+          "available_memory_kib": 2809312
+        },
+        {
+          "loadavg": [
+            0.28173828125,
+            1.1796875,
+            2.8115234375
+          ],
+          "available_memory_kib": 2771996
+        },
+        {
+          "loadavg": [
+            0.2587890625,
+            1.15966796875,
+            2.79638671875
+          ],
+          "available_memory_kib": 2683960
+        },
+        {
+          "loadavg": [
+            0.23779296875,
+            1.14013671875,
+            2.78125
+          ],
+          "available_memory_kib": 2689392
+        },
+        {
+          "loadavg": [
+            0.21875,
+            1.12109375,
+            2.76611328125
+          ],
+          "available_memory_kib": 2691196
+        },
+        {
+          "loadavg": [
+            0.201171875,
+            1.10205078125,
+            2.7509765625
+          ],
+          "available_memory_kib": 2647352
+        },
+        {
+          "loadavg": [
+            0.18505859375,
+            1.08349609375,
+            2.73583984375
+          ],
+          "available_memory_kib": 2670608
+        },
+        {
+          "loadavg": [
+            0.169921875,
+            1.0654296875,
+            2.720703125
+          ],
+          "available_memory_kib": 2798176
+        },
+        {
+          "loadavg": [
+            0.15625,
+            1.04736328125,
+            2.7060546875
+          ],
+          "available_memory_kib": 2803080
+        },
+        {
+          "loadavg": [
+            0.1435546875,
+            1.02978515625,
+            2.69140625
+          ],
+          "available_memory_kib": 2787656
+        },
+        {
+          "loadavg": [
+            0.29248046875,
+            1.0458984375,
+            2.6875
+          ],
+          "available_memory_kib": 2779412
+        },
+        {
+          "loadavg": [
+            0.26904296875,
+            1.0283203125,
+            2.6728515625
+          ],
+          "available_memory_kib": 2791572
+        },
+        {
+          "loadavg": [
+            0.2470703125,
+            1.01123046875,
+            2.658203125
+          ],
+          "available_memory_kib": 2800168
+        },
+        {
+          "loadavg": [
+            0.3876953125,
+            1.02783203125,
+            2.654296875
+          ],
+          "available_memory_kib": 2841572
+        },
+        {
+          "loadavg": [
+            0.43701171875,
+            1.02734375,
+            2.64501953125
+          ],
+          "available_memory_kib": 2755708
+        },
+        {
+          "loadavg": [
+            0.482421875,
+            1.02685546875,
+            2.6357421875
+          ],
+          "available_memory_kib": 2694708
+        },
+        {
+          "loadavg": [
+            0.60400390625,
+            1.04345703125,
+            2.63232421875
+          ],
+          "available_memory_kib": 2417964
+        },
+        {
+          "loadavg": [
+            0.6357421875,
+            1.04248046875,
+            2.62353515625
+          ],
+          "available_memory_kib": 2554872
+        },
+        {
+          "loadavg": [
+            0.6650390625,
+            1.04150390625,
+            2.61474609375
+          ],
+          "available_memory_kib": 2526424
+        },
+        {
+          "loadavg": [
+            0.77197265625,
+            1.0576171875,
+            2.611328125
+          ],
+          "available_memory_kib": 2640664
+        },
+        {
+          "loadavg": [
+            0.95068359375,
+            1.09033203125,
+            2.61376953125
+          ],
+          "available_memory_kib": 2677984
+        },
+        {
+          "loadavg": [
+            1.03515625,
+            1.10546875,
+            2.6103515625
+          ],
+          "available_memory_kib": 2680760
+        },
+        {
+          "loadavg": [
+            1.11279296875,
+            1.12060546875,
+            2.60693359375
+          ],
+          "available_memory_kib": 2611212
+        },
+        {
+          "loadavg": [
+            1.18408203125,
+            1.13525390625,
+            2.603515625
+          ],
+          "available_memory_kib": 2624068
+        },
+        {
+          "loadavg": [
+            1.24951171875,
+            1.14990234375,
+            2.60009765625
+          ],
+          "available_memory_kib": 2645712
+        },
+        {
+          "loadavg": [
+            1.31005859375,
+            1.1640625,
+            2.5966796875
+          ],
+          "available_memory_kib": 2591728
+        },
+        {
+          "loadavg": [
+            1.36572265625,
+            1.17822265625,
+            2.59326171875
+          ],
+          "available_memory_kib": 2520008
+        },
+        {
+          "loadavg": [
+            1.4970703125,
+            1.20849609375,
+            2.595703125
+          ],
+          "available_memory_kib": 2596688
+        },
+        {
+          "loadavg": [
+            1.45703125,
+            1.20458984375,
+            2.5869140625
+          ],
+          "available_memory_kib": 2726460
+        },
+        {
+          "loadavg": [
+            1.42041015625,
+            1.201171875,
+            2.578125
+          ],
+          "available_memory_kib": 2713204
+        },
+        {
+          "loadavg": [
+            1.54736328125,
+            1.2314453125,
+            2.58056640625
+          ],
+          "available_memory_kib": 2693892
+        },
+        {
+          "loadavg": [
+            1.50341796875,
+            1.2275390625,
+            2.57177734375
+          ],
+          "available_memory_kib": 2716148
+        },
+        {
+          "loadavg": [
+            1.462890625,
+            1.2236328125,
+            2.56298828125
+          ],
+          "available_memory_kib": 2739444
+        },
+        {
+          "loadavg": [
+            1.42578125,
+            1.2197265625,
+            2.55419921875
+          ],
+          "available_memory_kib": 2734792
+        },
+        {
+          "loadavg": [
+            1.47216796875,
+            1.23291015625,
+            2.55078125
+          ],
+          "available_memory_kib": 2746116
+        },
+        {
+          "loadavg": [
+            1.5146484375,
+            1.24609375,
+            2.54736328125
+          ],
+          "available_memory_kib": 2728116
+        },
+        {
+          "loadavg": [
+            1.47314453125,
+            1.24169921875,
+            2.53857421875
+          ],
+          "available_memory_kib": 2716716
+        },
+        {
+          "loadavg": [
+            1.43505859375,
+            1.2373046875,
+            2.5302734375
+          ],
+          "available_memory_kib": 2725192
+        },
+        {
+          "loadavg": [
+            1.39990234375,
+            1.23291015625,
+            2.52197265625
+          ],
+          "available_memory_kib": 2707296
+        },
+        {
+          "loadavg": [
+            1.36767578125,
+            1.22900390625,
+            2.513671875
+          ],
+          "available_memory_kib": 2713536
+        }
+      ]
+    }
+  ]
+}
