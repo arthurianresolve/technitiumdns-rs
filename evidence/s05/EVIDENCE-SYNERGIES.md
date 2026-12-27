@@ -27,15 +27,19 @@ also supplied the ordinary daemon and observer for [plain retry](plain-retry-cac
 The [padding regression](encrypted-padding/README.md) independently reproduced
 the ordinary daemon digest. The [signed-cache campaign](cache-signed-a7330b6f/README.md) passed
 the three private-route schedules, iterative cache checks and signed UDP
-checks. In total, 12 of 34 passed at `fa53ed8f`. The remaining 22 rejected
-stale runtime inputs.
+checks. In total, 12 of 34 passed at `fa53ed8f`.
+
+At `98ea28b8`, 15 of 34 passed. The [VM108 pressure trial](../s15/vm108-cache-a7330b6f/README.md)
+and [signed-route and multi-EDE comparisons](do-signature/README.md#replay-after-the-signature-expiry-correction)
+passed on the corrected runtime. The remaining 19 checks rejected earlier
+runtime inputs. The original zero-cap comparison uses the same Rust capture
+as the zero-cap coexistence check.
 
 | Checks requiring fresh evidence | Count | Setup to share and results to keep separate |
 | --- | ---: | --- |
 | [ECS routes and views](ECS-ROUTE-REPLAY-D91AAE8D.md) | 12 | Share the fixture-root daemon, cache observer and peer setup across the twelve schedules. Record each route, view, TTL, client reply and actual cache selection. |
 | [Signed routes and denials](RUNTIME-REPLAY-D91AAE8D.md#cache-and-signed-route-comparisons) | 6 | Check the build roles against the ECS matrix before reuse. Preserve separate runs for zero-cap coexistence, signed UDP, encrypted IPv4 and IPv6, checked/CD queries and positive chains. |
-| DO/signatures, original zero-cap comparison and multi-EDE | 3 | Reuse frozen schedules where the input digests match. Keep the default daemon, fixture-root daemon, transport peers and each observer distinct. |
-| [VM108 pressure trial](../s15/vm108-cache-d91aae8d/README.md) | 1 | Isolate the paired pressure runs from builds and functional captures. Retain the workload, warm-up and failures. Q042 service limits remain open. |
+| [Original zero-cap comparison](native-zero-coexistence/README.md#matching-pinned-original) | 1 | Compare the new stock run with the pinned Technitium results. Keep build and cache checks separate. |
 
 ### Build identities
 

@@ -8,7 +8,7 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `fa53ed8f`, all 18 [registered campaigns](campaign-inputs.json) passed
+At `98ea28b8`, all 18 [registered campaigns](campaign-inputs.json) passed
 separately. The [S03 inventory](s03/current-refresh-a7330b6f/README.md)
 accounts for all 3,536 branch records. All 58 daemon profiles, 40 separate
 [harness profiles](s03/receive-harness-a7330b6f/README.md) and 18 dependent
@@ -25,7 +25,10 @@ rollover, all 42 algorithm workloads and 55 policy cases. The
 [signed-cache replay](s05/cache-signed-a7330b6f/README.md) passed all five
 checks. Integrated verification at `fa53ed8f` then stopped at the
 [VM108 pressure trial](s15/vm108-cache-d91aae8d/README.md). Its candidate
-predates the signature-expiry correction.
+predates the signature-expiry correction. The
+[VM108 repeat](s15/vm108-cache-a7330b6f/README.md) verified all 557,056
+replies. The [signed-route and multi-EDE checks](s05/do-signature/README.md#replay-after-the-signature-expiry-correction)
+also passed separately.
 The [default cache](s05/cache-default-48af38e9/README.md), [plain retry](s05/plain-retry-cache/README.md)
 and [encrypted padding](s05/encrypted-padding/README.md) passed separately.
 Three signed schedules exercised 71 of 97 Q040 cases on the corrected runtime.
