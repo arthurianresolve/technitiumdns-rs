@@ -193,14 +193,20 @@ def verify_s04_decisions(root):
     return paths
 
 
-def verify_s04_refresh(root, paths):
+def verify_s04_policy(root, paths):
     verify_group(root, sorted((root / 'evidence/s04/current').glob('*.json')),
                  '784f3c9e1c1b2d7da7f6ec77631f05c1347012f20820ffa736cad91476474209', 'archived S04 decisions')
     verify_group(root, sorted((root / 'evidence/s04/policy-accf4b56').glob('*.json')),
                  'eb7352aeb0b8506370c9623000e0cf349ba811d90cac8baa2d66ea5ab090fa72', 'S04 policy refresh')
     verify_group(root, sorted((root / 'evidence/s04/policy-68dc24e0').glob('*.json')),
-                 '00f46dbf6dcea17b69d26b025dead53e3bc1ab9d0695349c5f8493ac9ab33c25', 'S04 current CNAME and unchanged scoped decisions')
+                 '00f46dbf6dcea17b69d26b025dead53e3bc1ab9d0695349c5f8493ac9ab33c25', 'S04 policy before the saved policy command')
+    verify_group(root, sorted((root / 'evidence/s04/policy-ef475e9c').glob('*.json')),
+                 'be3ced8ac0a3c642697cb3df6e5e034c333f89e64773a0bb0736de2dde8a27dd', 'S04 saved policy refresh')
     verify_policy_decisions(root, paths)
+
+
+def verify_s04_refresh(root, paths):
+    verify_s04_policy(root, paths)
     feed = root / 'evidence/s04/feed-status/decisions.json'
     verify_group(root, [feed], '0acb59ed39f660446787cb4d4b443d50f7a4d11c21dc0462e94f3aa778a1b207', 'S04 daemon feed paths')
     validate_feed_decisions(archived_root(), json.loads(feed.read_bytes()))
