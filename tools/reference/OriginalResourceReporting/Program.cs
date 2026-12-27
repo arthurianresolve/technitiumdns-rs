@@ -805,7 +805,10 @@ static async Task AssertNoNativePeerQueryAsync(UdpClient peer, CancellationToken
     try
     {
         var unexpected = await peer.ReceiveAsync(quiet.Token);
-        throw new InvalidDataException($"Warm native cache read caused another peer query from {unexpected.RemoteEndPoint}");
+        DnsDatagram request = ReadPacket(unexpected.Buffer);
+        string questions = string.Join(',', request.Question.Select(question =>
+            $"{question.Name}/{question.Type}"));
+        throw new InvalidDataException($"Unexpected native peer query after releasing shared work from {unexpected.RemoteEndPoint}: id={request.Identifier} questions={questions}");
     }
     catch (OperationCanceledException) when (!token.IsCancellationRequested && quiet.IsCancellationRequested)
     {
