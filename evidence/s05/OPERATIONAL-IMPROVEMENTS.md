@@ -190,14 +190,17 @@ compatibility approval.
 
 ## Ordinary denial corrections after the RFC 8198 audit
 
-The [implementation correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md)
-disposes audit findings F1, F2, F4 and F6 for ordinary DNSSEC validation. F3 is
-the already-published received-lifetime correction above. F5 remains a design
-gate: no reusable proof token or aggressive proof store exists. Eleven signed and
-native denial regressions and the locked Rust 1.99.1 workspace suite pass on
-candidate `c15174e8`; the independent corpus has not been executed. These
-candidate checks do not replace pinned-original comparison, MC/DC, integrated
-source refresh or George's review.
+The [static audit](RFC8198-INDEPENDENT-AUDIT.md) examined `07365661`.
+The [correction record](RFC8198-IMPLEMENTATION-CORRECTIONS.md) tracks the
+ordinary validation fixes for F1–F4 and F6–F8. At `bb03ab7b`, 17 denial
+tests passed across 53 signed configurations. The [daemon replay](denial-corpus-608c18b5/README.md)
+later exercised 59 of 97 corpus IDs. Direct RRSIG refusals and two timeout
+profiles limit what the client replies establish about validation.
+
+F5 remains open. Aggressive proof admission and synthesis remain disabled
+pending George Dietrichsbruckner’s review of proof ownership, lifetime
+and scope. The [adjudication queue](COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation)
+tracks the remaining comparisons and integrated checks.
 
 ## Implemented S05-C forwarding controls
 
@@ -238,10 +241,3 @@ profiling case; Clippy on resolver/daemon all targets passed with `-D warnings`.
 The first default-feature Clippy attempt rejected a literal-None unwrap in the
 new trust-anchor setup; the corrected feature branches pass. Failed logs remain
 retained. These observations confer no comparative timing or MC/DC credit.
-
-The [separate RFC 8198 audit](RFC8198-INDEPENDENT-AUDIT.md), produced by GPT-6.1
-Sol with extra-high reasoning, supplies static recommendations to George. It
-reviews `07365661`; it does not certify later corrections. The user requested
-implementation of its recommendations. The received-lifetime correction is
-implemented and tested; the other validation/provenance findings remain active.
-Aggressive synthesis remains disabled under its no-go recommendation.

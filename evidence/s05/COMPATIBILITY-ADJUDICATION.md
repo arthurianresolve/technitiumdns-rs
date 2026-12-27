@@ -11,13 +11,13 @@ still need the [common checks](#common-requirements-before-a-decision).
 
 ## Current-source freshness
 
-**All 32 later S05 checks passed separately at `6b3261d7`.** They include
+**All 32 checks in the later S05 block passed separately at `3604b074`.** They include
 the [12 ECS route and view groups](ECS-ROUTE-REPLAY-608C18B5.md),
 [VM108 mixed-TTL replay](../s15/vm108-cache-608c18b5/README.md) and
-[new ordinary denial checks](#ordinary-dnssec-denial-validation).
+[ordinary denial checks](#ordinary-dnssec-denial-validation).
 The 50 case-specific gaps remain open.
 
-**Integrated acceptance remains open.** The
+**Integrated acceptance remains open.** At the same revision, the
 [full verifier](../../tools/reference/verify_evidence.py) passed Q045 and
 integrated forwarding, then stopped at the
 [S03 inventory](../s03/current-refresh-06127c1f/README.md), before reaching
@@ -71,8 +71,9 @@ IDs. Two passes in opposite order used 154 fresh processes, with 322
 client replies and 878 observed upstream requests. **38 IDs** remain
 outside the schedule.
 
-The daemon used the specified questions below. These differ from the
-[earlier library tests](../../crates/tdns-resolver/tests/denial_review.rs).
+The daemon replay used the corpus questions in the middle column. The
+[earlier library tests](../../crates/tdns-resolver/tests/denial_review.rs)
+used the questions on the right.
 
 | Case under `S05-VALIDATION-002` | Corpus and daemon replay | Earlier library fixture |
 | --- | --- | --- |
@@ -195,13 +196,13 @@ differences separately from compatibility matches.
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
 | S05-ADAPTIVE-UPSTREAM | Physical peer and daemon checks exercised opt-in latency preference, bounded recovery probes and retry spacing. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
-| S05-VALIDATION-TTL-CAP | Signed regressions show that reused validation cannot extend fresh data or signature TTLs beyond their received values or the remaining proof lifetime. | Compare zero and shorter TTLs with pinned Technitium and repeat the signed integration. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
-| S05-NSEC3-OPTOUT-AD | A conclusion that depends on opt-out is insecure and clears AD. Authenticated NSEC3 records and selected signatures remain secure. | Compare complete and incomplete opt-out responses with pinned Technitium and repeat the signed replay. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
-| S05-DS-OPTOUT-COMPLETE | Without an exact NSEC3 match, Rust requires a closest provable encloser and an opt-out interval covering the next closer name for parent-side DS NODATA. | Compare complete and incomplete DS proofs with pinned Technitium and replay with a signed authority. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |
-| S05-DNAME-OWNER-NODATA | Rust distinguishes exact-owner DNAME NODATA from delegation and retains descendant denial restrictions. | Compare exact-owner and descendant cases with pinned Technitium. | Should DNAME permit exact-owner NODATA while preventing denial below the owner? |
-| S05-NSEC3-INTERVAL-CONTEXT | Rust rejects malformed SHA-1 endpoints and proof sets that mix zones or NSEC3 parameters. | Compare malformed and mixed-context proofs with pinned Technitium and repeat the signed replay. | Should every proof role require valid endpoints and the same zone, algorithm, salt and iteration count? |
-| S05-NSEC-SELF-RRSIG | An authenticated exact-owner NSEC proves the presence of NSEC and its RRSIG even when the bitmap omits those types. | Compare NSEC and RRSIG NODATA with clear and set bitmap bits against pinned Technitium. | Should Rust reject both NODATA claims regardless of the bitmap? |
-| S05-NSEC-ZONE-CONTEXT | When an SOA is present, Rust excludes NSEC records whose owner or successor falls outside its zone namespace. | Compare parent intervals and sibling wraps paired with a child SOA against pinned Technitium. Verify signer identity for nested zones. | Are the endpoint checks sufficient to bind a denial to the correct zone? |
+| S05-VALIDATION-TTL-CAP | [Signed library tests](../../crates/tdns-resolver/tests/validation_reuse.rs) reproduced a zero DS TTL becoming positive before the fix. Reuse now respects fresh data and signature TTLs and the remaining proof lifetime. | Compare zero and shorter TTLs with pinned Technitium. Run the six [DS-REUSE-RECEIVED-TTL cases](RFC8198-REVIEW-CORPUS.json) through the daemon, including eviction and retention checks. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
+| S05-NSEC3-OPTOUT-AD | In the [signed replay](denial-corpus-608c18b5/README.md), opt-out NXDOMAIN and wildcard responses cleared AD. The non-opt-out NXDOMAIN and exact-owner controls set AD. | Compare complete and incomplete opt-out responses with pinned Technitium. Check the unsigned referral separately. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
+| S05-DS-OPTOUT-COMPLETE | For `c.example. DS`, the [complete opt-out proof](denial-corpus-608c18b5/README.md) returned NOERROR with AD clear. Omitting the closest provable encloser returned SERVFAIL. | Compare both proofs with pinned Technitium. Repeat with an integrated signed authority and cover child-apex and mixed parent/child proofs. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |
+| S05-DNAME-OWNER-NODATA | [NSEC and NSEC3](denial-corpus-608c18b5/README.md) both yielded authenticated A NODATA at the DNAME owner and SERVFAIL for denial below it. | Compare both cases with pinned Technitium. Check descendant redirection and denial at a CNAME target. | Should DNAME permit exact-owner NODATA while preventing denial below the owner? |
+| S05-NSEC3-INTERVAL-CONTEXT | The [signed replay](denial-corpus-608c18b5/README.md) returned SERVFAIL for malformed endpoints and mixed zones, salts or iteration counts. Unknown algorithms and disallowed flags timed out before key lookup. | Compare malformed and mixed proofs with pinned Technitium. Trace the timeouts, test multiple complete parameter sets and repeat integrated validation. | Should every proof role require valid endpoints and the same zone, algorithm, salt and iteration count? |
+| S05-NSEC-SELF-RRSIG | Across [five bitmap variants](denial-corpus-608c18b5/README.md), NSEC queries returned SERVFAIL. Direct RRSIG queries returned REFUSED before validation. Only the [library tests](../../crates/tdns-resolver/tests/denial_review.rs) exercised both validator paths. | Compare NSEC and RRSIG NODATA with clear and set bits against pinned Technitium. Distinguish dispatch refusal from validator rejection. | Should Rust reject both NODATA claims regardless of the bitmap? |
+| S05-NSEC-ZONE-CONTEXT | With a child SOA, the [parent interval and sibling wrap](denial-corpus-608c18b5/README.md) both returned SERVFAIL. Only the parent interval reproduced the pre-fix error. | Compare both cases with pinned Technitium. Verify signer identity when nested zones share a namespace. | Are the endpoint checks sufficient to bind a denial to the correct zone? |
 | S05-AUTHENTICATED-REUSE | Signed checks cover bounded, opt-in reuse of authenticated positive DS and DNSKEY answers across eligible queries within a route and view. | Compare configured behavior with pinned Technitium, complete the policy matrix and repeat integrated validation. | Should eligible queries share authenticated data under the tested trust, policy, lifetime and isolation limits? |
 | S05-BACKGROUND-RESERVATION | Held-peer tests cover reserved foreground workers and separate limits for prefetch and refresh. | Compare configured behavior with pinned Technitium and measure daemon load and integrated admission. | Should background work start only when both its class limit and the foreground reservation permit it? |
 | S05-STALE-REPLY-TTL | Optional `stale_reply_ttl` controls the advertised TTL independently of refresh and retry timing. Secure replies remain bounded by signature expiry. | Compare configured TTLs with pinned Technitium and replay stale answers in the integrated daemon. | Should Rust allow an independent stale TTL while retaining the existing default and signature limits? |
