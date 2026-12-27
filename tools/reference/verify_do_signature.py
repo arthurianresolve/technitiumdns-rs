@@ -139,11 +139,11 @@ def validate_native(record, *, require_current=True):
 
 def validate_build(record, *, require_current=True):
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    revision = '608c18b' if require_current else '68700e9'
+    revision = 'd91aae8' if require_current else '68700e9'
     path = ROOT / f'evidence/s05/pq-dnssec-policy-{revision}.json'
     if require_current:
         require(hashlib.sha256(path.read_bytes()).hexdigest() ==
-                '43f05d2636794bfba2255294bf6e34ae9b11e6021b653164a6c1bf7d389a59bd',
+                '8d73c09dbb03f185fd43c3d794486974d5646a9643fe51af6a4a869ede803026',
                 'signed replay build reference changed')
         require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
                     for path, digest in record['source_sha256'].items()), 'signed replay inputs changed')
@@ -194,9 +194,11 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / 'original.json', *paths('')],
                  'd8253feca6edce80cfb7771f887442dad96482a085392bf90715a574029b0126',
                  'historical signed-route comparison')
-    suffix = '-608c18b5' if require_current else ''
+    verify_group(ROOT, paths('-608c18b5'), '4b4e3429249af5c99edc585b945b8b0a154a717b94d6532cfc6fed3e03c42f6f',
+                 'signed-route comparison before the DNSSEC lifetime correction')
+    suffix = '-d91aae8d' if require_current else ''
     if require_current:
-        verify_group(ROOT, paths(suffix), '4b4e3429249af5c99edc585b945b8b0a154a717b94d6532cfc6fed3e03c42f6f',
+        verify_group(ROOT, paths(suffix), 'e20f17081991407462fb8c6e384f43f3fe46738939a461e9f31fca8c209a9b97',
                      'current signed-route comparison')
     original = json.loads((folder / 'original.json').read_bytes())
     ids = validate_original(original)
