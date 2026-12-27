@@ -19,7 +19,7 @@ import dns.rcode
 import dns.rdatatype
 
 from capture_authority_handoff import (
-    LOCAL, encode, read_exact, running, send, zone,
+    LOCAL, encode, probe, read_exact, running, send, zone,
 )
 from capture_denial_corpus import query_for, records
 from compare_policy_lists import require
@@ -204,12 +204,25 @@ def trial(binary, case, ordinal):
         with running(binary, views, data=initial, report=True, limits=limits) as server:
             client.connect(server.addr)
 
+            def observe(row):
+                phase = row['phase']
+                replies.append(row)
+                before = server.snapshot()
+                samples[phase] = before
+                last = 42 if suffix in EXPIRES or phase.startswith('new-authority') else 41
+                row['local_authority'] = probe(
+                    server, LOCAL, ident + 10 + len(replies), f'192.0.2.{last}',
+                    name='www.local.example.net.')
+                quiet(upstream, .01)
+                row['local_after'] = server.snapshot()
+                require({k: v for k, v in row['local_after'].items() if k != 'budget'} ==
+                        {k: v for k, v in before.items() if k != 'budget'},
+                        'local authority changed resolver counters')
+                return row
+
             def exchange(phase, **options):
                 query = question(case, ident + len(replies), **options)
-                row = peer.exchange(client, query, phase)
-                replies.append(row)
-                samples[phase] = server.snapshot()
-                return row
+                return observe(peer.exchange(client, query, phase))
 
             if suffix in EXPIRES:
                 query = question(case, ident)
@@ -223,8 +236,7 @@ def trial(binary, case, ordinal):
                 server.publish(encode(dict(generation=2, zones=[zone(2, 42, 'local.example.net.')])), 2)
                 evidence['published_at_ns'] = time.time_ns()
                 peer.release()
-                replies.append(peer.drain(client, query, 'expired'))
-                samples['expired'] = server.snapshot()
+                observe(peer.drain(client, query, 'expired'))
                 exchange('failure-repeat')
             elif suffix == 'one-caller-cancels':
                 with socket.create_connection(server.addr, timeout=5) as first:
@@ -235,18 +247,15 @@ def trial(binary, case, ordinal):
                     survivor = question(case, ident + 1)
                     send(client, survivor)
                     samples['shared'] = server.until(shared_lookups=1)
-                    replies.append(peer.drain(first, query, 'cancelled', tcp=True))
-                    samples['cancelled'] = server.snapshot()
+                    observe(peer.drain(first, query, 'cancelled', tcp=True))
                     peer.release()
-                    replies.append(peer.drain(client, survivor, 'survivor'))
-                    samples['survivor'] = server.snapshot()
+                    observe(peer.drain(client, survivor, 'survivor'))
                 exchange('warm')
             elif suffix == 'worker-times-out':
                 query = question(case, ident)
                 send(client, query)
                 peer.hold()
-                replies.append(peer.drain(client, query, 'timeout'))
-                samples['timeout'] = server.snapshot()
+                observe(peer.drain(client, query, 'timeout'))
                 peer.release()
                 exchange('backoff')
                 time.sleep(1.1)
@@ -256,8 +265,7 @@ def trial(binary, case, ordinal):
                 query = question(case, ident + 1, payload=512)
                 with socket.create_connection(server.addr, timeout=5) as tcp:
                     send(tcp, query, tcp=True)
-                    replies.append(peer.drain(tcp, query, 'tcp-retry', tcp=True))
-                    samples['tcp-retry'] = server.snapshot()
+                    observe(peer.drain(tcp, query, 'tcp-retry', tcp=True))
             elif suffix == 'client-metadata-and-diagnostic':
                 exchange('cold')
                 exchange('current-metadata', name=case['query']['qname'].upper(), do=False, ad=True)
