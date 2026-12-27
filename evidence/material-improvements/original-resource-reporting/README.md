@@ -60,6 +60,13 @@ field mapping and lifecycle comparison, any intentional compatibility decision,
 and independent review remain open. Q046 and S01 remain open; this report does
 not accept S01 or grant decision-coverage credit.
 
+Earlier observer iterations were excluded from the comparison: one waited for
+the lifetime counter to count disconnected requests, and another treated the
+post-release native peer query as an observer failure. The final observer
+separates sent request messages from completed lifetime counts and records and
+answers the repeated native peer query. The two committed captures use that
+final observer and agree on the measured behavior.
+
 Reproduce the two captures from the repository root with:
 
 ```sh
