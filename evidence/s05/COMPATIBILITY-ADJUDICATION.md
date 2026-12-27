@@ -11,17 +11,23 @@ still need the [common checks](#common-requirements-before-a-decision).
 
 ## Current-source freshness
 
-**S05 remains open.** At `d3baf575`, the [integrated verifier](../../tools/reference/verify_evidence.py)
-passed Q045 and stopped at the forwarding replay. Its recorded runtime
-predates the [DNSSEC lifetime fix](denial-corpus-647fc959/README.md) at `647fc959`.
+**S05 remains open.** At `867d4f8b`, the [integrated verifier](../../tools/reference/verify_evidence.py)
+passed Q045 and [forwarding](integrated-forwarder-d91aae8d/README.md).
+It stopped at the S03 transport inventory because its runtime predates
+the [DNSSEC lifetime fix](denial-corpus-647fc959/README.md) at `647fc959`.
 
-| Checks run separately at `d3baf575` | Passed | Still open |
+| Checks run separately at `867d4f8b` | Passed | Still open |
 | --- | ---: | --- |
-| [Registered campaigns](../campaign-inputs.json) | 3 of 18 | Ten resolver and authority campaigns and five transport checks need fresh evidence. Fourteen failed the runtime check and client admission failed its source check. |
+| [Registered campaigns](../campaign-inputs.json) | 4 of 18 | Nine resolver and authority campaigns and five transport checks need fresh evidence. Thirteen failed the runtime check and client admission failed its source check. |
 | Later S05 checks | 3 of 33 | Thirty rejected earlier runtime evidence. The [ordinary denial and lifetime replays](denial-corpus-647fc959/README.md) and [original waiter continuations](original-waiter-lifecycle/README.md) passed. |
 
+The [forwarding replay](integrated-forwarder-d91aae8d/README.md) at `d91aae8d`
+passed all 57 release tests. Each signed run reproduced 109 ordered results,
+including 32 RRSIG differences that still need review. Encrypted ECS
+covered 512 replies and 256 observed cache selections.
+
 The [three transport harnesses](../s03/receive-harness-d91aae8d/README.md)
-replayed 40 profiles at `d91aae8d`. All ten candidate condition pairs
+replayed 40 profiles at the same revision. All ten candidate condition pairs
 await independent review. The [freshness report](../../tools/reference/evidence_freshness.py)
 agreed with all 18 individual campaign results.
 
@@ -148,7 +154,8 @@ Integrated S05/S06 acceptance remains open.
 - **Q043, ECS.** [Six signed DoT and DoH/2 schedules](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection)
   covered overlap, expiry, exact sources and zero caps across 512 stock and
   instrumented replies and 256 cache selections. [TTL-zero denials](RESOLVER-STALE-ZERO-DENIAL.md#integrated-replay-at-68700e9)
-  covered unsigned UDP. The [signed scoped follow-up](signed-zero-denial/README.md)
+  covered unsigned UDP. The [replay at `d91aae8d`](integrated-forwarder-d91aae8d/README.md)
+  repeated both the encrypted schedules and unsigned UDP checks. The [signed scoped follow-up](signed-zero-denial/README.md)
   repeats both denial types and ECS families with validation off/on. Other route
   and view combinations remain open.
   The [encrypted extension](encrypted-zero-denial/README.md) adds default,
@@ -200,7 +207,7 @@ differences separately from compatibility matches.
 
 | ID | Engineering disposition | Remaining evidence | Decision |
 | --- | --- | --- | --- |
-| S05-ADAPTIVE-UPSTREAM | Physical peer and daemon checks exercised opt-in latency preference, bounded recovery probes and retry spacing. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
+| S05-ADAPTIVE-UPSTREAM | Peer checks exercised latency preference, bounded recovery probes and retry spacing. The [release replay](integrated-forwarder-d91aae8d/README.md) verified a single-peer query and rejected a zero retry minimum and conflicting health options. | Compare configured behavior with pinned Technitium and replay under representative load and integrated conditions. | Should Rust offer latency-based selection and demand-driven recovery with configurable retry spacing? |
 | S05-VALIDATION-TTL-CAP | In the [paired replay](denial-corpus-647fc959/README.md), a 15-second signature yielded a later 59-second DS reply before correction and 14 seconds after. Zero-TTL DS replies added no positive cache charge. The [clock controls](../../crates/tdns-resolver/tests/validation_reuse.rs) reject reuse outside the signature window. | Compare zero and shorter TTLs with pinned Technitium and repeat signed integration. | Should the shortest applicable data, signature and proof lifetime cap reuse? |
 | S05-NSEC3-OPTOUT-AD | In the [signed replay](denial-corpus-647fc959/README.md#regression-and-coverage), opt-out NXDOMAIN and wildcard responses cleared AD. The non-opt-out NXDOMAIN and exact-owner controls set AD. | Compare complete and incomplete opt-out responses with pinned Technitium. Check the unsigned referral separately. | Should opt-out dependence clear AD while preserving the proof records’ secure status? |
 | S05-DS-OPTOUT-COMPLETE | For `c.example. DS`, the [complete opt-out proof](denial-corpus-647fc959/README.md#regression-and-coverage) returned NOERROR with AD clear. Omitting the closest provable encloser returned SERVFAIL. | Compare both proofs with pinned Technitium. Repeat with an integrated signed authority and cover child-apex and mixed parent/child proofs. | Should Rust reject a covering opt-out record alone as insufficient for DS NODATA? |
@@ -252,7 +259,7 @@ differences separately from compatibility matches.
 | S05-POS-EDE-ADMISSION | With a one-byte EDE, [Technitium](RESOLVER-POSITIVE-EDE.md) cached SERVFAIL for ten seconds. [Rust](resolver-positive-ede-native-a.json) stripped the diagnostic and cached A for 30 seconds. [Historical cache observations](ADMISSION-CACHE-OBSERVATION-92A7F45.md) and the [eight-daemon replay](admission-cache-608c18b5/report.json) cover publication and reuse. | Stale-state effects, other routes and wider Q027 controls. | Should Rust serve the positive answer without malformed EDE while retaining valid EDE 15? |
 | S05-STALE-REFERRAL | After an NS-only refresh, [Technitium](RESOLVER-STALE-REFERRAL.md) cached empty NOERROR. Rust served stale A with EDE 3 at TTL 10 then 9. The [observer](resolver-stale-referral-cache-13a8b0b.json) confirmed retention and [fresh replacement](resolver-stale-referral-recovery-13a8b0b.json) cleared retry in both deadline orders. | Cache-state coverage beyond the unscoped native UDP schedule. | Should Rust retain the stale A and retry state when a referral supplies neither an answer nor a covering SOA? |
 | S05-STALE-SCOPE | Rust preserves [disjoint entries](resolver-ecs-stale-zero-ttl-daemon-candidate-a.json) and invalidates contradictory overlaps after TTL-zero refresh. It [refetched `192.0.2.9`](resolver-stale-broad-fallback-native-current-a.json) after a broad refresh. For a changed CNAME, [Technitium](resolver-stale-cname-scope-reference.json) served the old answer `192.0.2.16` while [corrected Rust](resolver-stale-cname-scope-native-post-fix-a.json) waited for `192.0.2.99`. Both used `[1,2,1]` peer requests. [Broad-refresh](cache-state/stale_broad_fallback.json) and [changed-CNAME](cache-state/stale_cname_scope.json) snapshots confirmed removal before fresh publication.  [Pinned source review](cache-state/SOURCE-SELECTION.md) explains shortest-prefix selection before freshness and CNAME lookup within one scope bucket. | — | Should overlapping stale data be invalidated even when that delays the changed CNAME answer? |
-| S05-STALE-ZERO-DENIAL | The [UDP](signed-zero-denial/README.md) and [288-process encrypted comparisons](encrypted-zero-denial/README.md) cover both denials, ECS families and validation settings. Rust preserves TTL 0 and the caller prefix and removes overlapping broad state. Technitium returns TTL 30, echoes the capped prefix and retains expired broad and negative records. Both refetch covered data and keep the disjoint answer warm. | — | Which of TTL 0, the client prefix and overlapping-entry invalidation should Rust retain? |
+| S05-STALE-ZERO-DENIAL | The [UDP](signed-zero-denial/README.md) and [288-process encrypted comparisons](encrypted-zero-denial/README.md) cover both denials, ECS families and validation settings. Rust preserves TTL 0 and the caller prefix. The [unsigned UDP replay](integrated-forwarder-d91aae8d/README.md) confirmed removal of the covering entry across 16 publications. Technitium returns TTL 30, echoes the capped prefix and retains expired broad and negative records. Both refetch covered data and keep the disjoint answer warm. | — | Which of TTL 0, the client prefix and overlapping-entry invalidation should Rust retain? |
 | S05-STALE-ZERO-DENIAL-DO | Across the [signed UDP and encrypted routes](encrypted-zero-denial/README.md#results), nonvalidating original peer requests clear DO while Rust sets it and retains supplied proofs. Validating routes set DO and AD on both servers. Including DNSKEY warm-up, nonvalidating processes make five requests each; validating processes make 12 original versus 27 Rust requests. | — | Does shared signature storage justify setting DO on nonvalidating refreshes? |
 | S05-WAITER-CAP | The [native library replay](native-waiter-lifecycle-608c18b5/report.json) records limits 1/2/4/512, future cancellation and deadlines in 26 processes and 2,128 snapshots. The [original](original-waiter-lifecycle/README.md) reaches 513 attached callers. The [paired replay](waiter-deadlines-608c18b5/report.json) covers a 6,000 ms worker; the [default-worker replay](waiter-retry-deadlines-57dc821a/report.json) adds both late-EDNS orders and all caller transport pairings, with 56 matching paired replies. The survivor succeeds and warm reads add no peer request. | Original capacity beyond 513; other caller/worker expiry and all-callers-expired retry; daemon socket cancellation; representative mixed TCP/UDP load and structural coverage. | Should Rust enforce a bounded waiter count under overload? |
 | S05-INGRESS-PEER-CAP | Rust drops the seventeenth concurrent request from one source by default and allows a configured limit up to 128. Technitium admitted 51 tasks from one address in the one-worker trial. | — | Is the configurable default of 16 appropriate for high-concurrency sources? |
