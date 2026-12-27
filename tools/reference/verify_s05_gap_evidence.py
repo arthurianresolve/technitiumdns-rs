@@ -166,6 +166,22 @@ def validate_tc_regression(record):
             'TC regression substituted one binary for both revisions')
 
 
+def default_cache_binary(variant, *, current):
+    """Return a role-specific daemon hash from the pinned ordinary cache campaign."""
+    require(type(current) is bool and variant in ('stock', 'observer'), 'invalid cache build selection')
+    if current:
+        verify_group(ROOT, sorted(CURRENT.glob('*.json*')), CURRENT_SHA, 'default cache and UDP reuse')
+        records = json.loads(gzip.decompress((CURRENT / 'schedules.json.gz').read_bytes()))
+        require([record['suite'] for record in records] == list(SUITES), 'cache build schedules differ')
+        validate_runtime_source(records[0]['runtime_source'], ROOT, records[0]['source_commit'])
+    else:
+        verify_group(ROOT, sorted(FOLDER.glob('*.json')), ARCHIVE_SHA, 'historical cache and UDP evidence')
+        records = [json.loads((FOLDER / 'explicit_0net.json').read_bytes())]
+    hashes = {run['binary_sha256'] for record in records for run in record['runs'] if run['variant'] == variant}
+    require(len(hashes) == 1, 'cache build changed across schedules')
+    return hashes.pop()
+
+
 def verify_schedules(folder, current):
     if current:
         verify_group(ROOT, sorted(folder.glob('*.json*')), CURRENT_SHA, 'default cache and UDP reuse')

@@ -8,6 +8,7 @@ import subprocess
 
 from compare_resolver_views import expected_assemblies
 from replay_resolver_service import require
+from verify_s05_gap_evidence import default_cache_binary
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
@@ -61,7 +62,8 @@ def validate_original(record):
 
 def validate_rust(record, *, require_current=True):
     commit = record['source_commit']
-    require(record['schema'] == 1 and record['case'] == 'S05-FORWARD-004' and
+    require(type(record['schema']) is int and record['schema'] == (2 if require_current else 1) and
+            record['case'] == 'S05-FORWARD-004' and
             record['test'] == 's05_forward_004_padding_stays_on_the_encrypted_upstream_hop' and
             record['test_path'] == 'crates/tdnsd/tests/forwarding_config.rs' and
             record['rustc'].startswith('rustc 1.99.1 '), 'padding Rust case differs')
@@ -69,8 +71,17 @@ def validate_rust(record, *, require_current=True):
     require(record['test_sha256'] == hashlib.sha256(historical(commit, record['test_path'])).hexdigest() and
             record['cargo_lock_sha256'] == hashlib.sha256(historical(commit, 'Cargo.lock')).hexdigest(),
             'padding Rust test or lock source differs')
-    baseline = json.loads((ROOT / 'evidence/s05/cache-state/explicit_0net.json').read_bytes())['runs'][0]
-    require(record['daemon_sha256'] == baseline['binary_sha256'] and
+    if require_current:
+        path = 'tools/reference/capture_padding_regression.py'
+        require(record['collector_sha256'] == hashlib.sha256(historical(commit, path)).hexdigest() ==
+                hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), 'padding capture source differs')
+        trials = record['trials']
+        require(len({trial['pid'] for trial in trials}) == 2 and
+                all(type(trial['pid']) is int and trial['pid'] > 0 and
+                    trial['child'] != trial['parent'] and
+                    all(re.fullmatch(r'net:\[[0-9]+\]', trial[key]) for key in ('parent', 'child'))
+                    for trial in trials), 'padding regression isolation differs')
+    require(record['daemon_sha256'] == default_cache_binary('stock', current=require_current) and
             re.fullmatch('[a-f0-9]{64}', record['test_binary_sha256']) and record['isolated_target'] is True and
             set(record['build_logs_sha256']) == {'padding-clean-build.log', 'padding-clean-normal-build.log'} and
             all(re.fullmatch('[a-f0-9]{64}', digest) for digest in record['build_logs_sha256'].values()),
