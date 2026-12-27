@@ -81,6 +81,8 @@ The [client-admission replay at `1773846f`](../evidence/s03/multi-interface-udp/
 - `S04-EXPLAIN-001`. Block one name through two feeds, remove just one source and repeat with a warm cache. Check the decision, matching sources and number of answers or extended DNS errors (EDE) independently.
 - `S04-EXPLAIN-002`. Hold the blocked address fixed while varying group, explicit domain, list, regex and an allow exception. Compare A with and without EDNS and a separate TXT query. Toggle reporting. Record the winning rule, group and route internally and compare actual disclosure on the wire and in redacted S08 output.
 
+**Local saved policy.** Repeat both cases with [`tdnsd policy check`](../README.md#check-a-saved-filtering-policy). Inspect the effective rule even when wire reporting is disabled. Compare group selection on DS, ordered CNAME termination, unavailable feed failures and redacted output. Check zero resolver entries against positive serving controls and confirm that the process neither opens an upstream connection nor updates feed files. Keep this CLI extension separate from the original wire observations, S08 logs and S09 management surface.
+
 **Control.** Swap source labels while retaining the same answer. Fail attribution. Keep diagnostic traces test-only and use synthetic list URLs.
 
 ## Q024 · Configuration impact

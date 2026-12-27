@@ -39,6 +39,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse] [--forwarder-doq-reuse]
     [--forwarder-edns-padding] [--forwarder-adaptive-health JSON_PATH]\n\
     [--resolver-config JSON_PATH] [--authority-config JSON_PATH] [--authority-state DIR] [--authority-control]\n\
+    tdnsd policy check --help\n\
     tdnsd authority preview --state DIR --manifest JSON_PATH [--online] [--resolver-config JSON_PATH]\n\
     tdnsd authority approve --state DIR --manifest JSON_PATH --sha256 HEX --base-generation N\n\
         [--confirm-remove ZONE]... [--confirm-remove-view VIEW ZONE]... [--online] [--resolver-config JSON_PATH]";
@@ -498,6 +499,17 @@ fn classic_dns_address_arg(args: &mut impl Iterator<Item = String>) -> Result<So
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let mut raw_args = std::env::args().skip(1).peekable();
+    if raw_args.peek().is_some_and(|arg| arg == "policy") {
+        let Ok(args) = std::env::args_os()
+            .skip(2)
+            .map(|arg| arg.into_string())
+            .collect::<Result<Vec<_>, _>>()
+        else {
+            eprintln!("tdnsd: expected UTF-8 policy arguments");
+            return ExitCode::from(2);
+        };
+        return blocking::check::run(args.into_iter()).await;
+    }
     if raw_args.peek().is_some_and(|arg| arg == "authority") {
         raw_args.next();
         return match authority_command(raw_args) {

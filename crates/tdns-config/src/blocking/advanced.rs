@@ -209,7 +209,7 @@ impl RawAdvanced {
         } in self.listeners
         {
             if let ListenerEndpoint::Host { host, .. } = &mut endpoint {
-                if !valid_host(host) {
+                if !valid_listener_host(host) {
                     return Err(invalid("invalid Advanced Blocking listener hostname"));
                 }
                 host.make_ascii_lowercase();
@@ -243,7 +243,8 @@ impl RawAdvanced {
     }
 }
 
-fn valid_host(host: &str) -> bool {
+/// Hostname syntax shared by configured rules and local policy checks.
+pub fn valid_listener_host(host: &str) -> bool {
     host.len() <= 254
         && host
             .strip_suffix('.')

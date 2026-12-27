@@ -17,7 +17,9 @@ use hickory_proto::rr::{
     rdata::{A, AAAA, CNAME, TSIG, TXT, tsig::TsigAlgorithm},
 };
 use serde::Deserialize;
-use tdns_engine::blocking::{AdvancedGroup, AdvancedPolicy, CoreFeedPolicy, ReportSource};
+use tdns_engine::blocking::{
+    AdvancedGroup, AdvancedPolicy, CoreFeedPolicy, ReportSource, RuleSource, Verdict,
+};
 use tdns_engine::feeds::ManagedFeed;
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve};
 use tdns_policy::refresh::{FeedCache, Fetch, RefreshOutcome};
@@ -451,6 +453,58 @@ async fn replay(inputs: &str, reference: &str) {
             dispatcher =
                 dispatcher.with_advanced_policy(AdvancedPolicy::new(selector, groups, authority));
         }
+        // S04-EXPLAIN-001/002. Use the same admitted dispatcher, feed snapshots,
+        // peer counter and pinned question as the live exchange below.
+        let question = Datagram::decode(&from_hex(&expected.query_hex)).unwrap();
+        let explanation = dispatcher
+            .explain_policy(&question, ingress, None, &inputs.chain[1..])
+            .unwrap();
+        assert_eq!(entries.load(Ordering::Relaxed), 0, "offline {}", case.name);
+        let (verdict, index) = match case.id {
+            1722 => (Verdict::Pass, 2),
+            1721 | 1734 => (Verdict::Allow, 0),
+            1720 | 1725 | 1727 | 1728 | 1730 | 1733 => (Verdict::Allow, 1),
+            1732 => (Verdict::Allow, 2),
+            1719 => (Verdict::Block, 1),
+            1724 | 1738 | 1900..=1915 => (Verdict::Block, 0),
+            1717 | 1718 | 1723 | 1726 | 1729 | 1731 | 1735..=1737 => (Verdict::Block, 2),
+            id => panic!("missing CNAME expectation for {id}"),
+        };
+        assert_eq!(
+            (explanation.verdict, explanation.targets_checked),
+            (verdict, index),
+            "{}",
+            case.name
+        );
+        if verdict == Verdict::Pass {
+            assert!(explanation.matched.is_none());
+        } else {
+            let rule = explanation.matched.unwrap();
+            assert_eq!(rule.text, inputs.chain[index]);
+            if inputs.advanced.is_none() || matches!(case.id, 1731 | 1733) {
+                assert_eq!(rule.source, RuleSource::Core);
+                assert_eq!(rule.feed_ids, ["cname"]);
+            } else {
+                assert_eq!(rule.source, RuleSource::ExplicitDomain);
+                assert_eq!(
+                    explanation.group.unwrap().name,
+                    expected.selected_group.as_deref().unwrap()
+                );
+            }
+        }
+        let reference_reply = Message::from_vec(&from_hex(&expected.response_hex)).unwrap();
+        if verdict == Verdict::Block {
+            assert_eq!(
+                explanation.block_code,
+                Some(reference_reply.metadata.response_code)
+            );
+            assert_eq!(
+                explanation.block_answers + index,
+                reference_reply.answers.len()
+            );
+        } else {
+            assert_eq!(explanation.block_code, None);
+        }
         let answer = dispatcher
             .dispatch(ClientRequest::new(ingress, from_hex(&expected.query_hex)))
             .await
@@ -463,7 +517,7 @@ async fn replay(inputs: &str, reference: &str) {
         );
         assert_eq!(
             Message::from_vec(&answer).unwrap(),
-            Message::from_vec(&from_hex(&expected.response_hex)).unwrap(),
+            reference_reply,
             "client response for {}",
             case.name
         );
@@ -500,7 +554,13 @@ fn core_policy(case: &Case, url: &str, path: PathBuf, authority: BlockingSoa) ->
     let feed = ManagedFeed::open(source, path, FORMAT, 1024).unwrap();
     assert!(feed.rejected_cache().is_none());
     CoreFeedPolicy::new(
-        vec![(feed.subscribe(), ReportSource::PublicUrl(url.into()))],
+        vec![(
+            feed.subscribe(),
+            ReportSource::PublicUrl {
+                feed_id: "cname".into(),
+                url: url.into(),
+            },
+        )],
         authority,
     )
     .with_reporting(true)

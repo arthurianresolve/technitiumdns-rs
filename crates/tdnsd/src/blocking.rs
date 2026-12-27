@@ -1,6 +1,7 @@
 //! Activation and runtime scheduling of DNS blocking feeds.
 
 mod advanced;
+pub(crate) mod check;
 
 use std::collections::HashMap;
 use std::fs::{DirBuilder, File};
@@ -39,14 +40,23 @@ pub(crate) struct ActivePolicy {
 }
 
 pub(crate) struct Service {
+    snapshot: Snapshot,
+    downloader: FeedDownloader,
+}
+
+enum LoadMode {
+    Serve,
+    Inspect,
+}
+
+struct Snapshot {
     policy: ActivePolicy,
     feeds: Vec<(String, ManagedFeed)>,
-    downloader: FeedDownloader,
     interval: Duration,
 }
 
-impl Service {
-    pub(crate) fn load(path: &Path) -> io::Result<Self> {
+impl Snapshot {
+    fn load(path: &Path, mode: LoadMode) -> io::Result<Self> {
         let config = BlockingConfig::read(File::open(path)?)?;
         let authority = BlockingSoa::new(&config.server_name, config.ttl)
             .map_err(|_| invalid("invalid blocking server name"))?;
@@ -59,7 +69,10 @@ impl Service {
                     let label = text.parse::<FeedUrl>().map_err(invalid)?;
                     let label = label.report_label().ok_or_else(||
                         invalid("blocking report URL must be at most 1024 bytes and have no query string"))?;
-                    ReportSource::PublicUrl(label.to_owned())
+                    ReportSource::PublicUrl {
+                        feed_id: source.id.clone(),
+                        url: label.to_owned(),
+                    }
                 }
                 None => ReportSource::FeedId(source.id.clone()),
             };
@@ -68,7 +81,7 @@ impl Service {
         let advanced = config.advanced.map(PreparedPolicy::compile).transpose()?;
         let parent = path.parent().unwrap_or_else(|| Path::new("."));
         let cache = parent.join(config.cache_directory);
-        if !sources.is_empty() {
+        if matches!(mode, LoadMode::Serve) && !sources.is_empty() {
             DirBuilder::new()
                 .recursive(true)
                 .mode(0o700)
@@ -79,7 +92,9 @@ impl Service {
         let mut scoped = HashMap::new();
         for (id, url, format, report) in sources {
             let feed = ManagedFeed::open(url, cache.join(&id), format, MAX_FEED_BYTES)?;
-            if let Some(error) = feed.rejected_cache() {
+            if matches!(mode, LoadMode::Serve)
+                && let Some(error) = feed.rejected_cache()
+            {
                 eprintln!("tdnsd: blocking feed {id} rejected its cached file: {error}");
             }
             let subscription = (feed.subscribe(), report);
@@ -90,7 +105,6 @@ impl Service {
             }
             feeds.push((id, feed));
         }
-        let downloader = FeedDownloader::new(FETCH_TIMEOUT).map_err(io::Error::other)?;
         let advanced = advanced
             .map(|groups| groups.activate(&scoped, authority.clone()))
             .transpose()?;
@@ -103,8 +117,16 @@ impl Service {
                 advanced,
             },
             feeds,
-            downloader,
             interval: config.interval,
+        })
+    }
+}
+
+impl Service {
+    pub(crate) fn load(path: &Path) -> io::Result<Self> {
+        Ok(Self {
+            snapshot: Snapshot::load(path, LoadMode::Serve)?,
+            downloader: FeedDownloader::new(FETCH_TIMEOUT).map_err(io::Error::other)?,
         })
     }
 
@@ -115,11 +137,11 @@ impl Service {
     ) -> ActivePolicy {
         let downloader = Arc::new(self.downloader);
         let permits = Arc::new(Semaphore::new(MAX_FETCHES));
-        for (id, feed) in self.feeds {
+        for (id, feed) in self.snapshot.feeds {
             let downloader = Arc::clone(&downloader);
             let permits = Arc::clone(&permits);
             let stop = stop.clone();
-            let interval = self.interval;
+            let interval = self.snapshot.interval;
             services.spawn(async move {
                 tokio::select! {
                     biased;
@@ -128,7 +150,7 @@ impl Service {
                 }
             });
         }
-        self.policy
+        self.snapshot.policy
     }
 }
 

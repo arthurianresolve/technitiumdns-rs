@@ -29,7 +29,7 @@ use crate::blocking::ActivePolicy;
 use crate::forwarding::{Peer, Prepared, TargetKey};
 use crate::wait_for_shutdown;
 
-const CLIENT_UDP_PAYLOAD: u16 = 1232;
+pub(crate) const CLIENT_UDP_PAYLOAD: u16 = 1232;
 
 #[derive(Default)]
 pub(crate) struct Config {
@@ -610,6 +610,36 @@ pub(crate) struct ResolverConfig {
     pub(crate) cache_entries: NonZeroUsize,
 }
 
+fn client_admitted(clients: &[IpNet], peer: IpAddr) -> bool {
+    let ip = peer.to_canonical();
+    clients.iter().any(|network| network.contains(&ip))
+}
+
+/// Build the same filtering path as a policy-only listener, with no authority,
+/// resolver, forwarding route, socket or background service.
+pub(crate) fn check_policy(
+    policy: ActivePolicy,
+    query: &Datagram,
+    ingress: Ingress,
+    listener_name: Option<&tdns_transport::ListenerName>,
+    targets: &[String],
+) -> io::Result<tdns_engine::blocking::Explanation> {
+    let mut dispatcher = Dispatcher::new(
+        Unconfigured,
+        None::<ConfiguredResolver>,
+        move |request: Ingress| client_admitted(&policy.clients, request.peer.ip()),
+        CLIENT_UDP_PAYLOAD,
+    )?
+    .without_resolver();
+    if let Some(core) = policy.core {
+        dispatcher = dispatcher.with_core_feed_policy(core);
+    }
+    if let Some(advanced) = policy.advanced {
+        dispatcher = dispatcher.with_advanced_policy(advanced);
+    }
+    dispatcher.explain_policy(query, ingress, listener_name, targets)
+}
+
 pub(crate) fn start(
     listeners: Vec<Listener>,
     services: &mut JoinSet<io::Result<()>>,
@@ -744,9 +774,7 @@ pub(crate) fn start(
             routes: route_peers,
         },
         move |ingress: Ingress| {
-            clients
-                .iter()
-                .any(|network| network.contains(&ingress.peer.ip().to_canonical()))
+            client_admitted(&clients, ingress.peer.ip())
                 || (default_loopback && ingress.peer.ip().is_loopback())
         },
         CLIENT_UDP_PAYLOAD,
@@ -806,9 +834,7 @@ pub(crate) fn start_native(
         authority,
         service,
         move |ingress: Ingress| {
-            let ip = ingress.peer.ip().to_canonical();
-            let admitted =
-                |networks: &Vec<ipnet::IpNet>| networks.iter().any(|net| net.contains(&ip));
+            let admitted = |networks: &Vec<IpNet>| client_admitted(networks, ingress.peer.ip());
             match &clients {
                 Some(allowed) => {
                     admitted(allowed) && blocking_clients.as_ref().is_none_or(admitted)

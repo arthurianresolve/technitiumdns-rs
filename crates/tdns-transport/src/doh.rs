@@ -153,18 +153,25 @@ pub(crate) fn max_headers(limits: IngressLimits) -> u32 {
 }
 
 pub(crate) fn listener_name(uri: &Uri) -> Option<ListenerName> {
-    let authority = uri.authority()?;
-    let host = authority.host();
-    let suffix = authority.as_str().strip_prefix(host)?;
-    let port = if suffix.is_empty() {
-        443
-    } else {
-        suffix.strip_prefix(':')?.parse().ok()?
-    };
-    Some(ListenerName::Https {
-        host: host.into(),
-        port,
-    })
+    ListenerName::from_authority(uri.authority()?)
+}
+
+impl ListenerName {
+    /// Use the request authority's port for policy selection. HTTPS defaults to 443
+    /// even when the local listener is bound to another port.
+    pub fn from_authority(authority: &http::uri::Authority) -> Option<Self> {
+        let host = authority.host();
+        let suffix = authority.as_str().strip_prefix(host)?;
+        let port = if suffix.is_empty() {
+            443
+        } else {
+            suffix.strip_prefix(':')?.parse().ok()?
+        };
+        Some(ListenerName::Https {
+            host: host.into(),
+            port,
+        })
+    }
 }
 
 pub(crate) enum WireBody {

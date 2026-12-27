@@ -13,6 +13,7 @@ use serde::Deserialize;
 
 pub use advanced::{
     AdvancedBlocking, BlockingGroup, BlockingResponse, GroupFeed, ListenerEndpoint,
+    valid_listener_host,
 };
 
 const MAX_CONFIG_BYTES: u64 = 128 * 1024;

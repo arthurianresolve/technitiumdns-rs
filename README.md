@@ -363,6 +363,44 @@ Rust regular expressions. Unsupported syntax such as lookaround rejects an
 update so the daemon can keep serving the previous valid feed.
 [Regex replay and limits](evidence/s04/ADVANCED-REGEX-REFERENCE.md)
 
+### Check a saved filtering policy
+
+```sh
+tdnsd policy check --blocking-config policy.json \
+  --client 127.0.0.1 --listener 127.0.0.1:853 \
+  --transport dot --listener-name filter.example \
+  --name child.blocked.example --type A --edns
+```
+
+The command evaluates one recursive IN question against the blocking file and
+its saved feeds. It assumes local authority returned a miss. It uses the
+blocking file's client list and the serving dispatcher's rule selection.
+It does not load a separate resolver ACL, consult live authority, read the
+DNS answer cache, refresh feeds, send a DNS query or change saved state.
+The result describes the files read during this invocation. A running daemon
+may already have another version in memory.
+
+Use the destination address and port for `--listener`. Transport defaults to
+`udp`. Use `--listener-name` for the TLS server name on `dot` or `doq`, or
+the HTTPS authority on `doh2` or `doh3` (default port 443). Omit it for
+`udp`, `tcp` or an absent name. Query names use ASCII labels. Supply up to
+16 `--cname TARGET` arguments in answer order to model the leading aliases of
+an unsigned reply. An allow or block ends the check at that name.
+
+The version 1 JSON result distinguishes `client_denied`, UDP ANY `truncate`,
+`pass` (no matching rule), `allow` (explicit exception) and `block`.
+`selector` describes the Advanced Blocking group consulted. `rule_source`
+identifies the winning rule, including a core rule that beat an Advanced
+block. `block` reports the synthesized RCODE, answer count and EDE count
+before adding aliases or fitting the reply to a transport. A saved feed due
+for refresh remains usable and is counted in `feeds_due_for_refresh`.
+Missing or rejected feeds fail the command with no verdict.
+
+Default output omits query names, addresses, group names, rule text and feed
+IDs. Add `--show-rule` only for private inspection of the group, matching
+rule and ordered feed IDs. Neither mode emits download or reporting URLs.
+Command-line arguments can be visible in shell history and process listings.
+
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.
