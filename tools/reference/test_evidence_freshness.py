@@ -38,6 +38,28 @@ class FreshnessTests(unittest.TestCase):
     def result(self, **kwargs):
         return assess(self.root, self.registry, **kwargs)['campaigns'][0]
 
+    def test_self_recording_baseline_preserves_all_other_input_checks(self):
+        path = self.root / evidence_freshness.REGISTRY_PATH
+        path.parent.mkdir()
+        campaign = self.registry['campaigns'][0]
+        campaign['inputs'].append('evidence')
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        campaign['baseline'] = self.git('rev-parse', 'HEAD').strip()
+        path.write_text(json.dumps(self.registry))
+        self.assertIn(evidence_freshness.REGISTRY_PATH, self.result()['uncommitted'])
+        self.commit()
+        result = self.result()
+        self.assertEqual(result['status'], 'unchanged_inputs')
+        self.assertEqual(result['baseline_update'], evidence_freshness.REGISTRY_PATH)
+        (path.parent / 'observations').write_text('new capture')
+        self.commit()
+        self.assertEqual(self.result()['changed'], ['evidence/observations'])
+        campaign['checker'] = 'another checker'
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        self.assertIn(evidence_freshness.REGISTRY_PATH, self.result()['changed'])
+
     def test_equal_commits_and_unrelated_document_changes(self):
         self.assertEqual(self.result()['status'], 'unchanged_inputs')
         (self.root / 'notes.md').write_text('unrelated')

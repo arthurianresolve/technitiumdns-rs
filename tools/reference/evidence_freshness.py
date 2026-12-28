@@ -10,7 +10,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = ROOT / 'evidence/campaign-inputs.json'
+REGISTRY_PATH = 'evidence/campaign-inputs.json'
+REGISTRY = ROOT / REGISTRY_PATH
 
 
 def git(root, *args):
@@ -29,6 +30,28 @@ def paths(items):
                 or any(part in ('', '.', '..') for part in path.split('/'))):
             raise ValueError('input paths must be literal repository-relative paths')
     return items
+
+
+def only_self_baseline_changed(root, baseline, candidate, campaign):
+    """Recognize a committed update of this campaign's own registry pointer.
+
+    A campaign covering the entire evidence directory also covers the registry
+    that names its replay. Require exact agreement on all other registry data.
+    Working-tree edits are always reported separately.
+    """
+    before = git(root, 'show', f'{baseline}:{REGISTRY_PATH}')
+    after = git(root, 'show', f'{candidate}:{REGISTRY_PATH}')
+    rows = [row for row in json.loads(before)['campaigns'] if row['id'] == campaign['id']]
+    if len(rows) != 1 or campaign['baseline'] != baseline:
+        return False
+    old = rows[0].get('baseline')
+    if not isinstance(old, str) or old == baseline:
+        return False
+    rows[0]['baseline'] = baseline
+    # Compare bytes as well as the row so unrelated edits cannot disappear.
+    return (rows[0] == campaign and campaign in json.loads(after)['campaigns']
+            and before.replace(json.dumps(old).encode(), json.dumps(baseline).encode(), 1) == after)
+
 
 
 def assess(root, registry, candidate='HEAD', *, working_tree=True):
@@ -66,6 +89,11 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
                    and path.encode() not in tracked(candidate)
                    and not (working_tree and (root / path).exists())]
         changed = sorted(names('diff', '--name-only', '-z', baseline, candidate, '--', *inputs))
+        self_update = (REGISTRY_PATH in changed and REGISTRY_PATH.encode() in tracked(baseline)
+                       and REGISTRY_PATH.encode() in tracked(candidate)
+                       and only_self_baseline_changed(root, baseline, candidate, campaign))
+        if self_update:
+            changed.remove(REGISTRY_PATH)
         uncommitted = []
         if working_tree:
             # Compare directly with the selected commit, including staged changes.
@@ -80,6 +108,7 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
             'baseline': baseline, 'candidate': candidate, 'changed': changed,
             'uncommitted': uncommitted, 'missing_inputs': missing,
             'checker': campaign['checker'],
+            **({'baseline_update': REGISTRY_PATH} if self_update else {}),
             'status': 'requalification_required' if changed or uncommitted or missing else 'unchanged_inputs',
         })
     return {'schema': 1, 'candidate': candidate, 'working_tree_checked': working_tree,

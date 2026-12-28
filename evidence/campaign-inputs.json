@@ -824,6 +824,7 @@
         "evidence/s05/dname-resolution/after-handoff-6f3bb89a.json.gz",
         "evidence/s05/denial-handoff/84ffeb64-report.json.gz",
         "evidence/s05/denial-handoff/88da9372-report.json.gz",
+        "evidence/s05/denial-handoff/36937aa4-report.json.gz",
         "evidence/s05/denial-handoff/fc809037-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
@@ -853,6 +854,7 @@
         "evidence/s05/insecure-child-control/88da9372-report.json.gz",
         "evidence/s05/RFC8198-REVIEW-CORPUS.json",
         "evidence/s05/insecure-child-control/0ffdc971-report.json.gz",
+        "evidence/s05/insecure-child-control/36937aa4-report.json.gz",
         "evidence/s05/insecure-child-control/0ffdc971-build.json"
       ],
       "checker": "tools/reference/verify_insecure_child.py"
