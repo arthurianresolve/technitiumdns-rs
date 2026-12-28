@@ -165,9 +165,9 @@ def question(case, ident, *, name=None, cd=False, do=True, ad=False, payload=123
     return query
 
 
-def trial(binary, case, ordinal):
+def trial(binary, case, ordinal, *, iterations=501):
     suffix = case['case_suffix']
-    fixture = generate(case)
+    fixture = generate(case, iterations=iterations)
     evidence = fixture_record(fixture)
     limits = dict(workers=1, queue=0, waiters=2, entries=8, cache_bytes=32768,
                   client_ms=1200, worker_ms=5000, failure_secs=1)
@@ -336,6 +336,13 @@ def capture(binary, output):
                 print(order, case['case_suffix'], [(r['phase'], r['rcode'], bool(r['flags'] & dns.flags.AD),
                                                   len(r['peer'])) for r in row['replies']], flush=True)
         report['passes'].append(dict(order=order, rows=rows))
+    # The corpus row covers 501. Bracket both validation thresholds in
+    # fresh daemons without changing the historical 26-question schedule.
+    limit, = (case for case in schedule() if case['case_suffix'] == 'iteration-policy-limit')
+    report['iteration_boundaries'] = []
+    for order, counts in orders([0, 99, 100, 101, 499, 500, 501]):
+        rows = [trial(binary, limit, index, iterations=count) for index, count in enumerate(counts)]
+        report['iteration_boundaries'].append(dict(order=order, rows=rows))
     require(source == provenance('denial', binary), 'Q040 inputs changed during capture')
     require(all('local_authority' in reply and 'local_after' in reply and 'local_client' in reply
                 for current in report['passes'] for row in current['rows'] for reply in row['replies']),
