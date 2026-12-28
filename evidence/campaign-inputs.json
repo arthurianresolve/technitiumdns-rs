@@ -171,7 +171,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "d94506ee7178c21b876438645e2bd5d3d92cba1f",
+      "baseline": "f70e609485278298136dbf6a8dd4375c0f440fa6",
       "inputs": [
         "crates",
         "vendor",

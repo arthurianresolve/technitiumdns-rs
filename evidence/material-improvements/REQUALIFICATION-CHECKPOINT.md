@@ -1,5 +1,29 @@
 # Requalification checkpoint
 
+## Signed denials across adjacent queries
+
+The [MI-022 replay](../s05/minimized-cache/README.md) at `f9919b53` covered
+52 questions and 52 local authority controls across four daemon processes.
+All 32 warm queries preserved their signed records without peer traffic.
+The sibling A lookup succeeded after NS NODATA. The 22 isolated condition
+profiles reconstructed from raw counters and passed 22 ordinary controls.
+The seven proposed pairs await independent review.
+
+At `f70e6094`, 63 focused checks passed, including 30 rejection controls for
+the new reports. A preliminary MSRV filter reused a test executable from
+the adapter pilot. After removing that executable, the two focused tests
+passed without the extra probe. An empty target directory confirmed 151
+passing resolver library tests and one ignored release timing benchmark.
+The published condition profiles used their own isolated build directories.
+
+The [integrated forwarding checker](../../tools/reference/verify_integrated_forwarder.py)
+passed after the five tool changes. Only that campaign advances its baseline.
+The 13 paired cache schedules, both signed integrated runs, 12 plain-retry
+processes and 16 encrypted-padding replies also verified. The broad verifier
+passed Q045 and forwarding, then stopped at the S03 transport inventory
+because its recorded runtime differs. The other 23 registered campaigns
+still require requalification.
+
 ## Iterative recovery after unsolicited ECS
 
 The [recovery replay](../s05/iterative-recovery/README.md) at `ea623317`
