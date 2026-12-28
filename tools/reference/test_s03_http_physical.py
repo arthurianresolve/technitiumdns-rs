@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import TRANSPORT, recorded_runtime
+from runtime_test_fixture import REQUALIFIED, recorded_runtime
 import runtime_source
 
 import s03_physical_profile as physical
@@ -15,7 +15,7 @@ import verify_s03_http_physical as verifier
 class PhysicalCounterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(TRANSPORT, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(REQUALIFIED, 's03_mapping_dispositions'))
         cls.report = json.loads(verifier.REPORT.read_bytes())
         cls.metadata, disposition, _ = verifier.capture.bindings()
         cls.mapping = disposition['functions'][cls.report['symbol']]['live_mapping']

@@ -1,0 +1,82 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-fuzz-run.v2",
+  "case_id": "S03-UDP-002",
+  "source_commit": "1ae0e49c8174ca8eae70eb483a6b864b7c1bfc93",
+  "runtime_source": {
+    "crates": "dce8d512029ff3455270695569d86ecec395d21f",
+    "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03"
+  },
+  "inputs_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "fuzz/Cargo.toml": "09305124793d0d0f93aef558cc6bb039eabbbae64d4789a64a68f9504189d032",
+    "fuzz/Cargo.lock": "f6cc4d3b03aa575be9d59d5ada123f7fb2f582a970f6458fda056cb51cfca77c",
+    "fuzz/fuzz_targets/udp_response_budget.rs": "94443a7af0224407615c4cba28d658e26b9339e8e0fba037e99ddf9de4b03b0e",
+    "fuzz/udp-budget.tsv": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346",
+    "fuzz/udp-response-budget-dnssec.tsv": "e2bcf01e8057e2e41cf3ab1b865314a01555b48c9fac6984350b78635cd001a7",
+    "fuzz/seed_corpus.py": "88b820622295fa9ef0004a19b92f901d993e0ddcb3579f9d79e15a634beff671",
+    "fuzz/udp_budget_cases.py": "eb7ca4568b3230f0c7fad8e2b0a2351066f047e1ec830661e2c26c420ccb5e9c",
+    "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+    "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+    "fuzz/udp-response-budget-regressions.tsv": "636910081ee2d73ce358052998d620bb5e94452bbde25385b64433afb8c1b6b7"
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "native_compiler": {
+    "cc": "cc (Debian 14.2.0-19) 14.2.0",
+    "cxx": "c++ (Debian 14.2.0-19) 14.2.0",
+    "kernel": "Linux 6.12.122+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15) x86_64",
+    "cc_environment_override": false,
+    "cxx_environment_override": false
+  },
+  "cargo_fuzz": "cargo-fuzz 0.13.2",
+  "seed_corpus": {
+    "cases": 109,
+    "bytes": 72981,
+    "minimum_case_bytes": 45,
+    "maximum_case_bytes": 4102,
+    "fixture_sha256": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346"
+  },
+  "regression_corpus": {
+    "cases": 5,
+    "bytes": 18064,
+    "minimum_case_bytes": 981,
+    "maximum_case_bytes": 7630,
+    "fixture_sha256": "24ba8d0fcde5489d79126d354957bb4fdd475e03767f81b5d41c3a450390242a"
+  },
+  "build_jobs": 1,
+  "execution_environment": {
+    "cargo_profile_release_debug": "0",
+    "cargo_incremental": "0",
+    "asan_build_target": "external temporary build volume; path omitted"
+  },
+  "runs": [
+    {
+      "command": "CARGO_BUILD_JOBS=1 cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget <synthetic-corpus> -- -runs=10000 -max_len=8192 -seed=20261221",
+      "toolchain": "1.99.1",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+      "sanitizer": "none",
+      "executions": 10000,
+      "max_len_bytes": 8192,
+      "seed": 20261221,
+      "result": "completed; no crash or target failure",
+      "native_exit": 0,
+      "fuzzer_binary_sha256": "bdf6e84845bf3716dc6d733066eba7dc03f8c9390b5130e0cc864b1e73e437a5",
+      "captured_log_sha256": "95c52e1e4852f302f9d42de7d412c09e812dfd8bc29f1f504e54956adfe48249"
+    },
+    {
+      "command": "CARGO_BUILD_JOBS=1 cargo +nightly-2026-11-09 fuzz run --fuzz-dir fuzz --sanitizer address udp_response_budget <synthetic-corpus> -- -runs=100000 -max_len=8192 -seed=20261221",
+      "toolchain": "nightly-2026-11-09",
+      "rustc": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+      "sanitizer": "address",
+      "executions": 100000,
+      "max_len_bytes": 8192,
+      "seed": 20261221,
+      "result": "completed; no crash or AddressSanitizer report",
+      "native_exit": 0,
+      "fuzzer_binary_sha256": "dc7634b25494839ccb8797145e6c33a85ee415310718c3bdffc6c172ae158756",
+      "captured_log_sha256": "01e1a70980ff75ae06cce6f03502764e6d3e4025acafa313e907febb8befa074"
+    }
+  ],
+  "scope": "Bounded executions over the public UDP response encoder. The record includes the dedicated fuzz Cargo.lock and is not exhaustive proof over all inputs."
+}

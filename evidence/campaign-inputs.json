@@ -86,7 +86,9 @@
         "evidence/s05/waiter-deadlines-encrypted-refresh/inputs.json",
         "evidence/s05/waiter-deadlines-d91aae8d/inputs.json",
         "evidence/s05/waiter-deadlines-a7330b6f/inputs.json",
-        "evidence/s05/waiter-deadlines-68dc24e0/inputs.json"
+        "evidence/s05/waiter-deadlines-68dc24e0/inputs.json",
+        "evidence/s06/native-integration-1ae0e49c/report.json",
+        "evidence/s05/waiter-deadlines-fc809037/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -162,7 +164,10 @@
         "evidence/s05/waiter-deadlines-a7330b6f/inputs.json",
         "evidence/s05/forwarding-index-68dc24e0/report.json",
         "evidence/s05/forwarding-index-68dc24e0/inputs.json",
-        "evidence/s05/waiter-deadlines-68dc24e0/report.json"
+        "evidence/s05/waiter-deadlines-68dc24e0/report.json",
+        "evidence/s05/forwarding-index-1ae0e49c/inputs.json",
+        "evidence/s05/forwarding-index-1ae0e49c/report.json",
+        "evidence/s05/waiter-deadlines-fc809037/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py"
     },
@@ -430,7 +435,10 @@
         "evidence/s05/waiter-deadlines-d91aae8d/inputs.json",
         "evidence/s05/waiter-deadlines-a7330b6f/inputs.json",
         "evidence/s05/waiter-retry-deadlines-68dc24e0/inputs.json",
-        "evidence/s05/waiter-deadlines-68dc24e0/inputs.json"
+        "evidence/s05/waiter-deadlines-68dc24e0/inputs.json",
+        "evidence/s05/waiter-retry-deadlines-17dca879/report.json",
+        "evidence/s05/waiter-retry-deadlines-17dca879/inputs.json",
+        "evidence/s05/waiter-deadlines-fc809037/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
@@ -482,7 +490,10 @@
         "evidence/s05/waiter-deadlines-d91aae8d/inputs.json",
         "evidence/s05/waiter-deadlines-a7330b6f/inputs.json",
         "evidence/s05/doq-views-68dc24e0/inputs.json",
-        "evidence/s05/waiter-deadlines-68dc24e0/inputs.json"
+        "evidence/s05/waiter-deadlines-68dc24e0/inputs.json",
+        "evidence/s05/doq-views-1ae0e49c/inputs.json",
+        "evidence/s05/doq-views-1ae0e49c/report.json",
+        "evidence/s05/waiter-deadlines-fc809037/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
@@ -543,7 +554,11 @@
         "evidence/s05/native-waiter-lifecycle-a7330b6f/inputs.json",
         "evidence/s05/cache-maintenance-68dc24e0/inputs.json",
         "evidence/s05/waiter-deadlines-68dc24e0/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-68dc24e0/inputs.json"
+        "evidence/s05/native-waiter-lifecycle-68dc24e0/inputs.json",
+        "evidence/s05/cache-maintenance-1ae0e49c/inputs.json",
+        "evidence/s05/cache-maintenance-1ae0e49c/report.json",
+        "evidence/s05/waiter-deadlines-fc809037/report.json",
+        "evidence/s05/native-waiter-lifecycle-1a97c394/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py"
     },
@@ -903,7 +918,8 @@
         "tools/reference",
         "tools/decision-coverage",
         "evidence/s04",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971"
       ],
       "checker": "tools/reference/verify_current_policy.py"
     },
@@ -1004,7 +1020,17 @@
         "evidence/s03/udp-boundaries/requalification-32c54850",
         "evidence/s03/udp-boundaries/requalification-19168fe9",
         "evidence/s03/udp-boundaries/requalification-a4cabdf6",
-        "evidence/s03/udp-boundaries/requalification-0b2a9628"
+        "evidence/s03/udp-boundaries/requalification-0b2a9628",
+        "evidence/s03/udp-boundaries/requalification-1ae0e49c",
+        "evidence/s03/udp-boundaries/requalification-41935687",
+        "evidence/s03/udp-boundaries/requalification-d023ef45",
+        "evidence/s03/udp-boundaries/requalification-e982e839",
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },

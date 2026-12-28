@@ -112,7 +112,8 @@ def validate(report, baseline):
 def verify_policy_decisions(root, historical):
     archive = root / 'evidence/s04/current'
     prior = root / 'evidence/s04/policy-68dc24e0'
-    current = root / 'evidence/s04/policy-ef475e9c'
+    saved = root / 'evidence/s04/policy-ef475e9c'
+    current = root / 'evidence/s04/policy-1ae0e49c'
     require({p.name for p in archive.glob('*.json')} == {p.name for p in historical},
             'archived S04 decision set differs')
     require({p.name for p in current.glob('*.json')} == {p.name for p in historical}, 'S04 refresh set differs')
@@ -121,8 +122,10 @@ def verify_policy_decisions(root, historical):
         updated = json.loads((current / path.name).read_bytes())
         previous = json.loads((archive / path.name).read_bytes())
         before_check = json.loads((prior / path.name).read_bytes())
-        require(updated['commit'] == 'ef475e9c47dd91a564fa4f7c237122b8b23b7d5d',
+        saved_policy = json.loads((saved / path.name).read_bytes())
+        require(updated['commit'] == '1ae0e49c8174ca8eae70eb483a6b864b7c1bfc93' and
+                saved_policy['commit'] == 'ef475e9c47dd91a564fa4f7c237122b8b23b7d5d',
                 'S04 policy profiles require the same measured source')
-        for report in (baseline, previous, before_check, updated):
+        for report in (baseline, previous, before_check, saved_policy, updated):
             checked_sources(root, report, report is updated)
             validate(report, baseline)

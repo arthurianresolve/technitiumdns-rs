@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = 'acd444a6bb9311b5eb648143b10786425954c7d8'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 FORWARDER = 'b7d30bf984c792b6e341b38e148c3a877686eb9f'
-TRANSPORT = 'd67f71fea620d818e85e08d66bad8ab4c669bcfa'
+REQUALIFIED = 'fc284ee9c65d6ba782db2556acb29aa59e565dec'
 
 
 @cache

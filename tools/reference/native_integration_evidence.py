@@ -44,13 +44,15 @@ PRE_EXPIRY = ROOT / 'evidence/s06/native-integration-a0e0db54'
 PRE_EXPIRY_SHA = '5cd30a0782cdff25058da7e56443c7ac8c9dde8286b93c633f41558f5aec146a'
 PRE_Q046 = ROOT / 'evidence/s06/native-integration-1024c3eb'
 PRE_Q046_SHA = '72526aab6bf3b1f41744ec99f96bbb5ab11d781f229f3b0a037d8f857efce52d'
-FOLDER = ROOT / 'evidence/s06/native-integration-68dc24e0'
+PRE_SHUTDOWN = ROOT / 'evidence/s06/native-integration-68dc24e0'
+PRE_SHUTDOWN_SHA = '595566872d2a7baa818e7951e12aa23657e5621900e2f132c31af2c9c2b11771'
+FOLDER = ROOT / 'evidence/s06/native-integration-1ae0e49c'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 SELF = 'tools/reference/native_integration_evidence.py'
 PREVIOUS_SHA = 'f2190040359f419a8b8467c0758fb0e87458a97177c12364e737a18a7a4deafc'
 ACCOUNTING_SHA = '1eaefe9e1faeea251d97ac8529df1e1fb0b07fbc24fa4553aa3140381521a0ab'
 MATERIAL_SHA = 'cdc7bcf04dd4ebbf95c42e57c4322c8c8980de7530dc18536109781ddd5318f3'
-GROUP_SHA = '595566872d2a7baa818e7951e12aa23657e5621900e2f132c31af2c9c2b11771'
+GROUP_SHA = 'ff5b5ddd9ce5220ac97b83b1aca2521dcfce813ab18f3a13c7042d3df65d619b'
 CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
 PROFILES = ('routes', 'referrals', 'routes', 'referrals')
 SOURCES = (SELF, PARENT,
@@ -316,7 +318,8 @@ def verify():
             (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA),
             (PRE_RESOURCE, PRE_RESOURCE_SHA),
             (PRE_TTL, PRE_TTL_SHA),
-            (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA)):
+            (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA),
+            (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 38,

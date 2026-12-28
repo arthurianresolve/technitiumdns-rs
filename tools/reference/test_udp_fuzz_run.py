@@ -34,7 +34,7 @@ class UdpFuzzRunTests(unittest.TestCase):
         result = verify(self.report)
         self.assertEqual(result['case'], 'S03-UDP-002')
         self.assertEqual(result['seed_cases'], 109)
-        self.assertEqual(result['regression_seed_cases'], 3)
+        self.assertEqual(result['regression_seed_cases'], 5)
         self.assertEqual(result['executions'], 110000)
         self.assertEqual(result['qualification_credit'], 0)
 

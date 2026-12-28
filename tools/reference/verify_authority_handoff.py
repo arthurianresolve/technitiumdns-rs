@@ -165,6 +165,10 @@ def check_route(row, profile):
 
 
 def validate(record, *, require_current=True, archived=False):
+    """Bind authority replies and reload trials to the daemon that produced them.
+
+    Archived runs preserve the earlier routing observations. Only the current
+    cohort can qualify a candidate, and its runtime inputs must still match."""
     require(not archived or not require_current, 'archived authority handoff cannot qualify current source')
     equal(record['schema'], 1, 'handoff schema differs')
     equal(record['role'], 'authority', 'handoff role differs')

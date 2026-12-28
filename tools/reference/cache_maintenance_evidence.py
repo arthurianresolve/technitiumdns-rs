@@ -41,7 +41,9 @@ PRE_EXPIRY = ROOT / 'evidence/s05/cache-maintenance-a0e0db54'
 PRE_EXPIRY_SHA = '209b72410426ab1bd53bb7f8deff81448092dd9fbeecd3340e1184748655922e'
 PRE_Q046 = ROOT / 'evidence/s05/cache-maintenance-1024c3eb'
 PRE_Q046_SHA = 'c1e2efe3f64f7c26f4d5258e74198199730a60539da1a60193d73d568a49231d'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-68dc24e0'
+PRE_SHUTDOWN = ROOT / 'evidence/s05/cache-maintenance-68dc24e0'
+PRE_SHUTDOWN_SHA = '4ae9d5f95e54406af082321300bd2f504d180568f7a9871c0ff8a7749a18083b'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-1ae0e49c'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -50,7 +52,7 @@ SELF = 'tools/reference/cache_maintenance_evidence.py'
 PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
 ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 MATERIAL_SHA = 'e6669e16a69859609c9e459fd0f0da1669691a88b7745bcbb05d398e40df358a'
-GROUP_SHA = '4ae9d5f95e54406af082321300bd2f504d180568f7a9871c0ff8a7749a18083b'
+GROUP_SHA = '262d52a5a05bbc8f4b6835b19492c26976f9ea869508983eeec28f65e08d5ac5'
 TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -305,7 +307,8 @@ def verify():
             (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA),
             (PRE_RESOURCE, PRE_RESOURCE_SHA),
             (PRE_TTL, PRE_TTL_SHA),
-            (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA)):
+            (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA),
+            (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 8,

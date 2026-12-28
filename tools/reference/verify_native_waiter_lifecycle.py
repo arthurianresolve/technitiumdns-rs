@@ -79,6 +79,10 @@ def validate_rows(row):
 
 
 def validate(record, *, require_current=True):
+    """Verify stock and observer builds against the same pinned resolver tests.
+
+    The test-only observer exposes waiter transitions. Rebuild its overlay from
+    the recorded source so a substituted stock binary cannot supply those observations."""
     frozen = case.spec()
     require((record['schema'], record['case'], record['schedule']) == (1, frozen['case'], frozen['schedule']),
             'native waiter campaign identity differs')

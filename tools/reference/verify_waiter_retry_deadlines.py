@@ -25,8 +25,9 @@ ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-74d2b654'] = '5556dcb2
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-57dc821a'] = 'f7159951d2281e3b51eae7b7b9bc87cd4e277c62a48dc2bf880aff4be363d28a'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-a0e0db54'] = '35ca9a1479f2d1bab27dbed66bde85b249074becfe242d29770a8c645b86cf47'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-1024c3eb'] = 'd150fc8482a168fe5317af238be5284bf9ebcdfacf4d0a6e14d049a2802c9e58'
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-68dc24e0'
-GROUP_SHA = 'e2047d7cee9e11e9915666bb4cda416fc52b42744cbd857dcf50c86e5d9b2c14'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-68dc24e0'] = 'e2047d7cee9e11e9915666bb4cda416fc52b42744cbd857dcf50c86e5d9b2c14'
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-17dca879'
+GROUP_SHA = '7b7458f2b9972dc4722aae709cb7f67d1ded972c59eb3a04d1859f10c1ee5d0a'
 
 
 def finite(value):

@@ -13,7 +13,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-a4cabdf6/fuzz-runs.json'
+DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-1ae0e49c/fuzz-runs.json'
 INPUTS = (
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'fuzz/Cargo.toml',
     'fuzz/Cargo.lock', 'fuzz/fuzz_targets/udp_response_budget.rs',

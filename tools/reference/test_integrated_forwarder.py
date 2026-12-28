@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import FORWARDER, recorded_runtime
+from runtime_test_fixture import REQUALIFIED, recorded_runtime
 import runtime_source
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
@@ -14,7 +14,7 @@ import verify_forwarder_trials as trials
 class IntegratedForwarderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(FORWARDER, 'verify_forwarder_trials',
+        cls.enterClassContext(recorded_runtime(REQUALIFIED, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial'))
         cls.build = integrated.read('build.json')
@@ -23,7 +23,7 @@ class IntegratedForwarderTests(unittest.TestCase):
     def test_complete_replay(self):
         self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
-                                                  forwarding_tests=61))
+                                                  forwarding_tests=62))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
         original = runtime_source.objects

@@ -158,6 +158,10 @@ def check_quiescent(sample, *, byte_limit, fifo_evictions=0):
 
 
 def check_trial(row, case, *, before_dname, iterations=501):
+    """Check one isolated Q040 trial against its declared budgets and signed fixture.
+
+    Historical iteration trials exercised only 501. The boundary sweep supplies
+    each count explicitly so response flags and cache state follow the same input."""
     equal(row['case'], case['case_id'], 'Q040 question identity differs')
     suffix = case['case_suffix']
     limits = dict(workers=1, queue=0, waiters=2, entries=8, cache_bytes=32768,
@@ -371,6 +375,10 @@ def check_iteration_proof(row, count):
 
 
 def check_iteration_boundaries(record, cases, processes, anchors):
+    """Check both execution orders with a new process and trust root per count.
+
+    A quiet peer on repeat can mean a cached response or failure backoff.
+    Check the counters as well as the wire reply before closing this scope gap."""
     limit, = (case for case in cases if case['case_suffix'] == 'iteration-policy-limit')
     runs = record['iteration_boundaries']
     require(len(runs) == 2, 'missing NSEC3 boundary repetition')
