@@ -75,51 +75,73 @@ def cache_trial(binary, folder):
     return dict(lookups_per_row=200_000, selection=rows, restart=restart, recency=recency_results(recency))
 
 
-def warm_cache_report(path, binary_sha256):
+def warm_cache_report(path, binary_sha256, harness_sha256, candidate_commit):
     report = json.loads(path.read_text())
-    if (not isinstance(report, dict) or report.get("schema") != 2
+    if (not isinstance(report, dict) or report.get("schema") != 3
             or report.get("case") != "S15-IO-001"
-            or report.get("binary_sha256") != binary_sha256):
-        raise ValueError("warm-cache case or daemon identity differs")
+            or report.get("candidate_commit") != candidate_commit
+            or report.get("binary_sha256") != binary_sha256
+            or report.get("harness_sha256") != harness_sha256):
+        raise ValueError("warm-cache case, candidate, daemon or harness identity differs")
+    views = ["view-a", "view-b"]
+    if report.get("views") != views:
+        raise ValueError("warm-cache view coverage differs")
     rows = report.get("rows")
-    if not isinstance(rows, list) or len(rows) != 2:
-        raise ValueError("positive and negative warm-cache rows are required")
-    expected = {"positive.cache.example": 1, "negative.cache.example": 1}
-    for row, name in zip(rows, expected, strict=True):
+    expected_names = ["positive.cache.example", "negative.cache.example"]
+    expected_rows = [(view, name) for view in views for name in expected_names]
+    if not isinstance(rows, list) or len(rows) != len(expected_rows):
+        raise ValueError("positive and negative warm-cache rows are required for both views")
+    expected_peers = {view: {name: 1 for name in expected_names} for view in views}
+
+    def valid_peer_counts(observed):
+        return (isinstance(observed, dict) and set(observed) == set(views)
+                and all(isinstance(observed[view], dict)
+                        and set(observed[view]) == set(expected_names)
+                        and all(type(observed[view][name]) is int
+                                and observed[view][name] == expected_peers[view][name]
+                                for name in expected_names)
+                        for view in views))
+
+    all_query_ids = []
+    for row, (view, name) in zip(rows, expected_rows, strict=True):
         if (not isinstance(row, dict) or row.get("name") != name
                 or type(row.get("warm_queries")) is not int
                 or row["warm_queries"] < 2 or type(row.get("elapsed_ns")) is not int
-                or row["elapsed_ns"] <= 0 or row.get("peer_before") != expected
-                or row.get("peer_after") != expected or row.get("view") != "default"
+                or row["elapsed_ns"] <= 0 or not valid_peer_counts(row.get("peer_before"))
+                or not valid_peer_counts(row.get("peer_after")) or row.get("view") != view
                 or row.get("transport") != "udp" or row.get("binary_sha256") != binary_sha256):
-            raise ValueError(f"warm-cache row differs for {name}")
+            raise ValueError(f"warm-cache row differs for {view}/{name}")
         samples = row.get("samples")
         if not isinstance(samples, list) or len(samples) != row["warm_queries"]:
-            raise ValueError(f"warm-cache interval samples differ for {name}")
+            raise ValueError(f"warm-cache interval samples differ for {view}/{name}")
         query_ids = []
         ttls = []
         for offset, sample in enumerate(samples):
             if (not isinstance(sample, dict) or sample.get("query_id") is None
                     or type(sample.get("query_id")) is not int
-                    or sample["query_id"] <= 0 or type(sample.get("elapsed_ns")) is not int
+                    or not 5 <= sample["query_id"] <= 65535
+                    or type(sample.get("elapsed_ns")) is not int
                     or sample["elapsed_ns"] <= 0
                     or type(sample.get("remaining_ttl")) is not int
                     or not 1 <= sample["remaining_ttl"] <= 60
-                    or sample.get("view") != row["view"]
+                    or sample.get("view") != view
                     or sample.get("transport") != row["transport"]
                     or sample.get("binary_sha256") != binary_sha256
-                    or sample.get("peer_before") != expected
-                    or sample.get("peer_after") != expected):
-                raise ValueError(f"warm-cache interval differs for {name} sample {offset}")
+                    or not valid_peer_counts(sample.get("peer_before"))
+                    or not valid_peer_counts(sample.get("peer_after"))):
+                raise ValueError(f"warm-cache interval differs for {view}/{name} sample {offset}")
             query_ids.append(sample["query_id"])
             ttls.append(sample["remaining_ttl"])
         if query_ids != list(range(query_ids[0], query_ids[0] + len(query_ids))):
-            raise ValueError(f"warm-cache interval query IDs are not consecutive for {name}")
+            raise ValueError(f"warm-cache interval query IDs are not consecutive for {view}/{name}")
+        all_query_ids.extend(query_ids)
         if ttls != sorted(ttls, reverse=True):
-            raise ValueError(f"warm-cache remaining TTL increased for {name}")
+            raise ValueError(f"warm-cache remaining TTL increased for {view}/{name}")
         if row["elapsed_ns"] != sum(sample["elapsed_ns"] for sample in samples):
-            raise ValueError(f"warm-cache interval timing total differs for {name}")
-    if rows[0]["warm_queries"] != rows[1]["warm_queries"]:
+            raise ValueError(f"warm-cache interval timing total differs for {view}/{name}")
+    if len(all_query_ids) != len(set(all_query_ids)):
+        raise ValueError("warm-cache timed query IDs are not unique across views and answer types")
+    if len({row["warm_queries"] for row in rows}) != 1:
         raise ValueError("warm-cache workloads differ")
     return report
 
@@ -148,13 +170,17 @@ def operational_markdown(results):
                              f"{batch['replies']} | {ids} |")
     p, tls, proxy = results["pressure"], results["tls_lifecycle"], results["proxy"]
     lines += ["", "## Timed warm-cache peer gate", "",
-              "| Answer | Verified warm replies | Peer queries during timing | Elapsed ms |",
-              "| --- | ---: | ---: | ---: |"]
+              "| View | Transport | Answer | Verified warm replies | Peer queries during timing | Elapsed ms |",
+              "| --- | --- | --- | ---: | ---: | ---: |"]
     for row in results["warm_cache"]["rows"]:
         name = row["name"]
-        delta = row["peer_after"][name] - row["peer_before"][name]
-        lines.append(f"| {name} | {row['warm_queries']} | {delta} | {row['elapsed_ns'] / 1e6:.2f} |")
-    lines += ["", "Rates use send-through-last-verified-reply batch windows. The single-IP and distributed "
+        delta = sum(row["peer_after"][view][name] - row["peer_before"][view][name]
+                    for view in row["peer_before"])
+        lines.append(f"| {row['view']} | {row['transport']} | {name} | {row['warm_queries']} | "
+                     f"{delta} | {row['elapsed_ns'] / 1e6:.2f} |")
+    lines += ["", "Rates use send-through-last-verified-reply batch windows. Each warm-cache row uses "
+              "a source-selected UDP view with its own deterministic peer; both peers are checked before "
+              "and after every timed sample. The single-IP and distributed "
               "trials include an intentional peer hold. Child CPU uses kernel clock ticks and can round to zero. "
               "Peak RSS is the process high-water mark through each scenario.",
               "", "## Lifecycle, admission and recovery", "",
@@ -213,7 +239,9 @@ def main():
     report["operational_provenance"] = dict(cache_binary_sha256=sha256(cache),
                                             affinity=sorted(os.sched_getaffinity(0)),
                                             runner_sha256=sha256(__file__))
-    results = {"warm_cache": warm_cache_report(args.warm_cache, sha256(binary))}
+    results = {"warm_cache": warm_cache_report(
+        args.warm_cache, sha256(binary), sha256(ROOT / "tools/perf/check_warm_cache.py"),
+        git("rev-parse", "HEAD"))}
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         for key, collect in (

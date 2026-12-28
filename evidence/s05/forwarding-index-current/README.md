@@ -60,6 +60,36 @@ integrated-forwarder freshness rejection at `68700e9`. Reload races, policy
 reload cost, representative load, daemon latency/memory, other routing and
 lifecycle schedules, measured coverage and independent acceptance remain open.
 
+## Forwarding reload lifecycle gap
+
+Current-source verification was rerun at `ca4957ea` with
+`python3 tools/reference/verify_forwarding_index.py`. It failed because the
+retained report's runtime-source object map differs from the committed current
+source. The prior descriptor and physical UDP results remain historical
+observations; they do not earn current-source qualification until the
+forwarding-index comparison is regenerated and independently verified at the
+current runtime.
+
+At current runtime `ca4957ea`, `tdnsd` calls
+[`forwarding::Prepared::load`](../../../crates/tdnsd/src/main.rs) once while
+assembling the startup configuration. The resulting
+[`ForwardingPolicy`](../../../crates/tdns-policy/src/forwarding.rs) owns its
+validated rules and indexes for that process lifetime. The runtime has no
+forwarding-config watcher, management operation or signal handler that rebuilds
+and publishes this policy. The daemon's SIGHUP loop is in
+[`authority::load`](../../../crates/tdnsd/src/authority.rs) and reloads the
+authority snapshot; it does not reload forwarding policy.
+
+Therefore `S05-MULTI-CAP`'s requested overlapping-rule reload under traffic is
+not supported by the current runtime. Fresh-daemon trials establish route
+selection behavior but do not measure reload races, peak reload memory or
+query latency during publication. These are implementation/lifecycle gaps,
+not missing repetitions of the existing fresh-daemon UDP workload. Before
+claiming closure, either establish and review a supported forwarding reload
+lifecycle with regressions, or revise the recommendation's scope. Then
+measure overlapping-rule publication under load and cover encrypted and
+validating routes. Until then, keep MI-067 and S05 acceptance open.
+
 ## Retained failed attempts and corrections
 
 The first expanded original runs stopped at client ID `44301`. Focused
