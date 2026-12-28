@@ -1,5 +1,6 @@
 """Rejection controls for Q021 socket qualification."""
 
+import subprocess
 import unittest
 from copy import deepcopy
 
@@ -10,9 +11,12 @@ from compare_udp_boundaries import (
     fixtures,
     observations,
     original_udp,
+    pins,
     ROOT,
     sources,
+    verify,
 )
+from runtime_source import objects
 
 
 class BoundaryTests(unittest.TestCase):
@@ -42,6 +46,27 @@ class BoundaryTests(unittest.TestCase):
         result = compare_dnssec(runs)
         self.assertEqual(result, expected_dnssec_summary())
         self.assertEqual(result['cases'], 6)
+
+    def test_schema_three_provenance_includes_retained_fuzzer_source(self):
+        commit = subprocess.check_output(
+            ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        report = dict(
+            schema=3,
+            case='S03-UDP-002',
+            source_commit=commit,
+            runtime_source={'schema': 1, 'objects': objects(ROOT, commit)},
+            sources=sources(commit, current=False, include_regressions=True, include_dnssec=True),
+            reference_processes=[101, 102],
+            assemblies=pins(),
+            rustc='rustc 1.99.1 (test fixture)',
+            executable_sha256={'rust': '00' * 32, 'reference': '11' * 32},
+            results={
+                **compare(self.runs),
+                'signed_dnssec': expected_dnssec_summary(),
+            },
+        )
+
+        self.assertEqual(verify(report, require_current=False), report['results']['udp_counts'])
 
     def test_signed_dnssec_differences_in_any_run_are_rejected(self):
         fixtures_by_name = (

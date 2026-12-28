@@ -295,7 +295,7 @@ def verify(report=None, *, require_current=True):
     ids = report['reference_processes']
     schema = report.get('schema')
     include_regressions = (
-        schema == 2 or
+        schema in (2, 3) or
         (schema == 1 and OPTIONAL_SOURCES[0] in report.get('sources', {}))
     )
     require(schema in (1, 2, 3) and report['case'] == 'S03-UDP-002' and
