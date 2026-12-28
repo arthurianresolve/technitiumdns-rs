@@ -1,9 +1,9 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `32c54850`
+## Current candidate replay at `d8edf526`
 
 The paired [candidate captures](candidate-resource-comparison.json) now bind
-to `32c54850f895853cfb0eb3c15c54a74017d6d552`. Two fresh Rust processes used
+to `d8edf526e6f6bce789adef9823c0b48ad855564c`. Two fresh Rust processes used
 the same daemon digest and locked workspace inputs. Each sampled 35
 checkpoints across native UDP/DoT, explicit-peer UDP/DoT and the deadline
 rejoin schedule. Both runs matched the retained pinned-original observations
