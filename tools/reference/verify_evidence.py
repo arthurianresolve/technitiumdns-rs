@@ -263,8 +263,10 @@ from replay_native_ecs_v6_cap import (
     compare_independent as compare_native_ecs_v6_cap,
     validate_report as validate_native_ecs_v6_cap_report,
 )
+from verify_q046_current import verify as verify_q046_current
 
 # Reopen the integrated replay on any change to the measured runtime.
+print(verify_q046_current(), 'current Q046 pair replayed from committed captures; independent review remains open.')
 subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/check_paired_interface_udp.py')], check=True)
 print('Q045 two-interface pinned-original/Rust capture verified; independent review and acceptance remain open.')
 print(verify_integrated_forwarder(), 'integrated forwarder replay verified. Independent review remains open.')

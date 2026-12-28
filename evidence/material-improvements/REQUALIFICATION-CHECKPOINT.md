@@ -1,20 +1,23 @@
 # Requalification checkpoint
 
-## Current Q046 pair at `20f4cbc8`
+## Current Q046 pair at `5e35e376`
 
 The [paired Q046 comparison](candidate-resource-comparison.json) binds two
-fresh Rust captures to source `20f4cbc8bad15396242fa91e66c03dd91770f9ea`.
-The locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped fields
-matched the retained pinned-original observations; the comparator rejected 25
-candidate and 14 original controls. This refresh follows the MI-007 recovery
-fix and MI-071 regression additions and applies to Q046 only.
+fresh Rust captures to source `5e35e376adf8f07450b3757667c6e6db45c0e329`.
+The exact locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped
+fields matched the retained pinned-original observations; the comparator
+rejected 25 candidate and 14 original controls. The pair was captured after
+the MI-071 test-source change and retains the existing Q046 scope: configured
+UDP and DoT routes, warm replies, same-stream DoT reuse and deadline rejoin.
 
-The [committed-input freshness report](campaign-freshness-20f4cbc8.json)
+The [committed-input freshness report](campaign-freshness-5e35e376.json)
 records that all 28 separately registered campaigns require requalification
-at `20f4cbc8`; Q046 is not separately registered. The broad offline evidence
-verifier passes Q045 and stops at an older integrated-forwarder capture whose
-runtime binding differs. Independent review, unmeasured resource owners,
-decision coverage and S01 acceptance remain open.
+at `5e35e376`; Q046 is not separately registered. The Q046 reports now have an
+offline verifier that rebuilds the comparison from both committed captures
+and rejects stale candidate source inputs. The broader verifier still stops
+at an older integrated-forwarder capture whose runtime binding differs.
+Independent review, unmeasured resource owners, decision coverage and S01
+acceptance remain open.
 
 ## Runtime and campaign freshness
 

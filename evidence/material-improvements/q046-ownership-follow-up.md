@@ -1,9 +1,9 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `20f4cbc8`
+## Current candidate replay at `5e35e376`
 
 The [candidate captures](candidate-resource-comparison.json) bind two fresh
-Rust runs to `20f4cbc8bad15396242fa91e66c03dd91770f9ea`. The exact locked
+Rust runs to `5e35e376adf8f07450b3757667c6e6db45c0e329`. The exact locked
 Rust 1.99.1 Q046 lifecycle test passed twice, covering native and explicit
 UDP/DoT routes and the deadline rejoin schedule. Both captures matched the
 retained pinned-original observations on all 13 mapped fields. The comparator
@@ -14,8 +14,11 @@ The original captures remain bound to observer checkout
 `6885743720174d169420d662dce85334cba6ae47` and the pinned Technitium server
 and library builds below. This refresh requalifies the configured routes on
 the committed Rust candidate; it does not measure iterative parity or performance.
-Independent review, unmeasured upstream owners, condition-level coverage and
-S01 acceptance remain open.
+The offline [Q046 verifier](../../tools/reference/verify_q046_current.py)
+rebuilds the comparison from these committed candidate reports, checks the
+original observations and controls, and requires unchanged Q046 source inputs
+after the recorded candidate commit. Independent review, unmeasured upstream
+owners, condition-level coverage and S01 acceptance remain open.
 
 ## Previous candidate replay at `e982e839`
 
