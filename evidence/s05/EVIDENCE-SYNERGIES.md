@@ -18,6 +18,13 @@ reused those Rust binaries after auditing the private parent capture.
 The [retry and native lifecycle runs](waiter-retry-deadlines-6d33d34d/README.md)
 passed their separate audits. All three verifiers share the same
 [batch reader](../../tools/reference/committed_sources.py) for Git blobs.
+At `52912b8c`, the source-manifest checks matched 1,055 recorded digests
+in 51 Git calls, one per report. This count excludes runtime and fixture
+checks. The [registry regression](../../tools/reference/test_evidence_freshness.py)
+checks the tracked input and report pairs against the verifier selections.
+Before the fix, the checks found omissions in all three campaigns,
+including the [missing archive pin](waiter-deadlines-fc809037/report.json).
+All 82 focused tests passed after the repair.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
 result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)

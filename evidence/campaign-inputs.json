@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "ee70d5d3308328d0322e3a9306192ad3732a6504",
+      "baseline": "52912b8c9d1b23078afb6c8b81c3849945e58282",
       "inputs": [
         "crates",
         "vendor",
@@ -130,7 +130,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "7468c77d0b4ab4425a5b676bb153f4edc9769d4a",
+      "baseline": "52912b8c9d1b23078afb6c8b81c3849945e58282",
       "inputs": [
         "crates",
         "vendor",
@@ -445,7 +445,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "ee70d5d3308328d0322e3a9306192ad3732a6504",
+      "baseline": "52912b8c9d1b23078afb6c8b81c3849945e58282",
       "inputs": [
         "crates",
         "vendor",
