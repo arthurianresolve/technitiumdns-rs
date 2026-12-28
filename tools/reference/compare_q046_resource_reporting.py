@@ -46,6 +46,14 @@ def digest(value: str, length: int = 64) -> str:
     return value
 
 
+def paired_candidate_source_commit(first: dict, second: dict) -> str:
+    """Require both candidate trials to name one independently pinned revision."""
+    revisions = [digest(capture.get("source_commit"), 40) for capture in (first, second)]
+    if revisions[0] != revisions[1]:
+        fail("candidate captures use different source commits")
+    return revisions[0]
+
+
 def original_records(trial: dict) -> list[dict]:
     """Restore record boundaries from the published original-only observations."""
     return [
@@ -404,9 +412,10 @@ def main() -> None:
     original, comparison = read_json(args.original), read_json(args.original_comparison)
     validate_original(original, comparison, sha(args.original))
     trials = original["trials"]
+    candidate_commit = paired_candidate_source_commit(first, second)
     for capture in (first, second):
         expect(capture, "candidate", schema="q046-candidate-resource-capture-v2", case_id=CASE,
-               source_commit=original["source_commit"], input_sha256=original["source_digests"]["input_sha256"],
+               source_commit=candidate_commit, input_sha256=original["source_digests"]["input_sha256"],
                rustc="1.99.1")
         if not isinstance(capture.get("target"), str) or "-linux-" not in capture["target"]:
             fail("expected a Linux target")
