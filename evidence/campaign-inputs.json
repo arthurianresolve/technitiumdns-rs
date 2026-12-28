@@ -946,7 +946,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-      "baseline": "7468c77d0b4ab4425a5b676bb153f4edc9769d4a",
+      "baseline": "d62cc2bb59a5ec7f597e755922f6d4b7f2f8ea0c",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
