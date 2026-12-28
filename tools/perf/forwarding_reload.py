@@ -104,18 +104,23 @@ def daemon(binary, config):
          "--forwarding-config", str(config)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
     )
-    ready, _, _ = select.select([process.stdout], [], [], 5)
-    if not ready:
-        process.kill()
-        process.wait()
-        raise RuntimeError("daemon readiness timed out")
-    line = process.stdout.readline()
     prefix = "DNS listening on "
-    if not line.startswith(prefix):
-        stderr = process.stderr.read()
-        process.kill()
-        raise RuntimeError(f"daemon failed to start: {line}{stderr}")
-    return process, line[len(prefix):].strip()
+    deadline = time.monotonic() + 5
+    observed = []
+    while time.monotonic() < deadline:
+        ready, _, _ = select.select([process.stdout], [], [], deadline - time.monotonic())
+        if not ready:
+            break
+        line = process.stdout.readline()
+        observed.append(line.rstrip())
+        if line.startswith(prefix):
+            return process, line[len(prefix):].strip()
+        if process.poll() is not None:
+            break
+    process.kill()
+    process.wait()
+    stderr = process.stderr.read()
+    raise RuntimeError(f"daemon did not announce DNS readiness: {observed!r} {stderr}")
 
 
 def status_values(pid):
