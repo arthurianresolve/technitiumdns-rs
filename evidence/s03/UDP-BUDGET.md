@@ -28,6 +28,9 @@ glue cases. The replay's independent
 fixture builder and socket regression retain the per-case bytes and boundary
 semantics. The 27 EDE and two no-EDNS decisions remain pending independent
 review; they do not close S03 acceptance or the S07 signed/transfer follow-up.
+The [source-current requalification at `e982e839`](udp-boundaries/requalification-e982e839/README.md)
+repeated this schedule and the 10,000-run MSRV and 100,000-run AddressSanitizer
+campaigns against the current runtime source.
 [Machine-readable comparison](udp-budget-comparison.json)
 
 The pinned C# SOA reader returned a datagram even when the advertised

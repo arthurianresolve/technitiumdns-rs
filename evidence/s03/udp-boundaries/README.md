@@ -65,14 +65,14 @@ AddressSanitizer executions, and all four private binary/log digests verified.
 Independent compatibility review, S03 acceptance and the separate S07
 signed/transfer Q021 follow-up remain open.
 
-The [current-source requalification at `0b2a9628`](requalification-0b2a9628/README.md)
+The [source-current requalification at `e982e839`](requalification-e982e839/README.md)
 repeats the 109-case two-original/Rust UDP/TCP schedule and both bounded fuzz
-campaigns against the latest local candidate. It verifies all four private
-fuzzer binary and completed-log digests. Results are 109/109 exact TCP
-responses, 80/109 exact UDP responses, and the same 27 EDE-priority plus two
-no-EDNS glue differences. Independent compatibility review and S03 acceptance
-remain open; the signed-response and transfer Q021 rerun remains assigned to
-S07.
+campaigns against the current candidate. It verifies all four private fuzzer
+binary and completed-log digests. Results are 109/109 exact TCP responses,
+80/109 exact UDP responses, and the same 27 EDE-priority plus two no-EDNS glue
+differences. Independent compatibility review and S03 acceptance remain open;
+the signed-response and transfer Q021 rerun remains assigned to S07. The older
+[`0b2a9628` run](requalification-0b2a9628/README.md) remains historical.
 
 [`78143bbe` comparison](requalification-78143bbe/README.md) and
 [`8712a96e` run](requalification-8712a96e/README.md) remain retained as
