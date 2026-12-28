@@ -41,25 +41,45 @@ pub struct ForwarderResourceMonitor {
 /// if they represented the same pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ForwarderResourceSnapshot {
+    /// Configured maximum number of active explicit-peer queries.
     pub active_limit: usize,
+    /// Active explicit-peer query permits held at sample time.
     pub active_in_use: usize,
+    /// Configured number of queued explicit-peer worker permits.
     pub queue_limit: usize,
+    /// Queued explicit-peer worker permits held at sample time.
     pub queued_in_use: usize,
+    /// Configured number of explicit-peer client-waiter permits.
     pub waiter_limit: usize,
+    /// Explicit-peer client-waiter permits held at sample time.
     pub waiters_in_use: usize,
+    /// Active single-peer flights, or `None` if the flight registry was unavailable.
     pub single_flights: Option<usize>,
+    /// Active multi-peer route flights, or `None` if the registry was unavailable.
     pub multi_flights: Option<usize>,
+    /// Configured maximum number of explicit-peer answer-cache entries.
     pub cache_entry_limit: usize,
+    /// Resident explicit-peer answer-cache entries, or `None` if unavailable.
     pub cache_entries: Option<usize>,
+    /// Configured maximum charged bytes for the explicit-peer answer cache.
     pub cache_byte_limit: usize,
+    /// Charged explicit-peer answer-cache bytes, or `None` if unavailable.
     pub cache_reserved_bytes: Option<usize>,
+    /// Configured maximum number of cached invalid-response entries.
     pub failure_entry_limit: usize,
+    /// Resident cached invalid-response entries, or `None` if unavailable.
     pub failure_entries: Option<usize>,
+    /// Expiry records retained for invalid responses, or `None` if unavailable.
     pub failure_expiry_records: Option<usize>,
+    /// Configured charged-byte limit for cached invalid responses.
     pub failure_byte_limit: usize,
+    /// Charged invalid-response cache bytes, or `None` if unavailable.
     pub failure_reserved_bytes: Option<usize>,
+    /// Configured invalid-response suppression lifetime in seconds.
     pub failure_ttl_seconds: u64,
+    /// Diagnostic items omitted because bounded response diagnostics were full.
     pub omitted_diagnostics: u64,
+    /// Snapshot of upstream capacity owned by the shared transport manager.
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 

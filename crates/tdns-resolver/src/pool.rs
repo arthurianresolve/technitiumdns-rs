@@ -627,25 +627,45 @@ pub struct ResourceMonitor {
 /// represented the same pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ResourceSnapshot {
+    /// Configured number of native worker permits.
     pub worker_limit: usize,
+    /// Native worker permits held when this field was sampled.
     pub workers_in_use: usize,
+    /// Additional foreground flights allowed beyond `worker_limit`.
     pub foreground_queue_allowance: usize,
+    /// Foreground tasks waiting to acquire a worker permit at sample time.
     pub worker_acquisition_waiters: usize,
+    /// Maximum number of foreground flights, including active workers.
     pub foreground_flight_limit: usize,
+    /// Number of active native flights, or `None` if the flight registry was unavailable.
     pub flights: Option<usize>,
+    /// Configured number of native client-waiter permits.
     pub waiter_limit: usize,
+    /// Native client-waiter permits held at sample time.
     pub waiters_in_use: usize,
+    /// Configured number of background-work permits.
     pub background_limit: usize,
+    /// Background-work permits held at sample time.
     pub background_in_use: usize,
+    /// Configured number of prefetch permits.
     pub prefetch_limit: usize,
+    /// Prefetch permits held at sample time.
     pub prefetch_in_use: usize,
+    /// Configured number of stale-refresh permits.
     pub refresh_limit: usize,
+    /// Stale-refresh permits held at sample time.
     pub refresh_in_use: usize,
+    /// Configured maximum number of native cache entries.
     pub cache_entry_limit: usize,
+    /// Resident native cache entries, or `None` if the cache lock was unavailable.
     pub cache_entries: Option<usize>,
+    /// Configured maximum charged bytes for the native answer cache.
     pub cache_byte_limit: usize,
+    /// Charged bytes in the native answer cache, or `None` if unavailable.
     pub cache_reserved_bytes: Option<usize>,
+    /// Expired native cache entries reclaimed during maintenance.
     pub cache_expiry_reclaims: Option<u64>,
+    /// Native cache entries evicted by FIFO admission.
     pub cache_fifo_evictions: Option<u64>,
     /// DO=1 lookups that missed a fresh, otherwise reusable plain UDP retry.
     /// Each caller counts once, even when several share one upstream fetch.
@@ -653,15 +673,25 @@ pub struct ResourceSnapshot {
     /// DO=1 lookups that found the matching plain retry past its TTL instead.
     /// Entries already reclaimed before the lookup cannot be classified.
     pub cache_plain_ttl_misses: Option<u64>,
+    /// Configured maximum number of cached upstream-failure entries.
     pub failure_entry_limit: usize,
+    /// Resident cached upstream-failure entries, or `None` if unavailable.
     pub failure_entries: Option<usize>,
+    /// Expiry records retained for cached upstream failures, or `None` if unavailable.
     pub failure_expiry_records: Option<usize>,
+    /// Configured lifetime in seconds for cached upstream failures.
     pub failure_ttl_seconds: u64,
+    /// Number of native routes with authenticated validation reuse enabled.
     pub validation_reuse_routes: usize,
+    /// Configured maximum validation-reuse entries per route.
     pub validation_reuse_entry_limit: usize,
+    /// Configured charged-byte limit per validation-reuse route.
     pub validation_reuse_byte_limit: usize,
+    /// Resident authenticated validation-reuse entries, or `None` if unavailable.
     pub validation_reuse_entries: Option<usize>,
+    /// Charged validation-reuse bytes, or `None` if unavailable.
     pub validation_reuse_reserved_bytes: Option<usize>,
+    /// Snapshot of upstream capacity owned by the shared transport manager.
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
 }
 

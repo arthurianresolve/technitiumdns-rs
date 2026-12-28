@@ -96,7 +96,7 @@ class PqReplayExportTests(unittest.TestCase):
             verify_algorithm_record(path, checksum, commit, require_current=True)
 
     def test_offline_algorithm_record_rechecks_run_and_workload_identity(self):
-        source = ROOT / 'evidence/s05/pq-dnssec-algorithms-a7330b6.json'
+        source = ROOT / 'evidence/s05/pq-dnssec-algorithms-4849ae67.json'
         path = self.root / 'report.json'
         for change in ('case', 'boolean-pid', 'negative-pid', 'digest', 'duplicate-workload'):
             with self.subTest(change=change):
@@ -119,7 +119,7 @@ class PqReplayExportTests(unittest.TestCase):
                 path.write_text(json.dumps(report))
                 with self.assertRaisesRegex(ValueError, 'run identity|distinct workloads|distinct test processes'):
                     verify_algorithm_record(path, digest(path.read_bytes()),
-                                            summary['source_commit'], require_current=True)
+                                            summary['source_commit'], require_current=False)
 
     def test_summary_digest_binds_typed_summary(self):
         report = {
