@@ -279,10 +279,11 @@ The [retry replay](../evidence/s05/waiter-retry-deadlines-17dca879/README.md)
 matched 56 reply hashes and retained 18 upstream DO differences. Review
 [compatibility decisions](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) separately.
 
-The last full verifier run in that checkpoint stopped at the old zero-cap ECS
-source binding. The affected sections passed after refreshing the zero-cap,
-unsolicited ECS and minimized NS observations. Repeat the full verifier on the
-integrated candidate before review.
+The checkpoint records the refreshed zero-cap, unsolicited ECS and minimized
+NS observations. A [later offline check](../evidence/PLAN-HISTORY.md#q027-source-check)
+reached Q027 and rejected the `a60e9b9` stale-referral pair because the
+resolver source had changed. Repeat the full verifier after refreshing the
+affected observations.
 
 **Q044 validation.** At `efba5055`, the [daemon algorithm and policy suites](../evidence/s05/PQ-DNSSEC-REFRESH-EFBA5055.md)
 passed twice. The [algorithm guide](Technitium-Rust-PQ-DNSSEC.md#current-status)

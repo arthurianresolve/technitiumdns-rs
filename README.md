@@ -288,7 +288,11 @@ explicit-peer path uses one UDP upstream, including for DNS requests arriving
 over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
 The opt-in `--resolver-config` path above implements iterative resolution,
 DNSSEC validation, negative and failure caching, and configurable stale
-serving and prefetch. `--forwarding-config` adds native multi-target routes.
+serving and prefetch. For multi-target explicit forwarding use
+`--forwarding-config` in a separate configuration. The [CLI](crates/tdnsd/src/main.rs#L354-L373)
+rejects combining it with `--resolver-config`, `--authority-config` or
+`--authority-state`. For a native forwarding zone, use a named target in
+the resolver view as described in the [zone guide](evidence/s06/AUTHORITY.md#native-forwarder-zones).
 These paths still need the integrated S05/S06 review. The opt-in DoH/2 pool
 and existing DoT pool have separate evidence; neither has completed original
 connection-count comparison or release workload review. The [DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
@@ -299,11 +303,12 @@ suppression. Its [pinned private-source capture](evidence/s05/RESOLVER-ECS-PRIVA
 and [matched Rust UDP daemon replay](evidence/s05/resolver-ecs-private-daemon-candidate.json)
 agree on one cold and zero warm peer requests across three inputs. Rust keeps
 scope-zero ECS on warm explicit-private replies where the original omits it,
-and suppresses inferred TEST-NET ECS that the original sends upstream. Direct
-Rust cache metadata was not observed. Q043 remains open for the broader daemon
-matrix, encrypted and iterative ECS routes, and independent deviation review;
-the [historical disabled-route boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
-does not cover this opt-in path.
+and suppresses inferred TEST-NET ECS that the original sends upstream. The initial
+UDP runs lacked a cache observer. The [later observer runs](technitiumdns-rs/Technitium-Rust-DNS-Checks.md#unsolicited-ecs-and-private-sources)
+verified unscoped publication and warm selection for private inputs across
+the tested forwarding routes. Q043 remains open for other special-use
+addresses, scope and view combinations, and independent review. Iterative
+and DNSCrypt routes reject opt-in ECS.
 The explicit-peer path has separate scoped ECS cache and replay evidence.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.

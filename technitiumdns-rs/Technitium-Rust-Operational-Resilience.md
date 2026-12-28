@@ -76,6 +76,13 @@ For `S05-FORWARD-001`, the [immutable index](../crates/tdns-policy/src/forwardin
 
 The [`1024c3eb` replay](../evidence/s05/forwarding-index-1024c3eb/report.json) repeated the [accounting comparison](../evidence/s05/forwarding-index-accounting-refresh/report.json) with 14 original controls and ten candidate runs. The index and scanner matched all 480 selector rows per pass. Six daemon runs matched 769 exchanges each. The physical runs used UDP and nonvalidating targets. Mixed transport and validation descriptors establish selector results only. Retain the 14 original cache callbacks per pass separately because Rust callback counts were unmeasured. Repeat overlapping-rule reload under traffic, measure memory and query latency, and test encrypted and validating routes before integrated review.
 
+The [startup replay at `1ae0e49c`](../evidence/s05/forwarding-index-1ae0e49c/README.md)
+verified ten candidate runs. For MI-067, exercise explicit policy replacement
+with `--forwarding-config` on its own. For the S06 rerun, use native authority
+and `--resolver-config` with a named forwarder. The [CLI](../crates/tdnsd/src/main.rs#L354-L373)
+rejects combining the two modes. Record each mode's peer and cache state
+independently.
+
 **S04 policy preparation, S05 resolver gate, S06 authority rerun.** Use [OPNsense forwarding and TLS scenarios](https://docs.opnsense.org/manual/unbound.html). Check Technitium's [domain matching](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L481-L518), [rule selection](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L413-L438), [native authority dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3921-L3974), [forwarder validation](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5722-L5748) and [extended errors](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3885-L3900).
 
 - `S05-FORWARD-001`. Configure separate Advanced Forwarding entries for `*`, `*.lab.example.com` and `x.lab.example.com`. Use different peers returning identical data. Query the apex, the exact name and a sibling. Reverse declaration order, then vary the client group. Record the matched rule, route, actual peer and cache view on cold and warm runs. In S06 overlay a native forwarder zone and a complete local answer in separate variants. Check local and remote calls independently.

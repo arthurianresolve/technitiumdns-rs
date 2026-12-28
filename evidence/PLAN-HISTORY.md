@@ -7,6 +7,26 @@ Consult the [evidence index](README.md) for later replays and the
 [slice gates](../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates)
 for acceptance.
 
+## Q027 source check
+
+During the documentation review on 28 December 2026,
+`python3 -B tools/reference/verify_evidence.py --comparisons-only` stopped at
+`S05-STALE-002`. The [registered pair](https://github.com/arthurianresolve/technitiumdns-rs/blob/c0705fbae0ef175051bf6c3e2c89d8d52f1c840e/tools/reference/verify_evidence.py#L2336-L2340)
+from `a60e9b9` failed the source check for `crates/tdns-resolver/src/pool.rs`.
+The focused command reproduced the same error at `a069229a`, whose Rust
+sources match `c0705fba`.
+
+```sh
+python3 -B tools/reference/replay_native_stale_referral.py --compare \
+  evidence/s05/resolver-stale-referral-daemon-current-a60e9b9-a.json \
+  evidence/s05/resolver-stale-referral-daemon-current-a60e9b9-b.json
+```
+
+This failure establishes stale provenance only. It supplies no new DNS
+observations. Preserve the [original comparison](s05/RESOLVER-STALE-REFERRAL.md)
+and replay the daemon pair, cache observations and recovery schedules on
+the selected source before reviewing the difference.
+
 ## Resolver and authority comparisons
 
 The [recorded verification at `ba9cdf55`](README.md#earlier-verification-results) passed through S07 transfer checks. Subsequent source changes require [campaign requalification](../technitiumdns-rs/Technitium-Material-Improvements.md#campaign-freshness). The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) records the integrated verifier stopping at the earlier forwarder capture. The [S05 queue](s05/COMPATIBILITY-ADJUDICATION.md) tracks independent decisions separately. S05 and S06 remain open.
