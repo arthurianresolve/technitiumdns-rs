@@ -6,14 +6,15 @@ import json
 import unittest
 
 from runtime_test_fixture import check_replay
-from validation_lifetime_cases import BEFORE, REPORT
+from denial_corpus_cases import CANDIDATE
+from validation_lifetime_cases import BEFORE
 from verify_validation_lifetimes import validate, validate_before_rebuild, verify
 
 
 class ValidationLifetimeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.report = json.loads(gzip.decompress(REPORT.read_bytes()))
+        cls.report = json.loads(gzip.decompress((CANDIDATE / 'lifetimes.json.gz').read_bytes()))
 
     def test_rebuilt_before_image_requires_the_frozen_source_and_compile_profile(self):
         build = json.loads(BEFORE.read_bytes())

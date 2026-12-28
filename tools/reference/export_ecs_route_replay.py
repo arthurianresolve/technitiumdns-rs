@@ -9,7 +9,9 @@ from pathlib import Path
 import subprocess
 import sys
 
+from capture_process import collect_profiles
 from compare_resolver_validation import same_record
+from ecs_capture_slot import ecs_slot, wait_for_memory
 from ecs_route_reports import POSITIONS
 from replay_resolver_service import require
 
@@ -39,6 +41,7 @@ def validate_export_fields(report, campaign, role):
     require(all(set(row) == trial_fields for row in report['results']), 'unexpected ECS trial fields')
 
 
+@ecs_slot()
 def audit_records(campaign, raw_root, executables):
     require(campaign in CAMPAIGNS, 'unknown ECS route campaign')
     require(set(executables) == {'stock', 'observer'}, 'expected stock and observer executables')
@@ -95,8 +98,10 @@ def export(path, data):
     print(hashlib.sha256(compressed).hexdigest(), path.name)
 
 
-def capture_routes(campaign, raw_root, executables, observer_source):
-    """Run one role and position at a time, keeping the declared trial parallelism."""
+@ecs_slot(capture=True)
+def capture_routes(campaign, raw_root, executables, observer_source, *, parallel_roles=False):
+    """Finish both isolated roles at each position before starting the next one."""
+    require(type(parallel_roles) is bool, 'parallel role selection must be boolean')
     require(campaign in CAMPAIGNS, 'unknown ECS route campaign')
     collector = Path(__file__).with_name(f'capture_{campaign}.py')
     require(collector.is_file() and observer_source.is_dir(), 'ECS collector or observer source missing')
@@ -105,18 +110,34 @@ def capture_routes(campaign, raw_root, executables, observer_source):
         require(binary.is_file() and binary.with_name('build.json').is_file(),
                 'ECS daemon or adjacent build record missing')
     require(not executables['stock'].samefile(executables['observer']), 'ECS observer substituted for stock')
+    if parallel_roles and campaign.endswith('_views'):
+        print('Running ECS view captures serially to preserve trial deadlines.', file=sys.stderr)
+        parallel_roles = False
     raw_root.mkdir(mode=0o700, parents=True)
+
+    def collect(job):
+        position, role = job
+        binary = executables[role].absolute()
+        output = raw_root / f'{campaign}-{role}-{position}'
+        command = [sys.executable, '-B', str(collector), 'capture', '--role', role,
+                   '--position', position, '--output', str(output.absolute()), '--daemon', str(binary),
+                   '--build-info', str(binary.with_name('build.json'))]
+        if role == 'observer':
+            command.extend(['--observer-source', str(observer_source.absolute())])
+        with output.with_suffix('.log').open('xb') as log:
+            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+
+    # Each collector keeps its own namespace, build, log and declared profile
+    # workers. The position barrier also stops the series after a failed pair.
     for position in POSITIONS:
-        for role in ('stock', 'observer'):
-            binary = executables[role].absolute()
-            output = raw_root / f'{campaign}-{role}-{position}'
-            command = [sys.executable, '-B', str(collector), 'capture', '--role', role,
-                       '--position', position, '--output', str(output.absolute()), '--daemon', str(binary),
-                       '--build-info', str(binary.with_name('build.json'))]
-            if role == 'observer':
-                command.extend(['--observer-source', str(observer_source.absolute())])
-            with output.with_suffix('.log').open('xb') as log:
-                subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+        jobs = [(position, role) for role in ('stock', 'observer')]
+        if parallel_roles:
+            wait_for_memory()
+            collect_profiles(jobs, collect, workers=2)
+        else:
+            for job in jobs:
+                wait_for_memory()
+                collect(job)
 
 
 def main():
@@ -127,12 +148,17 @@ def main():
     parser.add_argument('--stock', type=Path, required=True)
     parser.add_argument('--observer', type=Path, required=True)
     parser.add_argument('--capture', type=Path, metavar='OBSERVER_SOURCE',
-                        help='collect six isolated runs serially into a new private raw root before auditing')
+                        help='collect six isolated runs into a new private raw root before auditing')
+    parser.add_argument('--parallel-roles', action='store_true',
+                        help='pair stock and observer at each position except on view schedules (default: serial)')
     args = parser.parse_args()
+    if args.parallel_roles and args.capture is None:
+        parser.error('--parallel-roles requires --capture')
     executables = dict(stock=args.stock, observer=args.observer)
     if args.capture is not None:
         require(not args.output.exists(), 'ECS export destination already exists')
-        capture_routes(args.campaign, args.raw_root, executables, args.capture)
+        capture_routes(args.campaign, args.raw_root, executables, args.capture,
+                       parallel_roles=args.parallel_roles)
     reports, witnesses = audit_records(args.campaign, args.raw_root, executables)
     revision = reports['stock-default']['source_commit'][:8]
     count = sum(len(report['results']) for report in reports.values())

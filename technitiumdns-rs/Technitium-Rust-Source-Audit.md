@@ -128,7 +128,7 @@ runs at `cd5aa23`, with unchanged earlier outcomes. The same source has two
 DoT and ECS. Source-bound operational replays include the full vendored runtime.
 The [live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#live-verisign-fork-comparison) now covers MTL-LDNS signing, NSD serving and independent Rust and Unbound validation. At `72ac421`, the [native reply renderer](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) preserves complete cached proofs and deduplicates identical authenticated ladders on output. The integrated daemon at `68700e9` repeated [ZSK rollover](../evidence/s05/pq-dnssec-mtl-rollover-68700e9.json) and [KSK and parent-DS changes](../evidence/s05/pq-dnssec-mtl-ksk-68700e9.json). Rust authoritative signing and key lifecycle remain S10 work.
 
-The [MTL fork replay at `a7330b6f`](../evidence/s05/pq-dnssec-mtl-forks-a7330b6.json) verified 60 direct and 24 downstream replies. The [42 algorithm workloads and 55 policy scenarios](../evidence/s05/PQ-DNSSEC-REFRESH-EFBA5055.md) each passed twice at `efba5055`. The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks remaining comparisons, MC/DC and independent review.
+The [MTL fork replay at `0ffdc971`](../evidence/s05/pq-dnssec-mtl-forks-0ffdc97.json) verified 60 direct and 24 downstream replies. The [42 algorithm workloads and 55 policy scenarios](../evidence/s05/DNSSEC-REPLAY-0FFDC971.md) each passed twice at `0ffdc971`. The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) tracks remaining comparisons, MC/DC and independent review.
 
 ## 2. Source-to-port findings
 

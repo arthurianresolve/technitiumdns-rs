@@ -3,18 +3,19 @@
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, INPUTS, QUESTION, SALTS, schedule
-from denial_corpus_cases import FOLDER
+from denial_corpus_cases import CANDIDATE, FOLDER
 from denial_replay import check_capture, pinned
 from verify_denial_corpus import digest, request_digest
 from verify_validation_lifetimes import CHAIN, budget, check_pair
 from verify_zero_coexistence import validate_build
 
+PRODUCER = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
 BASELINE = 'c50d44da0662f2d3afd613d0452a7a737bd0d8bc'
-CAPTURE = 'aaa6cdc3c66dbbe1ce011c0be2989c7ab3713140'
 BEFORE_SHA = 'ca1739ef6028ede6683bac53c54afee0993800e5b47bf38cd1e012dd6e24b3fa'
 PRE_Q046 = FOLDER.parent / 'denial-corpus-8564f04e/bounds.json.gz'
 PRE_Q046_SHA = '8bddb8fcfc6edf835b0d8af7f81a7b90edf5f1166bab88e6ef188ec138f3a666'
-AFTER_SHA = '905d0f03c37a75d1d7d98429da52d60fb36df80604cc57ac2f6791de4f3a248c'
+AFTER_SHA = 'e7a9a53b26e56a316e97b9c73a4f39f162c84ed42a77c44ceebb3a7c131c2a3f'
+PRIOR_SHA = '905d0f03c37a75d1d7d98429da52d60fb36df80604cc57ac2f6791de4f3a248c'
 OWNERS = {'plain': '231C1TDSBLK10AAHDT2S2IIQ2RME3U1B', 'salted': 'C10I5OVJ0MKASIA69VJO1JIET99O5BUT'}
 WINDOW = {'valid': (-60, 3600), 'inception': (0, 3600), 'expiration': (-60, 0),
           'expired': (-7200, -3600), 'future': (3600, 7200)}
@@ -141,7 +142,8 @@ def check_chains(group):
 
 def validate(record, *, before, require_current=True):
     inputs = [p for p in INPUTS if not before or p != 'tools/reference/native_stock_build.py']
-    build = check_capture(record, inputs, require_current, baseline=BASELINE if before else None, producer=CAPTURE)
+    build = check_capture(record, inputs, require_current, baseline=BASELINE if before else None,
+                          producer=PRODUCER)
     require(same_record(record['build'], build), 'bound daemon differs')
     if before:
         validate_build(dict(build=build, runtime_source=build['runtime_source'],
@@ -176,7 +178,8 @@ def validate(record, *, before, require_current=True):
 
 def verify(*, require_current=True):
     validate(pinned(PRE_Q046, PRE_Q046_SHA), before=False, require_current=False)
-    after = validate(pinned(FOLDER / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)
+    validate(pinned(FOLDER / 'bounds.json.gz', PRIOR_SHA), before=False, require_current=False)
+    after = validate(pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)
     before = validate(pinned(FOLDER / 'bounds-before.json.gz', BEFORE_SHA), before=True, require_current=False)
     return dict(before=before, after=after)
 

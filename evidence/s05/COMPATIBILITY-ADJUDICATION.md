@@ -2,8 +2,9 @@
 
 The [current replay](integrated-forwarder-0ffdc971/README.md) passes all 62
 release tests. The [Q040 controls](denial-handoff/README.md) distinguish
-failure backoff from a cached NSEC3 response. The separate S05 diagnostic
-passes four of 43 checks and rejects 39 for source drift. The decisions
+failure backoff from a cached NSEC3 response. All 43 [S05 follow-up checks](../../tools/reference/verify_s05_followups.py)
+passed after refreshing the [route and cache observations](ROUTE-REPLAY-0FFDC971.md)
+and [signed comparisons](signed-original-36937aa4/README.md). The decisions
 below retain their independent review requirements.
 
 **S05 is open. All 92 deviations await independent review. None are approved.**
@@ -17,6 +18,12 @@ links each ID to its case, Technitium observation or gap, intended Rust
 behavior, implementation, regressions and review status.
 
 ## Current-source freshness
+
+The [requalification checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+identifies the runtime and tested producers. The [PQ validation replay](DNSSEC-REPLAY-0FFDC971.md)
+records both the accepted comparison inputs and the excluded attempts.
+
+### Earlier source checks
 
 [Integrated forwarding](integrated-forwarder-68857437/README.md), the
 [default cache and UDP checks](cache-default-68857437/README.md) and

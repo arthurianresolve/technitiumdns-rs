@@ -7,6 +7,7 @@ import json
 import re
 import struct
 
+from committed_sources import source_digests
 from checked_ecs_routes_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from compare_resolver_validation import same_record
 from paired_rust_reports import candidates
@@ -222,8 +223,7 @@ def validate(record, role, position, *, require_current=True):
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position and
             (position != 'legacy' or role == 'original'), 'checked route capture identity differs')
-    require(set(record['source_sha256']) == set(source_paths(commit)) and
-            all(checksum == hashlib.sha256(historical(commit, path)).hexdigest() for path, checksum in record['source_sha256'].items()) and
+    require(record['source_sha256'] == source_digests(ROOT, commit, source_paths(commit)) and
             record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
             'checked route source or independent workload differs')
     tools = record['tools']
@@ -305,6 +305,7 @@ def rust_reports(folder, *, require_current):
         '608c18b5': '5d3186a4c6ec5e7bd53bdb08d4496a1d77fc1c21136d5b16e550c27456c0a4fe',
         'd91aae8d': 'bd5f9c23e32240580a98ebcdb662913213c8393e411e59d4594aedb9153376e1',
         'a7330b6f': '2240fa61a712fbb714cf0ca5669517e9a9d71690f7100d2b4c3324549931ed23',
+        '0ffdc971': 'e33c63b566d222de81e8f2b904bbe5dc0ad10cb775247e2d759f9e953baf6568',
     }, require_current=require_current, positions=load_spec()['positions'])
 
 

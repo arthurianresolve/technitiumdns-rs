@@ -44,10 +44,15 @@ PRE_EXPIRY = Replay(
     '672c62e31438e55225f969e1a664c92f212b0c8c93a705b110c499e7b554de9a',
     '45c2a5e27b4a596980b3747f38afbeda68b6e42a8b2b697fa3e567225ca05d7c',
 )
-CURRENT = Replay(
+PRE_REFRESH = Replay(
     'a7330b6f',
     '2c56a1d9eb2015eeb508728d1fd8ae152cc955c6af638884f798edd17b0703cf',
     '5f34b4c6f0df17ece5fc9e2e331d7cf371cfe11bd3fd25dacf7a7363218ae8cc',
+)
+CURRENT = Replay(
+    '0ffdc971',
+    'b61ffa110fb168b98b6e3353650e8cfa7077e04355dc05ece0209ab4874a5690',
+    'c4a873e01c75d191bb2c8dac30b736aba0b423316b0f598fbab3970601678290',
 )
 SOURCES = ('tools/perf/qualify_vm108_cache.py', 'tools/perf/qualify_doq_cache.py',
            'tools/perf/socket_trial.py', 'tools/perf/profile_forwarding_tls.py',
@@ -105,7 +110,7 @@ def validate(record, *, require_current=True):
 def validate_run(record, replay):
     commit = record['source_commit']
     validate_builds(record, replay)
-    paired = replay in (PRE_EXPIRY, CURRENT)
+    paired = replay in (PRE_EXPIRY, PRE_REFRESH, CURRENT)
     require(type(record['schema']) is int and record['schema'] == (2 if paired else 1) and
             record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
@@ -203,7 +208,7 @@ def checked_run(folder, replay=None):
     if replay is PRE_EXPIRY:
         paths.extend(folder / name for name in ('initial-plan.md', 'excluded-plan.json', 'excluded-rss.json',
                                               'incomplete.json'))
-    if replay is CURRENT:
+    if replay is PRE_REFRESH:
         paths.extend((folder / 'initial-plan.md', folder / 'incomplete.json'))
     digest = replay.measurements_sha256 if replay else ARCHIVE_SHA
     verify_group(ROOT, paths, digest, 'VM108 mixed-TTL measurements')
@@ -234,12 +239,15 @@ def verify(folder=FOLDER, *, require_current=True):
                  'tools/reference/replay_resolver_service.py')
     require(all(paired['sources_sha256'][path] == previous['sources_sha256'][path]
                 for path in unchanged), 'VM108 DNS workload changed between paired replays')
+    prior = checked_run(PRE_REFRESH.folder, PRE_REFRESH)
+    require(same_record(prior['sources_sha256'], paired['sources_sha256']),
+            'VM108 previous workload differs from paired memory sampling')
     record = archive
     if require_current:
         record = checked_run(CURRENT.folder, CURRENT)
         require(same_record(record['sources_sha256'], paired['sources_sha256']),
                 'VM108 workload changed since paired memory sampling')
-    for replay in (previous, paired, record):
+    for replay in (previous, paired, prior, record):
         require(same_record(replay['builds']['baseline'], archive['builds']['baseline']) and
                 replay['rustc'] == archive['rustc'], 'VM108 retained baseline or compiler differs')
     return sum(run['matched'] for run in record['runs'])

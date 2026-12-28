@@ -21,7 +21,9 @@ class CandidateReportTests(unittest.TestCase):
         self.archive.write_bytes(gzip.compress(b'{}', mtime=0))
         self.previous = self.folder / 'rust-d91aae8d.json.gz'
         self.previous.write_bytes(gzip.compress(b'{"archive": 2}', mtime=0))
-        self.path = self.folder / 'rust-a7330b6f.json.gz'
+        self.prior = self.folder / 'rust-a7330b6f.json.gz'
+        self.prior.write_bytes(gzip.compress(b'{"archive": 3}', mtime=0))
+        self.path = self.folder / 'rust-0ffdc971.json.gz'
         self.reports = {f'{role}-{pos}': {'build': {'role': role}} for role in ('stock', 'observer')
                         for pos in ('default', 'native')}
 
@@ -30,7 +32,8 @@ class CandidateReportTests(unittest.TestCase):
         self.path.write_bytes(data)
         return {'608c18b5': hashlib.sha256(self.archive.read_bytes()).hexdigest(),
                 'd91aae8d': hashlib.sha256(self.previous.read_bytes()).hexdigest(),
-                'a7330b6f': hashlib.sha256(data).hexdigest()}
+                'a7330b6f': hashlib.sha256(self.prior.read_bytes()).hexdigest(),
+                '0ffdc971': hashlib.sha256(data).hexdigest()}
 
     def load(self, digests, current=True):
         return candidates(self.folder, digests, require_current=current, positions=['default', 'native'])
@@ -43,12 +46,21 @@ class CandidateReportTests(unittest.TestCase):
                 digests = self.write()
                 with self.assertRaisesRegex(ValueError, 'revisions differ'):
                     candidates(folder, digests, require_current=True)
-                for path in (self.archive, self.previous):
+                for path in (self.archive, self.previous, self.path):
                     (folder / path.name).write_bytes(path.read_bytes())
-                (folder / 'rust-946a9264.json.gz').write_bytes(self.path.read_bytes())
+                (folder / 'rust-946a9264.json.gz').write_bytes(self.prior.read_bytes())
                 digests['946a9264'] = digests.pop('a7330b6f')
                 self.assertEqual(candidates(folder, digests, require_current=True,
                                             positions=['default', 'native']), self.reports)
+
+    def test_previous_capture_is_required_even_after_refresh(self):
+        digests = self.write()
+        self.prior.write_bytes(self.previous.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'digest differs at a7330b6f'):
+            self.load(digests)
+        del digests['a7330b6f']
+        with self.assertRaisesRegex(ValueError, 'revisions differ'):
+            self.load(digests)
 
     def test_digest_precedes_decompression(self):
         digest = self.write()

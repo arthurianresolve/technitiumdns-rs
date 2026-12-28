@@ -17,9 +17,9 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/fc809037-report.json.gz'
-REPORT_SHA = '1d3acd301594c812b5ea7298c6ed9fe4ed4c625e786f769cd32a962eb6318465'
-CAPTURE = 'fc8090379348ccb7f382df7015eff1820491130c'
+REPORT = ROOT / 'evidence/s05/denial-handoff/36937aa4-report.json.gz'
+REPORT_SHA = '2a15a442d68ef31c2ca227ed982936501c5b20550d9d098fa600c8c99b1a5bfa'
+CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -96,6 +96,9 @@ class Cohort:
 # choose an older behavior or supply a replacement producer/build identity.
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES),
+    'pre-refresh': Cohort('fc8090379348ccb7f382df7015eff1820491130c',
+        ROOT / 'evidence/s05/denial-handoff/fc809037-report.json.gz',
+        '1d3acd301594c812b5ea7298c6ed9fe4ed4c625e786f769cd32a962eb6318465', True, DIFFERENCES),
     'pre-shutdown': Cohort('a0ed595bef3c303337acc4b2ae49847eb5a7ce30',
         ROOT / 'evidence/s05/denial-handoff/report.json.gz',
         '924f668ec22de8141f5ebc4c93ab64539fe45f0dec91f18055e8a38b96cd5b7d', True, DIFFERENCES),
@@ -430,7 +433,7 @@ def validate(record, *, require_current=True, cohort='current'):
             'Q040 process or independently generated root reused')
     gaps = dict(SCOPE_GAPS)
     boundaries = None
-    if cohort == 'current':
+    if cohort in ('current', 'pre-refresh'):
         boundaries = check_iteration_boundaries(record, cases, processes, anchors)
         del gaps['iteration-policy-limit']
     return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
@@ -439,7 +442,7 @@ def validate(record, *, require_current=True, cohort='current'):
 
 def verify(*, require_current=True):
     """Preserve historical replays before checking the current runtime's report."""
-    for name in ('pre-dname', 'pre-ttl', 'pre-sieve', 'pre-policy', 'pre-shutdown'):
+    for name in ('pre-dname', 'pre-ttl', 'pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh'):
         selected = COHORTS[name]
         validate(pinned(selected.report, selected.digest), require_current=False, cohort=name)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)

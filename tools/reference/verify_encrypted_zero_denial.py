@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 
+from committed_sources import source_digests
 from compare_resolver_validation import same_record
 from paired_rust_reports import candidates
 import encrypted_zero_denial_case as default_case
@@ -98,9 +99,7 @@ def validate(record, role, position, case=default_case, *, require_current=True)
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position,
             'encrypted zero-denial case, role or route position differs')
-    require(set(record['source_sha256']) == set(case.source_paths(commit)) and
-            all(checksum == hashlib.sha256(base.historical(commit, path)).hexdigest()
-                for path, checksum in record['source_sha256'].items()) and
+    require(record['source_sha256'] == source_digests(ROOT, commit, case.source_paths(commit)) and
             record['source_sha256'][case.INPUT] == hashlib.sha256((ROOT / case.INPUT).read_bytes()).hexdigest() and
             record['source_sha256'][spec['parent_workload']] == spec['parent_sha256'],
             'encrypted zero-denial source or independent workload differs')
@@ -212,6 +211,7 @@ def rust_reports(folder, *, require_current):
         '608c18b5': '205f74e900e312c4cea913d348e38ab1aa4ef3fc9c7651e1bcf78804ce84b624',
         'd91aae8d': 'b1e0a0c81ed575ad9a795dcfd688e3bd6d61a6dc445f695861128911640bcdea',
         'a7330b6f': 'f98f277e839cdc1cdea3c9186528ca5b855a621cec2827cb5229ea3c98e04188',
+        '0ffdc971': 'a114f262adba919d81e01850405f19364e1806c841f1c5d927db9484a36f6f4b',
     }, require_current=require_current, positions=load_spec()['positions'])
 
 

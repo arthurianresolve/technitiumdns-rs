@@ -12,12 +12,14 @@ from verify_signed_stale_ttl import check_fixture as check_outage
 from verify_validation_lifetimes import APEX, CHAIN, fixture as check_positive
 
 
-CAPTURE = '904020159ec40cf1e5ddbc7d25770006e17dbd4f'
-REPORT = ROOT / 'evidence/s05/signed-original-90402015/report.json.gz'
-REPORT_SHA = '82fbfea1309d5f70ce79db91a7ddcb04ddcd92f6f819ccb0624720fcb0ba6a9c'
-DRIVER_SHA = '8fc38db7fd604fec36163dac1956f7588b6914d7193726cce1099567ae5fff28'
-CORPUS = ROOT / 'evidence/s05/denial-corpus-8564f04e/report.json.gz'
-CORPUS_SHA = '9a489a3ba6b18131a8a56346fb909aa051f3f70707105218863e93e08d4d31f3'
+CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
+ARCHIVE = ROOT / 'evidence/s05/signed-original-90402015/report.json.gz'
+ARCHIVE_SHA = '82fbfea1309d5f70ce79db91a7ddcb04ddcd92f6f819ccb0624720fcb0ba6a9c'
+REPORT = ROOT / 'evidence/s05/signed-original-36937aa4/report.json.gz'
+REPORT_SHA = '9d9808ff589e16659781c0db7e5abd969b949dfee4fd143a36979980ff1fa602'
+DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
+CORPUS = ROOT / 'evidence/s05/denial-corpus-0ffdc971/report.json.gz'
+CORPUS_SHA = 'd6677a0c45e7e4e3fb0c4b327ef37188595ff253c5725cf9198447edc7b41258'
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -114,8 +116,13 @@ def check_read(row, profile, index, offset, phase, query, reply):
         value = min(profile[1]) if positive else profile['value']
         if value in ('inception', 'expiration'):
             require(start // SECOND == end // SECOND == row['generated'], 'fresh boundary missed')
-        if value in ('expired', 'future'):
-            flags, ede = 0x8182, [7 if value == 'expired' else 8]
+        # The reference rounds UTC seconds before comparing RRSIG times.
+        late = value == 'expiration' and profile.get('late', False)
+        if value == 'expiration' and phase == 'cold':
+            midpoint = row['generated'] * SECOND + SECOND // 2
+            require(start > midpoint if late else end < midpoint, 'ambiguous expiration boundary')
+        if value in ('expired', 'future') or late:
+            flags, ede = 0x8182, [8 if value == 'future' else 7]
         else:
             require(age == {'cold': 0, 'repeat': 0, 'aged': 1, 'expired': value}[phase],
                     'reference cache age differs')
@@ -180,7 +187,7 @@ def validate(record, *, require_current=True):
     plan = pinned(PLAN, PLAN_SHA)
     assemblies = pinned(ROOT / REFERENCE, REFERENCE_SHA)['provenance']['assemblies']
     profiles = list(schedule())
-    require(len(record['rows']) == 2 * len(profiles) == 250, 'reference schedule incomplete')
+    require(len(record['rows']) == 2 * len(profiles) == 254, 'reference schedule incomplete')
     pids, anchors = set(), set()
     replies = peers = 0
     for index, (item, row) in enumerate(zip(profiles + profiles[::-1], record['rows'], strict=True)):
@@ -235,6 +242,7 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
+    pinned(ARCHIVE, ARCHIVE_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

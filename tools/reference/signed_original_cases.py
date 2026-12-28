@@ -30,7 +30,10 @@ def schedule():
     for case, variant in cases():
         yield 'corpus', identity(case, variant), (case, variant)
     for profile in bounds():
-        yield 'bounds', '/'.join(str(profile[k]) for k in ('kind', 'bound', 'value')), profile
+        label = '/'.join(str(profile[k]) for k in ('kind', 'bound', 'value'))
+        yield 'bounds', label, profile
+        if profile['value'] == 'expiration':
+            yield 'bounds', label + '/late', dict(profile, late=True)
     for kind in ('DS', 'DNSKEY'):
         for data, signature in ((0, 60), (60, 0), (5, 60), (60, 5)):
             yield 'positive', f'{kind}/{data}/{signature}', (kind, (data, signature))

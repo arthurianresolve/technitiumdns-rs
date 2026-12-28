@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -10,19 +11,32 @@ from evidence_freshness import assess
 
 
 class FreshnessTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Copy a tiny committed fixture, including its index, to keep mutations
+        # and branch history private to each test without repeating git init.
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.seed = Path(directory.name)
+
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=cls.seed, text=True)
+
+        git('init', '-q')
+        git('config', 'user.email', 'synthetic@example.invalid')
+        git('config', 'user.name', 'Synthetic test')
+        (cls.seed / 'crates').mkdir()
+        (cls.seed / 'crates/source.rs').write_text('baseline')
+        (cls.seed / 'Cargo.lock').write_text('baseline lock')
+        (cls.seed / '.gitignore').write_text('.cargo/\n')
+        git('add', '.')
+        git('commit', '-qm', 'synthetic fixture')
+        cls.base = git('rev-parse', 'HEAD').strip()
+
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.git('init', '-q')
-        self.git('config', 'user.email', 'synthetic@example.invalid')
-        self.git('config', 'user.name', 'Synthetic test')
-        (self.root / 'crates').mkdir()
-        (self.root / 'crates/source.rs').write_text('baseline')
-        (self.root / 'Cargo.lock').write_text('baseline lock')
-        (self.root / '.gitignore').write_text('.cargo/\n')
-        self.commit()
-        self.base = self.git('rev-parse', 'HEAD').strip()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = shutil.copytree(self.seed, Path(directory.name) / 'repo')
         self.registry = {'schema': 1, 'campaigns': [{
             'id': 'synthetic', 'slice': 'S00', 'cases': ['S00-BUILD-001'],
             'baseline': self.base, 'inputs': ['crates', 'Cargo.lock'], 'checker': 'fixture',
@@ -37,6 +51,47 @@ class FreshnessTests(unittest.TestCase):
 
     def result(self, **kwargs):
         return assess(self.root, self.registry, **kwargs)['campaigns'][0]
+
+    def test_self_recording_baseline_preserves_all_other_input_checks(self):
+        path = self.root / evidence_freshness.REGISTRY_PATH
+        path.parent.mkdir()
+        campaign = self.registry['campaigns'][0]
+        campaign['inputs'].append('evidence')
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        campaign['baseline'] = self.git('rev-parse', 'HEAD').strip()
+        path.write_text(json.dumps(self.registry))
+        self.assertIn(evidence_freshness.REGISTRY_PATH, self.result()['uncommitted'])
+        self.commit()
+        result = self.result()
+        self.assertEqual(result['status'], 'unchanged_inputs')
+        self.assertEqual(result['baseline_update'], evidence_freshness.REGISTRY_PATH)
+        (path.parent / 'observations').write_text('new capture')
+        self.commit()
+        self.assertEqual(self.result()['changed'], ['evidence/observations'])
+        campaign['checker'] = 'another checker'
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        self.assertIn(evidence_freshness.REGISTRY_PATH, self.result()['changed'])
+
+    def test_self_update_cannot_hide_a_second_campaign_change(self):
+        path = self.root / evidence_freshness.REGISTRY_PATH
+        path.parent.mkdir()
+        first = self.registry['campaigns'][0]
+        second = dict(first, id='other', inputs=['evidence'])
+        self.registry['campaigns'].append(second)
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        second['baseline'] = self.git('rev-parse', 'HEAD').strip()
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        self.assertEqual(assess(self.root, self.registry)['campaigns'][1]['status'], 'unchanged_inputs')
+        first['baseline'] = second['baseline']
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        result = assess(self.root, self.registry)['campaigns'][1]
+        self.assertEqual(result['changed'], [evidence_freshness.REGISTRY_PATH])
+        self.assertEqual(result['status'], 'requalification_required')
 
     def test_equal_commits_and_unrelated_document_changes(self):
         self.assertEqual(self.result()['status'], 'unchanged_inputs')
@@ -76,12 +131,30 @@ class FreshnessTests(unittest.TestCase):
             results = assess(self.root, self.registry)['campaigns']
         queries = [call.args for call in calls.call_args_list]
         self.assertEqual(len(queries), len(set(queries)))
+        self.assertEqual(sum(args[1] == 'diff' for args in queries), 1)
+        self.assertEqual(sum('--others' in args and '--ignored' not in args for args in queries), 1)
         self.assertEqual(results[0]['uncommitted'],
                          ['.cargo/config.toml', 'crates/new.rs', 'crates/source.rs'])
         self.assertEqual(results[0]['uncommitted'], results[1]['uncommitted'])
         self.assertEqual(results[2]['uncommitted'], ['.cargo/config.toml'])
         (self.root / 'crates/new.rs').unlink()
         self.assertNotIn('crates/new.rs', self.result()['uncommitted'])
+
+    def test_renamed_inputs_reopen_both_scopes_without_prefix_collisions(self):
+        first = self.registry['campaigns'][0]
+        self.registry['campaigns'].append(dict(first, id='other', inputs=['crates-old']))
+        (self.root / 'crates-old').mkdir()
+        (self.root / 'crates/source.rs').rename(self.root / 'crates-old/source.rs')
+        self.commit()
+        (self.root / 'crates-old/extra').touch()
+        (self.root / 'Cargo.lock.backup').touch()
+        with patch.object(evidence_freshness, 'git', wraps=evidence_freshness.git) as calls:
+            old, new = assess(self.root, self.registry)['campaigns']
+        self.assertEqual(old['changed'], ['crates/source.rs'])
+        self.assertEqual(new['changed'], ['crates-old/source.rs'])
+        self.assertEqual(old['uncommitted'], [])
+        self.assertEqual(new['uncommitted'], ['crates-old/extra'])
+        self.assertEqual(sum(call.args[1] == 'diff' for call in calls.call_args_list), 2)
 
     def test_runtime_changes_include_exact_files(self):
         (self.root / 'crates/source.rs').write_text('changed')

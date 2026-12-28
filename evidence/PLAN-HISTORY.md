@@ -22,10 +22,12 @@ python3 -B tools/reference/replay_native_stale_referral.py --compare \
   evidence/s05/resolver-stale-referral-daemon-current-a60e9b9-b.json
 ```
 
-This failure establishes stale provenance only. It supplies no new DNS
-observations. Preserve the [original comparison](s05/RESOLVER-STALE-REFERRAL.md)
-and replay the daemon pair, cache observations and recovery schedules on
-the selected source before reviewing the difference.
+The failure established stale provenance. The [original comparison](s05/RESOLVER-STALE-REFERRAL.md)
+and the `a60e9b9` pair remain historical. The [updated verifier](../tools/reference/verify_evidence.py)
+checked two fresh daemon runs at `5cc9549`, the [cache observations](s05/resolver-stale-referral-cache-5cc9549.json)
+and [both recovery orders](s05/resolver-stale-referral-recovery-5cc9549.json).
+The focused command above passes with `5cc9549` in both filenames.
+Review of the response difference remains open.
 
 ## Resolver and authority comparisons
 

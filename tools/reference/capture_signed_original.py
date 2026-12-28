@@ -173,10 +173,18 @@ def trial(runner, output, index, item, data):
                         time.sleep(1.1 if phase == 'aged' else 2.1)
                     elif profile['value'] in ('inception', 'expiration'):
                         second = 0
+                        if phase == 'cold' and profile['value'] == 'expiration':
+                            # Convert.ToUInt32 rounds UTC at the half-second boundary.
+                            offset = 0.51 if profile.get('late') else 0.01
+                            time.sleep(max(0, prime.generated + offset - time.time()))
                     reply = exchange(client, peer, phase, query, 50000 + 10 * index + i, fixture, code, asserted)
                     if second is not None:
                         require(reply['before_ns'] // 10**9 == reply['after_ns'] // 10**9 == prime.generated + second,
                                 'signature boundary missed')
+                    if group == 'bounds' and profile['value'] == 'expiration' and phase == 'cold':
+                        midpoint = prime.generated * 10**9 + 500_000_000
+                        require(reply['before_ns'] > midpoint if profile.get('late') else reply['after_ns'] < midpoint,
+                                'reference expiration read crossed the rounding boundary')
                     replies.append(reply)
             finally:
                 anchor.unlink(missing_ok=True)
@@ -208,7 +216,7 @@ def trial(runner, output, index, item, data):
 def inputs(order):
     wrong = 'same-leaf-wrong-or-changed-ds'
     pair = generate(next(p[0] for g, _, p in order if g == 'corpus' and p[0]['case_suffix'] == wrong), 'base')
-    controls = fixtures([p for g, _, p in order if g == 'bounds'])
+    controls = fixtures([p for g, _, p in order if g == 'bounds'], prepare_expiration=True)
     for group, _, profile in order:
         if group == 'outage':
             time.sleep(1.02 - time.time() % 1)

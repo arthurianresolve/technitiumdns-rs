@@ -55,7 +55,7 @@ class ArchiveQualificationTests(unittest.TestCase):
                 self.assertNotEqual(root, ROOT)
                 self.assertEqual(checker.ROOT, root)
                 self.assertEqual(checker.FOLDER, root / folder.relative_to(ROOT))
-                checker.verify(checker.FOLDER)
+                checker.validate_pair(checker.rust_reports(folder, require_current=True), require_current=True)
         self.assertEqual((checker.ROOT, checker.FOLDER), (ROOT, folder))
         self.assertNotEqual(runtime_source.objects(checkout(ROUTES), 'HEAD'),
                             runtime_source.objects(checkout(CACHE), 'HEAD'))

@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 
 from runtime_test_fixture import verify_routes
 from short_source_views_case import load_spec, workload
@@ -24,6 +25,16 @@ class ShortSourceViewTests(unittest.TestCase):
 
     def row(self, record, kind='expired', validating=False):
         return copy.deepcopy(next(row for row in record['results'] if row['kind'] == kind and row['validating'] is validating))
+
+    def test_recipes_are_local_to_each_report_and_controls_are_preserved(self):
+        record = copy.deepcopy(self.observer)
+        profiles = {(row['family'], row['kind']) for row in record['results']}
+        with patch('verify_short_source_views.workload', wraps=workload) as build:
+            for _ in range(2):
+                validate(record, 'observer', 'native', require_current=False)
+                self.assertEqual(build.call_count, len(profiles))
+                self.assertEqual(record, self.observer)
+                build.reset_mock()
 
     def test_complete_source_bound_matrix_and_plain_core_controls(self):
         self.assertEqual(verify(require_current=False), 584)

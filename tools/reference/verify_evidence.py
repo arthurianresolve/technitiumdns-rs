@@ -14,7 +14,9 @@ if __name__ == '__main__' and not sys.argv[1:]:
 if __name__ == '__main__' and sys.argv[1:] != ['--comparisons-only']:
     raise SystemExit('usage: verify_evidence.py [--comparisons-only]')
 
+from committed_sources import source_digests
 from compare import compare, ROOT
+from compare_policy_lists import require
 from verify_foundation import verify_foundation
 from verify_current_transport import verify_current_transport
 from archived_s03_fixture import archived_root
@@ -713,10 +715,10 @@ def verify_historical_source(historical, label):
     if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                       cwd=ROOT, check=False, capture_output=True).returncode != 0:
         raise ValueError(f'{label} source is not an ancestor')
-    for source, expected_sha in historical['provenance']['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != expected_sha:
+    expected = historical['provenance']['source_sha256']
+    actual = source_digests(ROOT, commit, expected)
+    for source, digest in expected.items():
+        if actual[source] != digest:
             raise ValueError(f'{label} source blob changed: {source}')
 
 
@@ -740,15 +742,7 @@ verify_group(ROOT, negative_native_pre_positive,
              'S05 pre-positive-EDE native negative admission pair')
 for path in negative_native_pre_positive:
     historical = json.loads(path.read_bytes())
-    commit = historical['provenance']['source_commit']
-    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
-        raise ValueError('S05 historical negative admission source is not an ancestor')
-    for source, expected_digest in historical['provenance']['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != expected_digest:
-            raise ValueError(f'S05 historical negative admission source blob changed: {source}')
+    verify_historical_source(historical, 'S05 historical negative admission')
     current = json.loads(negative_native_current[0].read_bytes())
     if (historical['rows'] != current['rows']
             or historical['reference_comparison'] != current['reference_comparison']):
@@ -2334,7 +2328,9 @@ for revision, publication_digest, recovery_digest, current in (
         ('c1940c7', '646f4d7fa0b9a7b4fa9a98af4dc80896683811bfbf233b40fe5870bf90583119',
          '77733bd7f9d4801077eb93c1f9fb1844e5042f46fb7c9166a9f27cb4edb60c0a', False),
         ('a60e9b9', '071564a55e9f860ee19c9220bbd32bbcac84047ee685b4f5c1e54880ec170a4b',
-         '955cd312ebc9acd8a502c3aaf85fcd34429109d5145396e250ac93863013b39e', True)):
+         '955cd312ebc9acd8a502c3aaf85fcd34429109d5145396e250ac93863013b39e', False),
+        ('5cc9549', 'c74d9caf53c0b5e5e28dc72e3e4990485b0aa67b5a4ad2d0063498772f343808',
+         'd1c235566c3fd156164df120695ca78d17a0b0dd56632e01614a7fcf4e3af684', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)
@@ -3876,6 +3872,11 @@ verify_group(ROOT, [multi_option_input_path, multi_option_report_path],
              'S05 original multi-target distinct EDNS option sharing reference')
 print('S05 original shared one worker across different unknown EDNS options and stripped those options upstream.')
 multi_option_candidate_path = s05 / 'resolver-multi-target-option-sharing-candidate.json'
+verify_group(ROOT, [multi_option_candidate_path], 'f4b5ac2e013fa2d46840a33851b011efe9a0e93059daa0f0ae753c21cc74a599',
+             'S05 historical multi-target distinct EDNS option sharing regression')
+multi_option_candidate_path = s05 / 'resolver-multi-target-option-sharing-candidate-502ece5a.json'
+verify_group(ROOT, [multi_option_candidate_path], 'c7d30905642b68d61e1146fcb18dc3f3ec215cf28bde68de67606f207b3d59bf',
+             'S05 current multi-target distinct EDNS option sharing regression')
 multi_option_candidate = json.loads(multi_option_candidate_path.read_bytes())
 require(multi_option_candidate['schema'] == 'technitiumdns-rs.s05-sharing-option-candidate.v1'
         and multi_option_candidate['case_id'] == multi_option_inputs['case_id']
@@ -3899,8 +3900,6 @@ require(multi_option_candidate['schema'] == 'technitiumdns-rs.s05-sharing-option
         }, 'S05 candidate EDNS option sharing regression differs')
 validate_runtime_source(multi_option_candidate['runtime_source'], ROOT,
                         multi_option_candidate['source_commit'])
-verify_group(ROOT, [multi_option_candidate_path], 'f4b5ac2e013fa2d46840a33851b011efe9a0e93059daa0f0ae753c21cc74a599',
-             'S05 candidate multi-target distinct EDNS option sharing regression')
 print('S05 Rust candidate kept distinct EDNS options and answers on separate multi-target workers.')
 
 doh_input_path = s05 / 'resolver-doh-forwarding-inputs.json'
@@ -4052,8 +4051,9 @@ for revision, digest, current in (
         ('06127c1', '7636f8f1b5861dcd27bc94310dec727eb4a67851481b4d095662f19e836ed6d3', False),
         ('608c18b', '3f78509a6e6731c920c6194fc5a72feaad267dc038e7be3710d984789386c5e7', False),
         ('d91aae8', '28ddb7e3152d6e07fbf960c5af01b5b8e38f8c20ca8382eeeeb7cf0aa442502b', False),
-        ('a7330b6', '7254df894a3a7152c6e5c27e25c62775fc434e0903ac21725f88f72bd695f73f', True),
-        ('48af38e', 'ff875da6d0cd0be62fbb528456f47b56aa3a8c7ae87a39044bf969ed33b51dbf', True)):
+        ('a7330b6', '7254df894a3a7152c6e5c27e25c62775fc434e0903ac21725f88f72bd695f73f', False),
+        ('48af38e', 'ff875da6d0cd0be62fbb528456f47b56aa3a8c7ae87a39044bf969ed33b51dbf', False),
+        ('0ffdc97', '024b61baecc81b1e38a6f1a354bb595bc2229766fcc27aee43605d18a358445b', True)):
     mtl_forks_current_path = s05 / f'pq-dnssec-mtl-forks-{revision}.json'
     verify_group(ROOT, [mtl_forks_current_path],
                  digest,
@@ -4106,7 +4106,8 @@ for revision, digest, current in (
         ('06127c1', '9b227470a84041b2037bfa003d3cecadfcdc3d25c58741d9768ca5a67c1f4af4', False),
         ('608c18b', '295083da7e40fc57ac48dd5e338b58f5151ec6bb860513c22e75e5614fd70e34', False),
         ('d91aae8', '7f8478b669b7e147e8f28655c8af9b4c43f6e2f2cca3c57fc6cb96dc23826166', False),
-        ('a7330b6', '2bbc3b548f4d734edd4fb9a21d861cc340378507e0a15cebde14e1ad6d0d0cd1', True)):
+        ('a7330b6', '2bbc3b548f4d734edd4fb9a21d861cc340378507e0a15cebde14e1ad6d0d0cd1', False),
+        ('0ffdc97', '637ddb3c7a4bbb2d87c6e573cafa75d6a5cd85144aa47be9b2639da95fb41075', True)):
     mtl_rollover_current_path = s05 / f'pq-dnssec-mtl-rollover-{revision}.json'
     verify_group(ROOT, [mtl_rollover_current_path],
                  digest,
@@ -4167,7 +4168,8 @@ for revision, digest, current in (
         ('06127c1', '78285334b08b4bdfeabfe5126d857f18a2df75820fd0a3d02cdf4f7f75499cca', False),
         ('608c18b', '0c1fad274d7be39c6107b802b53d582e6792ffe81548e936b457b8eb8277405e', False),
         ('d91aae8', '325501a1eb9d126a1ff639760123c7e89855cc90180f20929df6339954a99471', False),
-        ('a7330b6', '4964939abf91beaeac7f139de623a673aa46fbe71e7c1c4334cd1a5f6fa915d0', True)):
+        ('a7330b6', '4964939abf91beaeac7f139de623a673aa46fbe71e7c1c4334cd1a5f6fa915d0', False),
+        ('0ffdc97', '14389525521faf424949e074079e410889e2820f0def76ae088ab63e4a1ee004', True)):
     ksk_current_path = s05 / f'pq-dnssec-mtl-ksk-{revision}.json'
     verify_group(ROOT, [ksk_current_path],
                  digest,
@@ -4206,7 +4208,8 @@ for revision, digest, current in (
         ('06127c1', 'b4574c779c16856696c601fd1608efe02eb32d92460872f8b0acf28531e11f7c', False),
         ('608c18b', 'e52f326d7e5e8ba5cab36f5715445a92846d1784002769cb424e9da85774e2a0', False),
         ('d91aae8', '6eef3cb95c430e99cf5a1872c600fa18f2aec0081cbfc0fcf33737bf9fac8ab3', False),
-        ('a7330b6', '1426e14e19d412ff21e04d23fe749eb61d132c08d4bb2dd12e663c472f8b88fa', True)):
+        ('a7330b6', '1426e14e19d412ff21e04d23fe749eb61d132c08d4bb2dd12e663c472f8b88fa', False),
+        ('0ffdc97', '7e9024f1d67e92ff5b1e7c9025bc3fd3975bc503b65675a354398e856abb41ac', True)):
     pdns_current_path = s05 / f'pq-dnssec-powerdns-authority-{revision}.json'
     verify_group(ROOT, [pdns_current_path],
                  digest,
@@ -4229,7 +4232,8 @@ for revision, expected_digest, current in [
         ('06127c1', '0352cd461d560fa5aa7c381e8dc5edb82298eff80dd4970a7b2f0206c14b27f6', False),
         ('608c18b', '5ce916a35ba556e37a2ea06331510a7288110d97b56230bfbd405aaa7947f1ee', False),
         ('d91aae8', '9d04c3c183f76ee0a313b814462c3da1af095736d48486493a51aebac986e541', False),
-        ('a7330b6', '903e023113474617da9719d4062171963621197eb006b36f789f94fb1f920583', True)]:
+        ('a7330b6', '903e023113474617da9719d4062171963621197eb006b36f789f94fb1f920583', False),
+        ('0ffdc97', 'dd3935760201e09525fe551def492b2b7a6b0d63f8b3bd86d6ce1e605268796e', True)]:
     recursor_path = s05 / f'pq-dnssec-powerdns-recursor-{revision}.json'
     verify_group(ROOT, [recursor_path], expected_digest,
                  f'S05 PowerDNS Recursor and Rust algorithm-18 comparison at {revision}')
@@ -4252,7 +4256,8 @@ for revision, expected_digest, current in [
         ('06127c1', '73fba99486af1a4c5849e63b9d614e0a4d7b18c7aceab804fe929ab298a4befe', False),
         ('608c18b', 'fba8937004052d48ac0584bd7f4ce99a72a040ff594054cd0380e13032abfcd1', False),
         ('d91aae8', 'ac90cb7cac46b4d6d8c28c12f541ea382e1eb9b187d8a0fd3b9c7fe167442054', False),
-        ('a7330b6', '3ff0cc2e594508a33cc3d438fe8e96732deee53260cafd4d96a5d7c1ee926828', True)]:
+        ('a7330b6', '3ff0cc2e594508a33cc3d438fe8e96732deee53260cafd4d96a5d7c1ee926828', False),
+        ('0ffdc97', 'a46a9820dc2b91f4950c845eb4102a2258658c763755a1abb07b2756929dde04', True)]:
     bind_paths = [s05 / f'pq-dnssec-bind-{route}-{revision}.json' for route in ('ipv6', 'iterative')]
     verify_group(ROOT, bind_paths, expected_digest,
                  'S05 BIND encrypted IPv6 and iterative reruns')
@@ -4348,7 +4353,8 @@ for revision, digest, current in (
         ('06127c1', '50cbfb02491986a3308ca8d7be7de981eadea20c4bd49ab777b04fe7d92b34dd', False),
         ('608c18b', '1083f012892bda85da4aec98ef82c53ce2f251435299635ae773e37ed21d01f2', False),
         ('d91aae8', '26d1008e1c9b4f46329bf166031f2a6003e1f56da660cc0867c5974afa50c2bb', False),
-        ('a7330b6', '8c01782f381a1311c62a8950f54d319e4ba3a7056d6dd9c65678a1e0facbefe5', True)):
+        ('a7330b6', '8c01782f381a1311c62a8950f54d319e4ba3a7056d6dd9c65678a1e0facbefe5', False),
+        ('0ffdc97', '6a716136547c18a668549a7f4870789f9c46c78a8f8888d74be7aa0e71c6d89a', True)):
     current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-{revision}-{run}.json' for run in ('a', 'b')]
     verify_group(ROOT, current_cross_zone_paths, digest,
                  'S05 source-bound PowerDNS and Rust cross-zone DNSSEC aliases')
@@ -4501,9 +4507,14 @@ pre_lifetime_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-60
 pre_expiry_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-d91aae8.json',
     '21b22d6737f8ab5c79cd48bb43fc1a774057a99f186b32f010018731abe79e3c',
     'd91aae8d28e465e4d20e400a8df135fea4fc4939', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+expiry_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a7330b6.json',
     '632a957fa57eb6183670a581c461fa51da23b118956877178d3765827dfc98e2',
+    'a7330b6f5d464a352272f6fbd762f3308f0cf8ea', require_current=False)
+pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    '594ca8a3779c9eb52a33a68da925bb6505c19c677e90d4d014584be0e0a6d704',
     LATEST_PQ_REPLAY, require_current=True)
+if expiry_algorithms['cases'] != pq_mtl_latest['cases']:
+    raise ValueError('S05 algorithms observations differ from the prior replay')
 if pre_expiry_algorithms['cases'] != pq_mtl_latest['cases']:
     raise ValueError('S05 signature-expiry correction changed algorithms replay outcomes')
 if pre_lifetime_algorithms['cases'] != pq_mtl_latest['cases']:
@@ -4596,8 +4607,12 @@ pre_lifetime_policy = checked_policy('pq-dnssec-policy-608c18b.json',
     '43f05d2636794bfba2255294bf6e34ae9b11e6021b653164a6c1bf7d389a59bd', require_current=False)
 pre_expiry_policy = checked_policy('pq-dnssec-policy-d91aae8.json',
     '8d73c09dbb03f185fd43c3d794486974d5646a9643fe51af6a4a869ede803026', require_current=False)
+expiry_policy = checked_policy('pq-dnssec-policy-a7330b6.json',
+    'd681528bb16cea8a3a0bdd836c3fa2b738a74c54407909e03ccbf098c0b6ea07', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    'd681528bb16cea8a3a0bdd836c3fa2b738a74c54407909e03ccbf098c0b6ea07', require_current=True)
+    '69c28cd736290b0802f2180c9ab8c15bab923c3591adad4a984803a03315f31b', require_current=True)
+if expiry_policy['cases'] != latest_policy['cases']:
+    raise ValueError('S05 policy observations differ from the prior replay')
 if pre_expiry_policy['cases'] != latest_policy['cases']:
     raise ValueError('S05 signature-expiry correction changed policy replay outcomes')
 if pre_lifetime_policy['cases'] != latest_policy['cases']:

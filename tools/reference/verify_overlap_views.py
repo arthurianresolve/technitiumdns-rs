@@ -10,7 +10,8 @@ import struct
 from compare_resolver_validation import same_record
 from overlap_views_case import INPUT, ROOT, app_identity, load_spec, profiles, query_wire, runner_source, source_paths, workload
 from replay_resolver_service import require
-from ecs_route_reports import paired_witnesses, validated_routes
+from ecs_capture_slot import ecs_slot
+from ecs_route_reports import network, paired_witnesses, retained_network, validated_routes
 from observe_s05_cache import validate_snapshots
 from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import CHAIN
@@ -26,17 +27,15 @@ RUST_SHA = {
     '608c18b5': '8a3f07ed1a26c4135854f065fda256f3d40f8533ef1a471b94d9844f6c59e8e4',
     'd91aae8d': 'f54d3024bfba502a932251e7b1230ad2d94396ebef6266aef2d0ebb67956a331',
     '946a9264': '388b2037707886fef9689ea7bc0fa15c4ae9d07ec8d24101c76fec89c50fe335',
+    '0ffdc971': 'bb0795a27f27707ac7656551e6653e5861b593f348cacd708db7aa1ca0f3b1c2',
 }
 WITNESS_SHA = {
     '608c18b5': 'e6f4250df2050586b7153a9465ce9d655cbfb2514d9be38be585b5f7edc54c20',
     'd91aae8d': '3c090dd9201aa1bf0a19865570117af38d949eaad56f362e8844716426009ae7',
     '946a9264': 'b0d7a1eb8bfa1b796facb7571ee14995b4d5734ad8c6ae00abc2bf358247dd8c',
+    '0ffdc971': 'b4ea6e2b127cbce5b6de8198ae5c57d7bebc9dd36e612f501460b318db32b77a',
 }
 GROUP_SHA = '504e52d0935f7253ea8277df71651f5f00d6e2b4ec1f1d2c6888ad47c39fd375'
-
-
-def network(address, prefix):
-    return str(ipaddress.ip_network((address, prefix), strict=False))
 
 
 def main_route(position, view):
@@ -125,7 +124,7 @@ def validate_main_original(row, spec):
     for index, records in enumerate(row['retained']):
         fills = [s for i,s in enumerate(spec['steps'][:4]) if i in (0,2) and i <= index]
         expected = Counter((network(s['client_bind'],32 if row['family']==4 else 128),s['peer_answer']) for s in fills)
-        require(Counter((str(ipaddress.ip_network(r['scope'])),r['address']) for r in records if r['type']=='A') == expected and
+        require(Counter((retained_network(r['scope']),r['address']) for r in records if r['type']=='A') == expected and
                 Counter(r['type'] for r in records if r['type']!='A') == Counter(['DNSKEY','DS'] if row['validating'] else []),
                 'overlap-view original private group namespace or trust state differs')
         for r in records:
@@ -198,8 +197,11 @@ def validate(record,role,position, *, require_current=True):
     if position=='legacy':
         compare_parents(record)
         return ids
+    frozen = load_spec()
+    profiles_seen = {(row['family'], row['kind']) for row in record['results']}
+    recipes = {key: workload(frozen, *key) for key in profiles_seen}
     for row in record['results']:
-        spec=workload(load_spec(),row['family'],row['kind'])
+        spec = recipes[row['family'], row['kind']]
         validate_main_replies(row,spec,role);validate_main_queries(row,spec,role)
         validate_main_controls(row,spec,role,position)
         sessions(row['connections'],row['encrypted_exchanges'],row['queries'],row['transport'],
@@ -302,8 +304,12 @@ def validate_sockets(record,captures):
             'overlap-view socket campaign identity differs')
     expected=[(role,position,row) for (role,position),capture in captures.items() for row in capture['results']]
     require(len(record['observations'])==len(expected),'overlap-view actual socket observation missing')
+    frozen = load_spec()
+    profiles_seen = {(r['family'], r['kind'], pos == 'legacy') for _, pos, r in expected}
+    recipes = {key: workload(frozen, *key) for key in profiles_seen}
     for item,(role,position,row) in zip(record['observations'],expected,strict=True):
-        spec=workload(load_spec(),row['family'],row['kind'],position=='legacy');w=item['witness']
+        spec = recipes[row['family'], row['kind'], position == 'legacy']
+        w = item['witness']
         require((item['role'],item['position'],item['source_commit'])==(role,position,captures[role,position]['source_commit']) and
                 w['process']==row['process'] and w['raw_capture_sha256']==row['raw_capture_sha256'] and digest(w['inputs_sha256']) and
                 w['selected_sources']==['127.0.0.1' if spec['upstream_family']==4 else '::1'],
@@ -322,6 +328,7 @@ def evidence_paths(folder=FOLDER):
             folder/'comparison.json',folder/'upstream-sockets.json']
 
 
+@ecs_slot()
 def verify(folder=FOLDER, *, require_current=True):
     from verify_short_source_ecs import validate as validate_core
     verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'two-group/public-overlap view campaign')

@@ -16,11 +16,13 @@ from verify_denial_corpus import digest, request_digest
 from verify_validation_lifetimes import CHAIN, check_pair
 
 
-CAPTURE = '6a37b0a1f1ffc9d9e7800cddd7861a1a27e90375'
-REPORT = ROOT / 'evidence/s05/stale-ttl-d465cf5e/signed.json.gz'
-REPORT_SHA = '98c8f6ea9155c1e8a938988037ea39071f2df12d5f8e98e9f334c4cfa016b4fb'
-BUILD = ROOT / 'evidence/s05/denial-corpus-8564f04e/build.json'
-BUILD_SHA = 'fb1dab0615287e0b9a940d5e22037c8e4d0ca1526a815c5935f04ee9028bcc18'
+CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
+ARCHIVE = ROOT / 'evidence/s05/stale-ttl-d465cf5e/signed.json.gz'
+ARCHIVE_SHA = '98c8f6ea9155c1e8a938988037ea39071f2df12d5f8e98e9f334c4cfa016b4fb'
+REPORT = ROOT / 'evidence/s05/stale-ttl-502ece5a/signed.json.gz'
+REPORT_SHA = '06213c6a9ccffa6defb9e73b0cd8d291756f674f0659ba12ea42086db5670d44'
+BUILD = ROOT / 'evidence/s05/denial-corpus-0ffdc971/build.json'
+BUILD_SHA = '9491cc0af430d41d441f2ebdcb53c95bc8bc8035a877aafeab7c3dacd01cd229'
 
 
 def check_fixture(row, profile):
@@ -155,6 +157,7 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
+    pinned(ARCHIVE, ARCHIVE_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

@@ -7,8 +7,22 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ecs_route_reports import POSITIONS, paired_comparison, paired_witnesses, validated_routes
+from ecs_route_reports import POSITIONS, network, paired_comparison, paired_witnesses, retained_network, validated_routes
 from export_ecs_route_replay import audit_records, export, validate_export_fields
+
+
+class NetworkTests(unittest.TestCase):
+    def test_projected_clients_do_not_relax_retained_scope_checks(self):
+        self.assertEqual(network('192.0.2.7', 24), '192.0.2.0/24')
+        self.assertEqual(retained_network('192.0.2.0/24'), '192.0.2.0/24')
+        with self.assertRaises(ValueError):
+            retained_network('192.0.2.7/24')
+
+    def test_cached_prefix_requires_an_integer(self):
+        self.assertEqual(network('2001:db8::1', 1), '::/1')
+        for prefix in (True, 1.0, '1'):
+            with self.subTest(prefix=prefix), self.assertRaisesRegex(ValueError, 'integer'):
+                network('2001:db8::1', prefix)
 
 
 class RouteReplayTests(unittest.TestCase):
@@ -17,7 +31,7 @@ class RouteReplayTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.folder = Path(work.name)
         self.path = self.folder / 'publication-order.json'
-        self.rust_path = self.folder / 'witnesses-a7330b6f.json.gz'
+        self.rust_path = self.folder / 'witnesses-0ffdc971.json.gz'
         self.rows = [dict(role=role, position='default', source_commit='archive', witness={'process': index})
                      for index, role in enumerate(('original', 'stock', 'observer'), 1)]
         self.path.write_text(json.dumps({'orders': self.rows}))
@@ -25,12 +39,12 @@ class RouteReplayTests(unittest.TestCase):
 
     def write_pair(self, path, data):
         digests = {}
-        for revision in ('608c18b5', 'd91aae8d'):
-            archive = path.with_name(path.name.replace('a7330b6f', revision))
+        for revision in ('608c18b5', 'd91aae8d', 'a7330b6f'):
+            archive = path.with_name(path.name.replace('0ffdc971', revision))
             archive.write_bytes(b'{}' if path.suffix == '.json' else gzip.compress(b'{}', mtime=0))
             digests[revision] = hashlib.sha256(archive.read_bytes()).hexdigest()
         path.write_bytes(data)
-        digests['a7330b6f'] = hashlib.sha256(data).hexdigest()
+        digests['0ffdc971'] = hashlib.sha256(data).hexdigest()
         return digests
 
     def write(self, rows):
@@ -54,7 +68,7 @@ class RouteReplayTests(unittest.TestCase):
 
     def test_ttl_comparison_is_pinned_separately(self):
         (self.folder / 'comparison.json').write_text('{"ttl": 168}')
-        path = self.folder / 'comparison-a7330b6f.json'
+        path = self.folder / 'comparison-0ffdc971.json'
         digest = self.write_pair(path, b'{"ttl": 192}')
         self.assertEqual(paired_comparison(self.folder, digest, require_current=False), {'ttl': 168})
         self.assertEqual(paired_comparison(self.folder, digest, require_current=True), {'ttl': 192})
@@ -71,7 +85,7 @@ class RouteReplayTests(unittest.TestCase):
 
         def load(controls=()):
             data = gzip.compress(json.dumps(reports).encode(), mtime=0)
-            digests = self.write_pair(self.folder / 'rust-a7330b6f.json.gz', data)
+            digests = self.write_pair(self.folder / 'rust-0ffdc971.json.gz', data)
             return validated_routes(self.folder, digests,
                                     lambda record, *args, **kwargs: {record['pid']},
                                     legacy=False, require_current=True, controls=controls)

@@ -391,9 +391,9 @@ original on all 13 mapped fields. The original observer revision remains
 `68857437` and is separately recorded from the Rust candidate. The
 [ownership follow-up](q046-ownership-follow-up.md) records both identities,
 the 25/14 rejected controls, paired routes, TTL correction and scope limits.
-The [committed-input report at `4633f709`](campaign-freshness-4633f709.json) shows
-25 of 28 campaigns with unchanged inputs. The remaining three cover the S05
-follow-ups and Q042 shared-host history and target-host qualification. The
+The [checkpoint](REQUALIFICATION-CHECKPOINT.md) records the S05 follow-ups
+and shared-host diagnostics since [`4633f709`](campaign-freshness-4633f709.json).
+Q042 target-host qualification remains open. The
 offline [Q046 verifier](../../tools/reference/verify_q046_current.py) replays
 the committed reports and checks for source drift.
 Independent review, unmeasured owners, decision coverage and S01 acceptance

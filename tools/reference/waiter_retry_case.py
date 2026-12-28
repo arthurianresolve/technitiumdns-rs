@@ -1,6 +1,5 @@
 """Frozen default-worker retries with independently observed original outcomes."""
 
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -8,6 +7,7 @@ import struct
 import subprocess
 
 import capture_waiter_deadlines as parent
+from committed_sources import source_digests
 from compare_policy_lists import require
 
 ROOT = parent.ROOT
@@ -43,8 +43,7 @@ def sources(native_parent=None):
 
 
 def source(commit, *, current=False, native_parent=None):
-    result = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
-              for p in sources(native_parent)}
+    result = source_digests(ROOT, commit, sources(native_parent))
     require(not current or all(parent.sha(ROOT / p) == digest for p, digest in result.items()),
             'retry deadline producer is dirty')
     return result

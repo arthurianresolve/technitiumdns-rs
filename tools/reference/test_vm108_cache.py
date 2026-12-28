@@ -5,7 +5,7 @@ import unittest
 from runtime_test_fixture import ROUTES, recorded_runtime
 import verify_vm108_cache as checker
 from verify_vm108_cache import (
-    CURRENT, FOLDER, PRE_EXPIRY, PRE_LIFETIME, validate, validate_id_wrap, validate_plan, validate_replay_control,
+    CURRENT, FOLDER, PRE_EXPIRY, PRE_LIFETIME, PRE_REFRESH, validate, validate_id_wrap, validate_plan, validate_replay_control,
     validate_measurements, validate_run, verify,
 )
 
@@ -37,7 +37,7 @@ class Vm108CacheTests(unittest.TestCase):
             validate_run(data, PRE_LIFETIME)
 
     def test_interrupted_comparison_cannot_supply_a_partial_pair(self):
-        for campaign in (PRE_EXPIRY, CURRENT):
+        for campaign in (PRE_EXPIRY, PRE_REFRESH):
             with self.subTest(revision=campaign.revision):
                 data = json.loads((campaign.folder / 'incomplete.json').read_bytes())
                 self.assertEqual(len(data['runs']), 3)

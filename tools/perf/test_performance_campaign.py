@@ -2,9 +2,12 @@
 
 import copy
 import json
+import shutil
+import tempfile
+from pathlib import Path
 import unittest
 
-from verify_performance_campaign import DEFAULT_PLAN, verify
+from verify_performance_campaign import DEFAULT_PLAN, ROOT, WARM_CACHE, verify, verify_warm_cache
 
 
 class PerformanceCampaignTests(unittest.TestCase):
@@ -17,6 +20,26 @@ class PerformanceCampaignTests(unittest.TestCase):
         self.assertEqual(result['target_host_campaign'], 'unqualified')
         self.assertEqual(result['target_qualification_credit'], 0)
         self.assertEqual(result['missing_target_inputs'], 6)
+        self.assertEqual(result['warm_cache_replies'], 4000)
+
+    def test_both_warm_cache_campaigns_must_be_registered(self):
+        for name in WARM_CACHE:
+            changed = copy.deepcopy(self.plan)
+            changed['historical_shared_host_campaign']['evidence'].remove(f'evidence/s15/{name}/README.md')
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'missing from plan'):
+                verify(changed)
+
+    def test_build_repetitions_and_failed_peer_injection_are_pinned(self):
+        for name, digest in WARM_CACHE.items():
+            source = ROOT / 'evidence/s15' / name
+            with tempfile.TemporaryDirectory() as work:
+                folder = shutil.copytree(source, Path(work) / name)
+                for filename in ('run-a.json', 'run-b.json', 'build-environment.json', 'negative-control.txt'):
+                    with self.subTest(name=name, file=filename):
+                        (folder / filename).write_text('{}')
+                        with self.assertRaisesRegex(ValueError, 'evidence changed'):
+                            verify_warm_cache(folder, digest)
+                        shutil.copyfile(source / filename, folder / filename)
 
     def test_shared_host_scope_cannot_be_substituted_for_target_hardware(self):
         changed = copy.deepcopy(self.plan)

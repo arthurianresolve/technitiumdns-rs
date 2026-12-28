@@ -10,7 +10,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = ROOT / 'evidence/campaign-inputs.json'
+REGISTRY_PATH = 'evidence/campaign-inputs.json'
+REGISTRY = ROOT / REGISTRY_PATH
 
 
 def git(root, *args):
@@ -31,6 +32,36 @@ def paths(items):
     return items
 
 
+def only_self_baseline_changed(root, baseline, candidate, campaign):
+    """Recognize a committed update of this campaign's own registry pointer.
+
+    A campaign covering the entire evidence directory also covers the registry
+    that names its replay. Require exact agreement on all other registry data.
+    Working-tree edits are always reported separately.
+    """
+    before = git(root, 'show', f'{baseline}:{REGISTRY_PATH}')
+    after = git(root, 'show', f'{candidate}:{REGISTRY_PATH}')
+    original = json.loads(before)
+    rows = [row for row in original['campaigns'] if row['id'] == campaign['id']]
+    if len(rows) != 1 or campaign['baseline'] != baseline:
+        return False
+    old = rows[0].get('baseline')
+    if not isinstance(old, str) or old == baseline:
+        return False
+    rows[0]['baseline'] = baseline
+    # Other campaigns may share the old baseline. Match the exact row first,
+    # then require the two files to differ only in that one string.
+    if rows[0] != campaign or original != json.loads(after):
+        return False
+    old_token, new_token = json.dumps(old).encode(), json.dumps(baseline).encode()
+    offset = before.find(old_token)
+    while offset >= 0:
+        if before[:offset] + new_token + before[offset + len(old_token):] == after:
+            return True
+        offset = before.find(old_token, offset + len(old_token))
+    return False
+
+
 def assess(root, registry, candidate='HEAD', *, working_tree=True):
     if registry.get('schema') != 1 or not isinstance(registry.get('campaigns'), list):
         raise ValueError('unsupported campaign registry')
@@ -45,11 +76,15 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
     def tracked(commit):
         return set(git(root, 'ls-tree', '-r', '-t', '--name-only', '-z', commit).split(b'\0'))
 
-    # Several campaigns issue identical diffs and working-tree queries.
-    # Cache only exact argument matches and keep each report's lists independent.
+    # Read each diff once, including both sides of renames. Apply literal
+    # file/directory boundaries below so overlapping campaigns share Git work.
     @cache
     def names(*args):
-        return frozenset(p.decode() for p in git(root, *args).split(b'\0') if p)
+        return frozenset(p.decode(errors='surrogateescape') for p in git(root, *args).split(b'\0') if p)
+
+    @cache
+    def changes(commit, *other):
+        return names('diff', '--name-only', '--no-renames', '-z', commit, *other, '--')
 
     candidate = resolve(candidate)
     results = []
@@ -62,15 +97,26 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
         inputs = paths(campaign['inputs'])
         baseline = resolve(campaign['baseline'])
         missing = [path for path in inputs if path != '.cargo'
-                   and path.encode() not in tracked(baseline)
                    and path.encode() not in tracked(candidate)
+                   and path.encode() not in tracked(baseline)
                    and not (working_tree and (root / path).exists())]
-        changed = sorted(names('diff', '--name-only', '-z', baseline, candidate, '--', *inputs))
+        files = set(inputs)
+        prefixes = tuple(path + '/' for path in inputs)
+
+        def selected(paths):
+            return {path for path in paths if path in files or path.startswith(prefixes)}
+
+        changed = sorted(selected(changes(baseline, candidate))) if baseline != candidate else []
+        self_update = (REGISTRY_PATH in changed and REGISTRY_PATH.encode() in tracked(baseline)
+                       and REGISTRY_PATH.encode() in tracked(candidate)
+                       and only_self_baseline_changed(root, baseline, candidate, campaign))
+        if self_update:
+            changed.remove(REGISTRY_PATH)
         uncommitted = []
         if working_tree:
             # Compare directly with the selected commit, including staged changes.
-            dirty = names('diff', '--name-only', '-z', candidate, '--', *inputs)
-            new = names('ls-files', '--others', '--exclude-standard', '-z', '--', *inputs)
+            dirty = selected(changes(candidate))
+            new = selected(names('ls-files', '--others', '--exclude-standard', '-z', '--'))
             # An ignored Cargo configuration still changes how a build is produced.
             ignored = names('ls-files', '--others', '--ignored', '--exclude-standard', '-z',
                             '--', '.cargo')
@@ -80,6 +126,7 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
             'baseline': baseline, 'candidate': candidate, 'changed': changed,
             'uncommitted': uncommitted, 'missing_inputs': missing,
             'checker': campaign['checker'],
+            **({'baseline_update': REGISTRY_PATH} if self_update else {}),
             'status': 'requalification_required' if changed or uncommitted or missing else 'unchanged_inputs',
         })
     return {'schema': 1, 'candidate': candidate, 'working_tree_checked': working_tree,

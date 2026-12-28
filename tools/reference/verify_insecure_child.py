@@ -15,11 +15,11 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-CAPTURE = '0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee'
-REPORT = FOLDER / '0ffdc971-report.json.gz'
+CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
+REPORT = FOLDER / '36937aa4-report.json.gz'
 BUILD = FOLDER / '0ffdc971-build.json'
 BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-REPORT_SHA = '4f88128a45a9f714093e6d4110046fceb115cbf0ba1d4586b1e332ea0869bb93'
+REPORT_SHA = 'aadb61decee71c3e6c473fe41c16f89d007e09fbdb771aee9a6b804ac0897dd9'
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,9 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'pre-refresh': Cohort('0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee',
+        FOLDER / '0ffdc971-report.json.gz', '4f88128a45a9f714093e6d4110046fceb115cbf0ba1d4586b1e332ea0869bb93',
+        BUILD, BUILD_SHA),
     'pre-shutdown': Cohort('a0ed595bef3c303337acc4b2ae49847eb5a7ce30',
         FOLDER / 'report.json.gz', '23f1fa26751e80d9550a944cfcc4e2cf5364546c2b045c817afdfafb85e42f9f',
         FOLDER / 'build.json', '6e27b23cf0182927acf41a36ead5dbd944fa4f9445406415249be9acdfe6b190'),
@@ -283,7 +286,7 @@ def validate(record, *, require_current=True, cohort='current'):
 
 def verify(*, require_current=True):
     """Replay archived controls, then qualify the current report by default."""
-    for name in ('pre-sieve', 'pre-policy', 'pre-shutdown'):
+    for name in ('pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh'):
         archive = COHORTS[name]
         validate(pinned(archive.report, archive.report_digest), require_current=False, cohort=name)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)

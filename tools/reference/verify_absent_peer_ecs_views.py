@@ -5,6 +5,7 @@ import json
 
 from absent_peer_ecs_views_case import ROOT, INPUT, load_spec, source_paths
 from replay_resolver_service import require
+from ecs_capture_slot import ecs_slot
 from ecs_route_reports import paired_comparison, validated_routes
 from reviewed_evidence import verify_group
 import verify_short_source_views as views
@@ -15,11 +16,13 @@ RUST_SHA = {
     '608c18b5': '2d48a2a386d38adfc08e9d9ccd6075362c046ca0b59144acfcb60ef14b5c11bc',
     'd91aae8d': '19aa3e690e0edeb13947e1cd1548af70b09f47c32d4ab066225e2697d6d061f8',
     'a7330b6f': '6e2fce2b98d1a0a86af906cede6b48644697818df115e7e25f95939a12f9b81a',
+    '0ffdc971': 'b947c90c17a3c5fa9263490a3eefe80bf7f5b077fe35f255c1eef9f14d3eb7f5',
 }
 COMPARISON_SHA = {
     '608c18b5': '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f',
     'd91aae8d': '22410ff90e7420a4365d87e19148829a00c01c2f398bf2186518aa983398c666',
     'a7330b6f': '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f',
+    '0ffdc971': '506e8a3aaa2d0657ea8fd46e9bbc0575dcb4def8ffb8ed95af53ba49e9f31b7f',
 }
 GROUP_SHA = '56e8e021651eddbd3699c90b5d3f7f0966e1dfccdef0d481c9bfe476cc937b94'
 
@@ -69,6 +72,7 @@ def compare_parent(records):
                 note='independent fresh fixture keys and wire hashes retained; no scope rewriting')
 
 
+@ecs_slot()
 def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'parent-comparison.json'] + [folder / f'{role}-{position}.json'
         for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]

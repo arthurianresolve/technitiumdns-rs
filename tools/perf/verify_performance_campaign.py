@@ -2,9 +2,13 @@
 """Validate the Q042 campaign registry without granting target-host credit."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
+
+from check_warm_cache_transports import validate_report
+from run_operational_trials import warm_cache_report
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +35,41 @@ def require(condition, message):
         raise ValueError(message)
 
 
+WARM_CACHE = {
+    'warm-cache-bb474db3': '90be3c1c18a69674a4a6a92237e4a3c5c723474ce9887e5c23e94870964f100d',
+    'warm-cache-multitransport-915263b8': '29a1a1c06fad0cd160c5f7ca9432808387af785fb2fb41f58395d85286c24a35',
+}
+
+
+def verify_warm_cache(folder, expected):
+    """Check both runs and the deliberate peer contact against the same build."""
+    digest = hashlib.sha256()
+    for name in ('build-environment.json', 'run-a.json', 'run-b.json', 'negative-control.txt'):
+        digest.update(hashlib.sha256((folder / name).read_bytes()).digest())
+    require(digest.hexdigest() == expected, 'warm-cache diagnostic evidence changed')
+    build = json.loads((folder / 'build-environment.json').read_bytes())
+    multi = 'checker_sha256' in build
+    identity = dict(candidate_commit=build['candidate_commit'],
+                    binary_sha256=build['daemon_sha256' if multi else 'binary_sha256'],
+                    harness_sha256=build['checker_sha256' if multi else 'harness_sha256'])
+    count = 0
+    for repeat in 'ab':
+        path = folder / f'run-{repeat}.json'
+        if multi:
+            report = json.loads(path.read_bytes())
+            validate_report(report, **identity)
+            require(report['certificate_sha256'] == build['certificate_sha256']['run_' + repeat],
+                    'warm-cache transport certificate differs')
+        else:
+            report = warm_cache_report(path, **identity)
+        count += sum(len(row['samples']) for row in report['rows'])
+    control = (folder / 'negative-control.txt').read_text().splitlines()[-1]
+    prefix = 'tcp/' if multi else ''
+    require(control.startswith(f'ValueError: timed {prefix}view-a/positive.cache.example sample 50 reached peer:'),
+            'warm-cache peer injection failed for an unexpected reason')
+    return count
+
+
 def verify(plan, *, root=ROOT):
     require(type(plan) is dict and plan.get('schema') == SCHEMA,
             'unsupported Q042 performance plan')
@@ -53,6 +92,13 @@ def verify(plan, *, root=ROOT):
                 all(part not in ('', '.', '..') for part in path.split('/')) and
                 (root / path).is_file(), f'historical evidence is missing: {path}')
 
+    replies = 0
+    for name, digest in WARM_CACHE.items():
+        folder = Path('evidence/s15') / name
+        require(str(folder / 'README.md') in evidence, 'warm-cache diagnostic missing from plan')
+        replies += verify_warm_cache(root / folder, digest)
+    require(replies == 4000, 'warm-cache diagnostic coverage differs')
+
     target = plan.get('target_host_campaign')
     require(type(target) is dict and target.get('status') == 'unqualified' and
             target.get('environment_scope') == 'target-host-qualification',
@@ -69,6 +115,7 @@ def verify(plan, *, root=ROOT):
             'shared-host scope limit is missing')
     return {
         'historical_campaign': historical['status'],
+        'warm_cache_replies': replies,
         'target_host_campaign': target['status'],
         'missing_target_inputs': len(target['missing_inputs']),
         'target_qualification_credit': 0,

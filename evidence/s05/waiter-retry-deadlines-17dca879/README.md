@@ -45,3 +45,24 @@ same summary. Elapsed times include startup, Git and filesystem work.
 
 Median paired runtime ratio was 0.215. This describes offline verification
 on this host only. It gives no DNS latency or deployment qualification credit.
+
+### Batched Git reads
+
+The [source checker](../../../tools/reference/committed_sources.py) reads
+one manifest per Git process. It hashes the exact byte count of each blob
+and rejects missing objects, trees, short reads and surplus output.
+The verifier still checks each runtime snapshot and the working tree.
+A separate profile counted 79 subprocess calls, down from 512.
+
+Two clean worktrees ran the command above with the same ordered JSON
+digest on a shared Linux x86-64 host, Python 3.13.5 and CPU 6. One warm-up
+per revision preceded six serial pairs, alternating which revision ran
+first. All 14 invocations produced the same 56-process summary.
+
+| Revision | Wall seconds in pair order | Median |
+|---|---|---:|
+| `36937aa4` | 1.926, 2.583, 1.872, 2.072, 1.992, 2.350 | 2.032 |
+| `5f661d89` | 0.668, 0.745, 0.755, 0.648, 0.690, 0.728 | 0.709 |
+
+The median paired ratio was 0.330. Other qualification work continued on
+the host. These measurements cover the offline verifier only.

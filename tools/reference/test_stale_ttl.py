@@ -5,8 +5,24 @@ import unittest
 
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
-from stale_ttl_cases import original
-from verify_stale_ttl import ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
+from stale_ttl_cases import native_budget, original
+from verify_stale_ttl import ARCHIVE, ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
+
+
+class NativeBudgetTests(unittest.TestCase):
+    def test_only_held_work_can_use_a_busy_snapshot(self):
+        busy = ['native_resource_budget version=4 quiescent=false workers_in_use=unavailable']
+        self.assertEqual(native_budget(busy, quiescent=False)['workers_in_use'], 'unavailable')
+        with self.assertRaisesRegex(ValueError, 'unstable cache'):
+            native_budget(busy, quiescent=True)
+
+    def test_current_schema_and_single_sample_required(self):
+        line = 'native_resource_budget version=4 quiescent=true cache_entries=0'
+        self.assertEqual(native_budget([line], quiescent=True)['cache_entries'], '0')
+        for lines in ([], [line, line], [line.replace('version=4', 'version=3')],
+                      [line.replace('quiescent=true', '')], [line + ' version=4'], [line + ' malformed']):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                native_budget(lines, quiescent=False)
 
 
 class StaleTtlTests(unittest.TestCase):
@@ -32,7 +48,7 @@ class StaleTtlTests(unittest.TestCase):
 
     def test_original_range_expiry_reset_and_zero_behavior(self):
         spec, _ = original()
-        record = pinned(REPORT.with_name('original.json.gz'), ORIGINAL_SHA)
+        record = pinned(ARCHIVE.with_name('original.json.gz'), ORIGINAL_SHA)
         for index, change in (
             (0, lambda r: r['trials'][0].update(expired={})),
             (0, lambda r: r['trials'][1]['first'].update(ede=[])),

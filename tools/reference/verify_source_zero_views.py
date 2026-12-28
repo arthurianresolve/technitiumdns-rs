@@ -11,7 +11,8 @@ import source_zero_views_case as case
 from compare_resolver_validation import same_record
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
-from ecs_route_reports import paired_witnesses, validated_routes
+from ecs_capture_slot import ecs_slot
+from ecs_route_reports import network, paired_witnesses, retained_network, validated_routes
 from reviewed_evidence import verify_group
 from short_source_views_case import app_identity
 from verify_checked_ecs_routes import CHAIN
@@ -25,17 +26,15 @@ RUST_SHA = {
     '608c18b5': '6053d1a9ec523aae384dce1fad9768895763987c3ffa5fc9495387173d9553c4',
     'd91aae8d': '576b2367a16d1017c90b0199d2a21aada82ebd4b6008c55a2c5ca8df470c158a',
     '946a9264': '955356485d1e0de37ba49d1b6607f478b4f5ddd1657d9a2abe68fecac1f02fc8',
+    '0ffdc971': 'ea3e5c3199a5964109b3a1af6c9d59f7bc4b87823283d19f9e7cfc45b2c44c3b',
 }
 WITNESS_SHA = {
     '608c18b5': '85b261df7b40b48cb98c24557c0e2b075d1beac884bd82a40fc4c4822dc2295c',
     'd91aae8d': '2dedf49379267c39928547498340c4db8164f73cedcbd09dabf778803c5fbe1d',
     '946a9264': '6a4cdd05830536533a8e0e9c930be3cb593c56800293b53c95c00868ad3d6e59',
+    '0ffdc971': 'b623af3cba47b566ac7c82de8c86e63e99eb40867f26f074d8ab713313464eb1',
 }
 GROUP_SHA = '0f3b07a2a9d96b8388cb7301f21a54af6a5dfcd1c2b408fbc02194fa355c7d4c'
-
-
-def network(address, prefix):
-    return str(ipaddress.ip_network((address, prefix), strict=False))
 
 
 def selection(row, spec, role, index):
@@ -57,16 +56,22 @@ def peer_count(row, spec, role, index):
         (2 if row['validating'] else 1) if index >= 11 and spec['expired_class'] == 'cover' else 0)
 
 
-def validate_replies(row, spec, role):
+def query_digests(spec):
+    return tuple(hashlib.sha256(case.query_wire(spec, step, index)).hexdigest()
+                 for index, step in enumerate(spec['steps']))
+
+
+def validate_replies(row, spec, role, *, queries=None):
+    if queries is None:
+        queries = query_digests(spec)
     require(len(row['replies']) == 16, 'source-zero view client phase missing')
     width = 32 if row['family'] == 4 else 128
     for index, (reply, step) in enumerate(zip(row['replies'], spec['steps'], strict=True)):
         address, selected = selection(row, spec, role, index)
+        work = peer_count(row, spec, role, index)
         expected = dict(phase=step['id'], id=spec['first_id'] + index, source=step['client_bind'], rcode=0,
                         ad=row['validating'], cd=False, do=row['validating'] or role != 'original',
-                        peer_queries=peer_count(row, spec, role, index),
-                        peer_completed_exchanges=peer_count(row, spec, role, index),
-                        query_sha256=hashlib.sha256(case.query_wire(spec, step, index)).hexdigest())
+                        peer_queries=work, peer_completed_exchanges=work, query_sha256=queries[index])
         require(same_record({k: v for k, v in reply.items() if k not in ('answers', 'ecs', 'reply_sha256')}, expected) and
                 digest(reply['reply_sha256']), 'source-zero view client flags, inputs or work differ')
         cold = index in (0, 2) or index == 8 and spec['expired_class'] == 'zero'
@@ -121,23 +126,25 @@ def validate_queries(row, spec, role):
 
 def validate_original(row, spec):
     require(len(row['retained']) == 16, 'source-zero view original state phase missing')
+    width = 32 if row['family'] == 4 else 128
+    clients = [network(client, width) for client in spec['view_clients']]
+    expired = clients[spec['expired_view']]
     for index, records in enumerate(row['retained']):
-        fills = spec['steps'][:1 if index < 2 else 4]
-        expected = {(network(s['client_bind'], 32 if row['family'] == 4 else 128),
-                     selection(row, spec, 'original', index if index >= 4 else i)[0])
-                    for i, s in enumerate(fills) if i in (0, 2)}
-        # For warm phases derive each group's value independently of the current caller.
-        if index >= 4:
-            expected = {(network(client, 32 if row['family'] == 4 else 128),
-                         f"192.0.2.{80 + view if index >= 8 and view == spec['expired_view'] and spec['expired_class'] == 'zero' else 10 + view}")
-                        for view, client in enumerate(spec['view_clients'])}
-        require(Counter((str(ipaddress.ip_network(r['scope'])), r['address'])
+        if index < 4:
+            expected = {(network(spec['steps'][i]['client_bind'], width),
+                         selection(row, spec, 'original', i)[0]) for i in (0, 2) if i <= index}
+        else:
+            # Warm group state is independent of the current caller.
+            refreshed = index >= 8 and spec['expired_class'] == 'zero'
+            expected = {(client, f'192.0.2.{80 + view if refreshed and client == expired else 10 + view}')
+                        for view, client in enumerate(clients)}
+        require(Counter((retained_network(r['scope']), r['address'])
                         for r in records if r['type'] == 'A') == Counter({key: 1 for key in expected}) and
                 Counter(r['type'] for r in records if r['type'] != 'A') == Counter(['DNSKEY', 'DS'] if row['validating'] else []),
                 'source-zero view original group contents or trust state differ')
         for record in records:
-            short = record['type'] == 'A' and str(ipaddress.ip_network(record['scope'])) == network(spec['view_clients'][spec['expired_view']],
-                    32 if row['family'] == 4 else 128) and spec['expired_class'] == 'zero' and index < 8
+            short = (record['type'] == 'A' and spec['expired_class'] == 'zero' and index < 8
+                     and retained_network(record['scope']) == expired)
             ttl = spec['short_ttl'] if short else spec['long_ttl'] if record['type'] == 'A' else 60
             require(record['original_ttl'] == ttl and type(record['ttl']) is int and
                     (1 <= record['ttl'] <= ttl if short else ttl - 15 <= record['ttl'] <= ttl) and
@@ -210,10 +217,13 @@ def validate(record, role, position, *, require_current=True):
             'source-zero view route/family/expiry/repetition profile missing')
     ids = {r['process'] for r in rows}
     require(len(ids) == len(rows) == 256 and all(type(pid) is int and pid > 0 for pid in ids), 'source-zero view target process reused')
+    queries = {key: query_digests(spec) for key, spec in recipes.items()}
     for row in rows:
         validate_row_identity(row, assemblies)
-        spec = recipes[row['family'], row['kind']]
-        validate_replies(row, spec, role); validate_queries(row, spec, role)
+        key = row['family'], row['kind']
+        spec = recipes[key]
+        validate_replies(row, spec, role, queries=queries[key])
+        validate_queries(row, spec, role)
         validate_main_controls(row, spec, role, position)
         if role == 'original':
             require(row['snapshots'] == [], 'original source-zero view substituted native state')
@@ -280,7 +290,7 @@ def comparison(records):
     def typed(reply):
         return {k: ([{x: y for x, y in rr.items() if x != 'ttl'} for rr in value] if k == 'answers' else value)
                 for k, value in reply.items() if k != 'reply_sha256'}
-    for position in case.load_spec()['positions']:
+    for position in frozen['positions']:
         for original, stock, observer in zip(*(records[role, position]['results'] for role in ('original', 'stock', 'observer')), strict=True):
             profiles += 1
             for index, (a, b, c) in enumerate(zip(original['replies'], stock['replies'], observer['replies'], strict=True)):
@@ -299,11 +309,11 @@ def comparison(records):
                     scopes.append(dict(position=position, transport=original['transport'], family=original['family'],
                                        validating=original['validating'], kind=original['kind'], repeat=original['repeat'],
                                        phase=a['phase'], scope=a['ecs']['scope']))
-    return dict(schema=1, case=case.load_spec()['case'], schedule=case.load_spec()['schedule'], compared_profiles=profiles,
+    return dict(schema=1, case=frozen['case'], schedule=frozen['schedule'], compared_profiles=profiles,
                 compared_replies=count, differences={k: v for k, v in sorted(differences.items()) if v},
                 original_cold_private_scopes=scopes,
-                original_peer_queries=sum(len(r['queries']) for p in case.load_spec()['positions'] for r in records['original', p]['results']),
-                rust_peer_queries=sum(len(r['queries']) for p in case.load_spec()['positions'] for r in records['stock', p]['results']),
+                original_peer_queries=sum(len(r['queries']) for p in frozen['positions'] for r in records['original', p]['results']),
+                rust_peer_queries=sum(len(r['queries']) for p in frozen['positions'] for r in records['stock', p]['results']),
                 approval='pending independent review')
 
 
@@ -341,6 +351,7 @@ def evidence_paths(folder=FOLDER):
             folder / 'parent-comparison.json', folder / 'comparison.json', folder / 'lifecycle-witness.json']
 
 
+@ecs_slot()
 def verify(folder=FOLDER, *, require_current=True):
     from verify_overlap_views import validate as validate_view_parent
     from verify_source_zero_routes import validate as validate_core_parent

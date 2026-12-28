@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 
+from committed_sources import source_digests
 from reviewed_evidence import verify_group
 from verify_s05_gap_evidence import default_cache_binary
 from capture_plain_retry import ROOT, SOURCES, runner_source
@@ -16,7 +17,7 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 
 FOLDER = ROOT / 'evidence/s05/plain-retry-cache'
-CURRENT_SUFFIX = '-68857437'
+CURRENT_SUFFIX = '-0ffdc971'
 
 
 def historical(commit, path):
@@ -29,9 +30,7 @@ def identity(record):
     paths = list(SOURCES) + subprocess.check_output(
         ['git', 'ls-tree', '-r', '--name-only', commit, '--', 'tools/reference/ResolverReply'],
         cwd=ROOT, text=True).splitlines()
-    require(set(record['source_sha256']) == set(paths) and
-            all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
-                for path, digest in record['source_sha256'].items()), 'plain-retry capture source differs')
+    require(record['source_sha256'] == source_digests(ROOT, commit, paths), 'plain-retry capture source differs')
     rows = record['results']
     require([(r['client_dnssec_ok'], r['repeat']) for r in rows] ==
             [(enabled, repeat) for enabled in (False, True) for repeat in ('a', 'b')],
@@ -130,10 +129,13 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / f'{role}-48af38e9.json' for role in ('stock', 'observer')],
                  '8956ad0664fe84d177b6f115c61a7f80163fbdffafbba6a59467f815e7b0c1d1',
                  'plain retry before separate signature and TTL miss counters')
+    verify_group(ROOT, [folder / f'{role}-68857437.json' for role in ('stock', 'observer')],
+                 'e497ae3c625617e96d4a3d5c9d80268c91726e416c4e2ee60bef33d7519668a1',
+                 'plain retry at 68857437')
     suffix = CURRENT_SUFFIX if require_current else ''
     if require_current:
         verify_group(ROOT, [folder / f'{role}{suffix}.json' for role in ('stock', 'observer')],
-                     'e497ae3c625617e96d4a3d5c9d80268c91726e416c4e2ee60bef33d7519668a1',
+                     'a7321d5891113cecc789f817f5436dae9625ebb3946a2042e82f3700e5d3499e',
                      'current plain-retry comparison')
     ids = validate_original(json.loads((folder / 'original.json').read_bytes()))
     outcomes = None
