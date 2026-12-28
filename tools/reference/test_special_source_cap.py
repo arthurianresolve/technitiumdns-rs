@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from special_source_cap_case import load_spec, workload
 from verify_special_source_cap import (FOLDER, compare_parents, validate, validate_cache, validate_original_cache,
                                         validate_queries, validate_replies, verify)
@@ -24,7 +25,7 @@ class SpecialSourceCapTests(unittest.TestCase):
 
     def test_complete_combined_matrix_and_both_independent_original_parents(self):
         self.assertEqual(verify(require_current=False),4036)
-        self.assertEqual(verify(), 4036)
+        self.assertEqual(verify_routes(verify), 4036)
         self.assertEqual(compare_parents(self.legacy)['compared_client_replies'],10)
 
     def test_legacy_client_bytes_and_disjoint_cache_records_are_not_regenerated(self):

@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from verify_pinned_pq_positive import (FOLDER, compare_classical_parent, validate, validate_cache,
                                        validate_replies, validate_row, verify)
 
@@ -20,7 +21,7 @@ class PinnedPositiveTests(unittest.TestCase):
 
     def test_complete_source_bound_positive_matrix_and_common_original_inputs(self):
         self.assertEqual(verify(require_current=False), 36)
-        self.assertEqual(verify(), 36)
+        self.assertEqual(verify_routes(verify), 36)
         self.assertEqual(compare_classical_parent(self.original), 6)
 
     def test_unsupported_is_observed_diagnostic_and_insecure_state(self):

@@ -12,6 +12,7 @@ from unittest.mock import patch
 import runtime_source
 import reply_expiry_requalification
 from runtime_qualification import qualify_runtime_source
+from runtime_test_fixture import CACHE, ROUTES, checkout, recorded_runtime
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,21 @@ class ArchiveQualificationTests(unittest.TestCase):
             'evidence/s03/current-refresh-1773846f/inventory.json.gz').read_bytes()))['build']
         cls.snapshot = build['runtime_source']
         cls.commit = build['source_commit']
+
+    def test_pinned_checkouts_are_distinct_and_restore_checker_paths_on_error(self):
+        import verify_zero_coexistence as checker
+
+        folder = checker.FOLDER
+        self.assertEqual(checker.ROOT, ROOT)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            with recorded_runtime(CACHE, checker.__name__) as root:
+                self.assertNotEqual(root, ROOT)
+                self.assertEqual(checker.ROOT, root)
+                self.assertEqual(checker.FOLDER, root / folder.relative_to(ROOT))
+                checker.verify(checker.FOLDER)
+        self.assertEqual((checker.ROOT, checker.FOLDER), (ROOT, folder))
+        self.assertNotEqual(runtime_source.objects(checkout(ROUTES), 'HEAD'),
+                            runtime_source.objects(checkout(CACHE), 'HEAD'))
 
     def test_default_verification_rejects_a_changed_current_runtime(self):
         actual = runtime_source.objects

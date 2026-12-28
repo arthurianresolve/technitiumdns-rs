@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from signed_zero_denial_case import load_spec
 from verify_signed_zero_denial import (
     FOLDER, comparison, validate, validate_cache, validate_original_cache, validate_replies, verify,
@@ -19,7 +20,7 @@ class SignedZeroDenialTests(unittest.TestCase):
 
     def test_all_profiles_and_independent_processes(self):
         self.assertEqual(verify(require_current=False), 48)
-        self.assertEqual(verify(), 48)
+        self.assertEqual(verify_routes(verify), 48)
 
     def test_client_and_peer_controls(self):
         baseline = next(row for row in self.records['stock']['results'] if row['validating'])

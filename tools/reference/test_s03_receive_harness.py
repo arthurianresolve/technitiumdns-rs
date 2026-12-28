@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
+from runtime_test_fixture import CACHE, recorded_runtime
 import verify_s03_receive_harness as gate
 from verify_s03_followup import validate_receive_pair, verify as verify_followup
 
@@ -110,6 +111,7 @@ class ReceiveHarnessSourceTests(unittest.TestCase):
 class ReceiveHarnessEvidenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(CACHE, 'verify_s03_receive_harness'))
         cls.reports = [json.loads((gate.FOLDER / name).read_bytes()) for name in ('a.json', 'b.json')]
 
     def test_pinned_current_group_and_independent_builds(self):
@@ -177,7 +179,7 @@ class ReceiveHarnessEvidenceTests(unittest.TestCase):
     def test_followup_requires_current_receive_qualification_before_archiving(self):
         with patch.object(gate, 'verify', side_effect=ValueError('current receive qualification missing')):
             with self.assertRaisesRegex(ValueError, 'current receive qualification missing'):
-                verify_followup(ROOT, refresh_receive_harness=True)
+                verify_followup(gate.ROOT, refresh_receive_harness=True)
 
 
 if __name__ == '__main__':

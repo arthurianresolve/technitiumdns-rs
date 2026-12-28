@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from absent_peer_ecs_views_case import load_spec, workload
 from verify_absent_peer_ecs_views import FOLDER, compare_parent, validate, verify
 from verify_short_source_views import validate_cache, validate_replies
@@ -26,7 +27,7 @@ class AbsentPeerEcsViewTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_common_original_inputs(self):
         self.assertEqual(verify(require_current=False), 576)
-        self.assertEqual(verify(), 576)
+        self.assertEqual(verify_routes(verify), 576)
         self.assertEqual(compare_parent(self.originals)['compared_replies'], 960)
 
     def test_reported_zero_cannot_be_substituted_for_absent_provenance(self):

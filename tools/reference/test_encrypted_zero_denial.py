@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from encrypted_zero_denial_case import ROOT, load_spec, profiles, route_index, runner_source
 from verify_encrypted_zero_denial import FOLDER, connections, validate, validate_cache, validate_fallback, verify
 
@@ -59,7 +60,7 @@ class EncryptedZeroDenialEvidenceTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix(self):
         self.assertEqual(verify(require_current=False), 288)
-        self.assertEqual(verify(), 288)
+        self.assertEqual(verify_routes(verify), 288)
 
     def test_build_source_profile_and_isolation_controls(self):
         changes = (

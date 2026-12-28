@@ -8,7 +8,21 @@ python3 -B tools/reference/verify_evidence.py
 python3 -B tools/check_api_plan.py
 ```
 
-[Verify](../../.github/workflows/verify.yml) runs both checks on pushes to
+To test the checkers themselves, use a full Git clone and a Python environment
+with dnspython and cryptography. The lifetime tests import the capture helpers.
+The recorded versions are dnspython 2.9.2 and cryptography 51.0.1.
+
+```sh
+python3 -B -m unittest discover -s tools/reference -p 'test_*.py'
+```
+
+Some [checker tests](runtime_test_fixture.py) use temporary detached worktrees
+under `.reference/` so they can check a capture against its recorded sources.
+Those tests can pass while the candidate still needs fresh measurements.
+Use `verify_evidence.py` for current qualification and
+`python3 -B tools/reference/evidence_freshness.py` to list changed campaign inputs.
+
+[Verify](../../.github/workflows/verify.yml) runs the offline checks on pushes to
 `dev` and pull requests. The [resolver trial](../../.github/workflows/resolver-spike.yml)
 separately builds and unit tests the locked Rust 1.99.1 default, encrypted
 and validation profiles when its inputs or tooling change. It also runs

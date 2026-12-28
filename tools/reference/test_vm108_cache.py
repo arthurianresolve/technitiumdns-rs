@@ -2,6 +2,8 @@ import hashlib
 import json
 import unittest
 
+from runtime_test_fixture import ROUTES, recorded_runtime
+import verify_vm108_cache as checker
 from verify_vm108_cache import (
     CURRENT, FOLDER, PRE_EXPIRY, PRE_LIFETIME, validate, validate_id_wrap, validate_plan, validate_replay_control,
     validate_measurements, validate_run, verify,
@@ -17,6 +19,10 @@ def replay():
 
 
 class Vm108CacheTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(ROUTES, 'verify_vm108_cache'))
+
     def test_inconsistent_peak_excludes_the_whole_initial_attempt(self):
         path = PRE_LIFETIME.folder / 'excluded-rss.json'
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -87,10 +93,10 @@ class Vm108CacheTests(unittest.TestCase):
             validate_run(data, PRE_LIFETIME)
 
     def test_paired_workload(self):
-        self.assertEqual(verify(require_current=False), 557056)
+        self.assertEqual(verify(checker.FOLDER, require_current=False), 557056)
 
     def test_current_replay_and_archive_have_separate_build_bindings(self):
-        self.assertEqual(verify(), 557056)
+        self.assertEqual(verify(checker.FOLDER), 557056)
         with self.assertRaisesRegex(ValueError, 'runtime source differs'):
             validate(record())
         with self.assertRaisesRegex(ValueError, 'release build binding'):

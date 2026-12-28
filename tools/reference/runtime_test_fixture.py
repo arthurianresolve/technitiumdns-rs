@@ -1,0 +1,76 @@
+"""Run strict checker tests against the Git trees that contain their captures.
+
+These fixtures are only for unit tests. Campaign entry points must always run
+against the candidate checkout. Never derive a fixture revision from a report.
+"""
+
+import atexit
+from contextlib import ExitStack, contextmanager
+from functools import cache
+from importlib import import_module
+from pathlib import Path
+import subprocess
+import tempfile
+from unittest.mock import patch
+
+import runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+ROUTES = 'acd444a6bb9311b5eb648143b10786425954c7d8'
+CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
+FORWARDER = 'b7d30bf984c792b6e341b38e148c3a877686eb9f'
+TRANSPORT = 'd67f71fea620d818e85e08d66bad8ab4c669bcfa'
+
+
+@cache
+def checkout(commit):
+    folder = ROOT / '.reference'
+    folder.mkdir(exist_ok=True)
+    root = Path(tempfile.mkdtemp(prefix='runtime-tests-', dir=folder))
+    subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', '--no-checkout', str(root), commit],
+                   cwd=ROOT, check=True, capture_output=True)
+    atexit.register(subprocess.run, ['git', 'worktree', 'remove', str(root)], cwd=ROOT)
+    if commit != ROUTES:
+        # Keep the large paired ECS matrices in just the one tree that needs them.
+        subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*',
+                        '!/evidence/s05/*-views/', '!/evidence/s05/*-routes/'],
+                       cwd=root, check=True, capture_output=True)
+    subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
+    if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
+        raise ValueError('test checkout differs from the pinned revision')
+    return root
+
+
+@contextmanager
+def recorded_runtime(commit, *modules):
+    """Use today's checker code with the pinned sources and evidence paths."""
+    root = checkout(commit)
+    # Import before patching so imports cannot retain another module's temporary paths.
+    checkers = [import_module(name) for name in dict.fromkeys(modules)]
+    with ExitStack() as stack:
+        for module in checkers:
+            paths = {key: root / path.relative_to(ROOT) for key, path in vars(module).items()
+                     if isinstance(path, Path) and path.is_relative_to(ROOT)}
+            stack.enter_context(patch.multiple(module, **paths))
+        yield root
+
+
+def verify_routes(verify):
+    # Shared validators check the source, stock build and observer overlay in
+    # their own modules. Pass the folder explicitly as defaults bind at import.
+    modules = (verify.__module__, 'verify_short_source_ecs', 'verify_zero_coexistence',
+               'verify_encrypted_zero_denial', 'native_stock_build')
+    with recorded_runtime(ROUTES, *modules):
+        return verify(import_module(verify.__module__).FOLDER)
+
+
+def check_replay(test, verify, record):
+    """Check the same pinned report in archive mode and against the real candidate."""
+    result = verify(require_current=False)
+    if runtime_source.objects(ROOT, record['source_commit']) == runtime_source.objects(ROOT, 'HEAD'):
+        test.assertEqual(verify(), result)
+    else:
+        with test.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            verify()
+    return result

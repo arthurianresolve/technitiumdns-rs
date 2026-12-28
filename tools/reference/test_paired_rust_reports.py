@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from runtime_test_fixture import verify_routes
 from paired_rust_reports import candidates
 
 
@@ -115,7 +116,7 @@ class RepeatReportTests(unittest.TestCase):
                 repeat['stock']['results'].pop()
                 with patch.object(checker, 'repeat_reports', return_value=repeat):
                     with self.assertRaisesRegex(ValueError, 'profile|coverage'):
-                        checker.verify()
+                        verify_routes(checker.verify)
 
     def test_historical_requalification_cannot_replace_a_fresh_capture(self):
         import verify_encrypted_zero_denial as checker

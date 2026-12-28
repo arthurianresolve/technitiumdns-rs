@@ -5,6 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from runtime_test_fixture import ROUTES, recorded_runtime
 import observe_multi_ede_cache as cache
 import replay_native_multi_ede_bound as wire
 from observe_multi_ede_cache import FOLDER, PROBE, ROOT, RUNTIME, overlay, snapshots, validate, verify
@@ -24,6 +25,7 @@ class MultiEdeCacheTests(unittest.TestCase):
     def test_published_stock_observer_comparison(self):
         self.assertEqual(verify(require_current=False), 4)
 
+    @recorded_runtime(ROUTES, 'observe_multi_ede_cache', 'replay_native_multi_ede_bound')
     def test_current_cache_build(self):
         self.assertEqual(verify(), 4)
         with self.assertRaises(ValueError):
@@ -31,6 +33,7 @@ class MultiEdeCacheTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
             verify(require_current=0)
 
+    @recorded_runtime(ROUTES, 'observe_multi_ede_cache', 'replay_native_multi_ede_bound')
     def test_current_replay_rejects_changed_wire_harness(self):
         real_sha = wire.sha
 
@@ -44,11 +47,12 @@ class MultiEdeCacheTests(unittest.TestCase):
                 verify()
             self.assertEqual(verify(require_current=False), 4)
 
+    @recorded_runtime(ROUTES, 'observe_multi_ede_cache', 'replay_native_multi_ede_bound')
     def test_current_replay_rejects_changed_cache_probe(self):
         real_sha = cache.sha
 
         def changed(path):
-            return '0' * 64 if path == ROOT / PROBE else real_sha(path)
+            return '0' * 64 if path == cache.ROOT / PROBE else real_sha(path)
 
         with patch.object(cache, 'sha', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'multi-EDE observation inputs changed'):

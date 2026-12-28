@@ -4,9 +4,11 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import FORWARDER, recorded_runtime
 from capture_plain_retry import query
 from policy_report_wire import record_sections
 from replay_native_timeout_fallback import fixture
+import verify_plain_retry as checker
 from verify_plain_retry import CURRENT_SUFFIX, FOLDER, validate_native, validate_original, verify
 
 
@@ -14,11 +16,13 @@ class PlainRetryEvidenceTests(unittest.TestCase):
     def test_paired_evidence(self):
         self.assertEqual(verify(require_current=False), 12)
 
+    @recorded_runtime(FORWARDER, 'verify_plain_retry', 'verify_s05_gap_evidence')
     def test_current_comparison(self):
-        self.assertEqual(verify(), 12)
+        self.assertEqual(verify(checker.FOLDER), 12)
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
             verify(require_current=1)
 
+    @recorded_runtime(FORWARDER, 'verify_plain_retry', 'verify_s05_gap_evidence')
     def test_current_binary_identity(self):
         stock = json.loads((FOLDER / f'stock{CURRENT_SUFFIX}.json').read_bytes())
         observer = json.loads((FOLDER / f'observer{CURRENT_SUFFIX}.json').read_bytes())

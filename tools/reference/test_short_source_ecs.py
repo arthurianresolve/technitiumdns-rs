@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from short_source_ecs_case import ROOT, load_spec, runner_source, workload
 from verify_short_source_ecs import FOLDER, validate, validate_cache, validate_replies, verify
 
@@ -18,7 +19,7 @@ class ShortSourceEcsTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix(self):
         self.assertEqual(verify(require_current=False), 584)
-        self.assertEqual(verify(), 584)
+        self.assertEqual(verify_routes(verify), 584)
 
     def test_original_listener_and_client_use_the_same_family(self):
         source = (ROOT / 'tools/reference/ResolverValidation/Program.cs').read_text()

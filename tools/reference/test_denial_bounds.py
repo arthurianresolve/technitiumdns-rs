@@ -3,6 +3,7 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_bound_cases import schedule
 from denial_corpus_cases import FOLDER, cases
 from denial_replay import pinned
@@ -23,8 +24,7 @@ class DenialBoundsTests(unittest.TestCase):
         self.assertEqual((len(ordinary), len(ds), len(bounds), len(ordinary | ds | bounds)), (59, 6, 6, 71))
         common = dict(processes=72, replies=192, anchors=66)
         expected = dict(before=dict(common, peers=576), after=dict(common, peers=584))
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.after), expected)
 
     def rejected(self, index, change, *, before=False):
         report = copy.deepcopy(self.before if before else self.after)

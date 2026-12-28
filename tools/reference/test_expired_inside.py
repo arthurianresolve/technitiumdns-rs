@@ -5,6 +5,7 @@ import hashlib
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from expired_inside_case import load_spec, workload
 from verify_expired_inside import (FOLDER, validate, validate_cache, validate_hold_events,
                                    validate_original_cache, validate_replies, verify)
@@ -23,7 +24,7 @@ class ExpiredInsideTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_parent_controls(self):
         self.assertEqual(verify(require_current=False), 298)
-        self.assertEqual(verify(), 298)
+        self.assertEqual(verify_routes(verify), 298)
 
     def test_held_arrival_is_not_a_completed_exchange(self):
         for validating in (False, True):

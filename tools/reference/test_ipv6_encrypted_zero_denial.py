@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 import verify_ipv6_encrypted_zero_denial as evidence
 
 
@@ -18,7 +19,7 @@ class Ipv6DenialControls(unittest.TestCase):
 
     def test_complete_source_bound_extension_and_fresh_original_controls(self):
         self.assertEqual(evidence.verify(require_current=False), 384)
-        self.assertEqual(evidence.verify(), 384)
+        self.assertEqual(verify_routes(evidence.verify), 384)
         for p in self.spec['positions']:
             self.assertEqual(evidence.compare_originals(self.records['original', p], self.controls[p], ipv6=True)
                              ['client_replies'], 192)

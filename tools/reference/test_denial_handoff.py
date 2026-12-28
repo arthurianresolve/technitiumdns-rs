@@ -3,10 +3,11 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
                                    BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, PRE_TTL,
-                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, COHORTS, validate)
+                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, COHORTS, validate, verify)
 
 
 class DenialHandoffTests(unittest.TestCase):
@@ -19,10 +20,10 @@ class DenialHandoffTests(unittest.TestCase):
         row = next(r for r in record['passes'][0]['rows'] if r['case'].endswith('/' + suffix))
         mutate(row)
         with self.assertRaisesRegex(ValueError, message):
-            validate(record)
+            validate(record, require_current=False)
 
-    def test_complete_complement_keeps_disposition_separate(self):
-        result = validate(self.record)
+    def test_archived_complement_keeps_disposition_separate(self):
+        result = check_replay(self, verify, self.record)
         self.assertEqual((result['processes'], result['question_ids'], result['replies'], result['peers']),
                          (52, 26, 142, 442))
         self.assertEqual(result['accepted_new_ids'], 0)
@@ -159,7 +160,7 @@ class DenialHandoffTests(unittest.TestCase):
         record = copy.deepcopy(self.record)
         record['build']['binary_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'stock build differs'):
-            validate(record)
+            validate(record, require_current=False)
 
     def test_historical_handoffs_have_no_current_source_credit(self):
         for name in ('pre-sieve', 'pre-policy'):
@@ -187,7 +188,7 @@ class DenialHandoffTests(unittest.TestCase):
         record = copy.deepcopy(self.record)
         record['passes'][1]['rows'][0]['process'] = record['passes'][0]['rows'][0]['process']
         with self.assertRaisesRegex(ValueError, 'process or independently generated root reused'):
-            validate(record)
+            validate(record, require_current=False)
 
 
 if __name__ == '__main__':
