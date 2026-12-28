@@ -1,0 +1,79 @@
+{
+  "schema": "technitiumdns-rs.performance-environment.v1",
+  "scope": "shared-host-loopback-diagnostic",
+  "captured_at_utc": "2026-12-28T20:02:23+00:00",
+  "source": {
+    "commit": "ca4957eae882af8ac6af8da1afbd459b8d0e97e1",
+    "branch": "dev",
+    "crates_tree": "dce8d512029ff3455270695569d86ecec395d21f",
+    "vendor_tree": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+    "dirty": {
+      "clean": false,
+      "path_count": 44,
+      "path_list_sha256": "a3c73b29d47687bd0b8fb291aa207effa82cfe14a85f64e12a2172efdbf18827"
+    }
+  },
+  "build": {
+    "profile": "release",
+    "commands": [
+      "cargo +1.99.1 build --release --locked -p tdnsd --target-dir /var/tmp/tdns-mi-066-068"
+    ],
+    "rustflags": "",
+    "cargo_build_jobs": "6",
+    "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "artifacts": {
+      "daemon": {
+        "repository_path": null,
+        "filename": "tdnsd",
+        "size_bytes": 24783104,
+        "sha256": "13283300e4b10825c6a60465b7d807c424b798e19349061daf6f88b9e2d77c5d"
+      },
+      "warm-checker": {
+        "repository_path": "tools/perf/check_warm_cache.py",
+        "filename": "check_warm_cache.py",
+        "size_bytes": 12344,
+        "sha256": "44603cf773bfdbba5a9118a4ce2f8ec8196120edb24801178d5d5db426c80697"
+      },
+      "operational-validator": {
+        "repository_path": "tools/perf/run_operational_trials.py",
+        "filename": "run_operational_trials.py",
+        "size_bytes": 16337,
+        "sha256": "66839d2fb5df2db0e2c6eb439d866a4cb4d791a3a7cc58eab12bbb1fae685d86"
+      }
+    }
+  },
+  "environment": {
+    "os": "Linux",
+    "os_release": "6.12.122+deb13-cloud-amd64",
+    "architecture": "x86_64",
+    "cpu_model": "AMD Ryzen 7 5800U with Radeon Graphics",
+    "logical_cpu_count": 8,
+    "process_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "cpu_policies": [],
+    "cgroup_limits": {
+      "cpu_max": null,
+      "cpuset_cpus_effective": "0-7",
+      "memory_max_bytes": null
+    },
+    "load_average_at_capture": [
+      2.13916015625,
+      3.66943359375,
+      4.712890625
+    ],
+    "python": "3.13.5",
+    "github_actions_runner": false
+  },
+  "privacy": "No hostname, network address, environment variables, or absolute artifact path is recorded.",
+  "environment_id": "abee637732e243da4aaadeb68abd1e9ac07bbcb5212b1ed37dda0616e1d9208e"
+}

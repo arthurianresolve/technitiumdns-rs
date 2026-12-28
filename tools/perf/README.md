@@ -21,7 +21,7 @@ artifact paths. Its scope is always `shared-host-loopback-diagnostic`.
 | Q025 | 2,048 sequential cold lookups, 256 excess requests over eight windows | Existing recursive peer observer, p99, child RSS, recovered lookup |
 | S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and a synthetic positive-record restore | Nanoseconds per cache lookup and independent restart checks |
 | S15-IO-001 diagnostic | Separate authority, policy, positive and negative warm, and cold batches, then an equal mix | 16 batches of eight per scenario, correlated DNS replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
-| S15-IO-001 warm-cache gate | Positive A and NXDOMAIN with SOA primed through a controlled peer, then 100 timed reads of each | Verified client answers, zero timed peer queries for each answer type, binary identity and negative-control rejection |
+| S15-IO-001 warm-cache gate | Positive A and NXDOMAIN with SOA primed through controlled peers in two source-selected UDP views, then 100 timed reads per view and answer type | 400 verified client answers, zero timed peer queries per view and answer type, binary/source/harness identity and negative-control rejection |
 | S15-IO-001 diagnostic | Held cold requests at 15/16/17 from one IP and 127/128/129 from ten IPs, followed by a fresh lookup | Default ingress limits, 160 resolver workers, upstream admissions before release, unanswered IDs and recovery |
 
 ## Reproduce
@@ -67,6 +67,12 @@ Version 2 checks every peer question on warm-up, cold and warm boundaries.
 The identified legacy producer counted upstream queries only across the full
 run. Its report labels the repeated questions without claiming per-phase
 cache hits. Input and reporter digests accompany both formats.
+
+The S15 warm-cache gate emits schema 3. It proves each source address selects
+its configured view and controlled peer, records both peers' counters around
+every timed reply, and requires distinct in-range query IDs across all four
+rows. The combined report checks the warm-cache harness and daemon digests
+against the current candidate before publishing the diagnostic.
 [Historical baseline](../../evidence/s05/DOT-CONNECTION-PROFILE.md)
 
 ## Interpretation
