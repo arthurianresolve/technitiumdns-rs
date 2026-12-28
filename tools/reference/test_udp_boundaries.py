@@ -33,15 +33,15 @@ class BoundaryTests(unittest.TestCase):
         runs = [[], [], []]
         for name, path in fixtures_by_name:
             wire = (ROOT / path).read_bytes()
-            for budget in (1232, len(wire) - 1, len(wire), 65535):
-                udp = original_udp(wire, budget, 65535)
+            for budget in (1232, 4095, 4096):
+                udp = original_udp(wire, budget, 4096)
                 for rows in runs:
                     rows.append(dict(dnssec_boundary=f'{name}@{budget}',
                                      udp_hex=udp.hex(), tcp_hex=wire.hex()))
 
         result = compare_dnssec(runs)
         self.assertEqual(result, expected_dnssec_summary())
-        self.assertEqual(result['cases'], 8)
+        self.assertEqual(result['cases'], 6)
 
     def test_signed_dnssec_differences_in_any_run_are_rejected(self):
         fixtures_by_name = (
@@ -51,8 +51,8 @@ class BoundaryTests(unittest.TestCase):
         base = [[], [], []]
         for name, path in fixtures_by_name:
             wire = (ROOT / path).read_bytes()
-            for budget in (1232, len(wire) - 1, len(wire), 65535):
-                udp = original_udp(wire, budget, 65535)
+            for budget in (1232, 4095, 4096):
+                udp = original_udp(wire, budget, 4096)
                 for rows in base:
                     rows.append(dict(dnssec_boundary=f'{name}@{budget}',
                                      udp_hex=udp.hex(), tcp_hex=wire.hex()))

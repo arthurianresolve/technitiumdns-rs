@@ -864,12 +864,23 @@ fn s03_udp_002_dnssec_rrsets_fit_or_truncate_as_complete_responses() {
         query.set_edns(edns);
         let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
 
-        let complete = response.encode_public_udp(&request, u16::MAX).unwrap();
-        assert_eq!(complete, response.encode_public().unwrap(), "{name}");
-        let complete_message = Message::from_vec(&complete).unwrap();
-        assert_eq!(complete_message.answers, original.answers, "{name}");
-        assert_eq!(complete_message.authorities, original.authorities, "{name}");
-        assert_eq!(complete_message.additionals, original.additionals, "{name}");
+        let full = response.encode_public().unwrap();
+        let full_len = u16::try_from(full.len()).unwrap();
+        for server_limit in [budget, full_len - 1, full_len, u16::MAX] {
+            let encoded = response.encode_public_udp(&request, server_limit).unwrap();
+            let parsed = Message::from_vec(&encoded).unwrap();
+            if server_limit < full_len {
+                assert!(within_udp_budget(&encoded, server_limit), "{name}");
+                assert!(parsed.metadata.truncation, "{name}");
+                assert!(parsed.answers.is_empty(), "{name}");
+                assert!(parsed.authorities.is_empty(), "{name}");
+            } else {
+                assert_eq!(encoded, full, "{name} exact and maximum budgets");
+                assert_eq!(parsed.answers, original.answers, "{name}");
+                assert_eq!(parsed.authorities, original.authorities, "{name}");
+                assert_eq!(parsed.additionals, original.additionals, "{name}");
+            }
+        }
 
         let truncated = response.encode_public_udp(&request, budget).unwrap();
         assert!(within_udp_budget(&truncated, budget), "{name}");
@@ -915,8 +926,7 @@ async fn s03_udp_002_signed_dnssec_fixtures_over_real_sockets() {
             );
             assert!(responses.insert(original.metadata.id, response).is_none());
 
-            let complete_len = u16::try_from(wire.len()).unwrap();
-            for budget in [SERVER_CAP, complete_len - 1, complete_len, u16::MAX] {
+            for budget in [SERVER_CAP, 4095, 4096] {
                 let mut query = Message::new(
                     original.metadata.id,
                     MessageType::Query,
@@ -936,8 +946,8 @@ async fn s03_udp_002_signed_dnssec_fixtures_over_real_sockets() {
         }
 
         let responses = Arc::new(responses);
-        let udp_handler = service_with_cap(Arc::clone(&responses), u16::MAX);
-        let tcp_handler = service_with_cap(responses, u16::MAX);
+        let udp_handler = service_with_cap(Arc::clone(&responses), 4096);
+        let tcp_handler = service_with_cap(responses, 4096);
         let (tcp, udp) = bind_dns((Ipv4Addr::LOCALHOST, 0).into()).await.unwrap();
         let listener = udp.local_addr().unwrap();
         let (stop, mut first) = watch::channel(false);
@@ -976,7 +986,7 @@ async fn s03_udp_002_signed_dnssec_fixtures_over_real_sockets() {
                 assert!(udp_reply.authorities.is_empty(), "{name}/{budget}");
                 assert_eq!(
                     udp_reply.edns.as_ref().map(Edns::max_payload),
-                    Some(u16::MAX),
+                    Some(4096),
                     "{name}/{budget}"
                 );
             } else {

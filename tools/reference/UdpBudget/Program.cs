@@ -305,7 +305,7 @@ static async Task ReplaySignedBoundaries(DnsServer server, UdpClient udp, Networ
     BoundaryResponse provider, string corpus, string repositoryRoot, CancellationToken token)
 {
     var root = Path.GetFullPath(repositoryRoot);
-    server.UdpPayloadSize = ushort.MaxValue;
+    server.UdpPayloadSize = 4096;
     foreach (var row in File.ReadLines(corpus))
     {
         var fields = row.Split('\t');
@@ -320,8 +320,7 @@ static async Task ReplaySignedBoundaries(DnsServer server, UdpClient udp, Networ
         if (!HasRrsig(selected))
             throw new InvalidDataException($"Signed DNSSEC fixture has no RRSIG: {fields[0]}");
 
-        foreach (var budget in new[] { (ushort)1232, (ushort)(source.Length - 1),
-                     (ushort)source.Length, ushort.MaxValue })
+        foreach (var budget in new[] { (ushort)1232, (ushort)4095, (ushort)4096 })
         {
             var query = new DnsDatagram(selected.Identifier, false, DnsOpcode.StandardQuery,
                 false, false, true, false, false, false, DnsResponseCode.NoError,

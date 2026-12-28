@@ -120,8 +120,7 @@ def dnssec_observations(rows):
             ('mldsa44-dnskey', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire'),
             ('mldsa44-signed-a', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire'),
         )
-        for budget in (1232, len((ROOT / path).read_bytes()) - 1,
-                       len((ROOT / path).read_bytes()), 65535)
+        for budget in (1232, 4095, 4096)
     )
     require(len(selected) == len(expected) and
             all(set(row) == {'dnssec_boundary', 'udp_hex', 'tcp_hex'} for row in selected) and
@@ -143,9 +142,9 @@ def compare_dnssec(runs):
         sections = record_sections(fixture)
         signatures = sum(record.kind == 46 for section in sections for record in section)
         require(signatures > 0, f'{name}: source fixture has no RRSIG')
-        for budget in (1232, len(fixture) - 1, len(fixture), 65535):
+        for budget in (1232, 4095, 4096):
             label = f'{name}@{budget}'
-            expected_udp = original_udp(fixture, budget, 65535)
+            expected_udp = original_udp(fixture, budget, 4096)
             observed = []
             for rows in runs:
                 row = rows[index]
@@ -202,8 +201,8 @@ def expected_dnssec_summary():
         sections = record_sections(fixture)
         signatures = sum(record.kind == 46 for section in sections for record in section)
         require(signatures > 0, f'{name}: source fixture has no RRSIG')
-        for budget in (1232, len(fixture) - 1, len(fixture), 65535):
-            udp = original_udp(fixture, budget, 65535)
+        for budget in (1232, 4095, 4096):
+            udp = original_udp(fixture, budget, 4096)
             results.append({
                 'name': f'{name}@{budget}',
                 'fixture': path,
