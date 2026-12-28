@@ -2,7 +2,14 @@
 
 Rust-native reimplementation project for Technitium DNS Server.
 
-The [implementation plan](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) tracks S00–S15. S00 through S06 have scoped acceptance records for earlier builds. Later resolver and authority integration reopened S05 and S06. The [source-`6cf6a41` candidate integration rerun](evidence/s05/INTEGRATION-2026-12-18-6CF6A41.md) passed its available controls; Q027 (stale service), Q040 (signed denial) and [Q043 (ECS selection)](evidence/s05/ECS-CACHE-REVIEW.md) remain open. The [S06 review](evidence/s06/EXIT.md) covers its tested native authority and forwarding scope. [S07](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery) is planned for authenticated updates and transfers. The project targets Rust 2024 with MSRV 1.99.1.
+The project targets Rust 2024 with MSRV 1.99.1. The [migration guide](technitiumdns-rs/README.md)
+links the design, verification guides and evidence. The [slice gates](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates)
+record S00 and S02 as accepted. S01 and S03–S06 remain open for resource reporting,
+transport, policy, resolver and authority review. S07–S15 are planned.
+
+The [resolver and authority handoff](technitiumdns-rs/Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
+summarises the tested builds and remaining comparisons. Complete the integrated
+S05/S06 review before starting [S07 updates and transfers](technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q038-updates-and-transfer-recovery).
 
 The [optional DNSCrypt v2 guide](technitiumdns-rs/Technitium-Rust-DNSCrypt.md) covers Rust listeners, forwarding, stamp import, key rotation and the opt-in loopback panel. The [verification report](evidence/dnscrypt/REVIEW.md) records signed forwarding, transport measurements and open release gates.
 
@@ -281,7 +288,11 @@ explicit-peer path uses one UDP upstream, including for DNS requests arriving
 over TCP, and retries a truncated upstream UDP answer over TCP to that peer.
 The opt-in `--resolver-config` path above implements iterative resolution,
 DNSSEC validation, negative and failure caching, and configurable stale
-serving and prefetch. `--forwarding-config` adds native multi-target routes.
+serving and prefetch. For multi-target explicit forwarding use
+`--forwarding-config` in a separate configuration. The [CLI](crates/tdnsd/src/main.rs#L354-L373)
+rejects combining it with `--resolver-config`, `--authority-config` or
+`--authority-state`. For a native forwarding zone, use a named target in
+the resolver view as described in the [zone guide](evidence/s06/AUTHORITY.md#native-forwarder-zones).
 These paths still need the integrated S05/S06 review. The opt-in DoH/2 pool
 and existing DoT pool have separate evidence; neither has completed original
 connection-count comparison or release workload review. The [DoT profile](evidence/s05/DOT-CONNECTION-PROFILE.md)
@@ -292,11 +303,12 @@ suppression. Its [pinned private-source capture](evidence/s05/RESOLVER-ECS-PRIVA
 and [matched Rust UDP daemon replay](evidence/s05/resolver-ecs-private-daemon-candidate.json)
 agree on one cold and zero warm peer requests across three inputs. Rust keeps
 scope-zero ECS on warm explicit-private replies where the original omits it,
-and suppresses inferred TEST-NET ECS that the original sends upstream. Direct
-Rust cache metadata was not observed. Q043 remains open for the broader daemon
-matrix, encrypted and iterative ECS routes, and independent deviation review;
-the [historical disabled-route boundary](evidence/s05/NATIVE-ECS-BOUNDARY.md)
-does not cover this opt-in path.
+and suppresses inferred TEST-NET ECS that the original sends upstream. The initial
+UDP runs lacked a cache observer. The [later observer runs](technitiumdns-rs/Technitium-Rust-DNS-Checks.md#unsolicited-ecs-and-private-sources)
+verified unscoped publication and warm selection for private inputs across
+the tested forwarding routes. Q043 remains open for other special-use
+addresses, scope and view combinations, and independent review. Iterative
+and DNSCrypt routes reject opt-in ECS.
 The explicit-peer path has separate scoped ECS cache and replay evidence.
 The [daemon packet run](evidence/s05/DAEMON-FORWARDING.md) uses a disposable
 loopback peer.
@@ -401,16 +413,18 @@ IDs. Add `--show-rule` only for private inspection of the group, matching
 rule and ordered feed IDs. Neither mode emits download or reporting URLs.
 Command-line arguments can be visible in shell history and process listings.
 
+### Client-specific authority and online approval
+
+The authority manifest supports optional client- and destination-prefix views. Destination prefix is compared first, then client prefix; omitting destinations applies a view to every local listener address. Wildcard UDP selection uses each packet's received destination, and wildcard QUIC uses the connection's local address when available. Add `--authority-control` with a private durable authority directory to enable local online review. Use `tdnsd authority preview --online` and `tdnsd authority approve --online` with the reviewed digest and base generation. [Configuration, examples and implementation limits](technitiumdns-rs/Technitium-Material-Improvements.md). These extensions await independent review.
+
+## Verification and migration
+
 See Q001 in the [behaviour questions](technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv). It checks the reference binaries. Q002–Q007 group all 24 TTL inputs by the behaviour they test. The [verification rules](technitiumdns-rs/Technitium-Rust-Architecture.md#evidence-for-each-assertion) explain how to handle incomplete observations.
 
 Use the [decision coverage plan](technitiumdns-rs/Technitium-Rust-Decision-Coverage.md) and [source-linked test areas](technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv) to design tests. The [S03 exit review](evidence/s03/EXIT.md) tracks the measured paths and remaining coverage gaps.
 
-The plan includes [ten operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
+The plan includes [operational resilience cases](technitiumdns-rs/Technitium-Rust-Operational-Resilience.md) for Q029–Q033. Use them to test listener rollback, cluster recovery, outbound address changes, DHCP reservations and conditional forwarding.
 
-The [16 DNS policy and resolver cases](technitiumdns-rs/Technitium-Rust-DNS-Checks.md) for Q021–Q028 cover packet sizing, list updates, policy explanations, configuration changes, overload, shared requests, stale cache recovery and blocked-answer attribution. The operator preview is optional.
+The [DNS policy and resolver cases](technitiumdns-rs/Technitium-Rust-DNS-Checks.md) for Q021–Q028 and Q043 cover packet sizing, list updates, policy explanations, configuration changes, overload, shared requests, stale cache recovery, ECS selection and blocked-answer attribution. The operator preview is optional.
 
 For S09, use the [287 management API cases](technitiumdns-rs/Technitium-Rust-API-Contracts.tsv) and [eight regression scenarios](technitiumdns-rs/Technitium-Rust-API-Checks.md). Run `python3 tools/check_api_plan.py` from the repository root to check the API matrix and scenario links. [Compare local upstream sources](technitiumdns-rs/Technitium-Rust-API-Checks.md#offline-drift-check) before accepting a new baseline. Runtime compatibility remains unverified.
-
-### Client-specific authority and online approval
-
-The authority manifest supports optional client- and destination-prefix views. Destination prefix is compared first, then client prefix; omitting destinations applies a view to every local listener address. Wildcard UDP selection uses each packet's received destination, and wildcard QUIC uses the connection's local address when available. Add `--authority-control` with a private durable authority directory to enable local online review. Use `tdnsd authority preview --online` and `tdnsd authority approve --online` with the reviewed digest and base generation. [Configuration, examples and implementation limits](technitiumdns-rs/Technitium-Material-Improvements.md). These extensions await independent review.
