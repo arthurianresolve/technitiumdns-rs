@@ -1,4 +1,4 @@
-//! Unsigned DNS encoding. Keep the original RRsets available for TCP retry.
+//! DNS encoding without transaction-level signatures. Keep original RRsets available for TCP retry.
 use hickory_proto::ProtoError;
 use hickory_proto::op::{Edns, Metadata, Query, emit_message_parts};
 use hickory_proto::rr::rdata::opt::EdnsCode;

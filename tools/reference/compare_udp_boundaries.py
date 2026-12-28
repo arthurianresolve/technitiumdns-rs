@@ -23,13 +23,18 @@ SOURCES = (
     'crates/tdns-transport/tests/udp_budget.rs', 'crates/tdns-wire/src/datagram/encode.rs',
 )
 OPTIONAL_SOURCES = ('fuzz/udp-response-budget-regressions.tsv',)
+DNSSEC_SOURCES = (
+    'fuzz/udp-response-budget-dnssec.tsv',
+    'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire',
+    'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire',
+)
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def sources(commit, *, current=True, include_regressions=None):
+def sources(commit, *, current=True, include_regressions=None, include_dnssec=False):
     """Return pinned source digests; optionally require matching working files."""
     result = {}
     if include_regressions is None:
@@ -39,7 +44,8 @@ def sources(commit, *, current=True, include_regressions=None):
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
         )
         include_regressions = present.returncode == 0
-    paths = (*SOURCES, *(OPTIONAL_SOURCES if include_regressions else ()))
+    paths = (*SOURCES, *(OPTIONAL_SOURCES if include_regressions else ()),
+             *(DNSSEC_SOURCES if include_dnssec else ()))
     for path in paths:
         present = subprocess.run(
             ['git', 'cat-file', '-e', f'{commit}:{path}'], cwd=ROOT,
@@ -106,6 +112,117 @@ def observations(rows):
     return selected
 
 
+def dnssec_observations(rows):
+    selected = [row for row in rows if 'dnssec_boundary' in row]
+    expected = tuple(
+        f'{name}@{budget}'
+        for name, path in (
+            ('mldsa44-dnskey', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire'),
+            ('mldsa44-signed-a', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire'),
+        )
+        for budget in (1232, len((ROOT / path).read_bytes()) - 1,
+                       len((ROOT / path).read_bytes()), 65535)
+    )
+    require(len(selected) == len(expected) and
+            all(set(row) == {'dnssec_boundary', 'udp_hex', 'tcp_hex'} for row in selected) and
+            tuple(row['dnssec_boundary'] for row in selected) == expected,
+            'incomplete signed DNSSEC boundary run')
+    return selected
+
+
+def compare_dnssec(runs):
+    """Require exact pinned-original and Rust replies at signed size boundaries."""
+    fixtures = (
+        ('mldsa44-dnskey', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire'),
+        ('mldsa44-signed-a', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire'),
+    )
+    summaries = []
+    index = 0
+    for name, path in fixtures:
+        fixture = (ROOT / path).read_bytes()
+        sections = record_sections(fixture)
+        signatures = sum(record.kind == 46 for section in sections for record in section)
+        require(signatures > 0, f'{name}: source fixture has no RRSIG')
+        for budget in (1232, len(fixture) - 1, len(fixture), 65535):
+            label = f'{name}@{budget}'
+            expected_udp = original_udp(fixture, budget, 65535)
+            observed = []
+            for rows in runs:
+                row = rows[index]
+                require(row['dnssec_boundary'] == label,
+                        f'{label}: signed fixture order differs')
+                udp = bytes.fromhex(row['udp_hex'])
+                tcp = bytes.fromhex(row['tcp_hex'])
+                require(udp == expected_udp, f'{label}: signed UDP reply differs from oracle')
+                require(tcp == fixture, f'{label}: complete signed TCP reply changed')
+                require(len(udp) <= budget and bool(udp[2] & 0x02) == (len(fixture) > budget),
+                        f'{label}: signed UDP size or TC differs')
+                udp_sections = record_sections(udp)
+                if len(fixture) > budget:
+                    require(not udp_sections[0] and not udp_sections[1] and
+                            len(udp_sections[2]) == 1 and udp_sections[2][0].kind == 41,
+                            f'{label}: signed UDP response retained partial records')
+                else:
+                    require(udp_sections == sections,
+                            f'{label}: complete signed UDP sections changed')
+                observed.append((udp, tcp))
+
+            require(observed[0] == observed[1] == observed[2],
+                    f'{label}: pinned-original runs and Rust differ')
+            udp, tcp = observed[0]
+            summaries.append({
+                'name': label,
+                'fixture': path,
+                'fixture_sha256': digest(fixture),
+                'fixture_length': len(fixture),
+                'rrsig_records': signatures,
+                'udp_limit': budget,
+                'udp_length': len(udp),
+                'udp_sha256': digest(udp),
+                'udp_tc': len(fixture) > budget,
+                'udp_sections': [len(section) for section in record_sections(udp)],
+                'tcp_length': len(tcp),
+                'tcp_sha256': digest(tcp),
+                'tcp_matches_fixture': True,
+                'pinned_runs_and_rust_match': True,
+            })
+            index += 1
+    return {'cases': len(summaries), 'reference_runs': 2, 'rust_runs': 1, 'results': summaries}
+
+
+def expected_dnssec_summary():
+    """Return the deterministic signed-wire result for offline report checks."""
+    fixtures = (
+        ('mldsa44-dnskey', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire'),
+        ('mldsa44-signed-a', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire'),
+    )
+    results = []
+    for name, path in fixtures:
+        fixture = (ROOT / path).read_bytes()
+        sections = record_sections(fixture)
+        signatures = sum(record.kind == 46 for section in sections for record in section)
+        require(signatures > 0, f'{name}: source fixture has no RRSIG')
+        for budget in (1232, len(fixture) - 1, len(fixture), 65535):
+            udp = original_udp(fixture, budget, 65535)
+            results.append({
+                'name': f'{name}@{budget}',
+                'fixture': path,
+                'fixture_sha256': digest(fixture),
+                'fixture_length': len(fixture),
+                'rrsig_records': signatures,
+                'udp_limit': budget,
+                'udp_length': len(udp),
+                'udp_sha256': digest(udp),
+                'udp_tc': len(fixture) > budget,
+                'udp_sections': [len(section) for section in record_sections(udp)],
+                'tcp_length': len(fixture),
+                'tcp_sha256': digest(fixture),
+                'tcp_matches_fixture': True,
+                'pinned_runs_and_rust_match': True,
+            })
+    return {'cases': len(results), 'reference_runs': 2, 'rust_runs': 1, 'results': results}
+
+
 def compare(runs=None):
     """Validate every byte, including OPT order, authority, glue and all TTLs."""
     counts = Counter()
@@ -151,13 +268,16 @@ def capture(record, first, second, rust):
                 'pinned UDP assemblies differ')
     pids = [next(row['process'] for row in rows if row.get('runtime') == '10.0.16')
             for rows in (first, second)]
-    report = dict(schema=2, case='S03-UDP-002', source_commit=commit,
+    results = compare([observations(rows) for rows in (first, second, rust)])
+    results['signed_dnssec'] = compare_dnssec(
+        [dnssec_observations(rows) for rows in (first, second, rust)])
+    report = dict(schema=3, case='S03-UDP-002', source_commit=commit,
                   runtime_source=capture_runtime_source(ROOT, commit),
-                  sources=sources(commit, include_regressions=True),
+                  sources=sources(commit, include_regressions=True, include_dnssec=True),
                   reference_processes=pids, assemblies=pins(), rustc=(record/'rustc').read_text().strip(),
                   executable_sha256={key: digest((record/path).read_bytes()) for key, path in
                                      [('rust', 'udp-budget'), ('reference', 'bin/UdpBudget.dll')]},
-                  results=compare([observations(rows) for rows in (first, second, rust)]))
+                  results=results)
     verify(report)
     (record/'boundaries.json').write_text(json.dumps(report, indent=2) + '\n')
 
@@ -179,7 +299,7 @@ def verify(report=None, *, require_current=True):
         schema == 2 or
         (schema == 1 and OPTIONAL_SOURCES[0] in report.get('sources', {}))
     )
-    require(schema in (1, 2) and report['case'] == 'S03-UDP-002' and
+    require(schema in (1, 2, 3) and report['case'] == 'S03-UDP-002' and
             len(ids) == len(set(ids)) == 2 and all(type(pid) is int and pid > 0 for pid in ids)
             and report['rustc'].startswith('rustc 1.99.1 ') and report['assemblies'] == pins()
             and set(report['executable_sha256']) == {'rust', 'reference'}
@@ -188,10 +308,15 @@ def verify(report=None, *, require_current=True):
                 commit,
                 current=require_current,
                 include_regressions=include_regressions,
+                include_dnssec=(schema == 3),
             ),
             'UDP boundary provenance differs')
-    require(json.dumps(report['results'], sort_keys=True) == json.dumps(compare(), sort_keys=True),
+    unsigned = {key: value for key, value in report['results'].items() if key != 'signed_dnssec'}
+    require(json.dumps(unsigned, sort_keys=True) == json.dumps(compare(), sort_keys=True),
             'UDP boundary outcomes differ')
+    if schema == 3:
+        require(report['results'].get('signed_dnssec') == expected_dnssec_summary(),
+                'signed DNSSEC boundary outcomes differ')
     return report['results']['udp_counts']
 
 

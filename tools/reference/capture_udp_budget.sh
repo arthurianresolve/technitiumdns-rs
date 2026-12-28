@@ -4,8 +4,9 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
-mkdir -p .reference/udp-budget-runs
-record=$(mktemp -d "$root/.reference/udp-budget-runs/run.XXXXXX")
+run_root=${TDNS_UDP_BUDGET_RUNS_DIR:-"$root/.reference/udp-budget-runs"}
+mkdir -p "$run_root"
+record=$(mktemp -d "$run_root/run.XXXXXX")
 printf 'Q021 capture directory %s\n' "$record"
 
 git rev-parse HEAD > "$record/source"
@@ -33,6 +34,7 @@ for capture in a b; do
         exec "$@"
     ' udp-budget "$dotnet" "$record/bin/UdpBudget.dll" "$record/config-$capture" "$outer_ns" "$manifest" \
         "$root/fuzz/udp-budget.tsv" "$root/evidence/s04/core-wire-reference.json" \
+        "$root/fuzz/udp-response-budget-dnssec.tsv" "$root" \
         >"$record/reference-$capture.jsonl" 2>"$record/reference-$capture.stderr"
 done
 
@@ -54,5 +56,5 @@ timeout 30 unshare --user --map-root-user --net -- sh -ec '
     exec "$@"
 ' udp-budget "$record/udp-budget" s03_udp_00 --nocapture --test-threads=1 >"$record/rust.log" 2>&1
 test "$(cat "$record/source")" = "$(git rev-parse HEAD)"
-sed -n -E 's/^test [^ ]+ \.\.\. //; /^\{"(id|service_id|soa_id|boundary)":/p' "$record/rust.log" >"$record/rust.jsonl"
+sed -n -E 's/^test [^ ]+ \.\.\. //; /^\{"(id|service_id|soa_id|boundary|dnssec_boundary)":/p' "$record/rust.log" >"$record/rust.jsonl"
 python3 tools/reference/compare_udp_budget.py "$record"

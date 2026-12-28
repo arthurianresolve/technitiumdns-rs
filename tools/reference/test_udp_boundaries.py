@@ -3,7 +3,16 @@
 import unittest
 from copy import deepcopy
 
-from compare_udp_boundaries import compare, fixtures, observations, sources
+from compare_udp_boundaries import (
+    compare,
+    compare_dnssec,
+    expected_dnssec_summary,
+    fixtures,
+    observations,
+    original_udp,
+    ROOT,
+    sources,
+)
 
 
 class BoundaryTests(unittest.TestCase):
@@ -15,6 +24,47 @@ class BoundaryTests(unittest.TestCase):
 
     def test_exact_matrix(self):
         self.assertEqual(compare(self.runs)['exact_tcp'], 109)
+
+    def test_signed_dnssec_pairs_match_both_originals_and_rust(self):
+        fixtures_by_name = (
+            ('mldsa44-dnskey', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire'),
+            ('mldsa44-signed-a', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire'),
+        )
+        runs = [[], [], []]
+        for name, path in fixtures_by_name:
+            wire = (ROOT / path).read_bytes()
+            for budget in (1232, len(wire) - 1, len(wire), 65535):
+                udp = original_udp(wire, budget, 65535)
+                for rows in runs:
+                    rows.append(dict(dnssec_boundary=f'{name}@{budget}',
+                                     udp_hex=udp.hex(), tcp_hex=wire.hex()))
+
+        result = compare_dnssec(runs)
+        self.assertEqual(result, expected_dnssec_summary())
+        self.assertEqual(result['cases'], 8)
+
+    def test_signed_dnssec_differences_in_any_run_are_rejected(self):
+        fixtures_by_name = (
+            ('mldsa44-dnskey', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire'),
+            ('mldsa44-signed-a', 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire'),
+        )
+        base = [[], [], []]
+        for name, path in fixtures_by_name:
+            wire = (ROOT / path).read_bytes()
+            for budget in (1232, len(wire) - 1, len(wire), 65535):
+                udp = original_udp(wire, budget, 65535)
+                for rows in base:
+                    rows.append(dict(dnssec_boundary=f'{name}@{budget}',
+                                     udp_hex=udp.hex(), tcp_hex=wire.hex()))
+
+        for run in range(3):
+            for field in ('udp_hex', 'tcp_hex'):
+                changed = deepcopy(base)
+                packet = bytearray.fromhex(changed[run][0][field])
+                packet[-1] ^= 1
+                changed[run][0][field] = packet.hex()
+                with self.assertRaisesRegex(ValueError, 'differs from oracle|changed|pinned-original'):
+                    compare_dnssec(changed)
 
     def test_retained_fuzzer_fixture_is_source_bound_when_available(self):
         fixture = 'fuzz/udp-response-budget-regressions.tsv'

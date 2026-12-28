@@ -127,7 +127,7 @@ static async Task RunAsync(string[] args)
     }
 
     ObserveSoaLayouts();
-    await ReplayBoundaries(server, udp, transfer, args[3], args[4], timeout.Token);
+    await ReplayBoundaries(server, udp, transfer, args[3], args[4], args[5], args[6], timeout.Token);
     await server.StopAsync();
 }
 
@@ -254,7 +254,7 @@ static byte[] Wire(DnsDatagram datagram)
 // S03-UDP-002. Install only the synthetic response provider. The original
 // server still parses queries, chooses its send budget and writes both sockets.
 static async Task ReplayBoundaries(DnsServer server, UdpClient udp, NetworkStream tcp,
-    string corpus, string identities, CancellationToken token)
+    string corpus, string identities, string dnssecCorpus, string repositoryRoot, CancellationToken token)
 {
     using var core = JsonDocument.Parse(File.ReadAllText(identities));
     var assembly = typeof(IDnsPostProcessor).Assembly;
@@ -297,7 +297,56 @@ static async Task ReplayBoundaries(DnsServer server, UdpClient udp, NetworkStrea
             tcp_hex = Convert.ToHexStringLower(stream)
         }));
     }
+
+    await ReplaySignedBoundaries(server, udp, tcp, provider, dnssecCorpus, repositoryRoot, token);
 }
+
+static async Task ReplaySignedBoundaries(DnsServer server, UdpClient udp, NetworkStream tcp,
+    BoundaryResponse provider, string corpus, string repositoryRoot, CancellationToken token)
+{
+    var root = Path.GetFullPath(repositoryRoot);
+    server.UdpPayloadSize = ushort.MaxValue;
+    foreach (var row in File.ReadLines(corpus))
+    {
+        var fields = row.Split('\t');
+        if (fields.Length != 2)
+            throw new InvalidDataException("Invalid signed DNSSEC boundary manifest");
+
+        var fixturePath = Path.GetFullPath(Path.Combine(root, fields[1]));
+        if (!fixturePath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidDataException("Signed DNSSEC fixture escaped the project root");
+        var source = await File.ReadAllBytesAsync(fixturePath, token);
+        var selected = provider.Select(source);
+        if (!HasRrsig(selected))
+            throw new InvalidDataException($"Signed DNSSEC fixture has no RRSIG: {fields[0]}");
+
+        foreach (var budget in new[] { (ushort)1232, (ushort)(source.Length - 1),
+                     (ushort)source.Length, ushort.MaxValue })
+        {
+            var query = new DnsDatagram(selected.Identifier, false, DnsOpcode.StandardQuery,
+                false, false, true, false, false, false, DnsResponseCode.NoError,
+                selected.Question, udpPayloadSize: budget, ednsFlags: EDnsHeaderFlags.DNSSEC_OK);
+            var request = Wire(query);
+            var (datagram, stream, udpDns, tcpDns) = await ExchangeAsync(udp, tcp, request, token);
+            var fits = source.Length <= budget;
+            if (datagram.Length > budget || udpDns.Truncation == fits || tcpDns.Truncation ||
+                udpDns.Identifier != selected.Identifier || tcpDns.Identifier != selected.Identifier ||
+                provider.Calls != 2 || !HasRrsig(tcpDns) || stream.Length != source.Length)
+                throw new InvalidDataException($"Signed DNSSEC boundary replay failed for {fields[0]} at {budget}");
+
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                dnssec_boundary = $"{fields[0]}@{budget}",
+                udp_hex = Convert.ToHexStringLower(datagram),
+                tcp_hex = Convert.ToHexStringLower(stream)
+            }));
+        }
+    }
+}
+
+static bool HasRrsig(DnsDatagram response) => response.Answer
+    .Concat(response.Authority)
+    .Concat(response.Additional)
+    .Any(record => record.Type == DnsResourceRecordType.RRSIG);
 
 sealed class BoundaryResponse : IDnsPostProcessor
 {

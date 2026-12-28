@@ -80,13 +80,20 @@ fn txt_reply(request: &Message, size: usize) -> Message {
 }
 
 fn service(messages: Arc<BTreeMap<u16, Datagram>>) -> impl Fn(ClientRequest) -> Option<Vec<u8>> {
+    service_with_cap(messages, SERVER_CAP)
+}
+
+fn service_with_cap(
+    messages: Arc<BTreeMap<u16, Datagram>>,
+    server_cap: u16,
+) -> impl Fn(ClientRequest) -> Option<Vec<u8>> {
     move |incoming| {
         let independent = Message::from_vec(&incoming.payload).unwrap();
         let response = messages.get(&independent.metadata.id).unwrap();
         match incoming.ingress.transport {
             Transport::Udp => {
                 let request = Datagram::decode(&incoming.payload).unwrap();
-                response.encode_public_udp(&request, SERVER_CAP).ok()
+                response.encode_public_udp(&request, server_cap).ok()
             }
             _ => response.encode_public().ok(),
         }
@@ -111,7 +118,7 @@ async fn udp_exchange(
     request: &[u8],
 ) -> Vec<u8> {
     client.send_to(request, listener).await.unwrap();
-    let mut bytes = vec![0; usize::from(SERVER_CAP) + 1];
+    let mut bytes = vec![0; usize::from(u16::MAX)];
     let (size, peer) = client.recv_from(&mut bytes).await.unwrap();
     assert_eq!(peer, listener);
     bytes.truncate(size);
@@ -873,6 +880,159 @@ fn s03_udp_002_dnssec_rrsets_fit_or_truncate_as_complete_responses() {
         assert!(truncated.authorities.is_empty(), "{name}");
         assert!(truncated.additionals.is_empty(), "{name}");
     }
+}
+
+/// Send the signed public fixtures through the real UDP and TCP listeners.
+/// The public encoder's unit-level byte checks do not exercise transport
+/// framing or request-budget propagation.
+#[tokio::test]
+async fn s03_udp_002_signed_dnssec_fixtures_over_real_sockets() {
+    const DNSKEY: &[u8] = include_bytes!(
+        "../../../vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire"
+    );
+    const SIGNED_A: &[u8] =
+        include_bytes!("../../../vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire");
+
+    timeout(Duration::from_secs(5), async {
+        let fixtures = [("mldsa44-dnskey", DNSKEY), ("mldsa44-signed-a", SIGNED_A)];
+        let mut responses = BTreeMap::new();
+        let mut cases = Vec::new();
+        for (name, wire) in fixtures {
+            let original = Message::from_vec(wire).unwrap();
+            let response = Datagram::decode(wire).unwrap();
+            assert!(
+                original
+                    .answers
+                    .iter()
+                    .chain(&original.authorities)
+                    .chain(&original.additionals)
+                    .any(|record| record.record_type() == RecordType::RRSIG),
+                "{name} fixture lost its DNSSEC signatures"
+            );
+            assert!(
+                original.to_vec().unwrap().len() > usize::from(SERVER_CAP),
+                "{name} fixture must exercise the UDP truncation path"
+            );
+            assert!(responses.insert(original.metadata.id, response).is_none());
+
+            let complete_len = u16::try_from(wire.len()).unwrap();
+            for budget in [SERVER_CAP, complete_len - 1, complete_len, u16::MAX] {
+                let mut query = Message::new(
+                    original.metadata.id,
+                    MessageType::Query,
+                    original.metadata.op_code,
+                );
+                query.add_queries(original.queries.iter().cloned());
+                let mut edns = Edns::new();
+                edns.set_dnssec_ok(true).set_max_payload(budget);
+                query.set_edns(edns);
+                cases.push((
+                    name,
+                    budget,
+                    request_bytes(&query, Some(budget)),
+                    original.clone(),
+                ));
+            }
+        }
+
+        let responses = Arc::new(responses);
+        let udp_handler = service_with_cap(Arc::clone(&responses), u16::MAX);
+        let tcp_handler = service_with_cap(responses, u16::MAX);
+        let (tcp, udp) = bind_dns((Ipv4Addr::LOCALHOST, 0).into()).await.unwrap();
+        let listener = udp.local_addr().unwrap();
+        let (stop, mut first) = watch::channel(false);
+        let mut second = stop.subscribe();
+        let udp = tokio::spawn(serve_udp(
+            udp,
+            IngressLimits::default(),
+            move |request| std::future::ready(udp_handler(request)),
+            async move {
+                let _ = first.changed().await;
+            },
+        ));
+        let tcp = tokio::spawn(serve_tcp(
+            tcp,
+            IngressLimits::default(),
+            move |request| std::future::ready(tcp_handler(request)),
+            async move {
+                let _ = second.changed().await;
+            },
+        ));
+
+        let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut stream = TcpStream::connect(listener).await.unwrap();
+        for (name, budget, query, original) in cases {
+            let udp_wire = udp_exchange(&client, listener, &query).await;
+            assert!(within_udp_budget(&udp_wire, budget), "{name}/{budget}");
+            let udp_reply = Message::from_vec(&udp_wire).unwrap();
+            assert_eq!(
+                udp_reply.metadata.id, original.metadata.id,
+                "{name}/{budget}"
+            );
+            assert_eq!(udp_reply.queries, original.queries, "{name}/{budget}");
+            if usize::from(budget) < original.to_vec().unwrap().len() {
+                assert!(udp_reply.metadata.truncation, "{name}/{budget}");
+                assert!(udp_reply.answers.is_empty(), "{name}/{budget}");
+                assert!(udp_reply.authorities.is_empty(), "{name}/{budget}");
+                assert_eq!(
+                    udp_reply.edns.as_ref().map(Edns::max_payload),
+                    Some(u16::MAX),
+                    "{name}/{budget}"
+                );
+            } else {
+                assert!(!udp_reply.metadata.truncation, "{name}/{budget}");
+                assert_eq!(udp_wire, original.to_vec().unwrap(), "{name}/{budget}");
+                assert_eq!(udp_reply.answers, original.answers, "{name}/{budget}");
+                assert_eq!(
+                    udp_reply.authorities, original.authorities,
+                    "{name}/{budget}"
+                );
+                assert_eq!(
+                    udp_reply.additionals, original.additionals,
+                    "{name}/{budget}"
+                );
+            }
+
+            let tcp_wire = tcp_exchange(&mut stream, &query).await;
+            let tcp_reply = Message::from_vec(&tcp_wire).unwrap();
+            assert_eq!(
+                tcp_reply.metadata.id, original.metadata.id,
+                "{name}/{budget}"
+            );
+            assert!(!tcp_reply.metadata.truncation, "{name}/{budget}");
+            assert_eq!(tcp_reply.queries, original.queries, "{name}/{budget}");
+            assert_eq!(tcp_reply.answers, original.answers, "{name}/{budget}");
+            assert_eq!(
+                tcp_reply.authorities, original.authorities,
+                "{name}/{budget}"
+            );
+            assert_eq!(
+                tcp_reply.additionals, original.additionals,
+                "{name}/{budget}"
+            );
+            assert!(
+                tcp_reply
+                    .answers
+                    .iter()
+                    .chain(&tcp_reply.authorities)
+                    .chain(&tcp_reply.additionals)
+                    .any(|record| record.record_type() == RecordType::RRSIG),
+                "{name}/{budget} TCP retry lost its signatures"
+            );
+
+            println!(
+                "{{\"dnssec_boundary\":\"{name}@{budget}\",\"udp_hex\":\"{}\",\"tcp_hex\":\"{}\"}}",
+                wire_hex(&udp_wire),
+                wire_hex(&tcp_wire),
+            );
+        }
+
+        stop.send(true).unwrap();
+        udp.await.unwrap().unwrap();
+        tcp.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
 }
 
 #[test]
