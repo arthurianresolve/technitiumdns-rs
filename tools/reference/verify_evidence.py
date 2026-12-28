@@ -1030,7 +1030,8 @@ for revision, digest, current in (
         ('608c18b', 'f88a53eefb8a7a85585e47d371b5856f5908acdc9234150233efc6d20de8fd38', False),
         ('d91aae8', 'fc8e1380c494cd4b740467b07e18698975763843fb23f22fb7f19d7b3f78b12c', False),
         ('a7330b6', '68871d6a35c70b6a9ce7df2a261c3fbba0abab5a84afd9432344503bff0c2101', False),
-        ('68dc24e', 'd4e15d842873bdd292244c71eb0aed9975b796215ef8377b57fc3a2b558252aa', True)):
+        ('68dc24e', 'd4e15d842873bdd292244c71eb0aed9975b796215ef8377b57fc3a2b558252aa', False),
+        ('a15ba75', 'ae2327a21e3bd12c931d8ce2e707694d2a8b1fd278acec967c1fa6db90b2806d', True)):
     native_ecs_cap_zero_paths = [s05 / f'resolver-ecs-cap-zero-native-{revision}-{part}.json'
                                for part in ('a', 'b')]
     native_ecs_cap_zero_pair_path = s05 / f'resolver-ecs-cap-zero-native-{revision}-pair.json'
@@ -1652,7 +1653,8 @@ for revision, digest, current in (
         ('06127c1', '19e46cbad88b63d0230ea6961c39eb7783637312f5b57bf22f2961df41659037', False),
         ('608c18b', 'e6840f5b5e5adc1e0768339719c66b829e68c8b8028d93ef8d58868b36512b98', False),
         ('d91aae8', '782626124915ad7f64ad85967fb822fdcee15b261cacd8643de8e51e81599fc5', False),
-        ('a7330b6', '7ae45b35785d9ff201b9fd728d54c4d3ee55b38e8a1e0786c348d8b6293f19a4', True)):
+        ('a7330b6', '7ae45b35785d9ff201b9fd728d54c4d3ee55b38e8a1e0786c348d8b6293f19a4', False),
+        ('a15ba75', 'f8f139cde0597f534ed4de7890a117139a764c3dad49a51878d6f84aa893cd43', True)):
     current_iterative_ecs_paths = [
         s05 / f'resolver-iterative-unsolicited-ecs-native-{revision}-a.json',
         s05 / f'resolver-iterative-unsolicited-ecs-native-{revision}-b.json',
@@ -1693,7 +1695,8 @@ for revision, digest, current in (
         ('06127c1', '8bbcc6f6983359cd6bf892bde12ef17bbc22bbc57b2325bece103ba6a0a19269', False),
         ('608c18b', '1af42e79967bc2ac904d71c32279551f65ba4b44862b030cfbfaa4f4f661ef33', False),
         ('d91aae8', 'aa8ac48c4ff43679b9fe3ec7fde05edea5a6060439ede1e2aef7a1b72b152ae2', False),
-        ('a7330b6', 'b2e7db449359aa93ca87bb50f2e865a77735d7c3a379730439fc938666c70650', True)):
+        ('a7330b6', 'b2e7db449359aa93ca87bb50f2e865a77735d7c3a379730439fc938666c70650', False),
+        ('a15ba75', '04c3182a17ea23e0ec22d7e3919b3b4a6b6b64afa1b2ed250c1c59360f9a629a', True)):
     iterative_negative_paths = [s05 / f'resolver-iterative-nxdomain-{revision}-{part}.json'
                                for part in ('a', 'b')]
     verify_group(ROOT, iterative_negative_paths,
