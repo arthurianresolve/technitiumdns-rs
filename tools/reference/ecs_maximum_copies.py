@@ -43,7 +43,7 @@ REPORT = CURRENT / 'ecs-maximum-copies.json'
 SYMBOL_SUFFIX = 'Pool11ecs_maximum'
 PHYSICAL_RECORDS = (4888, 5591)
 PEER = ('127.0.0.11', 53011)
-SPEC = dict(name='ecs-maximum.physical.invalid', answer='192.0.2.83', ttl=60,
+SPEC = dict(name='ecs-cap-zero-explicit.lab.example.com', answer='192.0.2.83', ttl=60,
             udp_limit=1232, first_id=32420, max_source=24, observation_ms=80)
 CASES = {
     'ipv4': dict(address='198.51.100.8', source=24, maximum=24,
