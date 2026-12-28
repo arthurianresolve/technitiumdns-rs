@@ -85,3 +85,47 @@ checker. Byte-for-byte reconstruction passed. The ten offline rejection
 controls include missing cases, process reuse, a changed assembly, diagnostic
 order, cache state, retry count and warm work. S03 and S05 structural
 coverage, independent review and integrated qualification remain open.
+
+## Direct Rust cache observations at 8e06f9e6
+
+The [candidate report](candidate-8e06f9e6.json) covers default features on
+Linux x86-64 with Rust 1.99.1 and the locked dependency graph. Each of the
+five daemon regressions ran twice on the ordinary executable and twice on
+a separately built observer. Each run used its own loopback namespace.
+These 20 tests exercised 156 fresh daemon processes and 312 client replies.
+No stock process emitted a private snapshot. The observer checked 44
+native publications and 44 warm selections. Replaying all retained logs
+reconstructed the report exactly.
+
+The [observer](../../../tools/reference/observe_encrypted_options.py)
+adds two synthetic names to the existing admission observation technique
+in a detached checkout. It reads the message and diagnostic list separately.
+Every native cache held one A record for the expected owner at TTL 60,
+without an OPT, glue, failure, retry or active flight. Each warm selection
+pointed to the same retained answer. The cached diagnostics contain
+only the valid EDE payloads in input order. The ordered case retained
+`000f` followed by `00006f6b`.
+
+Both transports charged 1,165 bytes per entry with no valid diagnostic,
+including the padded, short-only and unrelated-option controls. Each valid
+diagnostic added four option header bytes plus the payload length. The
+ordered case charged 1,179 bytes. These are cache reservations in this
+build. The measurements do not establish heap usage or latency.
+
+The [collector](../../../tools/reference/observe_encrypted_options.py)
+uses separate Cargo targets and builds the ordinary daemon after the
+integration harness in each target. The original run used the same locked
+commands in advance with `--built`. To reproduce the source-bound campaign,
+use the measured runtime and the linked observation tools, a new work
+directory and then the same directory for replay.
+
+```sh
+python3 -B tools/reference/observe_encrypted_options.py "$rust_work"
+python3 -B tools/reference/observe_encrypted_options.py "$rust_work" --replay
+PYTHONPATH=tools/reference python3 -B -m unittest tools/reference/test_encrypted_options.py
+```
+
+The implementation tree passed 1,154 workspace tests with zero failures
+and 16 ignored. Formatting, locked build, strict all-target Clippy and
+warnings-denied Rustdoc passed. Broader campaigns tied to earlier production
+trees still require requalification.

@@ -76,3 +76,72 @@ class EncryptedOptionTests(unittest.TestCase):
         corrupt(['results', 7, 'replies', 0, 'ede'], [13, 23])
         corrupt(['results'], self.report['results'][:-1])
         corrupt(['padding_controls'], self.report['padding_controls'][:-1])
+
+
+def validate_candidate(record):
+    from observe_encrypted_options import NAMES, TESTS
+    from runtime_source import validate_runtime_source
+
+    require(record['commit'] == '8e06f9e6c250509d7b20ce0a3859f0d5ba1829f2'
+            and record['schema'] == 1 and record['rustc'].startswith('rustc 1.99.1 ')
+            and record['features'] == 'default', 'wrong Rust source or profile')
+    validate_runtime_source(record['runtime'], ROOT, record['commit'], require_current=False)
+    require(record['sources'].get('evidence/s05/encrypted-options/original.json') == sha(REPORT)
+            and record['sources'].get('evidence/s05/encrypted-options/cases.json') == sha(CASES),
+            'Rust used different original inputs')
+    variants = record['variants']
+    require(set(variants) == {'stock', 'observer'}
+            and variants['stock']['daemon_sha256'] != variants['observer']['daemon_sha256'],
+            'observer substituted for stock')
+    seen = set()
+    for role, variant in variants.items():
+        trials = variant['trials']
+        require([(row['repeat'], row['test']) for row in trials] ==
+                [(repeat, test) for repeat in REPEATS for test in TESTS], 'incomplete Rust schedule')
+        for trial in trials:
+            actor = trial['worker']
+            require(actor['child'] != actor['parent'] and actor['pid'] not in seen, 'worker isolation differs')
+            seen.add(actor['pid'])
+            cases = []
+            if role == 'observer' and trial['test'] in TESTS[:2]:
+                cases = inputs() if trial['test'] == TESTS[1] else [
+                    dict(id=key, diagnostics=[]) for key in ('unpadded', 'padded')]
+            schedule = [(owner, case) for owner in NAMES for case in cases]
+            require(len(trial['cache']) == len(schedule), 'missing or unexpected cache observation')
+            for (owner, case), entry in zip(schedule, trial['cache'], strict=True):
+                diagnostics = case['diagnostics']
+                require(entry['pid'] not in seen and entry['owner'] == owner and entry['case'] == case['id']
+                        and entry['address'] == '192.0.2.45' and entry['ttl'] == 60 and entry['opt'] is False
+                        and entry['selected'] is True and entry['diagnostics'] == [bytes(d).hex() for d in diagnostics]
+                        and entry['charge'] == 1165 + sum(4 + len(d) for d in diagnostics),
+                        'retained Rust entry, charge or selection differs')
+                seen.add(entry['pid'])
+
+
+class EncryptedCacheTests(unittest.TestCase):
+    def setUp(self):
+        path = CASES.with_name('candidate-8e06f9e6.json')
+        self.assertEqual(sha(path), 'f27f76e5ee8d89264ba902c63bd0cccfcf7740285f3ec0950604fcb12204a72b')
+        self.record = json.loads(path.read_bytes())
+
+    def test_paired_candidate(self):
+        validate_candidate(self.record)
+
+    def test_cache_controls(self):
+        for key, value in [('address', '192.0.2.46'), ('ttl', 59), ('opt', True), ('charge', 1166),
+                           ('diagnostics', ['00']), ('selected', False), ('owner', 'other.example.')]:
+            record = copy.deepcopy(self.record)
+            record['variants']['observer']['trials'][0]['cache'][1][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'retained Rust entry'):
+                validate_candidate(record)
+
+    def test_roles_and_complete_schedule(self):
+        variants = self.record['variants']
+        for field in ('trials', 'daemon_sha256'):
+            record = copy.deepcopy(self.record)
+            record['variants']['stock'][field] = variants['observer'][field]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                validate_candidate(record)
+        variants['observer']['trials'].pop()
+        with self.assertRaisesRegex(ValueError, 'incomplete Rust schedule'):
+            validate_candidate(self.record)

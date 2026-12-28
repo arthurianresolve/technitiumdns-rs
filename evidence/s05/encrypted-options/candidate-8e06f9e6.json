@@ -1,0 +1,815 @@
+{
+  "schema": 1,
+  "commit": "8e06f9e6c250509d7b20ce0a3859f0d5ba1829f2",
+  "runtime": {
+    "schema": 1,
+    "objects": {
+      "crates": "3db5ed8f75fdbdbb304659bb7abc2fec9aa621d3",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "features": "default",
+  "sources": {
+    "tools/reference/observe_encrypted_options.py": "512c32423ad676e01c39cbaf8c3449a11b3124f55ae8a14006e975abfe7942dc",
+    "tools/reference/admission_cache_observer.rs": "f1e95e932fd6a9d54f26274c86b93494e8b70242ede6a31a9cb0c5c9d5d632ff",
+    "tools/reference/observe_admission_cache.py": "0548940dbad16aeb8d9005c8ce7b4e735b9fdce238977f2faaea5eccc6eec268",
+    "evidence/s05/encrypted-options/cases.json": "a53744ca53d6c4f6923424f4354ba993d0f468d540d604556682571eb3790845",
+    "evidence/s05/encrypted-options/original.json": "f86203c63c6e6b07012ed2092e066345316d621cc4e7dd5bc4cd4277db79e949",
+    "tools/reference/capture_process.py": "883db38b0d8d772a5806dabeb3b2888d6cdc2ea834b6b0d8d388766268a068e9",
+    "tools/reference/capture_padding_regression.py": "56d88154977be07ca1447f17138e26b2b8cd0e5f19b84919f1d40c595387aa27",
+    "tools/reference/capture_encrypted_options.py": "2714d7501c5463f586134dd95e470bdd44e01a7dbb301a1daab32be628ae38a6",
+    "Cargo.lock": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4"
+  },
+  "overlay": {
+    "crates/tdns-resolver/src/reply.rs": "507f7cd6fff0f6f6e24664dcb76dc823cfa167cd34f122754f4db2b1e0a0483c",
+    "crates/tdns-resolver/src/pool.rs": "3889e7d10b80e9ffeea6f66efeb664cce4c9e49b18a328d21f502488f497a5e4"
+  },
+  "variants": {
+    "stock": {
+      "test_sha256": "cf3667cc376c257c7f2f8e12b13cc7d5d888f177bfe8f48b59888f08e5cd40a0",
+      "daemon_sha256": "62459d2514494502b7188b8e61c155a54a27dd45f6a153cb95513272f3c2cf9c",
+      "trials": [
+        {
+          "repeat": "a",
+          "test": "edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532658]",
+            "pid": 1831236
+          },
+          "log_sha256": "9434c0e385d1b3b05064767d7b90f5a57820ba52b3fa78c2f70300e754093cf6",
+          "cache": []
+        },
+        {
+          "repeat": "a",
+          "test": "edns::s05_pos_ede_admission_native_dot_and_doh2",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831256
+          },
+          "log_sha256": "6e0863d573dea66542283d79110ae94255fa4dc7fabafd81b4d1c7017a9e4ea2",
+          "cache": []
+        },
+        {
+          "repeat": "a",
+          "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831332
+          },
+          "log_sha256": "f3d9c7d6b072dd3f03b990a4bba113a8dffc6bc280135b5c6ef15b3aa203fe50",
+          "cache": []
+        },
+        {
+          "repeat": "a",
+          "test": "s05_forward_004_reply_padding_is_independent_of_query_padding",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831352
+          },
+          "log_sha256": "b5a03a60dd6082a19beb73d34d05c40dadd53bdc766c8c73a81cf6185c772bbf",
+          "cache": []
+        },
+        {
+          "repeat": "a",
+          "test": "edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831372
+          },
+          "log_sha256": "9fa5e644cb486b4359efe0182cb610797189d68fbc0ebbbb638af941e50012e1",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831452
+          },
+          "log_sha256": "6da48806aa262d60c6d5727169b37253e6f1b09b278cb48a07788b4e9ec890a7",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "edns::s05_pos_ede_admission_native_dot_and_doh2",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831472
+          },
+          "log_sha256": "972db6170abe1fa2d85a3646eee6954da9a53424b652c4f5a31aa4ab5da01935",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831549
+          },
+          "log_sha256": "93968a4ad8bbfbd41ccb627d71d5f8ef06cad61da22916caf49b32e8473a9f92",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "s05_forward_004_reply_padding_is_independent_of_query_padding",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831569
+          },
+          "log_sha256": "e9368f78a3c3249973d3d0501b96ba7d41194a4daaa87076df4d25e37275432f",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831589
+          },
+          "log_sha256": "c79c29924c56830a1e44368665ad4fa66fbaf00674e7fb7ce119d45ab8879d5d",
+          "cache": []
+        }
+      ],
+      "build_logs": {
+        "padding-clean-build.log": "ebae558f2b3710edd39f2ebfc6e7fdf2f3db7f006686d25472d438fa8ed29df2",
+        "padding-clean-normal-build.log": "79d75e9c82dd7cf22ed9d19016e2ca1ee3ebca4311055a2a312301949bb135e7"
+      }
+    },
+    "observer": {
+      "test_sha256": "d6714061005d5e925bfb8b12ce3b2575cce09f647b9d3468290dd421f34687bb",
+      "daemon_sha256": "2722f9ac905c1866c110a4d12f3d2ce2cfd9832b1422b73f1083ccef8a8e3184",
+      "trials": [
+        {
+          "repeat": "a",
+          "test": "edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831620
+          },
+          "log_sha256": "95c5f5add18088b625660429ee21eae5d6e2759da0eafb3ed6c3484af286697c",
+          "cache": [
+            {
+              "pid": 1831625,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "unpadded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831629,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "padded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831633,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "unpadded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831637,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "padded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            }
+          ]
+        },
+        {
+          "repeat": "a",
+          "test": "edns::s05_pos_ede_admission_native_dot_and_doh2",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831640
+          },
+          "log_sha256": "4b7e09299526fd79c3a12a629a544ccef49020a1b6ca0950b7b4d232e8a6ded2",
+          "cache": [
+            {
+              "pid": 1831645,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831649,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831659,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "compact-valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831664,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "compact-short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831668,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "other",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831673,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "valid-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831677,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "valid-other-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831681,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "ordered",
+              "charge": 1179,
+              "diagnostics": [
+                "000f",
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831685,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "neutral",
+              "charge": 1173,
+              "diagnostics": [
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831689,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831693,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831697,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "compact-valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831701,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "compact-short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831705,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "other",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831709,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "valid-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831713,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "valid-other-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831717,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "ordered",
+              "charge": 1179,
+              "diagnostics": [
+                "000f",
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831734,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "neutral",
+              "charge": 1173,
+              "diagnostics": [
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            }
+          ]
+        },
+        {
+          "repeat": "a",
+          "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831738
+          },
+          "log_sha256": "6fc75ec3743271ed6803f1d3cdf656acb0b1762412332966dc882b2af62d6aca",
+          "cache": []
+        },
+        {
+          "repeat": "a",
+          "test": "s05_forward_004_reply_padding_is_independent_of_query_padding",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831758
+          },
+          "log_sha256": "c1edfa5e1130927544c4306282a180660a19096cf6b5deadc0abd21da512e8df",
+          "cache": []
+        },
+        {
+          "repeat": "a",
+          "test": "edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831778
+          },
+          "log_sha256": "2fa9aaf088321fc010f416ccbe59b522ce198092cbfec0329bba578498612475",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532659]",
+            "pid": 1831809
+          },
+          "log_sha256": "05dbfc73fae06ce90522538577f2995bb7d7f9aa11a27b9a22cdcbd2ef912feb",
+          "cache": [
+            {
+              "pid": 1831814,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "unpadded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831818,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "padded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831822,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "unpadded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831826,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "padded",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            }
+          ]
+        },
+        {
+          "repeat": "b",
+          "test": "edns::s05_pos_ede_admission_native_dot_and_doh2",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532712]",
+            "pid": 1831829
+          },
+          "log_sha256": "383d79d6208f3decb87ccfd7f8f584b1ee95e7ff7bd570eca74428a9d5e1a3b4",
+          "cache": [
+            {
+              "pid": 1831834,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831838,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831842,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "compact-valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831846,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "compact-short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831850,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "other",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831854,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "valid-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831858,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "valid-other-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831862,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "ordered",
+              "charge": 1179,
+              "diagnostics": [
+                "000f",
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831866,
+              "owner": "dot-forward.lab.example.com.",
+              "case": "neutral",
+              "charge": 1173,
+              "diagnostics": [
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831870,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831874,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831878,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "compact-valid",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831882,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "compact-short",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831886,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "other",
+              "charge": 1165,
+              "diagnostics": [],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831890,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "valid-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831895,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "valid-other-short",
+              "charge": 1171,
+              "diagnostics": [
+                "000f"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831950,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "ordered",
+              "charge": 1179,
+              "diagnostics": [
+                "000f",
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            },
+            {
+              "pid": 1831954,
+              "owner": "doh-forward.lab.example.com.",
+              "case": "neutral",
+              "charge": 1173,
+              "diagnostics": [
+                "00006f6b"
+              ],
+              "address": "192.0.2.45",
+              "ttl": 60,
+              "opt": false,
+              "selected": true
+            }
+          ]
+        },
+        {
+          "repeat": "b",
+          "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532658]",
+            "pid": 1831957
+          },
+          "log_sha256": "034ed0f8ac87120cd0e6af4d9f5827cb89a05aa1c41eb60ccef87037f03dab5d",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "s05_forward_004_reply_padding_is_independent_of_query_padding",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532712]",
+            "pid": 1831983
+          },
+          "log_sha256": "c2a117bc39ea1d27fb8268119977b24b167a2ff42fe597922435074f4490a777",
+          "cache": []
+        },
+        {
+          "repeat": "b",
+          "test": "edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order",
+          "worker": {
+            "parent": "net:[4026531840]",
+            "child": "net:[4026532658]",
+            "pid": 1832040
+          },
+          "log_sha256": "fccf6a65b92f48a70acf1663872c3a1549d42d9241cbe110c610241eb86e341c",
+          "cache": []
+        }
+      ],
+      "build_logs": {
+        "padding-clean-build.log": "b513d6912a36c37d00f48778af1561e96613d6a587ae7be9ed1417aa28a2ec83",
+        "padding-clean-normal-build.log": "712341d14c32ce8a1eb7beded5d690e305e75262bbfefa62d2f96f249fecf462"
+      }
+    }
+  }
+}
