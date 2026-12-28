@@ -617,9 +617,14 @@ pub struct ResourceMonitor {
     validation_reuse: Vec<hickory_net::dnssec::AuthenticatedCacheMonitor>,
 }
 
-/// Best-effort native-resolver ownership samples. `None` means unavailable,
-/// including lock contention; it is distinct from a measured zero. Cache byte
-/// fields represent accounting charges rather than process RSS.
+/// Best-effort ownership samples for the native resolver pool.
+///
+/// `None` means unavailable, including lock contention; it is distinct from a
+/// measured zero. Cache byte fields represent accounting charges rather than
+/// process RSS. Explicit-peer forwarding has a separate
+/// [`ForwarderResourceSnapshot`](crate::ForwarderResourceSnapshot); its counters
+/// describe different owners and must not be added to these fields as if they
+/// represented the same pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ResourceSnapshot {
     pub worker_limit: usize,
@@ -661,11 +666,13 @@ pub struct ResourceSnapshot {
 }
 
 impl ResourceSnapshot {
-    /// Whether sampled work and managed connections have drained and every
-    /// cache sample is available. Retained cache entries may be nonzero.
+    /// Whether native-pool work and managed connections have drained and every
+    /// required native cache sample is available. Retained cache entries may be
+    /// nonzero.
     ///
     /// The fields are sampled independently. A true result neither stops
-    /// admission nor proves that connections outside the managed budget closed.
+    /// admission nor proves that connections outside this pool's managed budget
+    /// closed. Explicit-peer forwarding is reported separately.
     pub fn quiescent(&self) -> bool {
         self.flights == Some(0)
             && self.worker_acquisition_waiters == 0

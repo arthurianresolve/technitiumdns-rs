@@ -32,8 +32,13 @@ pub struct ForwarderResourceMonitor {
     omitted_diagnostics: Arc<std::sync::atomic::AtomicU64>,
 }
 
-/// Independently sampled owners. A busy collection is `None`, never a measured
-/// zero. Charged cache bytes describe the cache accounting model, not RSS.
+/// Best-effort ownership samples for the explicit-peer forwarding family.
+///
+/// A busy collection is `None`, never a measured zero. Charged cache bytes
+/// describe the cache accounting model, not RSS. Native resolver ownership is
+/// reported separately by [`ResourceSnapshot`](crate::ResourceSnapshot); its
+/// counters describe different owners and must not be added to these fields as
+/// if they represented the same pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ForwarderResourceSnapshot {
     pub active_limit: usize,
@@ -62,8 +67,10 @@ impl ForwarderResourceSnapshot {
     /// Whether sampled work and managed connections have drained and every
     /// sampled collection is available. Cached answers and failures may remain.
     ///
-    /// A busy collection makes this false. Independently sampled fields do not
-    /// establish a shutdown barrier or prevent a new caller from starting work.
+    /// A busy collection makes this false. This checks only explicit-peer
+    /// forwarding owners; native resolver state is reported separately.
+    /// Independently sampled fields do not establish a shutdown barrier or
+    /// prevent a new caller from starting work.
     pub fn quiescent(&self) -> bool {
         self.active_in_use == 0
             && self.queued_in_use == 0

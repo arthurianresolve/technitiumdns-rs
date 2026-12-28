@@ -7,29 +7,52 @@ use std::{
     },
 };
 
+/// Fixed resolver event identities used by [`ResolverCounters`] and its report.
+///
 /// These count resolver events, not packets. Upstream attempts include DNSSEC
 /// work and library retries; TCP fallback inside a transport is not another event.
+/// Variant order is the backing-array index and must match [`Self::ALL`].
 #[derive(Clone, Copy, Debug)]
 #[repr(usize)]
 pub enum ResolverEvent {
+    /// A call to the native resolver lookup API.
     Requests,
+    /// A lookup served from a fresh cache entry.
     CacheHits,
+    /// A lookup that did not use a fresh cache entry, including stale service.
     CacheMisses,
+    /// A lookup served from an eligible stale cache entry.
     StaleResponses,
+    /// A non-prefetch request joined an already-running lookup.
     SharedLookups,
+    /// A new foreground lookup was scheduled.
     ForegroundStarted,
+    /// A new prefetch operation was scheduled.
     PrefetchStarted,
+    /// A new stale refresh operation was scheduled.
     RefreshStarted,
+    /// A foreground or background lookup worker returned an error.
     WorkerFailures,
+    /// A non-foreground lookup returned an error or diagnostic.
     RefreshFailures,
+    /// A flight-slot or worker-capacity check rejected work.
     WorkerQueueFull,
+    /// A client waiter could not be admitted.
     WaiterLimit,
+    /// Shared background-work capacity rejected a prefetch or refresh.
     BackgroundLimit,
+    /// Prefetch-specific capacity rejected a prefetch.
     PrefetchLimit,
+    /// Refresh-specific capacity rejected a refresh.
     RefreshLimit,
+    /// An exchange was attempted through a configured upstream route.
     UpstreamExchangeAttempts,
 }
 impl ResolverEvent {
+    /// All resolver events in stable report order.
+    ///
+    /// Keep this order aligned with the enum discriminants because both index
+    /// the fixed-size counter array.
     pub const ALL: [Self; 16] = [
         Self::Requests,
         Self::CacheHits,
@@ -48,6 +71,8 @@ impl ResolverEvent {
         Self::RefreshLimit,
         Self::UpstreamExchangeAttempts,
     ];
+
+    /// Return the stable lowercase name written in the resolver counter report.
     pub fn name(self) -> &'static str {
         match self {
             Self::Requests => "requests",
@@ -70,8 +95,10 @@ impl ResolverEvent {
     }
 }
 
-/// Clones share a bounded configuration-lifetime counter set. No names,
-/// addresses, view labels or credentials are stored. Reconfiguration starts a new set.
+/// Bounded, saturating event counters for one native resolver configuration.
+///
+/// Clones share the same counters. No names, addresses, view labels or
+/// credentials are stored. Reconfiguration starts a new set.
 #[derive(Clone, Default)]
 pub struct ResolverCounters(Arc<[AtomicU64; ResolverEvent::ALL.len()]>);
 impl ResolverCounters {
@@ -80,17 +107,30 @@ impl ResolverCounters {
             Some(n.saturating_add(1))
         });
     }
+    /// Read each event counter once and return the resulting snapshot.
+    ///
+    /// Reads are monotonic per field, but concurrent updates can make the
+    /// returned fields reflect different instants.
     pub fn snapshot(&self) -> ResolverSnapshot {
         ResolverSnapshot(std::array::from_fn(|i| self.0[i].load(Ordering::Relaxed)))
     }
 }
 
-/// Monotonic per field; concurrent snapshots are not multi-field transactions.
+/// A point-in-time read of native resolver counters.
+///
+/// Values are monotonic per field. A snapshot is not a multi-field transaction,
+/// so concurrent event recording can make fields reflect different instants.
 pub struct ResolverSnapshot([u64; ResolverEvent::ALL.len()]);
 impl ResolverSnapshot {
+    /// Return the sampled value for one resolver event.
     pub fn get(&self, event: ResolverEvent) -> u64 {
         self.0[event as usize]
     }
+
+    /// Write all counters in the versioned `resolver_counters` text format.
+    ///
+    /// The output contains one header and one line per [`ResolverEvent`].
+    /// Returns an error if writing to `out` fails.
     pub fn write(&self, out: &mut impl Write) -> io::Result<()> {
         writeln!(out, "resolver_counters version=1 mode=native")?;
         for event in ResolverEvent::ALL {
