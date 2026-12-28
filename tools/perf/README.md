@@ -98,6 +98,10 @@ keeps historical shared-host results diagnostic and records the still-missing
 target-host inputs. The checker refuses to award target qualification from a
 loopback environment record.
 
+The [Q042 rehearsal](Q042.md) prepares a private paired schedule and
+screens phase summaries without sending traffic. It keeps target approval
+open even when all numerical thresholds pass.
+
 ## Cache recency decision
 
 The `S05-CACHE-ADMISSION-001` trial compares insertion-order eviction with

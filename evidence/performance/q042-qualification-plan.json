@@ -60,5 +60,105 @@
     "require_independent_traffic_accounting": true,
     "require_predeclared_sample_plan_and_uncertainty": true
   },
-  "scope_limit": "Shared-host loopback results are diagnostic evidence only and cannot satisfy target-host qualification or approve an optional socket backend."
+  "scope_limit": "Shared-host loopback results are diagnostic evidence only and cannot satisfy target-host qualification or approve an optional socket backend.",
+  "target_run_protocol": {
+    "case": "S15-IO-001",
+    "scope": "ordinary socket path, matched Rust release builds",
+    "first_in_pair": [
+      "baseline",
+      "candidate",
+      "baseline",
+      "candidate",
+      "baseline",
+      "candidate",
+      "baseline",
+      "candidate",
+      "baseline",
+      "candidate",
+      "baseline",
+      "candidate"
+    ],
+    "workloads": [
+      "local-authority",
+      "policy",
+      "warm-positive",
+      "warm-nxdomain",
+      "cold-distinct",
+      "mixed"
+    ],
+    "mixed_percent": {
+      "local-authority": 20,
+      "policy": 20,
+      "warm-positive": 20,
+      "warm-nxdomain": 20,
+      "cold-distinct": 20
+    },
+    "phases": [
+      {
+        "name": "warmup",
+        "rate": "low_qps",
+        "seconds": 10
+      },
+      {
+        "name": "low",
+        "rate": "low_qps",
+        "seconds": 30
+      },
+      {
+        "name": "target",
+        "rate": "target_qps",
+        "seconds": 60
+      },
+      {
+        "name": "overload",
+        "rate": "overload_qps",
+        "seconds": 30
+      },
+      {
+        "name": "recovery",
+        "rate": "low_qps",
+        "seconds": 30
+      }
+    ],
+    "admission_controls": {
+      "one_client": [
+        15,
+        16,
+        17
+      ],
+      "ten_clients": [
+        127,
+        128,
+        129
+      ]
+    },
+    "warm_controls": {
+      "transports": [
+        "udp",
+        "tcp",
+        "dot",
+        "doh2",
+        "doq"
+      ],
+      "views": [
+        "a",
+        "b"
+      ],
+      "answers": [
+        "positive",
+        "nxdomain"
+      ],
+      "samples_per_row": 100,
+      "peer_delta_per_sample": 0
+    },
+    "uncertainty": {
+      "statistic": "median of paired candidate/baseline ratios",
+      "interval": "two-sided sign interval",
+      "one_based_order_statistics": [
+        3,
+        10
+      ]
+    },
+    "failure_policy": "Retain all runs. Reject incomplete pairs, mismatched identities and incorrect replies. Never replace a slow run."
+  }
 }

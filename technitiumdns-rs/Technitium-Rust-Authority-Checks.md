@@ -191,6 +191,11 @@ The [VM108 replay at `a7330b6f`](../evidence/s15/vm108-cache-a7330b6f/README.md)
 
 Q042 remains open for agreed service limits, target hardware, physical network measurements, matched comparisons and independent review. The [qualification plan](../evidence/performance/q042-qualification-plan.json) registers the historical shared-host results as diagnostic-only and lists the required target inputs. The performance workflow records content-addressed build environments for new loopback runs; those records cannot qualify a target host.
 
+The [local Q042 workflow](../tools/perf/Q042.md) checks two release
+builds against a private deployment plan and screens 12 alternating pairs.
+The synthetic rehearsal exercises missing observations and numerical
+boundaries. It supplies no target measurements or approval.
+
 The [UDP ingress path](../crates/tdns-transport/src/ingress.rs) reuses the receive buffer, copies each accepted payload and schedules a task for it. On Linux the [wildcard adapter](../crates/tdns-transport/src/udp_destination.rs) carries the local destination through reply transmission. Check [Q045](Technitium-Rust-DNS-Checks.md#q045--wildcard-udp-destination-identity) when comparing concrete and wildcard listeners. The [S05 pressure exercise](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_resolver_service.py#L498-L550) checks sequential cold lookups, overload and recovery on loopback. Its p99 includes the synthetic peer. It cannot establish physical network throughput or the benefit of a different backend.
 
 - `S15-IO-001`. Establish a release-build socket baseline. Use the [default admission limits](../crates/tdns-transport/src/ingress.rs) in an isolated run. Offer 15, 16 and 17 concurrent requests from one IP while holding work open. Then vary aggregate concurrency around 128 across enough addresses to stay below each peer limit. Record actual admissions before interpreting throughput.

@@ -14,6 +14,7 @@ from run_operational_trials import warm_cache_report
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN = ROOT / 'evidence/performance/q042-qualification-plan.json'
 SCHEMA = 'technitiumdns-rs.q042-performance-qualification.v1'
+PROTOCOL_SHA256 = '9a67d811af637dc9fa4d8384147bb5c6b84bc1fb4396f45d0b96c60d319609ac'
 REQUIRED_TARGET_FIELDS = (
     'target_hardware', 'service_limits', 'matched_builds', 'paired_run_plan',
     'independent_traffic_observer', 'results', 'independent_review',
@@ -103,12 +104,15 @@ def verify(plan, *, root=ROOT):
     require(type(target) is dict and target.get('status') == 'unqualified' and
             target.get('environment_scope') == 'target-host-qualification',
             'target-host campaign cannot be qualified by shared-host data')
-    require(isinstance(target.get('missing_inputs'), list) and len(target['missing_inputs']) >= 5 and
-            all(isinstance(item, str) and item for item in target['missing_inputs']),
+    protocol = json.dumps(plan.get('target_run_protocol'), sort_keys=True, separators=(',', ':')).encode()
+    require(hashlib.sha256(protocol).hexdigest() == PROTOCOL_SHA256, 'Q042 paired protocol changed')
+    require(isinstance(target.get('missing_inputs'), list) and len(target['missing_inputs']) == 6 and
+            all(isinstance(item, str) and item.strip() for item in target['missing_inputs']) and
+            len(set(target['missing_inputs'])) == 6,
             'target-host qualification gaps are not explicit')
-    require(all(target.get(field) is None for field in REQUIRED_TARGET_FIELDS),
+    require(all(field in target and target[field] is None for field in REQUIRED_TARGET_FIELDS),
             'target-host qualification claims inputs or results that are not recorded')
-    require(plan.get('acceptance_gate') == EXPECTED_GATE,
+    require(json.dumps(plan.get('acceptance_gate'), sort_keys=True) == json.dumps(EXPECTED_GATE, sort_keys=True),
             'Q042 acceptance criteria differ from the architecture')
     require(isinstance(plan.get('scope_limit'), str) and
             'cannot satisfy target-host qualification' in plan['scope_limit'],

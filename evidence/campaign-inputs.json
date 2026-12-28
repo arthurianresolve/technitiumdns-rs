@@ -984,6 +984,10 @@
         "tools/perf/verify_performance_campaign.py",
         "tools/perf/test_record_environment.py",
         "tools/perf/test_performance_campaign.py",
+        "tools/perf/Q042.md",
+        "tools/perf/prepare_q042.py",
+        "tools/perf/q042_results.py",
+        "tools/perf/test_prepare_q042.py",
         ".github/workflows/performance-report.yml",
         "technitiumdns-rs/Technitium-Rust-Authority-Checks.md",
         "evidence/performance/q042-qualification-plan.json"
