@@ -75,7 +75,7 @@
       "result": "completed; no crash or AddressSanitizer report",
       "native_exit": 0,
       "fuzzer_binary_sha256": "f1bd065b8b9cb795f03318b7eb57987481b4c672a40db004af8e3b8b8a0937ec",
-      "captured_log_sha256": "9770c25114a12e933f2d46d9aa1987518cdd990758ab439bf0f81b8d587a08ed"
+      "captured_log_sha256": "327b87c717f1775b531bfcb9a7f479acaf598365f5979a86ce66a87ed52ab98c"
     }
   ],
   "scope": "Bounded executions over the public UDP response encoder. The record includes the dedicated fuzz Cargo.lock and is not exhaustive proof over all inputs."

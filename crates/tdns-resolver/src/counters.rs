@@ -1,4 +1,6 @@
 //! Fixed-cardinality, saturating counters owned by one resolver configuration.
+//! A contended `try_update` may omit increments; these counters are operational
+//! telemetry rather than an audit record.
 use std::{
     io::{self, Write},
     sync::{
