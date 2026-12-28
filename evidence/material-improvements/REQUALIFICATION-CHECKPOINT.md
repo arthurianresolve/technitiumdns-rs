@@ -1,5 +1,24 @@
 # Requalification checkpoint
 
+## Current runtime and campaign freshness at `89345a58`
+
+The [committed-input freshness report](campaign-freshness-89345a58.json)
+assesses 28 registered campaigns against `89345a58`: two have unchanged
+inputs and 26 require requalification. This is a freshness inventory, not
+replay, coverage, review or acceptance credit. The offline evidence verifier
+passes Q045, then stops at the older integrated-forwarder capture because its
+runtime binding differs from the current source. Individual historical
+reports retain their original scope.
+
+Q046's paired captures remain current for the runtime: the producing commit
+`0b2a9628` and `89345a58` have identical runtime, build and Q046
+capture/comparison inputs. Its exact locked lifecycle regression passed again
+at `89345a58`.
+The adaptive forwarding report remains candidate-only; its six physical-peer
+and seven resolver health regressions also passed again at that tip. The
+adaptive campaign has unchanged inputs, while original comparison, matched
+load, independent review and S01 acceptance remain open.
+
 ## Signed denials across adjacent queries
 
 The [MI-022 replay](../s05/minimized-cache/README.md) at `f9919b53` covered

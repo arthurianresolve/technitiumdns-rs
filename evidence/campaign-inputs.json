@@ -972,7 +972,7 @@
       "id": "s05-adaptive-health-regressions",
       "slice": "S05",
       "cases": ["S05-FAILURE-001", "S05-FORWARD-002"],
-      "baseline": "e7a03b8c397b8dc0649f72cda75811ee0a28f4be",
+      "baseline": "89345a58d41523bc266ac39fb606550739d58da6",
       "inputs": [
         "Cargo.toml",
         "Cargo.lock",

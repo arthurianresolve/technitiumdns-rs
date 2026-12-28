@@ -19,12 +19,28 @@ commit across the two Rust captures while preserving both identities in the
 comparison report. Three focused tests cover distinct original/candidate
 revisions, candidate-pair mismatch and malformed candidate revisions.
 
-The current `dev` tip is `e7a03b8c`. From capture producer `0b2a9628` to
-that tip, `git diff --name-only` over `crates`, `vendor`, workspace and lock
-files, toolchain configuration and `tools/reference` is empty. The pair
-therefore remains bound to the latest runtime while retaining its actual
+The current `dev` tip is `89345a58`. From capture producer `0b2a9628` to that
+tip, the runtime trees, workspace and lock files, toolchain configuration,
+Q046 test and capture/comparison tools are unchanged. The new adaptive
+evidence verifier is separate tooling and does not change those inputs. The
+pair therefore remains bound to the latest runtime while retaining its actual
 producer commit and daemon digest. This freshness check does not close
 independent review, unmeasured-owner, coverage or acceptance work.
+
+On `89345a58`, the exact locked Q046 lifecycle regression passed again with
+Rust 1.99.1 and offline dependencies. It exercised the native and explicit
+UDP/DoT routes and deadline rejoin schedule in 20.93 seconds. The command was
+:
+
+```sh
+CARGO_INCREMENTAL=0 cargo +1.99.1 test --locked --offline -p tdnsd \
+  --test q046_resource_comparison \
+  q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule \
+  -- --exact --test-threads=1
+```
+
+This confirms the current runtime path; the archived pair remains the two
+separately captured reports described below.
 
 This replay supports the configured UDP/DoT schedules only. Independent review,
 the corrected iterative-repeat disposition, unavailable Hickory/default pool

@@ -271,6 +271,9 @@ prove delayed failover, foreground answers from a preferred peer, no early
 recovery send, held-probe limits, cancellation lease release and preserved retry
 spacing. A real daemon starts with
 the JSON profile, answers through it and rejects invalid/conflicting settings.
+On `89345a58`, the locked offline MSRV reruns passed the same six physical-peer
+tests and seven resolver health tests. The captured report remains bound to
+`0b2a9628`; its runtime trees and source inputs are unchanged at the rerun.
 The cumulative resolver library run passed 132 tests with one existing ignored
 profiling case; Clippy on resolver/daemon all targets passed with `-D warnings`.
 The first default-feature Clippy attempt rejected a literal-None unwrap in the
