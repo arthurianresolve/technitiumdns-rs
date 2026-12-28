@@ -36,6 +36,11 @@ pub(crate) struct Destination {
 }
 
 impl Destination {
+    /// Capture the listener's bound address and enable packet information for
+    /// wildcard listeners so replies can use the query's destination address.
+    ///
+    /// On platforms without packet information support, wildcard listeners
+    /// return `Unsupported`; explicitly bound listeners need no ancillary data.
     pub(crate) fn new(socket: &UdpSocket) -> io::Result<Self> {
         let bound = socket.local_addr()?;
         if bound.ip().is_unspecified() {
@@ -44,6 +49,11 @@ impl Destination {
         Ok(Self { bound })
     }
 
+    /// Receive a datagram and return its peer and local destination addresses.
+    ///
+    /// For an explicitly bound socket, the local address is the bound address.
+    /// For a wildcard socket, it is read from packet information and is suitable
+    /// for selecting the source address of the matching reply.
     pub(crate) async fn receive(
         &self,
         socket: &UdpSocket,
@@ -57,6 +67,10 @@ impl Destination {
         }
     }
 
+    /// Send a reply to `peer`, using `local` as the source on wildcard sockets.
+    ///
+    /// Returns `WriteZero` if the operating system reports a short datagram
+    /// send. For explicitly bound sockets the kernel uses the bound address.
     pub(crate) async fn send(
         &self,
         socket: &UdpSocket,

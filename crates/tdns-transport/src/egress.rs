@@ -16,8 +16,10 @@ use crate::TlsKeyExchangePolicy;
 use crate::crypto::{aws_lc_provider, trust_digest};
 use crate::{Transport, TransportEvent as Event, counters::record};
 
-/// Distinguish a verified TLS certificate rejection from unrelated socket or
-/// HTTP failures without matching implementation-specific error text.
+/// Returns whether an I/O error wraps a rustls invalid-certificate error.
+///
+/// This distinguishes certificate rejection from other TLS handshake and
+/// socket failures without depending on provider-specific error text.
 pub fn is_tls_certificate_error(error: &io::Error) -> bool {
     error
         .get_ref()
@@ -35,24 +37,37 @@ pub struct TlsTrust {
 }
 
 impl TlsTrust {
+    /// Validate a DNS upstream TLS server name using rustls name rules.
     pub fn validate_name(name: &str) -> io::Result<()> {
         ServerName::try_from(name.to_owned())
             .map(|_| ())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid upstream TLS name"))
     }
 
+    /// Build a DoT trust policy from one or more PEM-encoded CA certificates.
+    ///
+    /// The resulting connector negotiates the `dot` ALPN identifier and uses
+    /// the provider's default key-exchange policy.
     pub fn from_pem(pem: &[u8]) -> io::Result<Self> {
         Self::from_pem_with_alpn(pem, b"dot", TlsKeyExchangePolicy::ProviderDefault)
     }
 
+    /// Build a DoH trust policy from one or more PEM-encoded CA certificates.
+    ///
+    /// The connector offers HTTP/2 and HTTP/1.1 ALPN identifiers and uses the
+    /// provider's default key-exchange policy.
     pub fn from_doh_pem(pem: &[u8]) -> io::Result<Self> {
         Self::from_pem_with_alpn(pem, b"h2", TlsKeyExchangePolicy::ProviderDefault)
     }
 
+    /// Build a DoT trust policy that requires the provider's hybrid
+    /// post-quantum key-exchange policy.
     pub fn from_pem_requiring_hybrid(pem: &[u8]) -> io::Result<Self> {
         Self::from_pem_with_alpn(pem, b"dot", TlsKeyExchangePolicy::RequireHybrid)
     }
 
+    /// Build a DoH trust policy that requires the provider's hybrid
+    /// post-quantum key-exchange policy.
     pub fn from_doh_pem_requiring_hybrid(pem: &[u8]) -> io::Result<Self> {
         Self::from_pem_with_alpn(pem, b"h2", TlsKeyExchangePolicy::RequireHybrid)
     }
@@ -106,10 +121,16 @@ impl TlsTrust {
         })
     }
 
-    /// Preserve a caller-owned verifier, protocol versions and key-exchange
-    /// policy. An opaque configuration receives a fresh process-local identity;
-    /// clones share it, while independently supplied configurations cannot reuse
-    /// each other's sockets. This is not a persistent certificate-set digest.
+    /// Build a trust policy from a caller-configured rustls client configuration.
+    ///
+    /// Preserves the caller's verifier, protocol versions, and key-exchange
+    /// policy, while setting SNI and the ALPN list for `transport`. An opaque
+    /// configuration receives a fresh process-local identity; clones share it,
+    /// while independently supplied configurations cannot reuse each other's
+    /// sockets. This identity is not a persistent certificate-set digest.
+    ///
+    /// Returns [`io::ErrorKind::InvalidInput`] for transports other than DoT
+    /// and DoH, and an error if an identity cannot be allocated.
     pub fn from_client_config(mut config: ClientConfig, transport: Transport) -> io::Result<Self> {
         static GENERATION: AtomicU64 = AtomicU64::new(1);
         let alpn: &'static [u8] = match transport {
@@ -144,10 +165,19 @@ impl TlsTrust {
         })
     }
 
+    /// Return the cache identity associated with this trust configuration.
+    ///
+    /// PEM-based policies use a digest of their trust input and key-exchange
+    /// policy. Policies built from opaque client configurations use a
+    /// process-local generation identity.
     pub fn digest(&self) -> [u8; 32] {
         self.digest
     }
 
+    /// Connect and authenticate a DoT upstream before `deadline`.
+    ///
+    /// A source selected by `sources` is used for the upstream address family.
+    /// The trust policy must have been created for DoT.
     pub async fn connect(
         &self,
         sources: OutboundSources,
@@ -169,6 +199,10 @@ impl TlsTrust {
             .await
     }
 
+    /// Connect and authenticate TLS for a DoH upstream before `deadline`.
+    ///
+    /// A source selected by `sources` is used for the upstream address family.
+    /// The trust policy must have been created for DoH.
     pub async fn connect_doh(
         &self,
         sources: OutboundSources,
@@ -218,7 +252,12 @@ impl OutboundSources {
             .inspect_err(|_| record(transport, Event::UpstreamSourceFailure))
     }
 
-    /// An IPv6 address may include a scope ID. Local port selection is left to the kernel.
+    /// Create source-address preferences for outbound DNS connections.
+    ///
+    /// A source is selected only when it matches the upstream address family.
+    /// An IPv6 source may include a scope ID. The local port is always selected
+    /// by the kernel. Unspecified, multicast, broadcast, mapped IPv4, and
+    /// otherwise invalid source addresses are rejected.
     pub fn new(ipv4: Option<Ipv4Addr>, ipv6: Option<SocketAddrV6>) -> io::Result<Self> {
         if ipv4.is_some_and(|ip| ip.is_unspecified() || ip.is_multicast() || ip.is_broadcast())
             || ipv6.is_some_and(|addr| {
@@ -245,6 +284,9 @@ impl OutboundSources {
 
     /// Native resolver routes bind their explicit source even for loopback
     /// peers. Legacy forwarding keeps its original loopback exception.
+    ///
+    /// This consumes and returns the source policy so it can be chained with
+    /// construction or connection calls.
     pub fn including_loopback(mut self) -> Self {
         self.bind_loopback = true;
         self
@@ -272,7 +314,12 @@ impl OutboundSources {
         (upstream, local)
     }
 
-    /// Connect a datagram socket to the selected peer, retaining its local source.
+    /// Connect a UDP socket to the selected peer before `deadline`.
+    ///
+    /// If the policy selects a source for the peer, the socket is bound to that
+    /// source with an ephemeral local port. An unspecified or unselected source
+    /// lets the operating system choose the local address. The socket remains
+    /// connected to `upstream` after this method returns.
     pub async fn connect_udp(
         self,
         upstream: SocketAddr,
@@ -290,7 +337,10 @@ impl OutboundSources {
         .inspect_err(|error| upstream_failure(Transport::Udp, error))
     }
 
-    /// Open a stream from the configured source. A failed explicit bind is returned to the caller.
+    /// Open a TCP connection to `upstream` before `deadline`.
+    ///
+    /// A source selected by the policy is bound before connecting. Bind and
+    /// connect errors are returned to the caller.
     pub async fn connect_tcp(
         self,
         upstream: SocketAddr,
@@ -326,6 +376,10 @@ impl OutboundSources {
     }
 
     /// Authenticate an upstream DNS-over-TLS peer within the same connection deadline.
+    ///
+    /// The TLS handshake must complete before `deadline`, and negotiated ALPN
+    /// must be `dot` when the peer selects an identifier. A peer that omits ALPN
+    /// is accepted for compatibility.
     pub async fn connect_dot(
         self,
         upstream: SocketAddr,
