@@ -1,0 +1,24 @@
+{
+  "schema": "technitiumdns-rs.forwarding-reload-current-evidence.v1",
+  "candidate_commit": "08d85b1866cbae9d9a79030115fa780aed112700",
+  "case_id": "S05-MULTI-CAP",
+  "target": "x86_64-unknown-linux-gnu",
+  "toolchain": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)"
+  },
+  "command": "cargo +1.99.1 test --locked -p tdnsd --test forwarding_reload -- --nocapture",
+  "test_binary": {
+    "path": "target/debug/deps/forwarding_reload-0bd7b2b59a214263",
+    "sha256": "754e79694affbef44e5e582b83e4642dc7d56f4dbc9af16dfd85cd8aea05d952"
+  },
+  "daemon_binary": {
+    "path": "target/debug/tdnsd",
+    "sha256": "11f3fe5b122c1f0ac22f64b4d4357f4243b135c0178bbb43f89fb0293f95298d"
+  },
+  "result": {
+    "tests": 6,
+    "passed": 6,
+    "failed": 0
+  }
+}

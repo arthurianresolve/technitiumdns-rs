@@ -126,9 +126,8 @@ The follow-up at
 six candidate regressions: overlapping-rule UDP reload under traffic, an
 in-flight query retaining its old snapshot, authenticated DoT-to-UDP route
 replacement, first-peer creation from a no-resolver initial state, and DoH/2
-and DoQ route replacement with peer-attribution checks. The current-source
-replay is recorded in
-[`forwarding-reload-current`](forwarding-reload-current/README.md). A 12-trial
+and DoQ route replacement with peer-attribution checks. The current DoH/2 and DoQ route-replacement results are in the
+[locked test record](forwarding-reload-current/README.md). A 12-trial
 shared-host diagnostic records reload latency and RSS without an acceptance
 margin. The DoH/2 and DoQ checks are candidate-only and do not extend the
 pinned-original UDP, nonvalidating comparison. Explicit DNSSEC validation,
