@@ -31,6 +31,10 @@ jobs:
       - name: Report campaigns requiring fresh evidence
         run: python3 -B tools/reference/evidence_freshness.py
       - run: python3 -B -m unittest discover -s tools/perf -p 'test_*.py'
+      - name: Replay UDP queue accounting and rejection controls offline
+        run: |
+          python3 -B tools/transport/verify_udp_shards.py
+          python3 -B -m unittest discover -s tools/transport -p 'test_udp_*.py'
       - name: Prepare the reference test environment
         run: |
           python3 -m venv "$RUNNER_TEMP/reference-venv"

@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.20 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.21 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -169,6 +169,8 @@ Compare [Technitium deletion](https://github.com/TechnitiumSoftware/DnsServer/bl
 | [`S03-UDP-BATCH-007`](../evidence/s03/udp-poll-evaluation/README.md) | 144 processes. Bounded polling reduced low-load p99 against copy and blocking receipt in both schedules. | Extra listener drops in six pairs against copy. |
 | [`S03-UDP-BATCH-008`](../evidence/s03/udp-poll-queue-evaluation/README.md) | 144 processes. Polling with a doubled queue gained 11.18% and 9.77% throughput against default copy. Low-load p99 fell 19.37% and 23.38%. | Both passed against default copy. Against doubled copy, one overload pair lost 366 extra packets. |
 
+The [288-process queue follow-up](../evidence/s03/udp-shards-evaluation/README.md) recorded zero listener drops with 64 queues and 26 MiB of aggregate receive capacity. Nine observer ports dropped 9,839 replies in one schedule. With 63 ports during overload, all 393,216 candidate burst replies matched. Saturation throughput fell 8.63% and 7.23% against doubled copy. Keep the existing daemon path.
+
 The first 120 `S03-UDP-BATCH-002` processes sent whole bursts before reading replies. A [further 120 processes](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) used concurrent receipt and per-socket drop counts. In the replication, all nine clients recorded zero drops. The single-send variant gained 12.07% in paired median throughput, but two pairs each lost 123 extra saturation datagrams at the listener. Grouped sends gained 10.96% and lost 1,088 extra overload datagrams in one pair. Both failed the loss requirement.
 
 Retain each schedule’s baseline. Timeout penalties and host activity affected the comparisons. Repeat the single-send and receive-queue tests on a dedicated host, then verify the daemon under representative loads before changing the production path.
@@ -190,6 +192,11 @@ The [`S15-IO-001` release trials at `68700e9`](../evidence/s15/doq-cache-qualifi
 The [VM108 replay at `a7330b6f`](../evidence/s15/vm108-cache-a7330b6f/README.md) verified 557,056 replies in four alternating processes. The baseline refetched the hot answer at all 512 pressure boundaries. The candidate served every hot read from cache. Both candidate runs used more CPU and reached higher observed memory high-water marks than either baseline. Median cycle p99 ranges overlapped. The builds differed beyond eviction policy, so the trial cannot isolate its cost. The [first attempt](../evidence/s15/vm108-cache-a7330b6f/README.md#excluded-attempt) stopped on a baseline SERVFAIL of unknown cause. Only the complete repeat contributed samples.
 
 Q042 remains open for agreed service limits, target hardware, physical network measurements, matched comparisons and independent review. The [qualification plan](../evidence/performance/q042-qualification-plan.json) registers the historical shared-host results as diagnostic-only and lists the required target inputs. The performance workflow records content-addressed build environments for new loopback runs; those records cannot qualify a target host.
+
+The [local Q042 workflow](../tools/perf/Q042.md) checks two release
+builds against a private deployment plan and screens 12 alternating pairs.
+The synthetic rehearsal exercises missing observations and numerical
+boundaries. It supplies no target measurements or approval.
 
 The [UDP ingress path](../crates/tdns-transport/src/ingress.rs) reuses the receive buffer, copies each accepted payload and schedules a task for it. On Linux the [wildcard adapter](../crates/tdns-transport/src/udp_destination.rs) carries the local destination through reply transmission. Check [Q045](Technitium-Rust-DNS-Checks.md#q045--wildcard-udp-destination-identity) when comparing concrete and wildcard listeners. The [S05 pressure exercise](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_resolver_service.py#L498-L550) checks sequential cold lookups, overload and recovery on loopback. Its p99 includes the synthetic peer. It cannot establish physical network throughput or the benefit of a different backend.
 

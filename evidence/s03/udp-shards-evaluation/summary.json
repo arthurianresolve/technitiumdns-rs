@@ -1,0 +1,354 @@
+[
+  {
+    "double-copy": {
+      "median_saturation_replies_s": 141681.1203778917,
+      "median_low_p99_us": 170.757,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 3881,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "shards_vs_double-copy": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.9587425977330992,
+      "throughput": 0.9587425977330992,
+      "span": [
+        0.8817340193540416,
+        2.861819856866117
+      ],
+      "low_p99": 0.705310120835912,
+      "cpu": 1.0,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "poll": {
+      "median_saturation_replies_s": 159830.87604226192,
+      "median_low_p99_us": 121.7505,
+      "median_cpu_ticks": 8.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 203,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "shards_vs_poll": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.8544423992067784,
+      "throughput": 0.8544423992067784,
+      "span": [
+        0.6389814851658716,
+        0.967576948679983
+      ],
+      "low_p99": 0.9664774317212972,
+      "cpu": 1.1339285714285714,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "shards": {
+      "median_saturation_replies_s": 134619.46238507636,
+      "median_low_p99_us": 123.5815,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "cpu_pressure_percent": 1.750945497408565
+  },
+  {
+    "double-copy": {
+      "median_saturation_replies_s": 48413.91822150163,
+      "median_low_p99_us": 1812.998,
+      "median_cpu_ticks": 11.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 50329,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 530,
+        "recovery": 0
+      }
+    },
+    "shards_vs_double-copy": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 1.0120609571959607,
+      "throughput": 1.0120609571959607,
+      "span": [
+        0.43747496513354894,
+        2.58836743964742
+      ],
+      "low_p99": 0.9049332531649779,
+      "cpu": 1.1818181818181819,
+      "worst_extra_loss": 209,
+      "extra_loss_pairs": 1,
+      "passed": false
+    },
+    "poll": {
+      "median_saturation_replies_s": 50771.23132333702,
+      "median_low_p99_us": 206.3865,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 41613,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 740,
+        "recovery": 0
+      }
+    },
+    "shards_vs_poll": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.8913577387442071,
+      "throughput": 0.8913577387442071,
+      "span": [
+        0.3009605520087045,
+        1.767357129356566
+      ],
+      "low_p99": 1.1940508725068613,
+      "cpu": 1.3,
+      "worst_extra_loss": 247,
+      "extra_loss_pairs": 2,
+      "passed": false
+    },
+    "shards": {
+      "median_saturation_replies_s": 48617.54391332476,
+      "median_low_p99_us": 1053.848,
+      "median_cpu_ticks": 13.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 9839,
+        "recovery": 0
+      }
+    },
+    "cpu_pressure_percent": 17.508974329673656
+  },
+  {
+    "double-copy": {
+      "median_saturation_replies_s": 64291.87522279435,
+      "median_low_p99_us": 213.89350000000002,
+      "median_cpu_ticks": 11.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 41566,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "shards_vs_double-copy": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.9136770575437632,
+      "throughput": 0.9136770575437632,
+      "span": [
+        0.2588357627396755,
+        2.1263465621559035
+      ],
+      "low_p99": 0.819038978244386,
+      "cpu": 1.1180555555555556,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "poll": {
+      "median_saturation_replies_s": 60551.35147753517,
+      "median_low_p99_us": 135.404,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 32310,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "shards_vs_poll": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.8744048307042258,
+      "throughput": 0.8744048307042258,
+      "span": [
+        0.4266675815305757,
+        3.2045408315325985
+      ],
+      "low_p99": 1.2661606700046486,
+      "cpu": 1.2857142857142858,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "shards": {
+      "median_saturation_replies_s": 63052.240634885944,
+      "median_low_p99_us": 188.99650000000003,
+      "median_cpu_ticks": 12.5,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "cpu_pressure_percent": 15.332274328040826
+  },
+  {
+    "double-copy": {
+      "median_saturation_replies_s": 142441.8557749875,
+      "median_low_p99_us": 148.5545,
+      "median_cpu_ticks": 8.5,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 1714,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "shards_vs_double-copy": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.9276958153257499,
+      "throughput": 0.9276958153257499,
+      "span": [
+        0.621323486389209,
+        1.2994484223773823
+      ],
+      "low_p99": 0.7966911451151857,
+      "cpu": 1.125,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "poll": {
+      "median_saturation_replies_s": 156688.09885670172,
+      "median_low_p99_us": 128.449,
+      "median_cpu_ticks": 8.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "shards_vs_poll": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.8322725901394777,
+      "throughput": 0.8322725901394777,
+      "span": [
+        0.5254904138440756,
+        1.0349878163849398
+      ],
+      "low_p99": 0.9611203862783915,
+      "cpu": 1.1875,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "shards": {
+      "median_saturation_replies_s": 130881.91874778786,
+      "median_low_p99_us": 128.543,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      }
+    },
+    "cpu_pressure_percent": 0.8146315115994138
+  }
+]

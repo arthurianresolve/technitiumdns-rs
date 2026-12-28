@@ -54,6 +54,26 @@ class PerformanceCampaignTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cannot be qualified by shared-host data'):
             verify(changed)
 
+    def test_predeclared_protocol_cannot_drop_or_reorder_pairs(self):
+        for change in (lambda p: p['first_in_pair'].pop(),
+                       lambda p: p['first_in_pair'].reverse(),
+                       lambda p: p['loss_accounting'].update(maximum_observer_loss=1),
+                       lambda p: p['warm_controls'].update(peer_delta_per_sample=False),
+                       lambda p: p['phases'][1].update(seconds=1)):
+            changed = copy.deepcopy(self.plan)
+            change(changed['target_run_protocol'])
+            with self.assertRaisesRegex(ValueError, 'paired protocol'):
+                verify(changed)
+
+    def test_missing_fields_or_boolean_substitution_cannot_pass_as_zero(self):
+        for change in (lambda p: p['target_host_campaign'].pop('results'),
+                       lambda p: p['target_host_campaign']['missing_inputs'].pop(),
+                       lambda p: p['acceptance_gate'].update(additional_loss_allowed_per_pair=False)):
+            changed = copy.deepcopy(self.plan)
+            change(changed)
+            with self.assertRaises(ValueError):
+                verify(changed)
+
     def test_missing_historical_report_is_rejected(self):
         changed = copy.deepcopy(self.plan)
         changed['historical_shared_host_campaign']['evidence'][0] = 'evidence/missing.json'
