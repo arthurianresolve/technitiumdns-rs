@@ -937,7 +937,7 @@
         "S03-UDP-002",
         "Q021"
       ],
-      "baseline": "a4cabdf668569c15fc149242db9ecc8e3397b9c4",
+      "baseline": "0b2a9628d61a74293511b5b969f881af416d707e",
       "inputs": [
         "fuzz/Cargo.toml",
         "fuzz/Cargo.lock",
@@ -962,7 +962,8 @@
         "evidence/s03/udp-boundaries/requalification-78143bbe",
         "evidence/s03/udp-boundaries/requalification-32c54850",
         "evidence/s03/udp-boundaries/requalification-19168fe9",
-        "evidence/s03/udp-boundaries/requalification-a4cabdf6"
+        "evidence/s03/udp-boundaries/requalification-a4cabdf6",
+        "evidence/s03/udp-boundaries/requalification-0b2a9628"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     }
