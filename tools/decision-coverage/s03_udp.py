@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Measure the actual UDP glue retry decision on isolated socket requests."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -8,10 +9,10 @@ import tempfile
 from s03_recursion import BRANCH_VALUES, FLAGS, ROOT, TOOLCHAIN, environment, json_lines, run, sha
 
 
-SOURCE = ROOT / "crates/tdns-wire/src/datagram.rs"
+SOURCE = ROOT / "crates/tdns-wire/src/datagram/encode.rs"
 TEST = ROOT / "crates/tdns-transport/tests/udp_budget.rs"
 DECISION = "S03-UDP-002.glue-retry"
-CONDITIONS = ("!self.0.additionals.is_empty()", "first question has eligible service type")
+CONDITIONS = ("!reply.additionals.is_empty()", "first question has eligible service type")
 CASES = (
     (401, "s03_udp_glue_mx_with_glue_and_oversized_answers", "MX", 40, True, 0, ("T", "T"), True),
     (402, "s03_udp_glue_mx_without_glue_and_oversized_answers", "MX", 0, True, 0, ("F", "-"), False),
@@ -20,18 +21,21 @@ CASES = (
 )
 
 
-def locate(text):
+def locate(text, *, first=False):
     lines = SOURCE.read_text().splitlines()
-    line, = [index for index, value in enumerate(lines, 1) if value.strip() == text]
+    hits = [index for index, value in enumerate(lines, 1) if value.strip() == text]
+    if len(hits) != (2 if first else 1):
+        raise ValueError(f"unexpected source occurrences for {text}")
+    line = hits[0]
     return line, lines[line - 1].index(text) + 1
 
 
 def read_guard(report):
-    left = locate("if !self.0.additionals.is_empty()")
+    left = locate("if !reply.additionals.is_empty()")
     left = left[0], left[1] + len("if ")
-    right = locate("&& self.0.queries.first().is_some_and(|query| {")
+    right = locate("&& reply.questions.first().is_some_and(|query| {")
     right = right[0], right[1] + len("&& ")
-    body = locate("let mut answer = self.0.clone();")
+    body = locate("reply.additionals = &[];", first=True)
     measurements = []
     for item in report["data"]:
         for fn in item["functions"]:
@@ -94,11 +98,13 @@ def pairs(observations):
 
 
 def main():
-    directory = ROOT / ".reference"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, default=ROOT / ".reference")
+    directory = parser.parse_args().work.resolve()
     directory.mkdir(exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="s03-udp.", dir=directory))
     print(f"UDP decision run directory {out}", flush=True)
-    hashes = {str(p.relative_to(ROOT)): sha(p) for p in (SOURCE, TEST, ROOT / "Cargo.lock", Path(__file__).resolve())}
+    hashes = {str(p.relative_to(ROOT)): sha(p) for p in (SOURCE, TEST, ROOT / "crates/tdns-wire/src/datagram.rs", ROOT / "fuzz/udp-budget.tsv", ROOT / "Cargo.lock", Path(__file__).resolve())}
     msrv = run("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-transport",
                "--test", "udp_budget", "s03_udp_glue")
     (out / "msrv.txt").write_text(msrv)

@@ -643,3 +643,103 @@ async fn s03_udp_001_soa_names_and_following_rr_agree_over_udp_and_tcp() {
     .await
     .unwrap();
 }
+
+/// Replay the exact five-byte fuzzer prefix and unsigned response from every
+/// frozen input. The Python packet builder supplies both byte oracles, so a
+/// regression shared by UDP and TCP cannot make the comparison pass.
+#[tokio::test]
+async fn s03_udp_002_public_fuzz_corpus_over_both_sockets() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    let mut cases = Vec::new();
+    let mut responses = BTreeMap::new();
+    for row in include_str!("../../../fuzz/udp-budget.tsv").lines() {
+        let mut fields = row.split('\t');
+        let name = fields.next().unwrap();
+        let seed = STANDARD.decode(fields.next().unwrap()).unwrap();
+        let (prefix, full) = seed.split_at(5);
+        let udp = match fields.next().unwrap() {
+            "=" => full.to_vec(),
+            encoded => STANDARD.decode(encoded).unwrap(),
+        };
+        assert_eq!(fields.next(), None);
+        let offered = (prefix[0] == 1).then(|| u16::from_be_bytes([prefix[1], prefix[2]]));
+        let cap = u16::from_be_bytes([prefix[3], prefix[4]]);
+        let limit = offered.unwrap_or(512).clamp(512, cap);
+        let parsed = Message::from_vec(full).unwrap();
+        let mut query = Message::new(
+            parsed.metadata.id,
+            MessageType::Query,
+            parsed.metadata.op_code,
+        );
+        query.add_queries(parsed.queries);
+        if let Some(size) = offered {
+            let mut edns = Edns::new();
+            edns.set_max_payload(size);
+            query.set_edns(edns);
+        }
+        let query = request_bytes(&query, offered);
+        let reply = Datagram::decode(full).unwrap();
+        assert!(responses.insert(parsed.metadata.id, (cap, reply)).is_none());
+        cases.push((name, query, limit, udp, full.to_vec()));
+    }
+    assert_eq!(cases.len(), 109);
+    let responses = Arc::new(responses);
+    let handler = move |request: ClientRequest| {
+        let query = Datagram::decode(&request.payload).unwrap();
+        let (cap, response) = &responses[&query.id()];
+        let bytes = match request.ingress.transport {
+            Transport::Udp => response.encode_public_udp(&query, *cap),
+            Transport::Tcp => response.encode_public(),
+            other => panic!("unexpected transport {other:?}"),
+        };
+        std::future::ready(Some(bytes.unwrap()))
+    };
+    timeout(Duration::from_secs(10), async {
+        let (tcp, udp) = bind_dns((Ipv4Addr::LOCALHOST, 0).into()).await.unwrap();
+        let listener = udp.local_addr().unwrap();
+        let (stop, mut first) = watch::channel(false);
+        let mut second = stop.subscribe();
+        let udp = tokio::spawn(serve_udp(
+            udp,
+            IngressLimits::default(),
+            handler.clone(),
+            async move {
+                let _ = first.changed().await;
+            },
+        ));
+        let tcp = tokio::spawn(serve_tcp(
+            tcp,
+            IngressLimits::default(),
+            handler,
+            async move {
+                let _ = second.changed().await;
+            },
+        ));
+        let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut stream = TcpStream::connect(listener).await.unwrap();
+        let mut buffer = vec![0; usize::from(u16::MAX)];
+        for (name, query, limit, expected, full) in cases {
+            client.send_to(&query, listener).await.unwrap();
+            let (n, peer) = client.recv_from(&mut buffer).await.unwrap();
+            assert_eq!(peer, listener);
+            let wire = &buffer[..n];
+            assert!(within_udp_budget(wire, limit), "{name}");
+            assert_eq!(wire, expected, "UDP {name}");
+            Message::from_vec(wire).unwrap();
+            let retry = tcp_exchange(&mut stream, &query).await;
+            assert_eq!(retry, full, "TCP {name}");
+            Message::from_vec(&retry).unwrap();
+            println!(
+                "{{\"boundary\":\"{name}\",\"udp_hex\":\"{}\",\"tcp_hex\":\"{}\"}}",
+                wire_hex(wire),
+                wire_hex(&retry),
+            );
+        }
+        stop.send(true).unwrap();
+        udp.await.unwrap().unwrap();
+        tcp.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}

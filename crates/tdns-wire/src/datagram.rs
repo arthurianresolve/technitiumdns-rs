@@ -2,20 +2,18 @@
 
 use std::{fmt, net::IpAddr, time::Duration};
 
-use hickory_proto::ProtoError;
 use hickory_proto::op::{Edns, Header, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::NULL;
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
 use hickory_proto::rr::{Name, RData, Record};
-use hickory_proto::serialize::binary::{
-    BinDecodable, BinDecoder, BinEncodable, BinEncoder, DecodeError,
-};
+use hickory_proto::serialize::binary::{BinDecodable, BinDecoder, DecodeError};
 use ipnet::IpNet;
 
 use crate::private_rdata::{PrivateRdata, PrivateRdataError};
 use crate::ttl::remaining_ttl;
 
 mod ecs_wire;
+mod encode;
 mod policy;
 
 pub use hickory_proto::op::ResponseCode;
@@ -1139,109 +1137,6 @@ impl Datagram {
             let kind = PrivateType::from_code(code)?;
             Some((kind, PrivateRdata::decode(kind, bytes)))
         })
-    }
-
-    /// Encode unsigned records for offline migration or replay.
-    pub fn encode_internal(&self) -> Result<Vec<u8>, WireError> {
-        self.encode_exact(u16::MAX)
-    }
-
-    fn encode_exact(&self, limit: u16) -> Result<Vec<u8>, WireError> {
-        if self.is_signed() {
-            return Err(WireError::SignedMessage);
-        }
-        let mut encoded = Vec::with_capacity(512.min(usize::from(limit)));
-        let mut encoder = BinEncoder::new(&mut encoded);
-        encoder.set_max_size(limit);
-        self.0.emit(&mut encoder).map_err(|error| {
-            if matches!(error, ProtoError::MaxBufferSizeExceeded(_)) {
-                WireError::Oversized
-            } else {
-                WireError::CannotEncode
-            }
-        })?;
-        // Hickory's encoder can emit a truncated packet if recompression grows
-        // beyond its buffer limit. Replay must preserve each record.
-        let header =
-            Header::read(&mut BinDecoder::new(&encoded)).map_err(|_| WireError::CannotEncode)?;
-        if usize::from(header.counts.queries) != self.0.queries.len()
-            || usize::from(header.counts.answers) != self.0.answers.len()
-            || usize::from(header.counts.authorities) != self.0.authorities.len()
-            || usize::from(header.counts.additionals)
-                != self.0.additionals.len() + usize::from(self.0.edns.is_some())
-        {
-            return Err(WireError::Oversized);
-        }
-        Ok(encoded)
-    }
-
-    /// Reject private policy records before they can leave the ordinary client boundary.
-    pub fn encode_public(&self) -> Result<Vec<u8>, WireError> {
-        self.check_public()?;
-        self.encode_internal()
-    }
-
-    /// Encode an unsigned UDP reply within the request's negotiated payload size.
-    /// Drop extended diagnostics first. For MX, SRV, SVCB and HTTPS, retry without glue.
-    pub fn encode_public_udp(
-        &self,
-        request: &Self,
-        server_limit: u16,
-    ) -> Result<Vec<u8>, WireError> {
-        if server_limit < 512 {
-            return Err(WireError::InvalidUdpLimit);
-        }
-        if !self.is_answer_to(request) {
-            return Err(WireError::InvalidMessage);
-        }
-        self.check_public()?;
-        let limit = server_limit.min(request.0.max_payload());
-        // A capped encoder can choose different compression pointers and grow
-        // a packet that fits when encoded normally. Preserve the complete
-        // packet whenever that bounded form already fits the negotiated size.
-        match self.encode_public() {
-            Ok(full) if full.len() <= usize::from(limit) => return Ok(full),
-            Ok(_) | Err(WireError::Oversized) => {}
-            Err(error) => return Err(error),
-        }
-        match self.encode_exact(limit) {
-            Err(WireError::Oversized) => {}
-            result => return result,
-        }
-        // RFC 8914 puts supplemental EDE after other response data when truncating.
-        // Removing every EDE option bounds this retry to one pass.
-        let ede = EdnsCode::Unknown(policy::EDE_OPTION);
-        if self
-            .0
-            .edns
-            .as_ref()
-            .is_some_and(|edns| edns.options().get(ede).is_some())
-        {
-            let mut answer = self.clone();
-            if let Some(edns) = answer.0.edns.as_mut() {
-                edns.options_mut().remove(ede);
-            }
-            answer.0.metadata.truncation = true;
-            return answer.encode_public_udp(request, server_limit);
-        }
-        if !self.0.additionals.is_empty()
-            && self.0.queries.first().is_some_and(|query| {
-                matches!(
-                    query.query_type,
-                    RecordType::MX | RecordType::SRV | RecordType::SVCB | RecordType::HTTPS
-                )
-            })
-        {
-            let mut answer = self.0.clone();
-            answer.additionals.clear();
-            match Self(answer).encode_exact(limit) {
-                Err(WireError::Oversized) => {}
-                result => return result,
-            }
-        }
-        let mut truncated = self.0.truncate();
-        truncated.edns = request.0.edns.as_ref().map(|_| response_edns(server_limit));
-        Self(truncated).encode_exact(limit)
     }
 
     fn check_public(&self) -> Result<(), WireError> {

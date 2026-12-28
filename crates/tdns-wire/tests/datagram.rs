@@ -1149,3 +1149,39 @@ fn s01_resource_001_rounding_to_zero_does_not_expire_a_live_a_or_negative_soa() 
         assert_eq!(denial.map(decode).map(|r| r.authorities[0].ttl), expected);
     }
 }
+
+#[test]
+fn s03_udp_002_rejects_bad_limits_mismatches_and_private_glue_before_retry() {
+    let mut query = Message::query();
+    query.add_query(Query::query(
+        Name::from_ascii("mx.test.").unwrap(),
+        RecordType::MX,
+    ));
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    let mut reply = query.clone();
+    reply.metadata.message_type = MessageType::Response;
+    let answer = Datagram::decode(&reply.to_vec().unwrap()).unwrap();
+    assert_eq!(
+        answer.encode_public_udp(&request, 511),
+        Err(WireError::InvalidUdpLimit)
+    );
+    query.metadata.id ^= 1;
+    let mismatch = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    assert_eq!(
+        answer.encode_public_udp(&mismatch, 512),
+        Err(WireError::InvalidMessage)
+    );
+
+    for code in [65_280, 65_281, 65_282] {
+        let mut packet = reply.to_vec().unwrap();
+        packet[11] = 1;
+        put_rr(&mut packet, "mx.test", code, &[1; 512]);
+        let private = Datagram::decode(&packet).unwrap();
+        assert_eq!(
+            private.encode_public_udp(&request, 512),
+            Err(WireError::PrivateRecord(
+                PrivateType::from_code(code).unwrap()
+            ))
+        );
+    }
+}
