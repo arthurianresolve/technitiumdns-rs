@@ -16,10 +16,11 @@ from verify_encrypted_padding import validate_rust
 ROOT = Path(__file__).resolve().parents[2]
 TEST = 's05_forward_004_padding_stays_on_the_encrypted_upstream_hop'
 TEST_PATH = 'crates/tdnsd/tests/forwarding_config.rs'
+EDNS_PATH = 'crates/tdnsd/tests/forwarding_config/edns.rs'
 BUILDS = {
-    'padding-clean-build.log': ['test', '--locked', '--offline', '-p', 'tdnsd',
+    'padding-clean-build.log': ['test', '--release', '--locked', '--offline', '-p', 'tdnsd',
                                 '--test', 'forwarding_config', '--no-run', '--message-format=json'],
-    'padding-clean-normal-build.log': ['build', '--locked', '--offline', '-p', 'tdnsd',
+    'padding-clean-normal-build.log': ['build', '--release', '--locked', '--offline', '-p', 'tdnsd',
                                        '--message-format=json'],
 }
 
@@ -29,6 +30,8 @@ def sha(path):
 
 
 def binaries(work):
+    """Require the ordinary release daemon used by the default cache campaign."""
+    release = work / 'target/release'
     paths = []
     for log, name in zip(BUILDS, ('forwarding_config', 'tdnsd'), strict=True):
         events = [json.loads(line) for line in (work / log).read_bytes().splitlines()]
@@ -36,10 +39,12 @@ def binaries(work):
         artifact, = [event for event in events if event.get('executable') and event['target']['name'] == name]
         path = Path(artifact['executable'])
         require(artifact['fresh'] is False and not artifact['features'] and
-                path.resolve().is_relative_to(work / 'target/debug') and path.is_file(),
+                artifact['profile']['opt_level'] == '3' and artifact['profile']['debug_assertions'] is False and
+                artifact['profile']['test'] is (name == 'forwarding_config') and
+                path.resolve().is_relative_to(release) and path.is_file(),
                 'padding build reused an artifact or selected a different profile')
         paths.append(path)
-    require(paths[1] == work / 'target/debug/tdnsd', 'padding daemon path differs')
+    require(paths[1] == release / 'tdnsd', 'padding daemon path differs')
     return paths
 
 
@@ -57,8 +62,7 @@ def worker(test, parent):
 
 def capture(work):
     work.mkdir()
-    env = os.environ | dict(CARGO_TARGET_DIR=str(work / 'target'), CARGO_INCREMENTAL='0',
-                            CARGO_PROFILE_DEV_DEBUG='0', CARGO_PROFILE_TEST_DEBUG='0')
+    env = os.environ | dict(CARGO_TARGET_DIR=str(work / 'target'), CARGO_INCREMENTAL='0')
     for log, command in BUILDS.items():
         with (work / log).open('xb') as stream:
             subprocess.run(['cargo', '+1.99.1', *command], cwd=ROOT, env=env, stdout=stream, check=True)
@@ -83,8 +87,9 @@ def report(work, commit):
                 sum(line.startswith('test result: ok. 1 passed; 0 failed;') for line in lines) == 1,
                 'padding worker did not pass the exact regression')
         trials.append(dict(repeat=repeat, exit_code=0, passed=1, log_sha256=sha(path), **witness))
-    result = dict(schema=2, case='S05-FORWARD-004', source_commit=commit,
+    result = dict(schema=3, case='S05-FORWARD-004', source_commit=commit,
                   runtime_source=capture_runtime_source(ROOT, commit), test=TEST, test_path=TEST_PATH,
+                  profile='release', edns_sha256=sha(ROOT / EDNS_PATH),
                   test_sha256=sha(ROOT / TEST_PATH), test_binary_sha256=sha(test), daemon_sha256=sha(daemon),
                   rustc=subprocess.check_output(['rustc', '+1.99.1', '--version'], text=True).strip(),
                   cargo_lock_sha256=sha(ROOT / 'Cargo.lock'), features='default', passed=len(trials),
