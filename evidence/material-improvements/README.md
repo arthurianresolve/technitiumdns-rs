@@ -391,9 +391,9 @@ original on all 13 mapped fields. The original observer revision remains
 `68857437` and is separately recorded from the Rust candidate. The
 [ownership follow-up](q046-ownership-follow-up.md) records both identities,
 the 25/14 rejected controls, paired routes, TTL correction and scope limits.
-The [committed-input freshness report](campaign-freshness-fcccda2a.json) records
+The [committed-input freshness report](campaign-freshness-0ffdc971.json) records
 that all 28 registered campaigns need requalification at merged source tip
-`fcccda2a`. The
+`0ffdc971`. The
 offline [Q046 verifier](../../tools/reference/verify_q046_current.py) replays
 the committed reports and checks for source drift.
 Independent review, unmeasured owners, decision coverage and S01 acceptance

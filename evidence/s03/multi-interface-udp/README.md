@@ -74,6 +74,22 @@ current manifest SHA-256 is
 the corresponding directory to `--raw-dir` to replay the raw-to-report
 reconciliation. Q045 independent review and S03 acceptance remain open.
 
+## Rust candidate requalification at `0ffdc971`
+
+The [new report](paired-interface-report-current-0ffdc971.json) binds two
+fresh Rust repetitions to `0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee` and
+the Rust 1.99.1 locked default-feature build. It reuses the C# raw runs from
+the `b044931f` current cohort; it is a candidate refresh, not a new original
+server capture. All 16 cross-actor DNS response pairs still match, and Rust
+preserved every queried endpoint, including all eight scoped IPv6 replies.
+The original observations remain five `fe80::53` replies and three alternate
+link-local addresses, with all eight IPv6 reply ports ephemeral and all eight
+scopes retained. The candidate report SHA-256 is
+`eb6ea29fa333786ebc79d9c0967e56b6871240b207e81b89107eb9fe5923a307`.
+Private raw runs remain under
+`.reference/q045-evidence/current-0ffdc971-paired/`. Independent Q045 review,
+the deviation decision and S03 acceptance remain open.
+
 ## Requalification after encrypted pool lifecycle changes
 
 The [additional source-pinned report](report-after-doq-lifecycle.json) reran the

@@ -29,6 +29,26 @@ original waiter lifecycle check and rejected 42 checks for runtime source
 drift. Those are source mismatches; the rejected captures add no new DNS
 observations.
 
+## Current forwarding release suite at `0ffdc971`
+
+The locked Rust 1.99.1 `forwarding_config` release suite passed all 62 tests
+with zero failures in an isolated loopback network namespace. The source
+checkout was `0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee`.
+
+```sh
+unshare -Urn sh -ec 'ip link set lo up
+  cargo +1.99.1 test --locked --offline --release -j 6 -p tdnsd --test forwarding_config -- --test-threads=1'
+```
+
+The test executable SHA-256 was
+`1148140b64f27bd98ee5d688d42cfb377e17e936c67f1ee45fcf0d405e3a7b4a` and the
+release daemon SHA-256 was
+`fa185608dedacb7e6bdeaf1c52e747014d8a615a2c8f9bc5b3dd91d40fdd6431`.
+This verifies the current integration test suite, including
+`S05-SHARING-001`; it does not refresh the broader integrated campaign's
+stock, observer, signed, peer and original-comparison captures. Its source
+binding remains stale, and independent review remains open.
+
 ## Current Q046 pair at `8bba0df4`
 
 The [paired Q046 comparison](candidate-resource-comparison.json) binds two

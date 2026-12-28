@@ -77,7 +77,8 @@ def cache_trial(binary, folder):
 
 def warm_cache_report(path, binary_sha256):
     report = json.loads(path.read_text())
-    if (not isinstance(report, dict) or report.get("case") != "S15-IO-001"
+    if (not isinstance(report, dict) or report.get("schema") != 2
+            or report.get("case") != "S15-IO-001"
             or report.get("binary_sha256") != binary_sha256):
         raise ValueError("warm-cache case or daemon identity differs")
     rows = report.get("rows")
@@ -89,8 +90,35 @@ def warm_cache_report(path, binary_sha256):
                 or type(row.get("warm_queries")) is not int
                 or row["warm_queries"] < 2 or type(row.get("elapsed_ns")) is not int
                 or row["elapsed_ns"] <= 0 or row.get("peer_before") != expected
-                or row.get("peer_after") != expected):
+                or row.get("peer_after") != expected or row.get("view") != "default"
+                or row.get("transport") != "udp" or row.get("binary_sha256") != binary_sha256):
             raise ValueError(f"warm-cache row differs for {name}")
+        samples = row.get("samples")
+        if not isinstance(samples, list) or len(samples) != row["warm_queries"]:
+            raise ValueError(f"warm-cache interval samples differ for {name}")
+        query_ids = []
+        ttls = []
+        for offset, sample in enumerate(samples):
+            if (not isinstance(sample, dict) or sample.get("query_id") is None
+                    or type(sample.get("query_id")) is not int
+                    or sample["query_id"] <= 0 or type(sample.get("elapsed_ns")) is not int
+                    or sample["elapsed_ns"] <= 0
+                    or type(sample.get("remaining_ttl")) is not int
+                    or not 1 <= sample["remaining_ttl"] <= 60
+                    or sample.get("view") != row["view"]
+                    or sample.get("transport") != row["transport"]
+                    or sample.get("binary_sha256") != binary_sha256
+                    or sample.get("peer_before") != expected
+                    or sample.get("peer_after") != expected):
+                raise ValueError(f"warm-cache interval differs for {name} sample {offset}")
+            query_ids.append(sample["query_id"])
+            ttls.append(sample["remaining_ttl"])
+        if query_ids != list(range(query_ids[0], query_ids[0] + len(query_ids))):
+            raise ValueError(f"warm-cache interval query IDs are not consecutive for {name}")
+        if ttls != sorted(ttls, reverse=True):
+            raise ValueError(f"warm-cache remaining TTL increased for {name}")
+        if row["elapsed_ns"] != sum(sample["elapsed_ns"] for sample in samples):
+            raise ValueError(f"warm-cache interval timing total differs for {name}")
     if rows[0]["warm_queries"] != rows[1]["warm_queries"]:
         raise ValueError("warm-cache workloads differ")
     return report
