@@ -100,17 +100,19 @@ retain unsupported iterator/closure paths and missing observations explicitly.
 Functional pass counts do not supply MC/DC pairs, and no structural coverage
 credit is added by the dual-chain replay.
 
-### Transport and listener evidence at `26504c2d`
+<a id="transport-and-listener-evidence-at-26504c2d"></a>
 
-The [Linux daemon inventory](../evidence/s03/current-refresh-26504c2d/README.md) records 3,335 condition occurrences in 818 branch functions across 2,541 spans. Six mapping functions were ambiguous and 126 functions had no linked counters. The 58 profiles below yielded eleven proposed pairs. Independent review, a fresh build for the [changed inputs](Technitium-Material-Improvements.md#campaign-freshness) and the release-wide denominator remain open.
+### Transport and listener evidence at `0ffdc971`
 
-The [quiescence replay](../evidence/s03/current-refresh-26504c2d/quiescence-copies.json) attributed two physical copies across 24 instrumented profiles. Four [ECS profiles](../evidence/s03/current-refresh-26504c2d/ecs-maximum-copies.json) exercised record 4888 while record 5591 stayed at zero. These observations grant no pair credit. Keep the [earlier inventory](../evidence/s03/current-refresh-a7330b6f/README.md) and [40 separate harness profiles](../evidence/s03/receive-harness-a7330b6f/README.md) bound to their own builds.
+The [Linux daemon inventory](../evidence/s03/current-refresh-0ffdc971/README.md) records 3,378 condition occurrences in 828 branch functions across 2,552 spans. Six mapping functions were ambiguous and 128 functions had no linked counters. The 58 profiles below yielded eleven proposed pairs. Independent pair review and the release-wide denominator remain open.
+
+The [quiescence replay](../evidence/s03/current-refresh-0ffdc971/quiescence-copies.json) attributed two physical copies across 24 instrumented profiles. Four [ECS profiles](../evidence/s03/current-refresh-0ffdc971/ecs-maximum-copies.json) exercised record 4890 while record 5593 stayed at zero. These observations grant no pair credit. Keep the [earlier inventory](../evidence/s03/current-refresh-26504c2d/README.md) and [40 separate harness profiles](../evidence/s03/current-refresh-0ffdc971/README.md) bound to their own builds.
 
 | Compiled decision | Candidate pairs | Evidence and limits |
 |---|---:|---|
-| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/current-refresh-26504c2d/client-admission-cli.json) in [`arguments`](../crates/tdnsd/src/main.rs#L409-L419) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
-| [`S03-LISTENER-SOCKET-001`](../evidence/s03/current-refresh-26504c2d/listener-socket.json) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L96-L106) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. The [two-interface comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) is separate. Q045 awaits independent review. |
-| [`S03-HTTP-PHYSICAL-001`](../evidence/s03/current-refresh-26504c2d/http-physical.json) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L237-L244) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls reconstruct separately against the two physical copies. Both copies show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
+| [`S03-CLIENT-FAIRNESS-001/cli`](../evidence/s03/current-refresh-0ffdc971/client-admission-cli.json) in [`arguments`](../crates/tdnsd/src/main.rs#L409-L419) | 4 | Ten reconstructed profiles and ten ordinary controls cover three per-client options and encrypted-listener presence. The listener case passes this guard and then fails on the deliberately absent certificate. It establishes no handshake or readiness result. |
+| [`S03-LISTENER-SOCKET-001`](../evidence/s03/current-refresh-0ffdc971/listener-socket.json) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L96-L106) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. The [two-interface comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) is separate. Q045 awaits independent review. |
+| [`S03-HTTP-PHYSICAL-001`](../evidence/s03/current-refresh-0ffdc971/http-physical.json) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L237-L244) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls reconstruct separately against the two physical copies. Both copies show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
 
 **Accepted pairs from these three campaigns remain zero.** Review the mappings, observed outcomes and proposed values of skipped operands independently. Ordinary controls supply application observations only. Runtime admission, connection ownership, cancellation and draining still require measured pairs. The critical denominator remains open.
 
@@ -291,7 +293,7 @@ Use **unique-cause-compatible MC/DC** as the proposed primary rule. Agree the ru
 
 In [ZoneFile.GetTtlString](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ZoneFile.cs#L218-L260), a zero check inside the final `else` is already implied by the preceding positive check on an unsigned remainder. Copying that branch structure would introduce a condition that cannot vary on that path.
 
-The [S00 reference](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) supplies the frozen strings. The [S02 observations](../evidence/s02/decisions.json) cover two separate Rust guards. The hypothetical compound expression `remaining > 0 || output.is_empty()` below illustrates short-circuit reasoning only. Let A and B be its left and right conditions. These illustrative pairs earn no Rust coverage credit.
+The [S00 reference](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) supplies the frozen strings. The [S02 observations](../evidence/s02/decisions.json) cover two separate Rust guards. The [13-case refresh](../evidence/s02/decisions-856e2d6f.json) reproduced the formatter and legacy envelope branch vectors after cached TTL rounding moved the formatter guards to lines 103 and 109. The hypothetical compound expression `remaining > 0 || output.is_empty()` below illustrates short-circuit reasoning only. Let A and B be its left and right conditions. These illustrative pairs earn no Rust coverage credit.
 
 | Existing case ID | Seconds | State before this decision | A | B | Append seconds |
 |---|---:|---|:---:|:---:|:---:|

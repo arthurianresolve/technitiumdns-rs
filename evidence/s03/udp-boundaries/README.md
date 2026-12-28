@@ -72,7 +72,7 @@ AddressSanitizer executions, and all four private binary/log digests verified.
 Independent compatibility review, S03 acceptance and the separate S07
 signed/transfer Q021 follow-up remain open.
 
-The newer [source-current requalification at `d023ef45`](requalification-d023ef45/README.md)
+The [earlier requalification at `d023ef45`](requalification-d023ef45/README.md)
 repeats that unsigned schedule, adds six paired signed DNSKEY/A response
 boundaries, and refreshes the 114-seed fuzz campaign at the same candidate.
 All six signed UDP and TCP results match across the two pinned originals, Rust
