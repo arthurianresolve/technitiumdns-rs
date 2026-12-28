@@ -5,7 +5,7 @@ import unittest
 
 from runtime_test_fixture import check_replay
 from denial_bound_cases import schedule
-from denial_corpus_cases import FOLDER, cases
+from denial_corpus_cases import CANDIDATE, FOLDER, cases
 from denial_replay import pinned
 from validation_lifetime_cases import schedule as ds_schedule
 from verify_denial_bounds import AFTER_SHA, BEFORE_SHA, SECOND, validate, verify
@@ -15,7 +15,7 @@ class DenialBoundsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.before = pinned(FOLDER / 'bounds-before.json.gz', BEFORE_SHA)
-        cls.after = pinned(FOLDER / 'bounds.json.gz', AFTER_SHA)
+        cls.after = pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA)
 
     def test_schedules_have_distinct_corpus_ids_and_pinned_counts(self):
         ordinary = {case['case_id'] for case, _ in cases()}

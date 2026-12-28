@@ -24,7 +24,7 @@ class SignedComparisonTests(unittest.TestCase):
             module.validate(dict(report, rows=rows), require_current=False)
 
     def test_complete_replays(self):
-        for module, replies in ((integrated, 192), (original, 626), (shapes, 64), (stale, 160)):
+        for module, replies in ((integrated, 192), (original, 634), (shapes, 64), (stale, 160)):
             with self.subTest(module=module.__name__):
                 self.assertEqual(module.validate(self.reports[module], require_current=False)['replies'], replies)
 
@@ -51,10 +51,19 @@ class SignedComparisonTests(unittest.TestCase):
         self.reject(original, 70, lambda r: r['replies'][1].update(ede=[]), 'diagnostic')
 
     def test_original_lifetime_and_boundary(self):
-        self.reject(original, 114, lambda r: r['replies'][1]['answers'][1].update(ttl=60), 'TTL')
-        self.reject(original, 122, lambda r: r['replies'][4].update(after_ns=(r['generated'] + 5) * 10**9),
+        self.reject(original, 116, lambda r: r['replies'][1]['answers'][1].update(ttl=60), 'TTL')
+        self.reject(original, 124, lambda r: r['replies'][4].update(after_ns=(r['generated'] + 5) * 10**9),
                     'outage boundary')
-        self.reject(original, 124, lambda r: r['replies'][-1].update(authority=[]), 'section count')
+        self.reject(original, 126, lambda r: r['replies'][-1].update(authority=[]), 'section count')
+
+    def test_expiration_rounding_requires_distinct_windows_and_results(self):
+        for early in (94, 111):
+            self.reject(original, early, lambda r: r['replies'][0].update(
+                after_ns=r['generated'] * 10**9 + 500_000_000), 'ambiguous expiration')
+            self.reject(original, early + 1, lambda r: r['replies'][0].update(
+                before_ns=r['generated'] * 10**9 + 500_000_000), 'ambiguous expiration')
+            self.reject(original, early + 1, lambda r: r['replies'][1].update(
+                flags=0x81a3, ede=[]), 'diagnostic')
 
     def test_shape_eligibility_and_recovery(self):
         self.reject(shapes, 0, lambda r: r['candidate']['replies'][2].update(answers=r['supplied']), 'answer')

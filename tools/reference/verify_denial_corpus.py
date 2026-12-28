@@ -8,14 +8,15 @@ import struct
 from compare_policy_lists import require
 from denial_replay import PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
-from denial_corpus_cases import (CASE, FOLDER, PLAN, PLAN_SHA, SOURCES,
+from denial_corpus_cases import (CANDIDATE, CASE, FOLDER, PLAN, PLAN_SHA, SOURCES,
                                  cases, expected, identity, sha, steps)
 
 
 ARCHIVE_SHA = '1bf690f9c44d457a3af6efe969bdfc505b6d786c4ebeb718f2adaf1875ca1f48'
 PRE_Q046 = FOLDER.parent / 'denial-corpus-8564f04e/report.json.gz'
 PRE_Q046_SHA = '9a489a3ba6b18131a8a56346fb909aa051f3f70707105218863e93e08d4d31f3'
-REPORT_SHA = 'b140aa9f13c4446e18ab49c2ce85191e568025e49d082ce5bbd0a520f7d37db4'
+REPORT_SHA = 'd6677a0c45e7e4e3fb0c4b327ef37188595ff253c5725cf9198447edc7b41258'
+PRIOR_SHA = 'b140aa9f13c4446e18ab49c2ce85191e568025e49d082ce5bbd0a520f7d37db4'
 TYPES = {'A': 1, 'MX': 15, 'AAAA': 28, 'DNAME': 39, 'DS': 43, 'RRSIG': 46, 'NSEC': 47, 'DNSKEY': 48}
 APEX = 'corpus.example.'
 PARENT = 'example.'
@@ -245,7 +246,8 @@ def validate(record, *, require_current=True):
 def verify(*, require_current=True):
     pinned(PREVIOUS / 'report.json.gz', ARCHIVE_SHA)
     validate(pinned(PRE_Q046, PRE_Q046_SHA), require_current=False)
-    return validate(pinned(FOLDER / 'report.json.gz', REPORT_SHA), require_current=require_current)
+    validate(pinned(FOLDER / 'report.json.gz', PRIOR_SHA), require_current=False)
+    return validate(pinned(CANDIDATE / 'report.json.gz', REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

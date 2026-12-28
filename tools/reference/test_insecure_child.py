@@ -98,7 +98,7 @@ class InsecureChildTests(unittest.TestCase):
             validate(record, require_current=False)
 
     def test_historical_captures_retain_their_own_scope_and_image(self):
-        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown'):
+        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh'):
             with self.subTest(cohort=name):
                 cohort = COHORTS[name]
                 report = pinned(cohort.report, cohort.report_digest)

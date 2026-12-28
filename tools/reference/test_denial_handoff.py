@@ -190,7 +190,7 @@ class DenialHandoffTests(unittest.TestCase):
             validate(record, require_current=False)
 
     def test_historical_handoffs_have_no_current_source_credit(self):
-        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown'):
+        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh'):
             with self.subTest(cohort=name):
                 cohort = COHORTS[name]
                 report = pinned(cohort.report, cohort.digest)

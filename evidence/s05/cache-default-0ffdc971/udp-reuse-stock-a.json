@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "case": "S05-SHARING-002",
+  "case_ids": [
+    "S05-UDP-STALE-ID",
+    "S05-UDP-STALE-MALFORMED"
+  ],
+  "source_commit": "0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "dce8d512029ff3455270695569d86ecec395d21f",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": "9d636abe9aeda648c233008d87617ccc946fb86447e7c04e3c26ad5446d8f4af",
+  "binary_sha256": "eecda219f4d120d5a8815b84e3d192fd10bd1ac998113b27f92a265d98bbb798",
+  "ephemeral_port_range": [
+    40000,
+    40001
+  ],
+  "trials": [
+    {
+      "kind": "complete",
+      "pid": 1449312,
+      "previous_transactions": 1,
+      "same_source_port": true,
+      "distinct_ids": true,
+      "old_transaction_completed": true,
+      "quiet_window_ms": 100,
+      "early_client_reply": false,
+      "extra_peer_queries": 0,
+      "address": "192.0.2.2",
+      "ttl": 60,
+      "warm_peer_queries": 0,
+      "injected_lengths": [
+        74
+      ],
+      "injected_sha256": [
+        "9a22f2f54e90db6baa7ce681a01815666f51cdf0ff36bd86f60cda83ea6133a9"
+      ]
+    },
+    {
+      "kind": "malformed",
+      "pid": 1449387,
+      "previous_transactions": 2,
+      "same_source_port": true,
+      "distinct_ids": true,
+      "old_transaction_completed": true,
+      "quiet_window_ms": 100,
+      "early_client_reply": false,
+      "extra_peer_queries": 0,
+      "address": "192.0.2.2",
+      "ttl": 60,
+      "warm_peer_queries": 0,
+      "injected_lengths": [
+        3,
+        1
+      ],
+      "injected_sha256": [
+        "214e08b0d6e9cebd40232ec52402ed270b3bc5d29f5b930b7ac210f1f483e4b2",
+        "265fda17a34611b1533d8a281ff680dc5791b0ce0a11c25b35e11c8e75685509"
+      ]
+    }
+  ],
+  "snapshots": []
+}

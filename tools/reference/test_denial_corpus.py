@@ -6,14 +6,14 @@ import json
 import unittest
 
 from runtime_test_fixture import check_replay
-from denial_corpus_cases import FOLDER, PLAN, cases, corpus_data, identity, steps
+from denial_corpus_cases import CANDIDATE, PLAN, cases, corpus_data, identity, steps
 from verify_denial_corpus import check_exchange, check_fixture, validate, verify
 
 
 class DenialCorpusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.report = json.loads(gzip.decompress((FOLDER / 'report.json.gz').read_bytes()))
+        cls.report = json.loads(gzip.decompress((CANDIDATE / 'report.json.gz').read_bytes()))
         cls.plan = json.loads(PLAN.read_bytes())
         cls.order = list(cases())
 

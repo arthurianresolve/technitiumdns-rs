@@ -13,13 +13,15 @@ from verify_denial_bounds import SECOND, check_chains, check_fixture, check_peer
 from verify_denial_corpus import digest
 
 
-CAPTURE = 'c82ed6217a85e4f35365acc15638a67b25e67369'
-REPORT = ROOT / 'evidence/s05/signed-original-90402015/integrated.json.gz'
-REPORT_SHA = '5eb656f019ccd5dc9683a3082ea6fdc0ed39f74c2f32709bef56cee8f684eecd'
-BUILD = ROOT / 'evidence/s05/denial-corpus-8564f04e/build.json'
-BUILD_SHA = 'fb1dab0615287e0b9a940d5e22037c8e4d0ca1526a815c5935f04ee9028bcc18'
-BASELINE = ROOT / 'evidence/s05/denial-corpus-8564f04e/bounds.json.gz'
-BASELINE_SHA = '8bddb8fcfc6edf835b0d8af7f81a7b90edf5f1166bab88e6ef188ec138f3a666'
+CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
+ARCHIVE = ROOT / 'evidence/s05/signed-original-90402015/integrated.json.gz'
+ARCHIVE_SHA = '5eb656f019ccd5dc9683a3082ea6fdc0ed39f74c2f32709bef56cee8f684eecd'
+REPORT = ROOT / 'evidence/s05/signed-original-36937aa4/integrated.json.gz'
+REPORT_SHA = 'bd85aac80918e30a9cf5cbc25853029a73c65d7f1256e11c4500bbeee2150757'
+BUILD = ROOT / 'evidence/s05/denial-corpus-0ffdc971/build.json'
+BUILD_SHA = '9491cc0af430d41d441f2ebdcb53c95bc8bc8035a877aafeab7c3dacd01cd229'
+BASELINE = ROOT / 'evidence/s05/denial-corpus-0ffdc971/bounds.json.gz'
+BASELINE_SHA = 'e7a9a53b26e56a316e97b9c73a4f39f162c84ed42a77c44ceebb3a7c131c2a3f'
 PATHS = (*INPUTS, 'tools/reference/capture_integrated_bounds.py', 'tools/reference/background_cases.py',
          'tools/reference/stale_ttl_cases.py', 'tools/reference/compare_resolver_sharing.py',
          'tools/reference/compare_resolver_stale.py', 'tools/reference/policy_report_wire.py')
@@ -92,6 +94,7 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
+    pinned(ARCHIVE, ARCHIVE_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

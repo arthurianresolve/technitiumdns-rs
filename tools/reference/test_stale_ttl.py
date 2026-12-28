@@ -6,7 +6,7 @@ import unittest
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from stale_ttl_cases import native_budget, original
-from verify_stale_ttl import ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
+from verify_stale_ttl import ARCHIVE, ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
 
 
 class NativeBudgetTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class StaleTtlTests(unittest.TestCase):
 
     def test_original_range_expiry_reset_and_zero_behavior(self):
         spec, _ = original()
-        record = pinned(REPORT.with_name('original.json.gz'), ORIGINAL_SHA)
+        record = pinned(ARCHIVE.with_name('original.json.gz'), ORIGINAL_SHA)
         for index, change in (
             (0, lambda r: r['trials'][0].update(expired={})),
             (0, lambda r: r['trials'][1]['first'].update(ede=[])),
