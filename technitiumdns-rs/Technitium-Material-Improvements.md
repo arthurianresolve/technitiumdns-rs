@@ -113,7 +113,7 @@ Both resolver records use `sampling=best_effort`. A missing mode emits `unavaila
 
 The [implementation evidence](../evidence/material-improvements/README.md) records commands, results and failed probes. Independent review, condition-level measurements, unmeasured owners and S01 acceptance remain open. S07 follows the required S05/S06 integrated review.
 
-The current [resolver crate verification](../evidence/s05/resolver-crate-19082c74.md) passed 259 tests with one ignored at `19082c74` under Rust 1.99.1. It is current Rust regression evidence only; original-runtime comparisons and integrated S05/S06 acceptance remain open.
+The current [resolver crate verification](../evidence/s05/resolver-crate-7a0ed8c8.md) passed 259 tests with one ignored at `7a0ed8c8` under Rust 1.99.1. It is current Rust regression evidence only; original-runtime comparisons and integrated S05/S06 acceptance remain open.
 
 On the earlier candidate, the locked Rust 1.99.1 workspace build and default workspace test suite passed. Workspace all-target Clippy passed with `-D warnings`; optional DNSCrypt Clippy, workspace DNSCrypt-filtered tests, `tdns-dnscrypt` tests (11 passed), feature build, daemon admin check and Node admin tests passed. Clippy and DNSCrypt runs used debug symbols and incremental compilation disabled to fit available build filesystems. Q046 counter integration and EDE order/boundary regressions passed. The [current Q046 replay](../evidence/material-improvements/q046-ownership-follow-up.md#reproduction) rejected 14 original and 25 candidate controls.
 
