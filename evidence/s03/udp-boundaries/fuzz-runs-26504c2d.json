@@ -1,0 +1,53 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-fuzz-run.v1",
+  "case_id": "S03-UDP-002",
+  "source_commit": "26504c2d3c0c852b87a98d08db473a23f0f8100a",
+  "runtime_source": {
+    "crates": "236b5b34a72479868ed1123f48d23dc520f88aa3",
+    "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03"
+  },
+  "inputs_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "fuzz/Cargo.toml": "09305124793d0d0f93aef558cc6bb039eabbbae64d4789a64a68f9504189d032",
+    "fuzz/fuzz_targets/udp_response_budget.rs": "94443a7af0224407615c4cba28d658e26b9339e8e0fba037e99ddf9de4b03b0e",
+    "fuzz/udp-budget.tsv": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346",
+    "fuzz/seed_corpus.py": "8f303ba7b77fc5ce70b04500844075016b303d6e0778b67c77f83b3f42495f50",
+    "fuzz/udp_budget_cases.py": "f48730d9be2618c42a9bb8d6c1c8adb0f6f34371bf472c424aa59fd287c6d34f"
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "cargo_fuzz": "cargo-fuzz 0.13.2",
+  "seed_corpus": {
+    "cases": 109,
+    "bytes": 72981,
+    "minimum_case_bytes": 45,
+    "maximum_case_bytes": 4102,
+    "fixture_sha256": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346"
+  },
+  "runs": [
+    {
+      "toolchain": "1.99.1",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "sanitizer": "none",
+      "executions": 10000,
+      "max_len_bytes": 8192,
+      "seed": 20261221,
+      "result": "completed; no crash or target failure",
+      "fuzzer_binary_sha256": "7ec069779155a85397d6041073ace3cd5b81a91dce29b658e71898e0aaa76e7b",
+      "captured_log_sha256": "e3f23ec9722f0db044943c977eb6ff3315fe4a0ae5c9f203dde85edfb8cb3a65"
+    },
+    {
+      "toolchain": "nightly-2026-11-09",
+      "rustc": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "sanitizer": "address",
+      "executions": 100000,
+      "max_len_bytes": 8192,
+      "seed": 20261221,
+      "result": "completed; no crash or AddressSanitizer report",
+      "fuzzer_binary_sha256": "da940b06dbdb77e26a344fbb7f4fdb0764688473075f8ff415253f88b49ee100",
+      "captured_log_sha256": "7b9754adbbcc967a3d189a8f5fa72289fbbbdc8cb4778a9cc20be7064f594b6e"
+    }
+  ],
+  "scope": "bounded fuzz executions over the public UDP response encoder; not exhaustive proof over all inputs"
+}

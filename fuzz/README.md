@@ -42,10 +42,11 @@ cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget \
   "$FUZZ_CORPUS_DIR" -- -runs=10000 -max_len=8192 -seed=20261221
 ```
 
-At candidate source commit `aeb0455e660e97579c00845b7a327f0d02cc3613`, the
+At candidate source commit `26504c2d3c0c852b87a98d08db473a23f0f8100a`, the
 109-case synthetic corpus completed a fixed-seed MSRV run of 10,000 executions
 and a separate nightly AddressSanitizer run of 100,000 executions without a
-crash or sanitizer report. The same 109 public UDP and TCP cases were replayed
+crash or sanitizer report. The [run record](../evidence/s03/udp-boundaries/fuzz-runs-26504c2d.json)
+binds both commands, source inputs, toolchains and executable digests. The same 109 public UDP and TCP cases were replayed
 through two pinned Technitium processes and Rust; all TCP bytes matched, while
 80 UDP replies matched and 29 recorded compatibility differences remain
 pending independent review. See the [MI-006 replay](../evidence/s03/udp-boundaries/README.md)

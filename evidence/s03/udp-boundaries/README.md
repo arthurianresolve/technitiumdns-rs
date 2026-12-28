@@ -1,7 +1,7 @@
 # MI-006 UDP boundary replay
 
 This replay implements the MI-006 recommendation for `S03-UDP-002`. The
-candidate at `aeb0455e660e97579c00845b7a327f0d02cc3613` was exercised through
+candidate at `26504c2d3c0c852b87a98d08db473a23f0f8100a` was exercised through
 the public encoder and real loopback UDP and TCP sockets. A fixed synthetic
 corpus covers 109 wire cases, including exact and one-byte-over budgets,
 absent and varied EDNS offers, compressed names, whole RRsets, EDE, service
@@ -31,7 +31,9 @@ compares each UDP reply with the frozen independent oracle and each TCP retry
 with the complete input response. It includes focused semantic assertions for
 EDE removal and the no-EDNS compressed glue retries. The public encoder also
 completed 10,000 fixed-seed MSRV fuzz executions and 100,000 AddressSanitizer
-executions without a crash or sanitizer report. These bounded fuzz results
+executions without a crash or sanitizer report at the recorded candidate
+revision. The [fuzz run record](fuzz-runs-26504c2d.json) binds the source inputs,
+toolchains, corpus and executable digests. These bounded fuzz results
 supplement the case replay; they are not exhaustive proof over all inputs.
 
 Reproduce the tracked comparison and focused checks with:

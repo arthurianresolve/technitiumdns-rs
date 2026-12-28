@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "case": "S03-UDP-002",
-  "source_commit": "aeb0455e660e97579c00845b7a327f0d02cc3613",
+  "source_commit": "26504c2d3c0c852b87a98d08db473a23f0f8100a",
   "runtime_source": {
     "schema": 1,
     "objects": {
-      "crates": "3f35c3f2e557da055fb2fb8a2e44e20fc4509b53",
+      "crates": "236b5b34a72479868ed1123f48d23dc520f88aa3",
       "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
       "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
       "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
@@ -30,8 +30,8 @@
     "crates/tdns-wire/src/datagram/encode.rs": "34e25aa9bd54914e61fb0faf990a32a8dd712df305a21909dfcb88e19c27a765"
   },
   "reference_processes": [
-    2133614,
-    2133661
+    2137143,
+    2137187
   ],
   "assemblies": {
     "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
@@ -40,8 +40,8 @@
   },
   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
   "executable_sha256": {
-    "rust": "4df91053fbd0c82e551934f14429179cd30212f3e944f7b64c466e8ab55ccbd5",
-    "reference": "73c808d92bcd005853d5abb7e4654ead77fe394da00bcbfc0914431f85f96063"
+    "rust": "e7224b7d6e6334026f4e3e35bc346f13b8d3437969e93e1d2e87a317ed77eece",
+    "reference": "e9eed59d29cb8a588059d798cc2b096f8906b10540aeacf1773c3cf167829234"
   },
   "results": {
     "cases": 109,
