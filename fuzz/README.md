@@ -28,9 +28,10 @@ ignored `fuzz/artifacts/` and add a focused regression before fixing it.
 ## Public UDP response budget
 
 `udp_response_budget` exercises `S03-UDP-002` at the public response encoder.
-Mutations vary the client EDNS offer, server cap and response. The synthetic
-corpus includes budget edges, a compressed SOA followed by a marker record,
-EDE and service records with glue. The target checks negotiated length,
+Mutations vary the client EDNS offer, server cap and response. The corpus
+includes budget edges, a compressed SOA followed by a marker record, EDE,
+service records with glue, and public synthetic DNSKEY/A replies carrying
+ML-DSA-44 RRSIG records. The target checks negotiated length,
 response correlation, TC and preservation of whole answer and authority
 sections after reparsing. It uses the same vendored Hickory protocol crate
 as the daemon.
@@ -53,6 +54,11 @@ pending independent review. See the [MI-006 replay](../evidence/s03/udp-boundari
 for the exact case list, source pins, observed differences and reproduction
 commands. These bounded fuzz runs supplement the socket cases; they do not
 establish conformance or exhaustive safety.
+
+The [source-current DNSSEC encoder regression](../evidence/s03/udp-boundaries/DNSSEC-REGRESSIONS.md)
+checks full-fit and oversized RRSIG responses and rejects transaction-signed
+rewrites. These candidate checks do not replace the pinned-Technitium S07
+signed and transfer comparison.
 
 The [source-current MI-006 requalification at `32c54850`](../evidence/s03/udp-boundaries/requalification-32c54850/README.md)
 repeats the 109-case two-original/Rust UDP/TCP schedule and both fuzz budgets.
