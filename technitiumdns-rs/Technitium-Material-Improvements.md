@@ -30,6 +30,8 @@ The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `
 
 Q046 now includes a [fresh paired replay](../evidence/material-improvements/q046-ownership-follow-up.md) on candidate `d023ef45` after the resolver/transport counter and UDP encoder changes. It retains pinned-original observations from `68857437`, maps 13 fields, and rejects 25 candidate and 14 original controls. The [committed-input freshness report](../evidence/material-improvements/campaign-freshness-d023ef45.json) records that all 28 broader registered campaigns need requalification; Q046 is not separately registered. Independent review, unmeasured upstream owners, condition-level coverage and S01 acceptance remain open. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) preserves earlier campaign identities and excluded VM108 attempts. Broader runtime qualification remains open.
 
+After the source-bound MI-007 recovery fix, the [current committed-input report](../evidence/material-improvements/campaign-freshness-d28f2275.json) records that all 28 registered campaigns require requalification at `d28f2275`, including the adaptive-health campaign. Q046 remains an unregistered paired comparison with its own source identity. The report is an invalidation inventory, not replay or acceptance evidence.
+
 See the [runtime qualification summary](../evidence/README.md#current-runtime-qualification) for the verified revision, campaign totals and integrated result. The [adjudication queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) tracks earlier failures, remaining comparisons and independent decisions.
 
 | Campaigns | Recorded evidence | Required follow-up |
