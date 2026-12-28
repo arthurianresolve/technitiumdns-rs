@@ -7,7 +7,8 @@ use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 
 use http::Uri;
-use tdns_config::forwarding::{ForwardingConfig, Protocol};
+use sha2::{Digest, Sha256};
+use tdns_config::forwarding::{ForwardingConfig, MAX_CONFIG_BYTES, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
 use tdns_resolver::PeerProtocol;
 use tdns_transport::{DoqTrust, TlsTrust};
@@ -37,6 +38,7 @@ pub(crate) struct Peer {
 }
 
 pub(crate) struct Prepared {
+    pub(crate) identity: [u8; 32],
     pub(crate) policy: ForwardingPolicy,
     pub(crate) peers: HashMap<TargetKey, Peer>,
     pub(crate) first: Option<Peer>,
@@ -47,7 +49,14 @@ pub(crate) struct Prepared {
 
 impl Prepared {
     pub(crate) fn load(path: &Path, ca: Option<&Path>, require_hybrid: bool) -> io::Result<Self> {
-        let config = ForwardingConfig::read(File::open(path)?)
+        let mut bytes = Vec::new();
+        File::open(path)?
+            .take(MAX_CONFIG_BYTES + 1)
+            .read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > MAX_CONFIG_BYTES {
+            return Err(invalid("forwarding configuration exceeds 128 KiB"));
+        }
+        let config = ForwardingConfig::read(bytes.as_slice())
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         let mut peers = HashMap::new();
         let mut pool_settings = HashMap::new();
@@ -55,6 +64,7 @@ impl Prepared {
         let mut trust = None;
         let mut doh_trust = None;
         let mut quic_trust = None;
+        let mut ca_pem = None;
         if config.enabled {
             for group in &config.groups {
                 if !group.enabled {
@@ -93,11 +103,11 @@ impl Prepared {
                             let (address, tls_name, doh_uri) = match protocol {
                                 PeerProtocol::Tls => {
                                     if trust.is_none() {
-                                        let pem = read_ca(ca)?;
+                                        let pem = cached_ca(&mut ca_pem, ca)?;
                                         trust = Some(if require_hybrid {
-                                            TlsTrust::from_pem_requiring_hybrid(&pem)?
+                                            TlsTrust::from_pem_requiring_hybrid(pem)?
                                         } else {
-                                            TlsTrust::from_pem(&pem)?
+                                            TlsTrust::from_pem(pem)?
                                         });
                                     }
                                     let (address, name) = parse_tls_peer(endpoint)?;
@@ -105,11 +115,11 @@ impl Prepared {
                                 }
                                 PeerProtocol::Https => {
                                     if doh_trust.is_none() {
-                                        let pem = read_ca(ca)?;
+                                        let pem = cached_ca(&mut ca_pem, ca)?;
                                         doh_trust = Some(if require_hybrid {
-                                            TlsTrust::from_doh_pem_requiring_hybrid(&pem)?
+                                            TlsTrust::from_doh_pem_requiring_hybrid(pem)?
                                         } else {
-                                            TlsTrust::from_doh_pem(&pem)?
+                                            TlsTrust::from_doh_pem(pem)?
                                         });
                                     }
                                     let (address, name, uri) = parse_https_peer(endpoint)?;
@@ -117,11 +127,11 @@ impl Prepared {
                                 }
                                 PeerProtocol::Quic => {
                                     if quic_trust.is_none() {
-                                        let pem = read_ca(ca)?;
+                                        let pem = cached_ca(&mut ca_pem, ca)?;
                                         quic_trust = Some(if require_hybrid {
-                                            DoqTrust::from_pem_requiring_hybrid(&pem)?
+                                            DoqTrust::from_pem_requiring_hybrid(pem)?
                                         } else {
-                                            DoqTrust::from_pem(&pem)?
+                                            DoqTrust::from_pem(pem)?
                                         });
                                     }
                                     let (address, name) = parse_quic_peer(endpoint)?;
@@ -171,7 +181,18 @@ impl Prepared {
                 "AdGuard upstream files are not available in the daemon",
             ))
         })?;
+        let mut identity = Sha256::new();
+        identity.update(b"tdnsd forwarding inputs v1\0");
+        identity.update((bytes.len() as u64).to_be_bytes());
+        identity.update(bytes);
+        if let Some(pem) = ca_pem {
+            identity.update((pem.len() as u64).to_be_bytes());
+            identity.update(pem);
+        } else {
+            identity.update(0u64.to_be_bytes());
+        }
         Ok(Self {
+            identity: identity.finalize().into(),
             policy,
             peers,
             first,
@@ -191,6 +212,15 @@ fn read_ca(ca: Option<&Path>) -> io::Result<Vec<u8>> {
         return Err(invalid("upstream CA PEM exceeds 1 MiB"));
     }
     Ok(pem)
+}
+
+fn cached_ca<'a>(cached: &'a mut Option<Vec<u8>>, path: Option<&Path>) -> io::Result<&'a [u8]> {
+    if cached.is_none() {
+        *cached = Some(read_ca(path)?);
+    }
+    cached
+        .as_deref()
+        .ok_or_else(|| invalid("forwarding CA was not retained"))
 }
 
 fn parse_https_peer(endpoint: &str) -> io::Result<(SocketAddr, String, String)> {

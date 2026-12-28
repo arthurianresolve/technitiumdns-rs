@@ -11,7 +11,10 @@ use ipnet::IpNet;
 use serde::{Deserialize, Deserializer, de};
 use serde_json::value::RawValue;
 
-const MAX_CONFIG_BYTES: u64 = 128 * 1024;
+/// Maximum serialized size accepted for a forwarding configuration.
+///
+/// The daemon uses this limit before buffering a replacement during reload.
+pub const MAX_CONFIG_BYTES: u64 = 128 * 1024;
 const MAX_EXPANDED_TARGET_BYTES: usize = 4 * 1024 * 1024;
 
 pub struct ForwardingConfig {
