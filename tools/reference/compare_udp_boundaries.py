@@ -29,16 +29,22 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def sources(commit, *, current=True):
+def sources(commit, *, current=True, include_regressions=None):
     """Return pinned source digests; optionally require matching working files."""
     result = {}
-    for path in (*SOURCES, *OPTIONAL_SOURCES):
+    if include_regressions is None:
+        path, = OPTIONAL_SOURCES
         present = subprocess.run(
             ['git', 'cat-file', '-e', f'{commit}:{path}'], cwd=ROOT,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
         )
-        if present.returncode == 128 and path in OPTIONAL_SOURCES:
-            continue
+        include_regressions = present.returncode == 0
+    paths = (*SOURCES, *(OPTIONAL_SOURCES if include_regressions else ()))
+    for path in paths:
+        present = subprocess.run(
+            ['git', 'cat-file', '-e', f'{commit}:{path}'], cwd=ROOT,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
         require(present.returncode == 0, f'UDP boundary source is missing: {path}')
         blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
         require(not current or blob == (ROOT / path).read_bytes(),
@@ -145,8 +151,9 @@ def capture(record, first, second, rust):
                 'pinned UDP assemblies differ')
     pids = [next(row['process'] for row in rows if row.get('runtime') == '10.0.16')
             for rows in (first, second)]
-    report = dict(schema=1, case='S03-UDP-002', source_commit=commit,
-                  runtime_source=capture_runtime_source(ROOT, commit), sources=sources(commit),
+    report = dict(schema=2, case='S03-UDP-002', source_commit=commit,
+                  runtime_source=capture_runtime_source(ROOT, commit),
+                  sources=sources(commit, include_regressions=True),
                   reference_processes=pids, assemblies=pins(), rustc=(record/'rustc').read_text().strip(),
                   executable_sha256={key: digest((record/path).read_bytes()) for key, path in
                                      [('rust', 'udp-budget'), ('reference', 'bin/UdpBudget.dll')]},
@@ -167,12 +174,21 @@ def verify(report=None, *, require_current=True):
     commit = report['source_commit']
     validate_runtime_source(report['runtime_source'], ROOT, commit, require_current=require_current)
     ids = report['reference_processes']
-    require(report['schema'] == 1 and report['case'] == 'S03-UDP-002' and
+    schema = report.get('schema')
+    include_regressions = (
+        schema == 2 or
+        (schema == 1 and OPTIONAL_SOURCES[0] in report.get('sources', {}))
+    )
+    require(schema in (1, 2) and report['case'] == 'S03-UDP-002' and
             len(ids) == len(set(ids)) == 2 and all(type(pid) is int and pid > 0 for pid in ids)
             and report['rustc'].startswith('rustc 1.99.1 ') and report['assemblies'] == pins()
             and set(report['executable_sha256']) == {'rust', 'reference'}
             and all(len(bytes.fromhex(value)) == 32 for value in report['executable_sha256'].values())
-            and report['sources'] == sources(commit, current=require_current),
+            and report['sources'] == sources(
+                commit,
+                current=require_current,
+                include_regressions=include_regressions,
+            ),
             'UDP boundary provenance differs')
     require(json.dumps(report['results'], sort_keys=True) == json.dumps(compare(), sort_keys=True),
             'UDP boundary outcomes differ')

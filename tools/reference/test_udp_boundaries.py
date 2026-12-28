@@ -18,8 +18,11 @@ class BoundaryTests(unittest.TestCase):
 
     def test_retained_fuzzer_fixture_is_source_bound_when_available(self):
         fixture = 'fuzz/udp-response-budget-regressions.tsv'
-        self.assertNotIn(fixture, sources('32c54850f895853cfb0eb3c15c54a74017d6d552', current=False))
-        self.assertIn(fixture, sources('5f8a10399979f4c80bf2077dbfe6a3b2a56ce33c', current=False))
+        legacy = sources('32c54850f895853cfb0eb3c15c54a74017d6d552', current=False)
+        current = sources('f5f749d87b92cd396fca49523c0bb781370d3c16', current=False,
+                          include_regressions=True)
+        self.assertNotIn(fixture, legacy)
+        self.assertIn(fixture, current)
 
     def test_missing_duplicate_and_reordered_cases(self):
         with self.assertRaisesRegex(ValueError, 'incomplete'):
