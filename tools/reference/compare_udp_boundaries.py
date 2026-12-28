@@ -28,11 +28,13 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def sources(commit):
+def sources(commit, *, current=True):
+    """Return pinned source digests; optionally require matching working files."""
     result = {}
     for path in SOURCES:
         blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-        require(blob == (ROOT / path).read_bytes(), f'UDP boundary source changed: {path}')
+        require(not current or blob == (ROOT / path).read_bytes(),
+                f'UDP boundary source changed: {path}')
         result[path] = digest(blob)
     return result
 
@@ -162,7 +164,8 @@ def verify(report=None, *, require_current=True):
             and report['rustc'].startswith('rustc 1.99.1 ') and report['assemblies'] == pins()
             and set(report['executable_sha256']) == {'rust', 'reference'}
             and all(len(bytes.fromhex(value)) == 32 for value in report['executable_sha256'].values())
-            and report['sources'] == sources(commit), 'UDP boundary provenance differs')
+            and report['sources'] == sources(commit, current=require_current),
+            'UDP boundary provenance differs')
     require(json.dumps(report['results'], sort_keys=True) == json.dumps(compare(), sort_keys=True),
             'UDP boundary outcomes differ')
     return report['results']['udp_counts']

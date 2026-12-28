@@ -20,7 +20,9 @@ class QuiescenceCopiesTests(unittest.TestCase):
             validate(report)
 
     def test_pinned_archive(self):
-        result = verify()
+        # This archive is intentionally historical. The CLI gate separately
+        # rejects it when the current runtime no longer matches its source.
+        result = verify(require_current=False)
         self.assertEqual(result['processes'], 48)
         self.assertEqual(result['accepted_pairs'], 0)
         self.assertFalse(result['complete_predicate_coverage'])

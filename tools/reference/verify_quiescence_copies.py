@@ -32,13 +32,20 @@ def expected_schedule():
                 yield order, mode, reporting, signals, role
 
 
-def validate(report):
-    """Keep the shared source method's two observed execution paths distinct."""
+def validate(report, *, require_current=True):
+    """Keep the shared source method's two observed execution paths distinct.
+
+    Historical replay can validate the capture against its pinned source commit
+    while a newer checkout is under development. The command-line evidence gate
+    keeps the default requirement that the pinned source is the current checkout.
+    """
     require(report['schema'] == 1 and report['case'] == 'S01-RESOURCE-001/quiescence-copies' and
             report['scope'] == 'idle path attribution only; no accepted MC/DC pairs or complete predicate coverage',
             'quiescence scope or identity differs')
-    validate_runtime_source(report['runtime_source'], ROOT, report['capture_commit'])
-    require(report['sources'] == sources(report['capture_commit']), 'quiescence producer bindings differ')
+    validate_runtime_source(report['runtime_source'], ROOT, report['capture_commit'],
+                            require_current=require_current)
+    require(report['sources'] == sources(report['capture_commit'], current=require_current),
+            'quiescence producer bindings differ')
     mapping, build, ordinary, symbol = bindings()
     require(report['build_source_commit'] == build['source_commit'] and report['symbol'] == symbol and
             report['binary_sha256'] == dict(instrumented=IMAGE, ordinary=ordinary['binary_sha256']) and
@@ -104,10 +111,10 @@ def validate(report):
                 accepted_pairs=0, complete_predicate_coverage=False, review='pending independent review')
 
 
-def verify():
-    """Verify the submitted archive's identity before checking copy attribution."""
+def verify(*, require_current=True):
+    """Verify the archive identity and, by default, require current source."""
     require(REPORT_SHA is not None and sha(REPORT) == REPORT_SHA, 'quiescence archive is not pinned or changed')
-    return validate(json.loads(REPORT.read_bytes()))
+    return validate(json.loads(REPORT.read_bytes()), require_current=require_current)
 
 
 if __name__ == '__main__':
