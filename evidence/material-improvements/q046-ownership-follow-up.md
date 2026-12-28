@@ -1,15 +1,14 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `8bba0df4`
+## Current candidate replay at `b40fd156`
 
 The [candidate captures](candidate-resource-comparison.json) bind two fresh
-Rust runs to `8bba0df4541e20617d1c130a2b6d35b3242fc034`. The locked Rust
+Rust runs to `b40fd156a2a64632cd6f793bed7991d082a54844`. The locked Rust
 1.99.1 Q046 lifecycle regression passed twice across native and explicit
 UDP/DoT routes and the deadline rejoin schedule. Both captures matched the
 retained pinned-original observations on all 13 mapped fields. The comparator
 rejected 25 candidate and 14 original-observation controls. The captured
-daemon digest is
-`881bccdd6f3f6ef2cfe170b82126de63cae028c4818c4c9f8245866f63919c6c`.
+daemon digest is `f4ee2b53fc2d431e161a1b08ba3fe257f9cb3e5146e0580722f39bee994e540b`.
 
 This source also fixes native pool shutdown after a poisoned flight registry:
 `Pool::drop` recovers the registry and aborts its recorded workers instead of
@@ -29,6 +28,25 @@ rebuilds the comparison from committed candidate reports, checks original
 observations and controls, and requires unchanged Q046 source inputs after the
 recorded candidate commit. Independent review, unmeasured upstream owners,
 condition-level coverage and S01 acceptance remain open.
+
+## Archived candidate replay at `cfc275a1`
+
+The [archived capture pair](q046-cfc275a1/README.md) records two reports from
+`cfc275a1b9774c0da878093c3d6d6a13b3068235`. It matched the same 13 mapped
+fields and rejected 25 candidate and 14 original-observation controls. Its
+daemon digest was `f4ee2b53fc2d431e161a1b08ba3fe257f9cb3e5146e0580722f39bee994e540b`.
+The `b40fd156` pair is current; this archive keeps the superseded report
+digests and capture provenance without adding review or acceptance status.
+
+## Archived candidate replay at `8bba0df4`
+
+The [archived capture pair](q046-8bba0df4/README.md) records the superseded
+candidate run at `8bba0df4541e20617d1c130a2b6d35b3242fc034`. It matched the
+same 13 mapped fields and rejected the same 25 candidate and 14 original
+controls. Its daemon digest was
+`881bccdd6f3f6ef2cfe170b82126de63cae028c4818c4c9f8245866f63919c6c`. The
+later `b40fd156` pair is the current record; this archive preserves the older
+capture provenance and grants no additional review or acceptance status.
 
 ## Previous candidate replay at `5e35e376`
 

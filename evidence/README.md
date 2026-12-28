@@ -32,7 +32,7 @@ checks complete iterative resolution separately from the bare referral.
 
 The [Q046 comparison](material-improvements/q046-ownership-follow-up.md)
 is separate from the registry. All 13 mapped fields matched across two Rust
-captures at `8bba0df4` and the retained original observations from `68857437`.
+captures at `b40fd156` and the retained original observations from `68857437`.
 The comparator rejected 25 candidate and 14 original controls. Independent
 review, unmeasured resource owners, decision coverage and S01 acceptance
 remain open.

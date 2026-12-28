@@ -80,6 +80,15 @@ remain open. `Prepared::load` explicitly rejects named forwarders with
 currently perform that validation. This is a declared capability gap, not a
 measured zero or a validation pass.
 
+The legacy explicit-forwarding configuration is a separate daemon mode from
+the native resolver and authority configuration. Startup argument validation
+rejects combining `--forwarding-config` with either `--resolver-config` or
+`--authority-config`/`--authority-state`; the regression
+`native_resolver_and_authority_modes_reject_legacy_forwarding_config` pins
+both combinations. Forwarding reload therefore does not publish routes into a
+native authority/resolver generation. This mode boundary is an intentional
+compatibility constraint pending a separately designed native integration.
+
 The first two diagnostic launches stopped during daemon readiness observation
 before collecting a trial. Their environment records are retained as
 `build-environment.json` and `build-environment-harness-fix.json` and provide
