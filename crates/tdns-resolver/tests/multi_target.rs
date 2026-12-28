@@ -469,6 +469,7 @@ fn query(id: u16) -> Datagram {
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
+/// Builds an unsigned query with one opaque EDNS option for worker-key isolation.
 fn query_with_unknown_option(id: u16, code: u16) -> Datagram {
     let mut message = Message::from_vec(&query(id).encode_internal().unwrap()).unwrap();
     let mut edns = Edns::new();
@@ -479,6 +480,7 @@ fn query_with_unknown_option(id: u16, code: u16) -> Datagram {
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
+/// Builds a TSIG-bearing query to verify signed requests never enter shared work.
 fn signed_query(id: u16) -> Datagram {
     let mut message = Message::from_vec(&query(id).encode_internal().unwrap()).unwrap();
     let signature = TSIG::new(
