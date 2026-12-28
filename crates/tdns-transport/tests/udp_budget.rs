@@ -1047,28 +1047,26 @@ async fn s03_udp_002_signed_dnssec_fixtures_over_real_sockets() {
 
 #[test]
 fn s03_udp_002_transaction_signed_reply_is_not_rewritten() {
-    let query = request(0x4567, RecordType::A, Some(1232));
+    let query = request(0x4567, RecordType::A, None);
     let mut reply = reply_to(&query);
-    reply.add_additional({
-        let signature = TSIG::new(
-            TsigAlgorithm::HmacSha256,
-            1,
-            300,
-            vec![0; 32],
-            query.metadata.id,
-            None,
-            Vec::new(),
-        );
-        let mut record = Record::from_rdata(
-            Name::from_ascii("fixture-key.example.").unwrap(),
-            0,
-            RData::TSIG(signature),
-        );
-        record.dns_class = DNSClass::ANY;
-        record
-    });
+    let signature = TSIG::new(
+        TsigAlgorithm::HmacSha256,
+        1,
+        300,
+        vec![0; 32],
+        query.metadata.id,
+        None,
+        Vec::new(),
+    );
+    let mut record = Record::from_rdata(
+        Name::from_ascii("fixture-key.example.").unwrap(),
+        0,
+        RData::TSIG(signature),
+    );
+    record.dns_class = DNSClass::ANY;
+    reply.add_additional(record);
 
-    let request = Datagram::decode(&request_bytes(&query, Some(1232))).unwrap();
+    let request = Datagram::decode(&request_bytes(&query, None)).unwrap();
     let response = Datagram::decode(&reply.to_vec().unwrap()).unwrap();
     assert!(response.is_signed());
     assert_eq!(
