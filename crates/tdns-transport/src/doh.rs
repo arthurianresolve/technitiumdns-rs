@@ -230,6 +230,10 @@ pub(crate) fn dns_request<B>(request: &Request<B>, maximum: usize) -> Result<Wir
     }
 }
 
+/// Checks that a DNS wire message fits the transport's configured size bounds.
+///
+/// A message is accepted when `DNS_HEADER <= size <= maximum`. Short messages
+/// return `BAD_REQUEST`; oversized messages return `PAYLOAD_TOO_LARGE`.
 pub(crate) fn validate_dns_size(size: usize, maximum: usize) -> Result<(), StatusCode> {
     if size < DNS_HEADER {
         return Err(StatusCode::BAD_REQUEST);

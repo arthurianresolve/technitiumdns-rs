@@ -882,6 +882,10 @@ impl Pool {
             .get(route)
             .is_some_and(|b| b.has_plain_fallback())
     }
+    /// Returns the configured ECS prefix-length limit for `address`'s IP family.
+    ///
+    /// This selects the IPv4 or IPv6 limit; it does not determine whether ECS is
+    /// enabled for a route or whether a particular request may use ECS.
     pub fn ecs_maximum(&self, address: std::net::IpAddr) -> u8 {
         if address.is_ipv4() {
             self.limits.max_ecs_v4
