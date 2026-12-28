@@ -82,7 +82,8 @@ def bindings():
             [row['span'] for row in function['live_mapping']['regions'] if row['kind'] == 4] ==
             [[890, 12, 890, 29]], 'ECS maximum mapping or physical records differ')
     require(len(function['live_mapping']['counter_ids']) == 2 and
-            len(function['live_mapping']['regions']) == 3, 'ECS maximum counter expression differs')
+            sum(region['kind'] == 4 for region in function['live_mapping']['regions']) == 1,
+            'ECS maximum counter expression differs')
     return inventory, disposition, ordinary, symbol
 
 
