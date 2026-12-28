@@ -33,6 +33,12 @@ inventory because its recorded runtime differs. Older passing checks
 retain their original scope. No independent review, MC/DC pair, superiority
 claim or slice acceptance follows from this replay.
 
+After the committed replay at `b7d30bf9`, only integrated forwarding
+advanced its [campaign baseline](../campaign-inputs.json). The committed
+input check reports changed inputs for the other 23 of 24 campaigns.
+Those campaigns need requalification. Their previous observations remain
+available at the recorded revisions.
+
 ## Insecure-child completion after the filtering merge
 
 The [independent iterative control](../s05/insecure-child-control/README.md)
