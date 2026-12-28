@@ -145,11 +145,17 @@ def capture(record, first, second, rust):
     (record/'boundaries.json').write_text(json.dumps(report, indent=2) + '\n')
 
 
-def verify(report=None):
+def verify(report=None, *, require_current=True):
+    """Verify UDP compatibility evidence and optionally require current source.
+
+    Historical unit tests can validate the archived report against its pinned
+    source commit while runtime changes are in progress. The evidence CLI keeps
+    the default current-source requirement.
+    """
     if report is None:
         report = json.loads(REPORT.read_bytes())
     commit = report['source_commit']
-    validate_runtime_source(report['runtime_source'], ROOT, commit)
+    validate_runtime_source(report['runtime_source'], ROOT, commit, require_current=require_current)
     ids = report['reference_processes']
     require(report['schema'] == 1 and report['case'] == 'S03-UDP-002' and
             len(ids) == len(set(ids)) == 2 and all(type(pid) is int and pid > 0 for pid in ids)
