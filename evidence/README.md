@@ -9,12 +9,18 @@ which reports still apply to the checked-out runtime.
 ## Current runtime qualification
 
 The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
-covers the 27 replayed or diagnostic campaigns and the open Q042 target
+covers 27 replayed or diagnostic campaigns and the open Q042 target
 campaign. All 43 [S05 follow-up checks](../tools/reference/verify_s05_followups.py)
-passed on the `0ffdc971` runtime. Run
-`python3 -B tools/reference/evidence_freshness.py --committed-only`
-for the current input comparison. The [Q042 plan](performance/q042-qualification-plan.json)
-gives shared-host measurements zero target-host credit.
+passed on the `0ffdc971` runtime. Two [Q027 captures](s05/RESOLVER-STALE-REFERRAL.md#repeated-native-udp-observations)
+reproduced the stale-referral result and recovery under both deadline orders.
+Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
+to compare inputs with the registered baselines.
+
+The [Q042 plan](performance/q042-qualification-plan.json) records six missing
+input groups. Target hardware, an independent generator and absolute service
+limits remain undecided. The shared-host replay verifies reply correctness
+and peer traffic only. Target performance and optional socket acceleration
+remain unqualified.
 
 The [integrated forwarder](s05/integrated-forwarder-0ffdc971/README.md)
 passed 62 release tests and the signed, peer and observer checks.
