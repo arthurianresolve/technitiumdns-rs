@@ -1,14 +1,14 @@
 //! Linux-only loopback experiment. One pinned receiver services a bounded
-//! reuseport group. The kernel selects a queue using the UDP flow identity.
-use nix::poll::{PollFd, PollFlags, poll};
+//! reuseport group. Spread even a single busy flow across the queues.
+use nix::sys::epoll::{Epoll, EpollCreateFlags, EpollEvent, EpollFlags};
 use nix::sys::socket::{
     AddressFamily, SockFlag, SockType, SockaddrIn, bind, setsockopt, socket, sockopt,
 };
 use std::io;
 use std::net::UdpSocket;
-use std::os::fd::{AsFd, AsRawFd};
+use std::os::fd::AsRawFd;
 
-pub(super) const COUNT: usize = 8;
+pub(super) const COUNT: usize = 64;
 
 pub(super) fn listeners() -> io::Result<Vec<UdpSocket>> {
     let mut group = Vec::with_capacity(COUNT);
@@ -28,50 +28,69 @@ pub(super) fn listeners() -> io::Result<Vec<UdpSocket>> {
         port = listener.local_addr()?.port();
         group.push(listener);
     }
+    // Linux classic socket filter. Select a queue independently per datagram
+    // without inspecting DNS contents. The kernel copies the program on attach.
+    let instruction = |code: u32, k| libc::sock_filter {
+        code: code as u16,
+        jt: 0,
+        jf: 0,
+        k,
+    };
+    let mut program = [
+        instruction(
+            libc::BPF_LD | libc::BPF_W | libc::BPF_ABS,
+            (libc::SKF_AD_OFF + libc::SKF_AD_RANDOM) as u32,
+        ),
+        instruction(libc::BPF_ALU | libc::BPF_MOD | libc::BPF_K, COUNT as u32),
+        instruction(libc::BPF_RET | libc::BPF_A, 0),
+    ];
+    setsockopt(
+        &group[0],
+        sockopt::AttachReusePortCbpf,
+        &libc::sock_fprog {
+            len: program.len() as u16,
+            filter: program.as_mut_ptr(),
+        },
+    )?;
     Ok(group)
 }
 
-pub(super) struct Ready<'a> {
-    fds: Vec<PollFd<'a>>,
-    next: usize,
-    remaining: usize,
+pub(super) struct Ready {
+    poll: Epoll,
+    events: [EpollEvent; COUNT],
+    pending: std::ops::Range<usize>,
 }
 
-impl<'a> Ready<'a> {
-    pub(super) fn new(group: &'a [UdpSocket]) -> Self {
-        Self {
-            fds: group
-                .iter()
-                .map(|s| PollFd::new(s.as_fd(), PollFlags::POLLIN))
-                .collect(),
-            next: 0,
-            remaining: 0,
+impl Ready {
+    pub(super) fn new(group: &[UdpSocket]) -> io::Result<Self> {
+        let poll = Epoll::new(EpollCreateFlags::EPOLL_CLOEXEC)?;
+        for (index, socket) in group.iter().enumerate() {
+            poll.add(socket, EpollEvent::new(EpollFlags::EPOLLIN, index as u64))?;
         }
+        Ok(Self {
+            poll,
+            events: [EpollEvent::empty(); COUNT],
+            pending: 0..0,
+        })
     }
 
-    /// Consume every ready descriptor once before polling again. Start the
-    /// next scan after the last socket served, even across sparse wakeups.
+    /// Take one bounded batch from each ready socket before waiting again.
+    /// Level triggering keeps queues with more than one batch visible.
     pub(super) fn take(&mut self, spin: bool) -> io::Result<Option<usize>> {
         loop {
-            while self.remaining != 0 {
-                let index = self.next;
-                self.next = (index + 1) % self.fds.len();
-                let events = self.fds[index]
-                    .revents()
-                    .ok_or(io::ErrorKind::InvalidData)?;
-                if events.intersects(PollFlags::POLLNVAL | PollFlags::POLLERR | PollFlags::POLLHUP)
-                {
-                    return Err(io::Error::other("UDP listener poll failed"));
+            if let Some(index) = self.pending.next() {
+                let event = self.events[index];
+                if event.events() != EpollFlags::EPOLLIN {
+                    return Err(io::Error::other("UDP listener epoll failed"));
                 }
-                if events.contains(PollFlags::POLLIN) {
-                    self.remaining -= 1;
-                    return Ok(Some(index));
-                }
+                return Ok(Some(event.data() as usize));
             }
-            match poll(&mut self.fds, if spin { 0u16 } else { 100u16 }) {
+            match self
+                .poll
+                .wait(&mut self.events, if spin { 0u16 } else { 100u16 })
+            {
                 Ok(0) => return Ok(None),
-                // poll returns the number of ready descriptors, not their indices.
-                Ok(count) => self.remaining = count as usize,
+                Ok(count) => self.pending = 0..count,
                 Err(nix::errno::Errno::EINTR) => continue,
                 Err(error) => return Err(error.into()),
             }
@@ -88,7 +107,7 @@ mod tests {
         let sockets: Vec<_> = (0..COUNT)
             .map(|_| UdpSocket::bind("127.0.0.1:0").unwrap())
             .collect();
-        let mut ready = Ready::new(&sockets);
+        let mut ready = Ready::new(&sockets).unwrap();
         assert_eq!(ready.take(true).unwrap(), None);
         for i in [2, COUNT - 1] {
             sockets[0]
@@ -96,9 +115,10 @@ mod tests {
                 .unwrap();
         }
         // Keep the first socket readable to detect starvation of the last one.
-        assert_eq!(ready.take(false).unwrap(), Some(2));
-        assert_eq!(ready.take(false).unwrap(), Some(COUNT - 1));
-        assert_eq!(ready.take(true).unwrap(), Some(2));
+        let mut seen = [ready.take(false).unwrap(), ready.take(false).unwrap()];
+        seen.sort();
+        assert_eq!(seen, [Some(2), Some(COUNT - 1)]);
+        assert!(ready.take(true).unwrap().is_some());
         for i in [2, COUNT - 1] {
             sockets[i].recv(&mut [0]).unwrap();
         }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S03-UDP-BATCH-008 follow-up. Compare one and eight queues on private loopback."""
+"""S03-UDP-BATCH-008 follow-up. Compare one and 64 queues on private loopback."""
 
 import json
 import os
@@ -17,7 +17,7 @@ from udp_queue_trial import affinity, concurrent, trial, require, validate_sampl
 SCRIPT = Path(__file__).resolve()
 WORK = trial.ROOT/'.reference/udp-shards'
 BINARY = WORK/'udp-reply-trial'
-COUNT = 8
+COUNT = 64
 
 
 def schedule(repetition):

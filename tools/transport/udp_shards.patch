@@ -4,7 +4,7 @@
  [dependencies]
  libc = "=0.2.191"
 -nix = { version = "=0.30.1", features = ["net", "uio"] }
-+nix = { version = "=0.30.1", features = ["net", "uio", "poll"] }
++nix = { version = "=0.30.1", features = ["net", "uio", "event"] }
  tokio = { version = "=1.54.1", features = ["macros", "net", "rt"] }
 --- a/src/main.rs
 +++ b/src/main.rs
@@ -34,7 +34,7 @@
 -    socket.set_read_timeout(Some(Duration::from_millis(100)))?;
 +    let group = super::shards::listeners()?;
 +    let queue = getsockopt(&group[0], sockopt::RcvBuf)?;
-+    let mut listener = super::shards::Ready::new(&group);
++    let mut listener = super::shards::Ready::new(&group)?;
 +    let mut by_socket = [0u64; super::shards::COUNT];
      let mut headers =
          MultiHeaders::<SockaddrIn>::preallocate(WIDTH, Some(nix::cmsg_space!(libc::in_pktinfo)));
