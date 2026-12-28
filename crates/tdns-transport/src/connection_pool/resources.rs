@@ -10,25 +10,43 @@ use std::fmt;
 /// so fields can reflect different instants during acquisition or release.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ConnectionBudgetSnapshot {
+    /// Configured aggregate connection reservation ceiling.
     pub connection_limit: usize,
+    /// Aggregate semaphore seats currently unavailable, including in-progress
+    /// acquisition and idle or active managed connections.
     pub reserved: usize,
+    /// Aggregate seats promoted to owners. This can briefly lag `reserved`
+    /// while a notified waiter resumes.
     pub claimed: usize,
+    /// Callers waiting for an aggregate seat after obtaining endpoint capacity.
     pub global_waiters: usize,
+    /// Aggregate reservations held while a QUIC connection is draining.
     pub retiring: usize,
+    /// Maximum number of registered protocol/endpoint capacity domains.
     pub upstream_limit: usize,
     /// A busy or poisoned registry is unavailable, distinct from an empty one.
     pub upstreams: Option<UpstreamBudgetSnapshot>,
 }
 
-/// Aggregate protocol/endpoint capacity domains. No peer, source, view or trust
-/// identity is exported, and clones of a domain are counted once.
+/// Sum of registered protocol/endpoint capacity domains. No peer, source, view
+/// or trust identity is exported, and clones of a domain are counted once.
+/// These fields overlap the aggregate fields in [`ConnectionBudgetSnapshot`]
+/// and must not be added to them.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct UpstreamBudgetSnapshot {
+    /// Number of registered protocol/endpoint domains, including idle domains.
     pub registered: usize,
+    /// Sum of configured connection limits across registered domains.
     pub connection_limit: usize,
+    /// Sum of endpoint semaphore seats currently unavailable. Includes
+    /// in-progress acquisition and idle or active managed connections.
     pub reserved: usize,
+    /// Sum of endpoint seats promoted to owners; this can briefly lag
+    /// `reserved` while a notified waiter resumes.
     pub claimed: usize,
+    /// Sum of callers waiting for capacity at an endpoint.
     pub waiters: usize,
+    /// Sum of endpoint reservations held while QUIC connections are draining.
     pub retiring: usize,
 }
 
