@@ -265,9 +265,11 @@ failure state. Ordinary worker, waiter, sharing and cache bounds remain active.
 Native targets still configure one upstream per route; this adaptive racing
 profile applies to the explicit multi-target forwarding path.
 
-Five health unit cases and three controlled physical-peer/configuration cases
-pass. The latter prove delayed failover, foreground answers from a preferred
-peer, no early recovery send and a held-probe limit. A real daemon starts with
+Seven resolver health unit cases and six controlled physical-peer/configuration
+cases pass at [`0b2a9628`](adaptive-health-regressions-0b2a9628.json). The latter
+prove delayed failover, foreground answers from a preferred peer, no early
+recovery send, held-probe limits, cancellation lease release and preserved retry
+spacing. A real daemon starts with
 the JSON profile, answers through it and rejects invalid/conflicting settings.
 The cumulative resolver library run passed 132 tests with one existing ignored
 profiling case; Clippy on resolver/daemon all targets passed with `-D warnings`.

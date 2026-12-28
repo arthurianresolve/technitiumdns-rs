@@ -1,9 +1,9 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `d8edf526`
+## Current candidate replay at `0b2a9628`
 
 The paired [candidate captures](candidate-resource-comparison.json) now bind
-to `d8edf526e6f6bce789adef9823c0b48ad855564c`. Two fresh Rust processes used
+to `0b2a9628d61a74293511b5b969f881af416d707e`. Two fresh Rust processes used
 the same daemon digest and locked workspace inputs. Each sampled 35
 checkpoints across native UDP/DoT, explicit-peer UDP/DoT and the deadline
 rejoin schedule. Both runs matched the retained pinned-original observations
@@ -18,6 +18,13 @@ candidate revision. The comparator now requires a valid, identical source
 commit across the two Rust captures while preserving both identities in the
 comparison report. Three focused tests cover distinct original/candidate
 revisions, candidate-pair mismatch and malformed candidate revisions.
+
+The current `dev` tip is `e7a03b8c`. From capture producer `0b2a9628` to
+that tip, `git diff --name-only` over `crates`, `vendor`, workspace and lock
+files, toolchain configuration and `tools/reference` is empty. The pair
+therefore remains bound to the latest runtime while retaining its actual
+producer commit and daemon digest. This freshness check does not close
+independent review, unmeasured-owner, coverage or acceptance work.
 
 This replay supports the configured UDP/DoT schedules only. Independent review,
 the corrected iterative-repeat disposition, unavailable Hickory/default pool
@@ -114,6 +121,12 @@ wire compatibility. These observations measure no latency or throughput gain.
 | Busy or poisoned client admission and connection registries | [`admission/tests.rs`](../../crates/tdns-transport/src/admission/tests.rs), [`connection_pool/tests.rs`](../../crates/tdns-transport/src/connection_pool/tests.rs) |
 | Explicit peer clones share sampled work; monitors do not retain encrypted pools; sampling preserves warm reuse | [`forwarder_resources.rs`](../../crates/tdns-resolver/src/forwarder_resources.rs), [`connection_pool.rs`](../../crates/tdnsd/tests/connection_pool.rs) |
 | Idle managed DoT/DoH/DoQ ownership and QUIC draining ownership at shutdown | [`connection_pool.rs`](../../crates/tdnsd/tests/connection_pool.rs) |
+
+The two compiled `ConnectionBudgetSnapshot::quiescent` copies are separately
+attributed to explicit-forwarder and native-resolver reporting in the
+[physical-copy record](../s03/current-refresh-68dc24e0/QUIESCENCE-COPIES.md).
+They represent independent owners and must not be merged. This attribution
+earns no accepted MC/DC pairs; it does not cover false predicate combinations.
 
 The report keeps client admission separate, labels missing or busy samples as
 unavailable, and identifies RSS as sampled with an unconfigured budget. The
