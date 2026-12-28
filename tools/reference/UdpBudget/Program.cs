@@ -331,7 +331,12 @@ static async Task ReplaySignedBoundaries(DnsServer server, UdpClient udp, Networ
             if (datagram.Length > budget || udpDns.Truncation == fits || tcpDns.Truncation ||
                 udpDns.Identifier != selected.Identifier || tcpDns.Identifier != selected.Identifier ||
                 provider.Calls != 2 || !HasRrsig(tcpDns) || stream.Length != source.Length)
-                throw new InvalidDataException($"Signed DNSSEC boundary replay failed for {fields[0]} at {budget}");
+                throw new InvalidDataException(
+                    $"Signed DNSSEC boundary replay failed for {fields[0]} at {budget}: " +
+                    $"source={source.Length}, udp={datagram.Length}, udpTc={udpDns.Truncation}, " +
+                    $"fits={fits}, tcp={stream.Length}, tcpTc={tcpDns.Truncation}, " +
+                    $"udpId={udpDns.Identifier}, tcpId={tcpDns.Identifier}, calls={provider.Calls}, " +
+                    $"tcpHasRrsig={HasRrsig(tcpDns)}");
 
             Console.WriteLine(JsonSerializer.Serialize(new {
                 dnssec_boundary = $"{fields[0]}@{budget}",
