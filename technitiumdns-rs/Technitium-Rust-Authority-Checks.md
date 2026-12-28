@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.22 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.23 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -172,6 +172,8 @@ Compare [Technitium deletion](https://github.com/TechnitiumSoftware/DnsServer/bl
 The [288-process queue follow-up](../evidence/s03/udp-shards-evaluation/README.md) recorded zero listener drops with 64 queues and 26 MiB of aggregate receive capacity. Nine observer ports dropped 9,839 replies in one schedule. With 63 ports during overload, all 393,216 candidate burst replies matched. Saturation throughput fell 8.63% and 7.23% against doubled copy. Keep the existing daemon path.
 
 The [48-queue follow-up](../evidence/s03/udp-compact-evaluation/README.md) grouped replies in place and reduced listener receive capacity from 26 to 19.5 MiB. All 795,648 candidate replies matched. Against 64 queues, paired throughput rose 5.95% and 10.20% and CPU ticks fell 9.09% and 10%. Low-load p99 rose 6.91% in schedule B. Neither schedule met the throughput threshold against doubled copy. Keep batching experimental.
+
+The [equal-capacity comparison](../evidence/s03/udp-grouped64-evaluation/README.md) kept 64 queues and 26 MiB. Grouping improved throughput by 7.63% and 7.34% against individual sends and passed the local gate twice. All three variants delivered every reply in the timed schedules. In separate stalled bursts of 1,232-byte messages, grouped 48 lost 517 of 98,304 packets. Both 64-queue variants lost zero. Prefer grouped 64 for further burst tests. It had no consistent throughput advantage over grouped 48.
 
 The first 120 `S03-UDP-BATCH-002` processes sent whole bursts before reading replies. A [further 120 processes](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) used concurrent receipt and per-socket drop counts. In the replication, all nine clients recorded zero drops. The single-send variant gained 12.07% in paired median throughput, but two pairs each lost 123 extra saturation datagrams at the listener. Grouped sends gained 10.96% and lost 1,088 extra overload datagrams in one pair. Both failed the loss requirement.
 

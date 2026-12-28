@@ -93,7 +93,7 @@ def verify(plan, *, root=ROOT):
                 all(part not in ('', '.', '..') for part in path.split('/')) and
                 (root / path).is_file(), f'historical evidence is missing: {path}')
 
-    for receiver in ('shards', 'compact'):
+    for receiver in ('shards', 'compact', 'grouped64'):
         require(f'evidence/s03/udp-{receiver}-evaluation/README.md' in evidence,
                 f'{receiver} multi-queue diagnostic missing from plan')
     replies = 0

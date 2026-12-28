@@ -1,0 +1,268 @@
+[
+  {
+    "shards": {
+      "median_saturation_replies_s": 122652.45333476798,
+      "median_low_p99_us": 127.72550000000001,
+      "median_cpu_ticks": 10.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "median_calls": 9571.0,
+      "median_send_attempts": 16576.0,
+      "median_copied_bytes": 10534048.0
+    },
+    "grouped64_vs_shards": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 1.0762768455318297,
+      "throughput": 1.0762768455318297,
+      "span": [
+        0.5469626205842013,
+        1.9857555665973308
+      ],
+      "low_p99": 0.8586163987274036,
+      "cpu": 0.9045454545454545,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": true
+    },
+    "compact": {
+      "median_saturation_replies_s": 138927.95676241565,
+      "median_low_p99_us": 123.85849999999999,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "median_calls": 14673.0,
+      "median_send_attempts": 4894.5,
+      "median_copied_bytes": 0.0
+    },
+    "grouped64_vs_compact": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 1.0024121038509513,
+      "throughput": 1.0024121038509513,
+      "span": [
+        0.5029272350147687,
+        1.7205670549887981
+      ],
+      "low_p99": 1.0750902414512953,
+      "cpu": 1.0,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "grouped64": {
+      "median_saturation_replies_s": 136853.07620140188,
+      "median_low_p99_us": 128.7425,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "median_calls": 15083.5,
+      "median_send_attempts": 4659.5,
+      "median_copied_bytes": 0.0
+    },
+    "stalled": {
+      "mixed": {
+        "shards": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        },
+        "compact": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        },
+        "grouped64": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        }
+      },
+      "padded": {
+        "shards": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        },
+        "compact": {
+          "listener_loss": 280,
+          "client_loss": 0,
+          "bursts_with_loss": 6
+        },
+        "grouped64": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        }
+      }
+    },
+    "cpu_pressure_percent": 4.5231316836573425
+  },
+  {
+    "shards": {
+      "median_saturation_replies_s": 123673.60604118316,
+      "median_low_p99_us": 101.6305,
+      "median_cpu_ticks": 10.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "median_calls": 9841.5,
+      "median_send_attempts": 16576.0,
+      "median_copied_bytes": 10534048.0
+    },
+    "grouped64_vs_shards": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 1.0733733913923493,
+      "throughput": 1.0733733913923493,
+      "span": [
+        0.4946246547489509,
+        2.133993501385071
+      ],
+      "low_p99": 1.013275575420297,
+      "cpu": 0.9,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": true
+    },
+    "compact": {
+      "median_saturation_replies_s": 140136.0154147097,
+      "median_low_p99_us": 136.27100000000002,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "median_calls": 14723.5,
+      "median_send_attempts": 4894.0,
+      "median_copied_bytes": 0.0
+    },
+    "grouped64_vs_compact": {
+      "loss_free_saturation_pairs": 24,
+      "loss_free_median": 0.9798287334796882,
+      "throughput": 0.9798287334796882,
+      "span": [
+        0.7679607976635595,
+        1.518351083078647
+      ],
+      "low_p99": 0.8686354355291341,
+      "cpu": 1.0,
+      "worst_extra_loss": 0,
+      "extra_loss_pairs": 0,
+      "passed": false
+    },
+    "grouped64": {
+      "median_saturation_replies_s": 137792.51033625443,
+      "median_low_p99_us": 117.2515,
+      "median_cpu_ticks": 9.0,
+      "listener_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "client_loss": {
+        "warm": 0,
+        "low": 0,
+        "saturation": 0,
+        "overload": 0,
+        "recovery": 0
+      },
+      "median_calls": 14936.5,
+      "median_send_attempts": 4864.0,
+      "median_copied_bytes": 0.0
+    },
+    "stalled": {
+      "mixed": {
+        "shards": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        },
+        "compact": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        },
+        "grouped64": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        }
+      },
+      "padded": {
+        "shards": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        },
+        "compact": {
+          "listener_loss": 237,
+          "client_loss": 0,
+          "bursts_with_loss": 6
+        },
+        "grouped64": {
+          "listener_loss": 0,
+          "client_loss": 0,
+          "bursts_with_loss": 0
+        }
+      }
+    },
+    "cpu_pressure_percent": 9.024784211876081
+  }
+]

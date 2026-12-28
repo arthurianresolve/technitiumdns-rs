@@ -3,7 +3,8 @@
 from copy import deepcopy
 import unittest
 
-from verify_udp_shards import COMPACT_FOLDER, COMPACT_HASHES, reports, summarize
+from verify_udp_shards import (COMPACT_FOLDER, COMPACT_HASHES, GROUPED64_FOLDER, GROUPED64_HASHES,
+                               reports, summarize)
 
 
 class ShardEvidence(unittest.TestCase):
@@ -56,7 +57,7 @@ class GroupedEvidence(unittest.TestCase):
 
     def test_grouped_comparisons_include_all_controls_and_queues(self):
         for run, record in enumerate(self.records):
-            result = summarize(record, run, grouped=True)
+            result = summarize(record, run, candidate='compact')
             self.assertFalse(any(result['compact']['listener_loss'].values()))
             self.assertFalse(any(result['compact']['client_loss'].values()))
             self.assertEqual(result['compact']['median_copied_bytes'], 0)
@@ -80,4 +81,42 @@ class GroupedEvidence(unittest.TestCase):
                 record = deepcopy(self.records[0])
                 change(next(row for row in record['samples'] if row['policy'] == 'compact'))
                 with self.assertRaises(ValueError):
-                    summarize(record, 0, grouped=True)
+                    summarize(record, 0, candidate='compact')
+
+
+class EqualCapacityEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.records = list(reports(GROUPED64_FOLDER, GROUPED64_HASHES))
+
+    def test_matched_controls_and_separate_burst_counts(self):
+        for run, record in enumerate(self.records):
+            result = summarize(record, run, candidate='grouped64')
+            self.assertEqual(result['grouped64']['median_copied_bytes'], 0)
+            self.assertEqual(set(result['stalled']), {'mixed', 'padded'})
+            for control in ('shards', 'compact'):
+                self.assertIn('grouped64_vs_'+control, result)
+            for name in ('shards', 'compact', 'grouped64'):
+                for padded, profile in enumerate(('mixed', 'padded')):
+                    rows = [r for r in record['stalled'] if r['policy'] == name and r['padded'] == padded]
+                    self.assertEqual(len(rows), 6)
+                    for stage in ('listener', 'client'):
+                        self.assertEqual(result['stalled'][profile][name][stage+'_loss'],
+                                         sum(row[stage] for row in rows))
+
+    def test_stalled_workload_and_timed_control_cannot_be_substituted(self):
+        for change in (
+                lambda r, s: r['stalled'].pop(),
+                lambda r, s: r['stalled'][0].update(padded=0),
+                lambda r, s: r['stalled'][18].update(padded=False),
+                lambda r, s: r['stalled'][0].update(policy='compact'),
+                lambda r, s: r['stalled'][0].update(client=False),
+                lambda r, s: r['stalled'][0].update(listener=8192, client=1),
+                lambda r, s: s['listeners']['overload'].__delitem__(slice(48, 64)),
+                lambda r, s: s['counters'].update(rx63=0),
+                lambda r, s: s.update(policy='compact')):
+            with self.subTest(line=change.__code__.co_firstlineno):
+                record = deepcopy(self.records[0])
+                change(record, next(row for row in record['samples'] if row['policy'] == 'grouped64'))
+                with self.assertRaises(ValueError):
+                    summarize(record, 0, candidate='grouped64')

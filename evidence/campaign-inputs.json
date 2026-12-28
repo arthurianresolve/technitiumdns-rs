@@ -974,7 +974,10 @@
         "tools/transport/udp_compact.patch",
         "tools/transport/udp_compact.rs",
         "tools/transport/udp_compact_trial.py",
-        "tools/transport/check_udp_waitone.py"
+        "tools/transport/check_udp_waitone.py",
+        "evidence/s03/udp-grouped64-evaluation",
+        "tools/transport/build_udp_grouped64.sh",
+        "tools/transport/udp_grouped64_trial.py"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },
