@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "case": "S03-UDP-002",
+  "source_commit": "aeb0455e660e97579c00845b7a327f0d02cc3613",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "3f35c3f2e557da055fb2fb8a2e44e20fc4509b53",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "sources": {
+    "fuzz/udp-budget.tsv": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346",
+    "fuzz/udp_budget_cases.py": "f48730d9be2618c42a9bb8d6c1c8adb0f6f34371bf472c424aa59fd287c6d34f",
+    "fuzz/seed_corpus.py": "8f303ba7b77fc5ce70b04500844075016b303d6e0778b67c77f83b3f42495f50",
+    "fuzz/fuzz_targets/udp_response_budget.rs": "94443a7af0224407615c4cba28d658e26b9339e8e0fba037e99ddf9de4b03b0e",
+    "tools/reference/capture_udp_budget.sh": "5c15d5c45572e59974772f46b59afeb64f2763fd3fc7622cc14472c0b8e16988",
+    "tools/reference/UdpBudget/Program.cs": "6f40d50b158e11ae978cede7def60d5c31ac782581244d75e7754a4eeb9d384d",
+    "tools/reference/UdpBudget/UdpBudget.csproj": "6d9c7525f220083b76495d2d74ba1454c30fd61d5af5cbc22e55d8926b5af848",
+    "tools/reference/UdpBudget/packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb",
+    "tools/reference/compare_udp_boundaries.py": "b1e35676e73a4c02f34f317339d4833b61e305462c22420c2118d9ff67463777",
+    "tools/reference/compare_udp_budget.py": "a89362a21393f38912bfcc0c857657b481ef118a57969b0c18c162a9523cb9c1",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "crates/tdns-transport/tests/udp_budget.rs": "2d6f625925c57d7cd514eb95c0b360fb5d5880fe882d5ff088f19390a9c01680",
+    "crates/tdns-wire/src/datagram/encode.rs": "34e25aa9bd54914e61fb0faf990a32a8dd712df305a21909dfcb88e19c27a765"
+  },
+  "reference_processes": [
+    2133614,
+    2133661
+  ],
+  "assemblies": {
+    "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+    "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "executable_sha256": {
+    "rust": "4df91053fbd0c82e551934f14429179cd30212f3e944f7b64c466e8ab55ccbd5",
+    "reference": "73c808d92bcd005853d5abb7e4654ead77fe394da00bcbfc0914431f85f96063"
+  },
+  "results": {
+    "cases": 109,
+    "exact_tcp": 109,
+    "udp_counts": {
+      "identical": 80,
+      "S03-UDP-EDE": 27,
+      "S03-UDP-GLUE-NO-OPT": 2
+    },
+    "framed_sha256": {
+      "tcp": "ee2e1240ae7f45e6e82dd835676331b15096b8ab07440a87f74ba7443d23b6cb",
+      "rust_udp": "d9366346013607267b195ee8a898f682316bf08f97ee97fce0b827050baf7132",
+      "reference_udp": "0fc761785a298914f867292bfb893fd4b401f85e5c45304c890f12a230c0de99"
+    },
+    "differences": [
+      {
+        "name": "service-15-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "soa-marker-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 95,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "nxdomain-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 79,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "prior-tc-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 95,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "compressed-retry-511",
+        "deviation": "S03-UDP-GLUE-NO-OPT",
+        "original_length": 55,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": false
+      },
+      {
+        "name": "compressed-retry-512",
+        "deviation": "S03-UDP-GLUE-NO-OPT",
+        "original_length": 55,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": false
+      }
+    ]
+  }
+}

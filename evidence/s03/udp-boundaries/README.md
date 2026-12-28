@@ -1,0 +1,48 @@
+# MI-006 UDP boundary replay
+
+This replay implements the MI-006 recommendation for `S03-UDP-002`. The
+candidate at `aeb0455e660e97579c00845b7a327f0d02cc3613` was exercised through
+the public encoder and real loopback UDP and TCP sockets. A fixed synthetic
+corpus covers 109 wire cases, including exact and one-byte-over budgets,
+absent and varied EDNS offers, compressed names, whole RRsets, EDE, service
+glue, SOA authority data, NXDOMAIN and an already-set TC bit.
+
+Two fresh pinned Technitium processes ran the same corpus. The report binds
+the observations to the three pinned assemblies, Rust 1.99.1, the candidate
+source inputs and both executable digests. Every TCP response matched the
+fixture bytes exactly in both original runs and Rust: 109 of 109. Rust UDP
+replies stayed within the negotiated budget in every case. Eighty UDP replies
+also matched byte-for-byte. The remaining 29 are explicit compatibility
+decisions, not unclassified failures:
+
+| Cases | Pinned original | Rust candidate | Disposition |
+| --- | --- | --- | --- |
+| 27 EDE boundary cases: six per MX, SRV, SVCB and HTTPS, plus SOA marker, NXDOMAIN and prior-TC cases | In several cases the original removes service glue before considering EDE; in others it returns a 35-byte minimal TC reply after the retry still exceeds the limit. | The public encoder drops EDE first, sets or preserves TC, and retains complete answer and authority data when the remaining wire image fits. | Intentional EDE-priority and whole-record preservation policy. EDE is supplemental diagnostic data under RFC 8914. Pending independent compatibility review. |
+| `compressed-retry-511` and `compressed-retry-512` | With no client EDNS, the original's glue-removal retry retains the additionals and falls back to a 55-byte minimal TC response. | Rust removes glue and returns the complete MX answer and authority section at 511 or 512 bytes, with no OPT and TC clear. | Intentional correction of the no-EDNS glue retry behavior. Pending independent compatibility review. |
+
+The exact per-case lengths and TC values, source pins, process IDs, and framed
+wire digests are in [`comparison.json`](comparison.json). The synthetic input
+corpus is [`fuzz/udp-budget.tsv`](../../../fuzz/udp-budget.tsv); the independent
+fixture builder and the overrun, missing-case, ordering, TC and TCP corruption
+controls are under `tools/reference/`.
+
+The socket regression `s03_udp_002_public_fuzz_corpus_over_both_sockets`
+compares each UDP reply with the frozen independent oracle and each TCP retry
+with the complete input response. It includes focused semantic assertions for
+EDE removal and the no-EDNS compressed glue retries. The public encoder also
+completed 10,000 fixed-seed MSRV fuzz executions and 100,000 AddressSanitizer
+executions without a crash or sanitizer report. These bounded fuzz results
+supplement the case replay; they are not exhaustive proof over all inputs.
+
+Reproduce the tracked comparison and focused checks with:
+
+```sh
+PYTHONPATH=tools/reference python3 tools/reference/compare_udp_boundaries.py
+PYTHONPATH=tools/reference python3 -m unittest discover -s tools/reference -p 'test_udp_boundaries.py'
+cargo +1.99.1 test -p tdns-transport --test udp_budget --locked --offline
+```
+
+Q021's S03 answer is current for this unsigned corpus. Signed replies and
+transfer cases remain assigned to the S07 rerun. S03 acceptance and independent
+review remain open. The two compatibility decisions are recorded in the
+[deviation register](../../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).

@@ -16,6 +16,18 @@ compression layout and equal-priority RRset ordering. The recorded TCP lengths
 can differ, including 1594 and 1615 bytes for the original and Rust oversized
 MX case. Neither served a partial TCP answer. The 512-case deterministic TXT
 probe broadened the Rust serialization check around each negotiated boundary.
+
+## Current MI-006 replay
+
+The newer [public encoder boundary replay](udp-boundaries/README.md) extends
+the unsigned S03 comparison to 109 fixed synthetic wire cases and repeats each
+case through UDP and TCP on two pinned original processes and Rust. All 109 TCP
+responses are byte-identical. UDP has 80 exact matches and 29 explicitly
+registered compatibility differences: 27 around EDE removal and two no-EDNS
+glue cases. The replay's independent
+fixture builder and socket regression retain the per-case bytes and boundary
+semantics. The 27 EDE and two no-EDNS decisions remain pending independent
+review; they do not close S03 acceptance or the S07 signed/transfer follow-up.
 [Machine-readable comparison](udp-budget-comparison.json)
 
 The pinned C# SOA reader returned a datagram even when the advertised

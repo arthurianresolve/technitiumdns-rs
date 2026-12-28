@@ -39,12 +39,19 @@ as the daemon.
 FUZZ_CORPUS_DIR=$(mktemp -d)
 python3 fuzz/seed_corpus.py --target udp_response_budget "$FUZZ_CORPUS_DIR"
 cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget \
-  "$FUZZ_CORPUS_DIR" -- -runs=10000 -max_len=4096 -seed=20261221
+  "$FUZZ_CORPUS_DIR" -- -runs=10000 -max_len=8192 -seed=20261221
 ```
 
-At source commit `cd2bcac`, the synthetic corpus and fixed-seed command
-completed 10,000 executions without a crash. This bounded result supplements
-the socket cases; it does not establish conformance or exhaustive safety.
+At candidate source commit `aeb0455e660e97579c00845b7a327f0d02cc3613`, the
+109-case synthetic corpus completed a fixed-seed MSRV run of 10,000 executions
+and a separate nightly AddressSanitizer run of 100,000 executions without a
+crash or sanitizer report. The same 109 public UDP and TCP cases were replayed
+through two pinned Technitium processes and Rust; all TCP bytes matched, while
+80 UDP replies matched and 29 recorded compatibility differences remain
+pending independent review. See the [MI-006 replay](../evidence/s03/udp-boundaries/README.md)
+for the exact case list, source pins, observed differences and reproduction
+commands. These bounded fuzz runs supplement the socket cases; they do not
+establish conformance or exhaustive safety.
 
 ## Early zones and private records
 
