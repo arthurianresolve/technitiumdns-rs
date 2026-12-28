@@ -54,9 +54,10 @@ NEGATIVE_NAME = question(NEGATIVE, 0)[12:-5]
 
 
 class Peer:
-    def __init__(self):
+    def __init__(self, binary_sha256, address):
+        self.binary_sha256 = binary_sha256
         self.socket = socket.socket(type=socket.SOCK_DGRAM)
-        self.socket.bind((LOCAL, 0))
+        self.socket.bind((address, 0))
         self.socket.settimeout(0.1)
         self.stop = threading.Event()
         self.lock = threading.Lock()
@@ -118,24 +119,51 @@ def exchange(client, listener, name, identifier):
         raise ValueError("positive answer changed")
     if name == NEGATIVE and (kind != 6 or length < 20):
         raise ValueError("negative SOA missing")
+    return ttl
 
 
-def run_row(peer, client, listener, name, count, first_id, inject_peer_query):
+def direct_peer_query(client, peer, name, identifier):
+    """Inject one controlled miss and validate the observer's own response."""
+    wire = question(name, identifier)
+    endpoint = peer.socket.getsockname()
+    client.sendto(wire, endpoint)
+    reply, source = client.recvfrom(4096)
+    if source != endpoint or reply[:2] != wire[:2]:
+        raise ValueError("injected peer query did not return from the peer")
+
+
+def run_row(peer, client, listener, name, view, count, first_id, inject_peer_query):
     before, errors = peer.snapshot()
     if errors:
         raise ValueError(f"peer observer failed: {errors}")
-    start = time.perf_counter_ns()
+    samples = []
     for offset in range(count):
-        exchange(client, listener, name, first_id + offset)
+        sample_before, errors = peer.snapshot()
+        if errors:
+            raise ValueError(f"peer observer failed before {name} sample {offset}: {errors}")
+        started = time.perf_counter_ns()
+        ttl = exchange(client, listener, name, first_id + offset)
+        elapsed_ns = time.perf_counter_ns() - started
         if inject_peer_query and offset == count // 2:
-            exchange(client, peer.socket.getsockname(), name, first_id + count)
-    elapsed_ns = time.perf_counter_ns() - start
+            direct_peer_query(client, peer, name, first_id + count)
+        sample_after, errors = peer.snapshot()
+        if errors or sample_after != sample_before:
+            raise ValueError(
+                f"timed {name} sample {offset} reached peer: "
+                f"before={sample_before} after={sample_after} errors={errors}"
+            )
+        samples.append({"query_id": first_id + offset, "elapsed_ns": elapsed_ns,
+                        "remaining_ttl": ttl, "view": view, "transport": "udp",
+                        "binary_sha256": peer.binary_sha256,
+                        "peer_before": sample_before, "peer_after": sample_after})
     time.sleep(0.1)
     after, errors = peer.snapshot()
     if errors or after != before:
         raise ValueError(f"timed {name} row reached peer: before={before} after={after} errors={errors}")
-    return {"name": name, "warm_queries": count, "elapsed_ns": elapsed_ns,
-            "peer_before": before, "peer_after": after}
+    return {"name": name, "warm_queries": count,
+            "elapsed_ns": sum(sample["elapsed_ns"] for sample in samples),
+            "view": view, "transport": "udp", "binary_sha256": peer.binary_sha256,
+            "peer_before": before, "peer_after": after, "samples": samples}
 
 
 def main():
@@ -150,38 +178,59 @@ def main():
     binary = arguments.daemon.resolve()
     with binary.open("rb") as source:
         binary_sha256 = hashlib.file_digest(source, "sha256").hexdigest()
-    peer = Peer()
+    view_addresses = {"view-a": "127.0.0.11", "view-b": "127.0.0.12"}
+    peers = {view: Peer(binary_sha256, address) for view, address in view_addresses.items()}
     try:
-        command = [str(binary), "--admin-listen", LOCAL + ":0", "--dns-listen", LOCAL + ":0",
-                   "--upstream-udp", f"{LOCAL}:{peer.socket.getsockname()[1]}"]
-        with subprocess.Popen(command, stdout=subprocess.PIPE) as daemon:
-            try:
-                listener = read_ready(daemon)
-                with socket.socket(type=socket.SOCK_DGRAM) as client:
-                    client.bind((LOCAL, 0))
-                    client.settimeout(2)
-                    exchange(client, listener, POSITIVE, 1)
-                    exchange(client, listener, NEGATIVE, 2)
-                    before, errors = peer.snapshot()
-                    if errors or before != {POSITIVE: 1, NEGATIVE: 1}:
-                        raise ValueError(f"warm-up peer observations differ: {before}, {errors}")
-                    rows = []
-                    for index, name in enumerate((POSITIVE, NEGATIVE)):
-                        rows.append(run_row(peer, client, listener, name, arguments.queries,
-                                            3 + index * (arguments.queries + 1),
-                                            arguments.inject_peer_query and index == 0))
-                    print(json.dumps({"case": "S15-IO-001",
-                                      "binary_sha256": binary_sha256,
-                                      "rows": rows}, sort_keys=True))
-            finally:
-                daemon.terminate()
+        forwarders = []
+        groups = []
+        for view, peer in peers.items():
+            forwarder_name = f"peer-{view}"
+            forwarders.append({"name": forwarder_name, "forwarderProtocol": "Udp",
+                               "forwarderAddresses": [f"{peer.socket.getsockname()[0]}:{peer.socket.getsockname()[1]}"],
+                               "dnssecValidation": False})
+            groups.append({"name": view, "forwardings": [
+                {"domains": [POSITIVE, NEGATIVE], "forwarders": [forwarder_name]}]})
+        configuration = {"networkGroupMap": {
+            "127.0.0.2/32": "view-a", "127.0.0.3/32": "view-b"},
+            "forwarders": forwarders, "groups": groups}
+        with tempfile.TemporaryDirectory(prefix="tdns-warm-cache-") as temporary:
+            config = Path(temporary) / "forwarding.json"
+            config.write_text(json.dumps(configuration))
+            command = [str(binary), "--admin-listen", LOCAL + ":0", "--dns-listen", LOCAL + ":0",
+                       "--forwarding-config", str(config)]
+            with subprocess.Popen(command, stdout=subprocess.PIPE) as daemon:
                 try:
-                    daemon.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    daemon.kill()
-                    daemon.wait(timeout=5)
+                    listener = read_ready(daemon)
+                    rows = []
+                    for view_index, (view, source_ip) in enumerate(view_addresses.items()):
+                        peer = peers[view]
+                        with socket.socket(type=socket.SOCK_DGRAM) as client:
+                            client.bind((source_ip, 0))
+                            client.settimeout(2)
+                            exchange(client, listener, POSITIVE, 1 + view_index * 2)
+                            exchange(client, listener, NEGATIVE, 2 + view_index * 2)
+                            before, errors = peer.snapshot()
+                            if errors or before != {POSITIVE: 1, NEGATIVE: 1}:
+                                raise ValueError(f"{view} warm-up peer observations differ: {before}, {errors}")
+                            for name_index, name in enumerate((POSITIVE, NEGATIVE)):
+                first_id = 5 + name_index * (arguments.queries + 1)
+                                rows.append(run_row(
+                                    peer, client, listener, name, view, arguments.queries, first_id,
+                                    arguments.inject_peer_query and view_index == 0 and name_index == 0))
+                    print(json.dumps({"schema": 2, "case": "S15-IO-001",
+                                      "binary_sha256": binary_sha256,
+                                      "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                                      "views": list(view_addresses), "rows": rows}, sort_keys=True))
+                finally:
+                    daemon.terminate()
+                    try:
+                        daemon.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        daemon.kill()
+                        daemon.wait(timeout=5)
     finally:
-        peer.close()
+        for peer in peers.values():
+            peer.close()
 
 
 if __name__ == "__main__":

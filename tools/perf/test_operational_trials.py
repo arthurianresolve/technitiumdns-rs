@@ -18,18 +18,37 @@ class OperationalTests(unittest.TestCase):
     def test_warm_cache_report_requires_both_zero_peer_rows_and_same_binary(self):
         names = ("positive.cache.example", "negative.cache.example")
         counts = dict.fromkeys(names, 1)
-        report = {"case": "S15-IO-001", "binary_sha256": "candidate",
-                  "rows": [dict(name=name, warm_queries=100, elapsed_ns=1000,
-                                  peer_before=counts.copy(), peer_after=counts.copy()) for name in names]}
+        rows = []
+        for index, name in enumerate(names):
+            samples = [dict(query_id=3 + index * 101 + offset, elapsed_ns=10,
+                            remaining_ttl=60 - offset // 2, view="default", transport="udp",
+                            binary_sha256="candidate", peer_before=counts.copy(),
+                            peer_after=counts.copy()) for offset in range(100)]
+            rows.append(dict(name=name, warm_queries=100, elapsed_ns=1000, view="default",
+                             transport="udp", binary_sha256="candidate",
+                             peer_before=counts.copy(), peer_after=counts.copy(), samples=samples))
+        report = {"schema": 2, "case": "S15-IO-001", "binary_sha256": "candidate", "rows": rows}
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "warm.json"
             path.write_text(json.dumps(report))
             self.assertEqual(warm_cache_report(path, "candidate"), report)
             with self.assertRaisesRegex(ValueError, "identity"):
                 warm_cache_report(path, "other")
-            report["rows"][1]["peer_after"][names[1]] = 2
+            report["rows"][1]["samples"][51]["peer_after"][names[1]] = 2
             path.write_text(json.dumps(report))
-            with self.assertRaisesRegex(ValueError, "row differs"):
+            with self.assertRaisesRegex(ValueError, "interval differs"):
+                warm_cache_report(path, "candidate")
+
+            report["rows"][1]["samples"][51]["peer_after"] = counts.copy()
+            report["rows"][0]["samples"][20]["remaining_ttl"] = 61
+            path.write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "interval differs"):
+                warm_cache_report(path, "candidate")
+
+            report["rows"][0]["samples"][20]["remaining_ttl"] = 50
+            report["rows"][0]["samples"][21]["remaining_ttl"] = 55
+            path.write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "TTL increased"):
                 warm_cache_report(path, "candidate")
 
     def test_swapped_identity_owner_and_truncation(self):

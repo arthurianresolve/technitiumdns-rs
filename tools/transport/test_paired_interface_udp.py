@@ -13,6 +13,7 @@ class PairedInterfaceUdpTests(unittest.TestCase):
     def setUp(self):
         self.report = json.loads(evidence.DEFAULT_REPORT.read_bytes())
         self.current_report = json.loads(evidence.CURRENT_REPORT.read_bytes())
+        self.requalified_report = json.loads(evidence.REQUALIFIED_REPORT.read_bytes())
 
     def test_submitted_report_passes(self):
         evidence.load_pinned_report(evidence.DEFAULT_REPORT)
@@ -54,6 +55,15 @@ class PairedInterfaceUdpTests(unittest.TestCase):
 
     def test_current_source_report_is_exactly_pinned(self):
         evidence.load_pinned_report(evidence.CURRENT_REPORT)
+
+    def test_latest_source_report_is_exactly_pinned(self):
+        evidence.load_pinned_report(evidence.REQUALIFIED_REPORT)
+
+    def test_latest_source_report_binds_its_build_identity(self):
+        altered = copy.deepcopy(self.requalified_report)
+        altered['candidate']['build']['lockfile_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'current Rust runtime or build identity'):
+            evidence.validate_report(altered)
 
     def test_current_rust_lockfile_and_toolchain_build_identity_is_fixed(self):
         altered = copy.deepcopy(self.current_report)

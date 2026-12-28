@@ -17,6 +17,23 @@ replies, despite the pinned original's observed alternate source endpoints.
 | --- | --- | ---: | --- | --- | --- | ---: |
 | Historical `4d2ce2237dcda3bdd6945cf9199446c1de097505` | `b9d0e770839f0d5eb65f449ce8fc78cf0680d46c9effd8af62b6061eef313d62` | 16/16 | 8/8 exact | `fe80::53` 7/8; `fe80::f830:f1ff:fe7e:500d` 1/8 | all 8 ephemeral; all 8 retained receiving scope | 8 total |
 | Current `b044931fd6912fa75f27f77ed92fe4e980f9dc65` | `d9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5` | 16/16 | 8/8 exact | `fe80::53` 5/8; alternate link-local addresses 3/8 | all 8 ephemeral; all 8 retained receiving scope | 8 total |
+| Rust requalification `0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee` (retained C# observations from `b044931f`) | `114de8123f45bfb5f22fd5f2935feb9e7a727cb4715e362beaab3401bf6302a6` | 16/16 | retained C# observations: 8/8 exact | retained C# observations: `fe80::53` 5/8; alternate link-local addresses 3/8 | retained C# observations: all 8 ephemeral and all 8 scoped | retained C# observations: 8 total |
+
+## Current Rust-source requalification at `0ffdc971`
+
+Two fresh Rust repetitions use the locked Rust 1.99.1 default-feature daemon
+from candidate `0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee`. The new
+[source-pinned report](multi-interface-udp/paired-interface-report-current-0ffdc971.json)
+compares those runs with the two retained pinned-original runs from the
+`b044931f` current cohort; it does not claim that the C# actor was recaptured.
+All 16 client-facing DNS response pairs match. Rust preserved all 16 queried
+reply endpoints, including all eight link-local IPv6 address, port and scope
+tuples. The retained original observations still show five `fe80::53`
+addresses and three alternate link-local addresses, ephemeral ports for all
+eight IPv6 replies, and four unscoped-bind failures in each IPv6 phase. The
+new report pins the candidate build and raw digests and keeps the address
+variation unexplained. It adds current-source functional evidence only; the
+independent decision, MC/DC review and S03 acceptance remain open.
 
 The current cohort's alternate addresses are `fe80::e005:ffff:fe47:1073`
 once and `fe80::d831:a1ff:fe30:32e` twice. The historical and current source

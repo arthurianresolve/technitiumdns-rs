@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REPORT = ROOT / 'evidence/s03/multi-interface-udp/paired-interface-report.json'
 CURRENT_REPORT = ROOT / 'evidence/s03/multi-interface-udp/paired-interface-report-current.json'
+REQUALIFIED_REPORT = ROOT / 'evidence/s03/multi-interface-udp/paired-interface-report-current-0ffdc971.json'
 RAW_NAMES = ('reference-a', 'reference-b', 'rust-a', 'rust-b')
 PORT = 54053
 NETWORKS = ('192.0.2', '198.51.100')
@@ -21,12 +22,24 @@ HISTORICAL_CANDIDATE_COMMIT = '4d2ce2237dcda3bdd6945cf9199446c1de097505'
 HISTORICAL_CANDIDATE_SHA256 = 'b9d0e770839f0d5eb65f449ce8fc78cf0680d46c9effd8af62b6061eef313d62'
 CURRENT_CANDIDATE_COMMIT = 'b044931fd6912fa75f27f77ed92fe4e980f9dc65'
 CURRENT_CANDIDATE_SHA256 = 'd9537bb8528918195d68447c384214d6f0c22e0d363f3081afa9e627c69ffea5'
+REQUALIFIED_CANDIDATE_COMMIT = '0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee'
+REQUALIFIED_CANDIDATE_SHA256 = '114de8123f45bfb5f22fd5f2935feb9e7a727cb4715e362beaab3401bf6302a6'
 CURRENT_RUST_BUILD = {
     'cargo': 'cargo 1.99.1 (5f94df478 2026-08-27)',
     'command': 'cargo +1.99.1 build --locked --offline --bin tdnsd',
     'environment': {'CARGO_INCREMENTAL': '0', 'CARGO_PROFILE_DEV_DEBUG': '0'},
     'features': ['default'],
     'lockfile_sha256': '91500218b9fb880948ab4d3c598e52346946ca56e207fc694046b3461127fc4a',
+    'profile': 'dev; unoptimized; debug information disabled',
+    'rustc': 'rustc 1.99.1 (58cf8f9c3 2026-10-13)',
+    'target': 'x86_64-unknown-linux-gnu',
+}
+REQUALIFIED_RUST_BUILD = {
+    'cargo': 'cargo 1.99.1 (5f94df478 2026-08-27)',
+    'command': 'cargo +1.99.1 build --locked --offline --bin tdnsd',
+    'environment': {'CARGO_INCREMENTAL': '0', 'CARGO_PROFILE_DEV_DEBUG': '0'},
+    'features': ['default'],
+    'lockfile_sha256': '779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a',
     'profile': 'dev; unoptimized; debug information disabled',
     'rustc': 'rustc 1.99.1 (58cf8f9c3 2026-10-13)',
     'target': 'x86_64-unknown-linux-gnu',
@@ -51,6 +64,7 @@ http_rejected
 REPORT_DIGESTS = {
     DEFAULT_REPORT.name: HISTORICAL_REPORT_SHA256,
     CURRENT_REPORT.name: '4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139',
+    REQUALIFIED_REPORT.name: 'eb6ea29fa333786ebc79d9c0967e56b6871240b207e81b89107eb9fe5923a307',
 }
 
 
@@ -390,8 +404,12 @@ def build_report(raw_dir, reference_probe=None, candidate_commit=None):
         'binary_sha256': next(iter(rust_binary_hashes)),
         'commit': candidate_commit or HISTORICAL_CANDIDATE_COMMIT,
     }
-    if candidate['commit'] == CURRENT_CANDIDATE_COMMIT:
-        candidate['build'] = CURRENT_RUST_BUILD
+    builds = {
+        CURRENT_CANDIDATE_COMMIT: CURRENT_RUST_BUILD,
+        REQUALIFIED_CANDIDATE_COMMIT: REQUALIFIED_RUST_BUILD,
+    }
+    if candidate['commit'] in builds:
+        candidate['build'] = builds[candidate['commit']]
     reference = load_manifest()
     for name, raw in raw_records.items():
         if raw['actor'] != 'reference':
@@ -491,7 +509,8 @@ def validate_report(report):
     require(report.get('reference') == expected_reference, 'pinned C# identities differ from the S00 manifest')
     candidate = report.get('candidate', {})
     require(candidate.get('commit') in {HISTORICAL_CANDIDATE_COMMIT,
-                                        CURRENT_CANDIDATE_COMMIT} and
+                                        CURRENT_CANDIDATE_COMMIT,
+                                        REQUALIFIED_CANDIDATE_COMMIT} and
             isinstance(candidate.get('binary_sha256'), str),
             'Rust candidate identity is not a recorded Q045 candidate')
     is_historical = candidate['commit'] == HISTORICAL_CANDIDATE_COMMIT
@@ -504,9 +523,13 @@ def validate_report(report):
         require('capture_provenance' not in report,
                 'historical report unexpectedly claims capture provenance')
     else:
-        require(candidate == {'binary_sha256': CURRENT_CANDIDATE_SHA256,
-                              'commit': CURRENT_CANDIDATE_COMMIT,
-                              'build': CURRENT_RUST_BUILD},
+        expected_candidate = {
+            CURRENT_CANDIDATE_COMMIT: (CURRENT_CANDIDATE_SHA256, CURRENT_RUST_BUILD),
+            REQUALIFIED_CANDIDATE_COMMIT: (REQUALIFIED_CANDIDATE_SHA256, REQUALIFIED_RUST_BUILD),
+        }
+        binary_sha256, build = expected_candidate[candidate['commit']]
+        require(candidate == {'binary_sha256': binary_sha256,
+                              'commit': candidate['commit'], 'build': build},
                 'current Rust runtime or build identity differs')
         require('capture_harness_sha256' not in report,
                 'current report uses an incomplete capture identity')
