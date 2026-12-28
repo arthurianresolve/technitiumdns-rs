@@ -1,5 +1,7 @@
 """Pair new Rust route measurements with the independently captured original controls."""
 
+from functools import lru_cache
+import ipaddress
 import json
 
 from paired_rust_reports import candidates, pinned_replay
@@ -7,6 +9,19 @@ from replay_resolver_service import require
 
 
 POSITIONS = ('default', 'conditional', 'native')
+
+
+@lru_cache(maxsize=256, typed=True)
+def network(address, prefix):
+    """Project a client address onto its selected ECS prefix."""
+    require(type(prefix) is int, 'ECS prefix must be an integer')
+    return str(ipaddress.ip_network((address, prefix), strict=False))
+
+
+@lru_cache(maxsize=256, typed=True)
+def retained_network(scope):
+    """Require a canonical network for a recorded private cache scope."""
+    return str(ipaddress.ip_network(scope))
 
 
 def route_reports(folder, digests, *, require_current=True, legacy=True):

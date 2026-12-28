@@ -13,6 +13,16 @@ The S05 follow-up scope includes the registry itself. The report identifies
 a committed change limited to that campaign's own baseline separately.
 Changes to any other registry data and local edits still trigger a check.
 
+With the 28 campaigns at `bcacabf4`, sharing Git scans across input scopes
+reduced Git calls from 39 to 13 for committed inputs and from 94 to 16
+including local changes. Both implementations returned identical reports
+on the same checkout. Across four alternating local pairs after warm-up,
+median times fell from 175 to 65 ms and from 883 to 147 ms, respectively.
+The isolated `FreshnessTests` cases took 1.171 s before and 0.822 s after
+sharing a seed repository, including interpreter startup and a new rename
+control. Each test still uses a private copy. These shared-host diagnostics
+provide no Q042 target credit.
+
 - The [S02 refresh](../s02/decisions-856e2d6f.json) reproduced all 13 case
   outcomes and branch vectors after the TTL guards moved to lines 103 and
   109. The historical records retain lines 85 and 91.

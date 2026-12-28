@@ -5,6 +5,7 @@ import json
 
 from absent_peer_ecs_views_case import ROOT, INPUT, load_spec, source_paths
 from replay_resolver_service import require
+from ecs_capture_slot import ecs_slot
 from ecs_route_reports import paired_comparison, validated_routes
 from reviewed_evidence import verify_group
 import verify_short_source_views as views
@@ -71,6 +72,7 @@ def compare_parent(records):
                 note='independent fresh fixture keys and wire hashes retained; no scope rewriting')
 
 
+@ecs_slot()
 def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'parent-comparison.json'] + [folder / f'{role}-{position}.json'
         for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]

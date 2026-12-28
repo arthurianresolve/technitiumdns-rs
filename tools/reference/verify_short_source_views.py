@@ -9,6 +9,7 @@ from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
+from ecs_capture_slot import ecs_slot
 from ecs_route_reports import paired_comparison, validated_routes
 from reviewed_evidence import verify_group
 from short_source_views_case import ROOT, INPUT, app_identity, load_spec, profiles, runner_source, source_paths, workload
@@ -300,6 +301,7 @@ def comparison(records, *, spec=None):
                 original_public_ecs_leaf_queries=0, rust_public_ecs_leaf_queries=480, approval='pending independent review')
 
 
+@ecs_slot()
 def verify(folder=FOLDER, *, require_current=True):
     paths = [folder / 'inputs.json', folder / 'original-parent.json'] + [folder / f'{role}-{position}.json'
         for role in ('original', 'stock', 'observer') for position in load_spec()['positions']]

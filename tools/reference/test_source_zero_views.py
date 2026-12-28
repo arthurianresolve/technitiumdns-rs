@@ -3,6 +3,7 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
 
 from runtime_test_fixture import verify_routes
 import verify_source_zero_views as evidence
@@ -23,6 +24,16 @@ class SourceZeroViewControls(unittest.TestCase):
 
     def spec(self, row):
         return evidence.case.workload(evidence.case.load_spec(), row['family'], row['kind'])
+
+    def test_query_inputs_are_shared_only_within_one_validation(self):
+        record = self.records['stock', 'default']
+        frozen = evidence.case.load_spec()
+        with patch.object(evidence.case, 'query_wire', wraps=evidence.case.query_wire) as wire:
+            evidence.validate(record, 'stock', 'default', require_current=False)
+            self.assertEqual(wire.call_count, len(frozen['families']) * len(frozen['kinds']) * 16)
+        with patch.object(evidence.case, 'query_wire', return_value=b'wrong'):
+            with self.assertRaisesRegex(ValueError, 'inputs or work'):
+                evidence.validate(record, 'stock', 'default', require_current=False)
 
     def test_complete_source_bound_matrix_and_both_independent_original_primitives(self):
         self.assertEqual(evidence.verify(require_current=False), 2344)

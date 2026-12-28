@@ -44,3 +44,45 @@ encrypted ECS profiles and role-specific build receipts.
 Run `python3 -B tools/reference/verify_s05_followups.py` from the repository
 root. The [adjudication queue](COMPATIBILITY-ADJUDICATION.md) retains
 differences in ECS disclosure, peer work, DO and cached state for review.
+
+## Running captures under load
+
+The [earlier incomplete schedules](ECS-ROUTE-REPLAY-A7330B6F.md#capture-failures-and-correction)
+included concurrent view captures and a verifier running during severe
+memory pressure. The [exporter](../../tools/reference/export_ecs_route_replay.py)
+now takes an exclusive [Linux file lock](../../tools/reference/ecs_capture_slot.py)
+for the six captures. Raw audits and the four large view verifiers take a
+shared lock. The lock coordinates checkouts using the same home directory.
+Direct collector invocations and unrelated workloads can still compete
+with a capture.
+
+Serial capture remains the default. Add `--parallel-roles` to `--capture`
+to run stock and observer together at each position on non-view schedules.
+All view schedules keep one collector at a time, including the four-worker
+source-zero schedule. Before starting a collector or pair, the exporter
+checks Linux memory pressure when available. It waits up to 60 seconds
+if the ten-second average of full stalls reaches 1%. Persistent pressure
+stops the run before the next launch. These are local scheduling choices.
+The 3-second readiness, 5-second receive, 4-second shutdown and 25-second
+worker limits are unchanged. A failure leaves private logs and stops
+export. Repeat the entire schedule in a new directory.
+
+In one local pair on the same `0ffdc971` builds, source-zero routes took
+146.362 seconds serially and 91.034 seconds with parallel roles, including
+raw audit. Both runs passed all 192 Rust trials and reproduced the frozen
+[comparison](source-zero-routes/comparison.json) with 96 original controls.
+A further parallel run with the view verifier launched concurrently took
+89.257 seconds. The verifier reported contention, waited for capture to
+finish and then passed. All 192 Rust trials again passed raw audit and
+matched the same comparison. The [admission tests](../../tools/reference/test_ecs_capture_slot.py)
+cover conflicting jobs and release after failure. The [capture tests](../../tools/reference/test_capture_ecs_route_replay.py)
+also exercise simulated persistent pressure. These timings describe one
+schedule on a shared host. The original host-wide pressure was not recreated.
+
+For the 2,344-process source-zero view replay, Python profiling before and
+after reuse of network projections and per-report query digests showed
+163,200 and 12 network parses, respectively. Scheduled query encodings
+fell from 36,864 to 2,304. Each validation still reconstructs its inputs.
+The [scope checks](../../tools/reference/test_ecs_route_reports.py) reject
+noncanonical retained networks and the [query control](../../tools/reference/test_source_zero_views.py)
+rejects altered wire inputs on a subsequent validation.

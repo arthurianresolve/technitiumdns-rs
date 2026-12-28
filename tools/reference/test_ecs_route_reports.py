@@ -7,8 +7,22 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ecs_route_reports import POSITIONS, paired_comparison, paired_witnesses, validated_routes
+from ecs_route_reports import POSITIONS, network, paired_comparison, paired_witnesses, retained_network, validated_routes
 from export_ecs_route_replay import audit_records, export, validate_export_fields
+
+
+class NetworkTests(unittest.TestCase):
+    def test_projected_clients_do_not_relax_retained_scope_checks(self):
+        self.assertEqual(network('192.0.2.7', 24), '192.0.2.0/24')
+        self.assertEqual(retained_network('192.0.2.0/24'), '192.0.2.0/24')
+        with self.assertRaises(ValueError):
+            retained_network('192.0.2.7/24')
+
+    def test_cached_prefix_requires_an_integer(self):
+        self.assertEqual(network('2001:db8::1', 1), '::/1')
+        for prefix in (True, 1.0, '1'):
+            with self.subTest(prefix=prefix), self.assertRaisesRegex(ValueError, 'integer'):
+                network('2001:db8::1', prefix)
 
 
 class RouteReplayTests(unittest.TestCase):
