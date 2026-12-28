@@ -1,5 +1,54 @@
 # Requalification checkpoint
 
+## Current replay
+
+The [input report at `4633f709`](campaign-freshness-4633f709.json) records 25 of 28 campaigns with
+unchanged inputs. Each of the 25 passed its own checker. Runtime trees
+match `0ffdc971`. Later producer commits identify changes to the harnesses
+and evidence. A passing checker does not confer independent approval.
+
+- The [S02 refresh](../s02/decisions-856e2d6f.json) reproduced all 13 case
+  outcomes and branch vectors after the TTL guards moved to lines 103 and
+  109. The historical records retain lines 85 and 91.
+- [S03](../s03/current-refresh-0ffdc971/README.md) includes the rebuilt
+  inventory, listener, admission, HTTP, receive, release, TLS and quiescence
+  runs. [MI-006](../s03/udp-boundaries/requalification-1ae0e49c/README.md)
+  adds 109 unsigned and six signed socket cases plus 110,000 fuzz executions.
+  [S04](../s04/policy-1ae0e49c/README.md) covers 32 policy and 18 feed cases.
+- [Integrated forwarding](../s05/integrated-forwarder-0ffdc971/README.md)
+  passed all 62 release tests. The companion checks cover [26 waiter processes](../s05/native-waiter-lifecycle-1a97c394/report.json),
+  [32 deadline processes](../s05/waiter-deadlines-fc809037/report.json),
+  [56 retry processes](../s05/waiter-retry-deadlines-17dca879/README.md),
+  [eight admission daemons](../s05/admission-cache-0ffdc971/report.json),
+  [13 cache schedules](../s05/cache-state-0ffdc971/report.json),
+  [eight maintenance processes](../s05/cache-maintenance-1ae0e49c/report.json),
+  [eight DoQ daemons](../s05/doq-views-1ae0e49c/report.json),
+  [38 routing daemons](../s06/native-integration-1ae0e49c/report.json) and
+  [ten index runs](../s05/forwarding-index-1ae0e49c/README.md).
+- [Adaptive health](../s05/adaptive-health-regressions-0ffdc971.json),
+  [authority handoff](../s06/authority-handoff/README.md),
+  [denial handoff](../s05/denial-handoff/README.md) and
+  [child completion](../s05/insecure-child-control/README.md) passed their
+  source checks. Seven [Q040 scope gaps](../s05/RFC8198-REVIEW.md#remaining-scope-gaps)
+  still require new runtime capabilities.
+
+The last full verifier run passed S02 and stopped on the old zero-cap ECS
+source binding. Replaying the affected verifier sections with the new
+[zero-cap pair](../s05/resolver-ecs-cap-zero-native-a15ba75-pair.json),
+[unsolicited ECS pair](../s05/resolver-iterative-unsolicited-ecs-native-a15ba75-pair.json)
+and [minimized NS runs](../s05/resolver-iterative-nxdomain-a15ba75-a.json)
+passed. The latter covered 36 scenarios twice and 360 replies. The shared
+verifier changed only to add those three cohorts after the 25 individual
+campaign checks. Their checkers and runtime inputs stayed unchanged.
+
+### Outstanding qualification
+
+The [S05 diagnostic](../../tools/reference/verify_s05_followups.py) passed
+four checks and rejected 39 for runtime-source drift. The rejected reports
+supply no current observations. The [Q042 plan](../performance/q042-qualification-plan.json)
+keeps shared-host history diagnostic and lists six missing target inputs.
+The integrated gate and independent review remain open.
+
 ## Historical forwarding run at `b739d05e`
 
 All 62 release tests in [forwarding_config](../../crates/tdnsd/tests/forwarding_config.rs)
@@ -21,9 +70,8 @@ unshare -Urn sh -ec 'ip link set lo up
 The test executable had SHA-256 `48d5eff0377dc8aa57554a05107127e7e0b516d49672208f9a541a08e16a56a4`.
 The daemon had SHA-256 `9430c737724ab5fb0312cebe739527c09d8ef40111ac9c6efd962a9c50aec295`.
 The [integrated campaign](../s05/integrated-forwarder-68857437/README.md)
-remains stale against the later Q046 resolver change at `8bba0df4`; stock,
-observer, signed and peer runs must be refreshed before that campaign can
-count for the merged candidate. The separate
+became stale after the Q046 resolver change at `8bba0df4`. The current
+replay above supersedes this earlier source check. The separate
 [S05 diagnostics](../../tools/reference/verify_s05_followups.py) passed the
 original waiter lifecycle check and rejected 42 checks for runtime source
 drift. Those are source mismatches; the rejected captures add no new DNS
@@ -44,10 +92,8 @@ The test executable SHA-256 was
 `1148140b64f27bd98ee5d688d42cfb377e17e936c67f1ee45fcf0d405e3a7b4a` and the
 release daemon SHA-256 was
 `fa185608dedacb7e6bdeaf1c52e747014d8a615a2c8f9bc5b3dd91d40fdd6431`.
-This verifies the current integration test suite, including
-`S05-SHARING-001`; it does not refresh the broader integrated campaign's
-stock, observer, signed, peer and original-comparison captures. Its source
-binding remains stale, and independent review remains open.
+This standalone run includes `S05-SHARING-001`. The broader integrated
+campaign was subsequently repeated on the same runtime.
 
 ## Current Q046 pair at `8bba0df4`
 
@@ -65,8 +111,8 @@ The [committed-input freshness report](campaign-freshness-d88a15b5.json)
 records all 28 separately registered campaigns as requiring requalification
 at merged source tip `d88a15b5`; Q046 is not separately registered. The
 offline Q046 verifier rebuilds the comparison from both committed captures and rejects stale
-candidate source inputs. The broader verifier still stops at the older
-integrated-forwarder capture whose runtime binding differs.
+candidate source inputs. At that checkpoint the broader verifier stopped at the older
+integrated-forwarder capture. The refreshed comparison now passes.
 Independent review, unmeasured resource owners, decision coverage and S01
 acceptance remain open.
 

@@ -8,38 +8,28 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At merged source tip `d88a15b5`, the
-[current Q046 pair](material-improvements/q046-ownership-follow-up.md) matched
-all 13 mapped fields across two current-source Rust captures and
-retained pinned-original observations from source `68857437`. The Q046
-candidate source remains `8bba0df4`; the merge adds no Q046 runtime input
-changes. The comparator rejected 25 candidate and 14 original controls. A Q046
-regression also proves pool drop
-aborts a recorded worker after flight-registry poisoning. The broader evidence
-verifier passes Q046, then stops at the older
-[integrated-forwarder replay](s05/integrated-forwarder-68857437/README.md)
-because its runtime source no longer matches the current candidate. The
-62-test `forwarding_config` release run passed at `0ffdc971`; later commits
-changed only evidence and capture tooling, not the daemon or integration-test
-sources. The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-forwarding-release-suite-at-0ffdc971)
-records its executable digests and limits. The
-[freshness report](material-improvements/campaign-freshness-d88a15b5.json)
-flags all 28 registered campaigns for requalification; Q046 is an unregistered
-paired comparison. Independent review, unmeasured resource owners, decision
-coverage and S01 acceptance remain open.
-The [denial handoff](s05/denial-handoff/README.md) was repeated at `a0ed595b`,
-with 52 fresh daemons, 142 resolver replies, 142 authority controls and 442
-physical exchanges. The separate [insecure-child control](s05/insecure-child-control/README.md)
-adds eight fresh daemons, 40 resolver replies, 40 authority controls and 104
-exchanges, covering complete iterative lookup and checked/CD isolation. Its
-[verification record](s05/insecure-child-control/verification.json) records
-1,149 passing workspace tests, zero failures, 16 explicit ignores and 80
-focused evidence and observer tests. Historical cohorts keep their original identities;
-bare-referral disposition, original comparisons and independent review remain
-open. See the
-[checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) for the latest
-completed captures, excluded VM108 attempts and remaining gaps. The results
-below describe their recorded revisions, not the merged candidate.
+The [input report at `4633f709`](material-improvements/campaign-freshness-4633f709.json) records
+25 of 28 campaigns with unchanged inputs after replay. The three remaining
+campaigns cover additional S05 comparisons and the two Q042 performance
+records. The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
+lists the source revisions, verification limits and outstanding checks.
+
+The [integrated forwarder](s05/integrated-forwarder-0ffdc971/README.md)
+passed 62 release tests and the signed, peer and observer checks.
+The [retry campaign](s05/waiter-retry-deadlines-17dca879/README.md)
+matched all 56 paired reply hashes. The [Q040 controls](s05/denial-handoff/README.md)
+now cover both NSEC3 iteration thresholds. Three differences and seven
+scope gaps remain open. The [insecure-child control](s05/insecure-child-control/README.md)
+checks complete iterative resolution separately from the bare referral.
+
+The [Q046 comparison](material-improvements/q046-ownership-follow-up.md)
+is separate from the registry. All 13 mapped fields matched across two Rust
+captures at `8bba0df4` and the retained original observations from `68857437`.
+The comparator rejected 25 candidate and 14 original controls. Independent
+review, unmeasured resource owners, decision coverage and S01 acceptance
+remain open.
+
+## Earlier verification results
 
 At `ba9cdf55`, the [integrated verifier](../tools/reference/verify_evidence.py)
 passed through S07 transfer checks, including **1,363 reference tests**.
@@ -114,7 +104,7 @@ retain their earlier runtime identities.
 
 At the `30517c65` snapshot, all 17 registered campaigns passed their
 individual checks: the registry tracked fifteen shared campaigns and two
-standalone harnesses. The current registry has 18 campaigns; each capture
+standalone harnesses. The registry later expanded to 18 campaigns. Each capture
 retains its producer identity.
 [Additional S05 replays](s05/RUNTIME-REPLAY-06127C1F.md) cover stale
 referrals, ECS, iterative negative responses and DNSSEC peers. The
