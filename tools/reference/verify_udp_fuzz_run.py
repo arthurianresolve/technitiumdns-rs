@@ -17,9 +17,17 @@ DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-a4cabdf6/fu
 INPUTS = (
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'fuzz/Cargo.toml',
     'fuzz/Cargo.lock', 'fuzz/fuzz_targets/udp_response_budget.rs',
-    'fuzz/udp-budget.tsv', 'fuzz/seed_corpus.py', 'fuzz/udp_budget_cases.py',
+    'fuzz/udp-budget.tsv', 'fuzz/udp-response-budget-dnssec.tsv',
+    'fuzz/seed_corpus.py', 'fuzz/udp_budget_cases.py',
+    'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire',
+    'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire',
 )
 REGRESSION_INPUT = 'fuzz/udp-response-budget-regressions.tsv'
+DNSSEC_MANIFEST = 'fuzz/udp-response-budget-dnssec.tsv'
+DNSSEC_FIXTURES = (
+    'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire',
+    'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire',
+)
 RUNS = (
     ('msrv', '1.99.1', 'none', 10000,
      'CARGO_BUILD_JOBS=1 cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget <synthetic-corpus> -- -runs=10000 -max_len=8192 -seed=20261221'),
@@ -74,9 +82,10 @@ def corpus_summary(data):
     }
 
 
-def regression_corpus_summary(data):
+def regression_corpus_summary(data, dnssec_manifest, dnssec_fixtures):
     names = set()
     sizes = []
+    material = []
     for line in data.decode('ascii').splitlines():
         fields = line.split('\t')
         require(len(fields) == 2, 'retained regression seed row shape differs')
@@ -102,11 +111,59 @@ def regression_corpus_summary(data):
         kind = struct.unpack_from('!H', wire, offset)[0]
         require(kind in (64, 65), 'retained regression is not SVCB or HTTPS')
         sizes.append(len(seed))
-    require(len(sizes) == 3, 'retained regression corpus does not contain three seeds')
+        material.append((name, seed))
+
+    expected_dnssec = {
+        'mldsa44-dnskey': 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire',
+        'mldsa44-signed-a': 'vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire',
+    }
+    if dnssec_manifest is None:
+        require(len(sizes) == 3, 'retained regression corpus does not contain three seeds')
+        return {
+            'cases': len(sizes), 'bytes': sum(sizes),
+            'minimum_case_bytes': min(sizes), 'maximum_case_bytes': max(sizes),
+            'fixture_sha256': sha(data),
+        }
+
+    dnssec_rows = dnssec_manifest.decode('ascii').splitlines()
+    require(len(dnssec_rows) == len(expected_dnssec),
+            'DNSSEC UDP regression manifest does not contain two fixtures')
+    for line in dnssec_rows:
+        fields = line.split('\t')
+        require(len(fields) == 2, 'DNSSEC UDP regression row shape differs')
+        name, path = fields
+        require(expected_dnssec.get(name) == path and name not in names,
+                'DNSSEC UDP regression identity differs')
+        names.add(name)
+        wire = dnssec_fixtures.get(path)
+        require(isinstance(wire, bytes) and 1232 < len(wire) <= 8192,
+                f'{name}: signed fixture size differs')
+        require(len(wire) >= 17 and struct.unpack_from('!H', wire, 2)[0] & 0x8000,
+                f'{name}: fixture is not a DNS response')
+        questions, answers = struct.unpack_from('!2H', wire, 4)
+        require(questions == 1 and answers >= 2, f'{name}: signed response sections differ')
+        offset = 12
+        while offset < len(wire) and wire[offset] != 0:
+            length = wire[offset]
+            require(length <= 63 and offset + length < len(wire),
+                    f'{name}: malformed DNSSEC question name')
+            offset += length + 1
+        require(offset + 5 <= len(wire), f'{name}: DNSSEC question is truncated')
+        kind = struct.unpack_from('!H', wire, offset + 1)[0]
+        require(kind == (48 if name.endswith('dnskey') else 1),
+                f'{name}: DNSSEC question type differs')
+        seed = b'\x01\x04\xd0\x04\xd0' + wire
+        sizes.append(len(seed))
+        material.append((name, seed))
+
+    require(len(sizes) == 5, 'UDP response regression corpus does not contain five seeds')
+    digest = hashlib.sha256()
+    for name, seed in sorted(material):
+        digest.update(name.encode('ascii') + b'\0' + seed)
     return {
         'cases': len(sizes), 'bytes': sum(sizes),
         'minimum_case_bytes': min(sizes), 'maximum_case_bytes': max(sizes),
-        'fixture_sha256': sha(data),
+        'fixture_sha256': digest.hexdigest(),
     }
 
 
@@ -120,7 +177,17 @@ def verify(report, *, root=ROOT, artifacts=None):
             'fuzz source commit is invalid')
     subprocess.check_output(['git', 'rev-parse', '--verify', f'{commit}^{{commit}}'], cwd=root)
 
-    expected_inputs = {path: sha(git_blob(root, commit, path)) for path in INPUTS}
+    has_dnssec_manifest = optional_git_blob(root, commit, DNSSEC_MANIFEST) is not None
+    expected_inputs = {}
+    for path in INPUTS:
+        if path in DNSSEC_FIXTURES and not has_dnssec_manifest:
+            continue
+        blob = optional_git_blob(root, commit, path)
+        if blob is None:
+            require(path in {DNSSEC_MANIFEST, *DNSSEC_FIXTURES},
+                    f'fuzz source input is missing: {path}')
+            continue
+        expected_inputs[path] = sha(blob)
     regression_data = optional_git_blob(root, commit, REGRESSION_INPUT)
     if regression_data is not None:
         expected_inputs[REGRESSION_INPUT] = sha(regression_data)
@@ -141,7 +208,14 @@ def verify(report, *, root=ROOT, artifacts=None):
                 'report names retained regression seeds absent from its source commit')
         regressions = {'cases': 0}
     else:
-        regressions = regression_corpus_summary(regression_data)
+        dnssec_manifest = optional_git_blob(root, commit, DNSSEC_MANIFEST)
+        dnssec_fixtures = (
+            {path: git_blob(root, commit, path) for path in DNSSEC_FIXTURES}
+            if dnssec_manifest is not None else {}
+        )
+        regressions = regression_corpus_summary(
+            regression_data, dnssec_manifest, dnssec_fixtures
+        )
         require(report.get('regression_corpus') == regressions,
                 'retained regression seed corpus identity or size differs')
     require(report.get('host') == 'x86_64-unknown-linux-gnu' and

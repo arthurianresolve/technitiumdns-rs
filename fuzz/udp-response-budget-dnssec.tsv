@@ -1,0 +1,2 @@
+mldsa44-dnskey	vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire
+mldsa44-signed-a	vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire

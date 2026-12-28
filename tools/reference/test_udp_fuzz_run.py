@@ -5,11 +5,14 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
 from verify_udp_fuzz_run import (
     DEFAULT_REPORT,
+    DNSSEC_FIXTURES,
+    DNSSEC_MANIFEST,
     INPUTS,
     REGRESSION_INPUT,
     ROOT,
@@ -19,6 +22,8 @@ from verify_udp_fuzz_run import (
     sha,
     verify,
 )
+
+sys.path.insert(0, str(ROOT / 'fuzz'))
 
 
 class UdpFuzzRunTests(unittest.TestCase):
@@ -32,6 +37,32 @@ class UdpFuzzRunTests(unittest.TestCase):
         self.assertEqual(result['regression_seed_cases'], 3)
         self.assertEqual(result['executions'], 110000)
         self.assertEqual(result['qualification_credit'], 0)
+
+    def test_signed_dnssec_fuzz_seeds_match_the_manifest_and_verifier(self):
+        from udp_budget_cases import udp_response_dnssec_seeds
+
+        manifest = (ROOT / DNSSEC_MANIFEST).read_bytes()
+        fixtures = {path: (ROOT / path).read_bytes() for path in DNSSEC_FIXTURES}
+        generated = dict(udp_response_dnssec_seeds())
+        self.assertEqual(set(generated), {'mldsa44-dnskey', 'mldsa44-signed-a'})
+        for line in manifest.decode('ascii').splitlines():
+            name, path = line.split('\t')
+            self.assertEqual(generated[name], b'\x01\x04\xd0\x04\xd0' + fixtures[path])
+
+        summary = regression_corpus_summary(
+            (ROOT / REGRESSION_INPUT).read_bytes(), manifest, fixtures
+        )
+        self.assertEqual(summary['cases'], 5)
+        self.assertEqual(summary['bytes'], 3 * 981 + sum(len(seed) for seed in generated.values()))
+
+    def test_duplicate_dnssec_manifest_entry_is_rejected(self):
+        manifest = (ROOT / DNSSEC_MANIFEST).read_bytes()
+        first = manifest.splitlines()[0]
+        fixtures = {path: (ROOT / path).read_bytes() for path in DNSSEC_FIXTURES}
+        with self.assertRaisesRegex(ValueError, 'DNSSEC UDP regression identity differs'):
+            regression_corpus_summary(
+                (ROOT / REGRESSION_INPUT).read_bytes(), first + b'\n' + first, fixtures
+            )
 
     def test_paired_socket_report_uses_the_same_candidate_commit(self):
         comparison = json.loads(DEFAULT_REPORT.with_name('comparison.json').read_text())
@@ -69,9 +100,11 @@ class UdpFuzzRunTests(unittest.TestCase):
         }
         changed['seed_corpus'] = corpus_summary(git_blob(ROOT, commit, 'fuzz/udp-budget.tsv'))
         changed['regression_corpus'] = regression_corpus_summary(
-            git_blob(ROOT, commit, REGRESSION_INPUT)
+            git_blob(ROOT, commit, REGRESSION_INPUT),
+            git_blob(ROOT, commit, DNSSEC_MANIFEST),
+            {path: git_blob(ROOT, commit, path) for path in DNSSEC_FIXTURES},
         )
-        self.assertEqual(verify(changed)['regression_seed_cases'], 3)
+        self.assertEqual(verify(changed)['regression_seed_cases'], 5)
         changed['regression_corpus']['cases'] -= 1
         with self.assertRaisesRegex(ValueError, 'regression seed corpus identity'):
             verify(changed)

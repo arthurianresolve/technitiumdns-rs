@@ -323,6 +323,9 @@ impl Datagram {
         Ok(())
     }
 
+    /// Return whether this message has a transaction signature that forbids
+    /// rewriting its wire image. DNSSEC RRSIG records are section data and do
+    /// not make this return true; SIG(0) and TSIG do.
     pub fn is_signed(&self) -> bool {
         self.0.signature.is_some()
             || self

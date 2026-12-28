@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
 use hickory_proto::rr::rdata::opt::EdnsCode;
-use hickory_proto::rr::rdata::{A, HTTPS, MX, SRV, SVCB, TXT};
-use hickory_proto::rr::{Name, RData, Record, RecordType};
+use hickory_proto::rr::rdata::{A, HTTPS, MX, SRV, SVCB, TSIG, TXT, tsig::TsigAlgorithm};
+use hickory_proto::rr::{DNSClass, Name, RData, Record, RecordType};
 use tdns_transport::{ClientRequest, IngressLimits, Transport, bind_dns, serve_tcp, serve_udp};
 use tdns_wire::datagram::Datagram;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -823,4 +823,86 @@ fn s03_udp_002_retained_fuzzer_regressions_keep_compressible_service_glue() {
             Some(SERVER_CAP)
         );
     }
+}
+
+#[test]
+fn s03_udp_002_dnssec_rrsets_fit_or_truncate_as_complete_responses() {
+    const DNSKEY: &[u8] = include_bytes!(
+        "../../../vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire"
+    );
+    const SIGNED_A: &[u8] =
+        include_bytes!("../../../vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire");
+
+    for (name, wire, budget) in [("DNSKEY", DNSKEY, 1232), ("A", SIGNED_A, 1232)] {
+        let response = Datagram::decode(wire).unwrap();
+        let original = Message::from_vec(wire).unwrap();
+        assert!(
+            original
+                .answers
+                .iter()
+                .chain(&original.authorities)
+                .chain(&original.additionals)
+                .any(|record| record.record_type() == RecordType::RRSIG),
+            "{name} fixture lost its DNSSEC signature records"
+        );
+
+        let mut query = Message::new(
+            original.metadata.id,
+            MessageType::Query,
+            original.metadata.op_code,
+        );
+        query.add_queries(original.queries.iter().cloned());
+        let mut edns = Edns::new();
+        edns.set_dnssec_ok(true).set_max_payload(u16::MAX);
+        query.set_edns(edns);
+        let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+
+        let complete = response.encode_public_udp(&request, u16::MAX).unwrap();
+        assert_eq!(complete, response.encode_public().unwrap(), "{name}");
+        let complete_message = Message::from_vec(&complete).unwrap();
+        assert_eq!(complete_message.answers, original.answers, "{name}");
+        assert_eq!(complete_message.authorities, original.authorities, "{name}");
+        assert_eq!(complete_message.additionals, original.additionals, "{name}");
+
+        let truncated = response.encode_public_udp(&request, budget).unwrap();
+        assert!(within_udp_budget(&truncated, budget), "{name}");
+        let truncated = Message::from_vec(&truncated).unwrap();
+        assert!(truncated.metadata.truncation, "{name}");
+        assert_eq!(truncated.queries, original.queries, "{name}");
+        assert!(truncated.answers.is_empty(), "{name}");
+        assert!(truncated.authorities.is_empty(), "{name}");
+        assert!(truncated.additionals.is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn s03_udp_002_transaction_signed_reply_is_not_rewritten() {
+    let query = request(0x4567, RecordType::A, Some(1232));
+    let mut reply = reply_to(&query);
+    reply.add_additional({
+        let signature = TSIG::new(
+            TsigAlgorithm::HmacSha256,
+            1,
+            300,
+            vec![0; 32],
+            query.metadata.id,
+            None,
+            Vec::new(),
+        );
+        let mut record = Record::from_rdata(
+            Name::from_ascii("fixture-key.example.").unwrap(),
+            0,
+            RData::TSIG(signature),
+        );
+        record.dns_class = DNSClass::ANY;
+        record
+    });
+
+    let request = Datagram::decode(&request_bytes(&query, Some(1232))).unwrap();
+    let response = Datagram::decode(&reply.to_vec().unwrap()).unwrap();
+    assert!(response.is_signed());
+    assert_eq!(
+        response.encode_public_udp(&request, SERVER_CAP),
+        Err(tdns_wire::datagram::WireError::SignedMessage)
+    );
 }

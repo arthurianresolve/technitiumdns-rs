@@ -6,6 +6,7 @@ from pathlib import Path
 from struct import pack, unpack_from
 
 FIXTURES = Path(__file__).with_name("udp-budget.tsv")
+DNSSEC_FIXTURES = Path(__file__).with_name("udp-response-budget-dnssec.tsv")
 NAME = b"\x01a\x04test\0"
 OWNER = b"\xc0\x0c"
 FLAGS = 0x8580  # QR, AA, RD, RA
@@ -199,6 +200,51 @@ def udp_response_regression_seeds():
         yield name, seed
 
 
+def udp_response_dnssec_seeds():
+    """Return public synthetic DNSSEC wire replies for the UDP encoder."""
+    root = FIXTURES.parents[1]
+    expected = {
+        "mldsa44-dnskey": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire",
+        "mldsa44-signed-a": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire",
+    }
+    rows = DNSSEC_FIXTURES.read_text().splitlines()
+    if len(rows) != len(expected):
+        raise ValueError("the DNSSEC UDP regression set must contain two fixtures")
+    seen = set()
+    for row in rows:
+        fields = row.split("\t")
+        if len(fields) != 2:
+            raise ValueError("invalid DNSSEC UDP regression row")
+        name, relative_path = fields
+        if expected.get(name) != relative_path or name in seen:
+            raise ValueError(f"{name}: DNSSEC fixture identity differs")
+        seen.add(name)
+        wire = (root / relative_path).read_bytes()
+        if len(wire) <= 1232 or len(wire) > 8192:
+            raise ValueError(f"{name}: signed fixture size is outside the UDP replay bounds")
+        if len(wire) < 17 or not int.from_bytes(wire[2:4], "big") & 0x8000:
+            raise ValueError(f"{name}: fixture is not a DNS response")
+        questions, answers = unpack_from("!2H", wire, 4)
+        if questions != 1 or answers < 2:
+            raise ValueError(f"{name}: signed response sections differ")
+        offset = 12
+        while offset < len(wire) and wire[offset] != 0:
+            length = wire[offset]
+            if length > 63 or offset + length >= len(wire):
+                raise ValueError(f"{name}: malformed DNSSEC question name")
+            offset += length + 1
+        if offset + 5 > len(wire):
+            raise ValueError(f"{name}: truncated DNSSEC question")
+        offset += 1
+        kind = int.from_bytes(wire[offset:offset + 2], "big")
+        expected_kind = 48 if name.endswith("dnskey") else 1
+        if kind != expected_kind:
+            raise ValueError(f"{name}: DNSSEC question type differs")
+        yield name, pack("!BHH", 1, 1232, 1232) + wire
+    if seen != expected.keys():
+        raise ValueError("the DNSSEC UDP regression set is incomplete")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="replace reviewed fixtures for inspection")
@@ -206,5 +252,6 @@ if __name__ == "__main__":
         FIXTURES.write_text("".join(rows()))
     print(
         f"Verified {len(list(budget_seeds()))} S03-UDP-002 boundary cases and "
-        f"{len(list(udp_response_regression_seeds()))} retained fuzzer regressions"
+    f"{len(list(udp_response_regression_seeds()))} retained fuzzer regressions and "
+    f"{len(list(udp_response_dnssec_seeds()))} signed DNSSEC seeds"
     )

@@ -77,7 +77,9 @@ impl Datagram {
         })
     }
 
-    /// Encode unsigned records for offline migration or replay.
+    /// Encode a message without a transaction signature for offline migration
+    /// or replay. DNSSEC RRSIG records remain ordinary DNS section records;
+    /// SIG(0) and TSIG messages require their original wire image.
     pub fn encode_internal(&self) -> Result<Vec<u8>, WireError> {
         let mut wire = Vec::new();
         self.unsigned_sections()?.write(&mut wire, u16::MAX)?;
@@ -90,7 +92,11 @@ impl Datagram {
         self.encode_internal()
     }
 
-    /// Encode an unsigned UDP reply within the request's negotiated payload size.
+    /// Encode a UDP reply without a transaction signature within the request's
+    /// negotiated payload size. DNSSEC RRSIG records are preserved with their
+    /// complete RRsets when they fit; an oversized response is truncated by
+    /// whole sections. SIG(0) and TSIG messages are rejected because rewriting
+    /// their wire image would invalidate transaction authentication.
     ///
     /// If the response exceeds budget, remove EDE diagnostics before reducing
     /// DNS record sections and mark the UDP response TC. For MX, SRV, SVCB and
