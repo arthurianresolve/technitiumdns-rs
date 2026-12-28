@@ -1,5 +1,12 @@
 # Live S05/S06 handoff
 
+The [replay at `0ffdc971`](0ffdc971-report.json.gz) verified 212 processes,
+192 routes, 960 referral replies and four lifecycle trials. Local authority
+publication exercises a different path from changing a recursive route or
+trust anchor in place. The latter two controls remain open under Q040.
+
+## Earlier stock replay
+
 The stock daemon completed 212 fresh processes across two passes at
 `c6e0574f2beb7b3585e6dac37178bf4deaeeb381`. The
 [portable report](report.json.gz) contains typed synthetic observations.

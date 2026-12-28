@@ -62,15 +62,12 @@ lifecycle schedules, measured coverage and independent acceptance remain open.
 
 ## Forwarding reload lifecycle gap
 
-Current-source verification was rerun at `ca4957ea` with
-`python3 tools/reference/verify_forwarding_index.py`. It failed because the
-retained report's runtime-source object map differs from the committed current
-source. The prior descriptor and physical UDP results remain historical
-observations; they do not earn current-source qualification until the
-forwarding-index comparison is regenerated and independently verified at the
-current runtime.
+Verification at `ca4957ea` rejected the older report for runtime drift.
+The [new comparison](../forwarding-index-1ae0e49c/README.md) passed the
+source check and raw audit for ten candidate runs. Reload under traffic
+remains unmeasured.
 
-At current runtime `ca4957ea`, `tdnsd` calls
+At `ca4957ea`, `tdnsd` calls
 [`forwarding::Prepared::load`](../../../crates/tdnsd/src/main.rs) once while
 assembling the startup configuration. The resulting
 [`ForwardingPolicy`](../../../crates/tdns-policy/src/forwarding.rs) owns its

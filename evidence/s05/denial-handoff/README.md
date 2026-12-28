@@ -1,5 +1,26 @@
 # Complementary Q040 ordinary-path observations
 
+The [replay at `fc809037`](fc809037-report.json.gz) repeated the 26 questions
+in both orders with 52 processes, 142 resolver replies, 142 local authority
+controls and 442 upstream exchanges. Fourteen additional isolated processes
+exercised the existing `iteration-policy-limit` question in ascending and
+descending order. They added 28 resolver replies, 28 local controls and
+84 upstream exchanges. Every repeat was quiet on the network.
+
+| Signed NSEC3 iterations | Cold and repeat replies | State after repeat |
+|---|---|---|
+| 0, 99, 100 | NXDOMAIN with AD | One response entry and one cache hit |
+| 101, 499, 500 | SERVFAIL, AD clear, no EDE | One failure entry, zero response entries and zero cache hits |
+| 501 | SERVFAIL, AD clear, EDE 6 | One response entry and one cache hit |
+
+The checker reconstructs the NSEC3 hash and bitmap, checks the six cold
+exchanges and distinguishes failure backoff from a response hit. These
+observations close the ordinary iteration boundary gap. They add no new
+corpus IDs. [Seven gaps](../RFC8198-REVIEW.md#remaining-scope-gaps) and three
+differences remain open.
+
+## Earlier handoff
+
 At `a0ed595bef3c303337acc4b2ae49847eb5a7ce30`, two reversed schedules ran
 all 26 question IDs outside the first three ordinary-denial campaigns.
 The [typed report](report.json.gz) contains 52 fresh daemon processes,
@@ -13,8 +34,8 @@ peer traffic, cache charges, cancellation and strict expiry.
 
 These are complementary observations. **They add no accepted corpus IDs.**
 The earlier [71-ID qualification](../denial-corpus-8564f04e/README.md)
-retains its scope. The three current difference categories and eight
-scope gaps below remain open. RFC 8198 aggressive synthesis remains
+retains its scope. This earlier run recorded three difference categories and eight
+scope gaps. RFC 8198 aggressive synthesis remains
 disabled and awaits the independently reviewed design. Tests of ordinary
 response caching do not qualify a future proof store.
 
@@ -35,7 +56,7 @@ response caching do not qualify a future proof store.
 | CD bypass | The unchecked read returned raw NXDOMAIN with AD clear. A checked read fetched and authenticated its own proof, then remained warm. |
 | Entry/byte limits and partial admission | Complete authenticated denials still reached clients with a 1,024-byte response-cache limit. No answer-cache entry or byte charge remained. Repeats refetched. This does not test a separate aggressive store, per-zone budget or proof-store transaction. |
 | Query work | A TCP peer supplied ten independently checked signatures on the selected proof. The first and new-name lookups performed ordinary validation. The large client response was truncated. A synthesis scan/hash budget is not implemented or tested. |
-| NSEC3 iteration policy | A signed proof with 501 iterations returned SERVFAIL with AD clear and EDE 6. The repeat made no peer request. A charged response entry remained for this result. The soft limit and additional parameter variations remain open. |
+| NSEC3 iteration policy | A signed proof with 501 iterations returned SERVFAIL with AD clear and EDE 6. The repeat made no peer request. A charged response entry remained for this result. The later boundary sweep above covers both iteration thresholds. |
 | Eviction and expiry | A one-entry cache admitted each independently queried name and refetched after the one-second proof TTL. New foreground work completed after expiry. Aggressive-store index and concurrent cleanup behavior remain untested. |
 | Two new names | The primed proof did not synthesize answers for either new question. Each question made its own peer and validation work. |
 | One caller cancels | Two callers shared a held leaf. The first reached its resolver deadline with SERVFAIL and EDE 0. Its waiter slot was released while one worker, one flight and the survivor remained. The survivor authenticated the released proof and its repeat was warm. |

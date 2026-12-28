@@ -1,5 +1,11 @@
 # MI-006 UDP boundary replay
 
+The [paired replay at `1ae0e49c`](requalification-1ae0e49c/README.md) repeats
+the socket comparison and 110,000 fuzz executions with all 114 seeds.
+The original observations and later runs below retain their own source pins.
+
+## Initial comparison
+
 This replay implements the MI-006 recommendation for `S03-UDP-002`. The
 candidate at `26504c2d3c0c852b87a98d08db473a23f0f8100a` was exercised through
 the public encoder and real loopback UDP and TCP sockets. A fixed synthetic

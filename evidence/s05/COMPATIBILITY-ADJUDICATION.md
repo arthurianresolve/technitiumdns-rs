@@ -1,5 +1,11 @@
 # S05 compatibility deviation adjudication queue
 
+The [current replay](integrated-forwarder-0ffdc971/README.md) passes all 62
+release tests. The [Q040 controls](denial-handoff/README.md) distinguish
+failure backoff from a cached NSEC3 response. The separate S05 diagnostic
+passes four of 43 checks and rejects 39 for source drift. The decisions
+below retain their independent review requirements.
+
 **S05 is open. All 92 deviations await independent review. None are approved.**
 
 The [decision table](#decisions-for-independent-review) lists **45 deviations**

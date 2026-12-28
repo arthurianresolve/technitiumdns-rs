@@ -18,9 +18,10 @@ the direct RRSIG refusal and two timeout profiles separately. The [corrected dae
 repeated the 59 and added six distinct cases. The [expiry and NSEC3 replay](denial-corpus-8564f04e/README.md)
 added six more, bringing ordinary daemon coverage to 71 of 97 IDs. The
 remaining 26 IDs now have [complementary ordinary-path observations](denial-handoff/README.md)
-in 52 fresh processes with 142 interleaved local authority replies. These retain four difference categories and eight scope gaps,
-including DNAME redirection, the incomplete referral control and truncated AD.
-They grant no new accepted-ID credit. Family variations and independent review remain open.
+in 52 fresh processes with 142 interleaved local authority replies. The DNAME correction leaves three differences for review, covering a bare
+unsigned referral and AD on truncated replies in the wire-limit and
+signature-fanout cases. The signed iteration sweep closed one scope gap
+without adding accepted corpus IDs. Independent review remains open.
 
 The [original comparison](signed-original-90402015/README.md) covers
 the same 77 ordinary profiles in both orders. Review the 48 cold AD
@@ -112,3 +113,23 @@ approved scope and explicit decision. Review must decide the opt-out exclusion,
 NSEC3 work limits, zone-cut handling, proof combination rules and trust-generation
 invalidation. Record a separate implementation/candidate comparison review and
 slice acceptance; a design approval alone is not S05 acceptance.
+
+## Remaining scope gaps
+
+The [ordinary handoff](denial-handoff/README.md) checks static contexts and
+the response cache. Seven Q040 cases still lack the following observations.
+
+| Case suffix | Evidence needed to close the gap |
+|---|---|
+| `different-view-or-route` | Replace a recursive route in place and show which generation answers a warm question. |
+| `changed-trust-or-policy` | Change trust within one context and show that old validation cannot authorize a new answer. |
+| `entry-or-byte-or-zone-limit` | Reach each proof-store budget independently and measure admission and per-zone charges. |
+| `query-work-limit` | Exhaust synthesis scan and hash budgets independently and observe bounded fallback. |
+| `eviction-and-expiry` | Show proof and index removal on eviction and expiry. |
+| `partial-admission` | Reject part of a proof set and verify atomic rollback of entries, indexes and charges. |
+| `cleanup-and-foreground` | Hold cleanup work while measuring foreground progress and resource release. |
+
+The daemon can reload local authority data. It has no equivalent live
+recursive route or trust replacement for the first two controls. The last
+five require a proof store. Independent DNSSEC review must precede that
+implementation. Keep ordinary cache measurements separate from synthesis.

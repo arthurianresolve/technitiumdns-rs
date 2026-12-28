@@ -1,5 +1,12 @@
 # Independent insecure-child completion control
 
+The [replay at `0ffdc971`](0ffdc971-report.json.gz) and [build receipt](0ffdc971-build.json)
+bind eight fresh daemons to 40 resolver replies, 40 local authority controls
+and 104 peer exchanges. This completes the iterative lookup control.
+The bare recursive-peer referral remains a separate difference.
+
+## Earlier observations and fixture
+
 Case: `S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral`.
 This supplements the bare-referral observation in the
 [ordinary denial handoff](../denial-handoff/README.md). It exercises a complete
@@ -57,7 +64,7 @@ a fresh daemon and new captures.
 
 ## Runtime and historical cohorts
 
-The current [build receipt](build.json) and [verification record](verification.json)
+The earlier [build receipt](build.json) and [verification record](verification.json)
 bind the full runtime after the TTL, bounded SIEVE and filtering changes. The verifier
 separately pins the report, executable and transitive capture dependencies.
 The accompanying [denial handoff](../denial-handoff/README.md) was repeated
