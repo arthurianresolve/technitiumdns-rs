@@ -1064,6 +1064,10 @@ async fn run(config: Args) -> io::Result<()> {
     result
 }
 
+/// Write separate process, client, native-resolver and explicit-forwarder records.
+///
+/// Resolver snapshots cover different ownership paths and are sampled independently.
+/// Preserve unavailable values as unavailable; they cannot be added or treated as zero.
 fn write_resource_report(
     out: &mut impl io::Write,
     ingress: IngressLimits,
