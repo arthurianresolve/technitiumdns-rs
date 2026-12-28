@@ -20,7 +20,7 @@ from policy_report_wire import sections
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, hold, receive, release, send, target
 from runtime_source import capture_runtime_source
-from stale_ttl_cases import EVENTS, original
+from stale_ttl_cases import EVENTS, native_budget, original
 
 
 def build(private, output):
@@ -82,9 +82,7 @@ def snapshot(proc, is_original):
         counts[key] = int(entry[len(prefix):])
     ingress, = [l for l in lines if l.startswith('resource_budget ')]
     slots = int(dict(v.split('=', 1) for v in ingress.split()[1:])['ingress_slots_per_peer'])
-    budget, = [l for l in lines if l.startswith('native_resource_budget ')]
-    fields = dict(v.split('=', 1) for v in budget.split()[1:])
-    require(fields['version'] == '3' and fields['quiescent'] in ('true', 'false'), 'budget schema differs')
+    fields = native_budget(lines, quiescent=False)
     keys = ('worker_limit', 'workers_in_use', 'foreground_queue_allowance', 'worker_acquisition_waiters',
             'flights', 'waiter_limit', 'waiters_in_use', 'background_limit', 'background_in_use',
             'prefetch_limit', 'prefetch_in_use', 'refresh_limit', 'refresh_in_use', 'cache_entries',

@@ -17,7 +17,7 @@ from policy_report_wire import sections
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import ROOT, channel, hold, quiet, receive, release, send, target
 from runtime_source import capture_runtime_source
-from stale_ttl_cases import EVENTS, ROLES, original, schedule, sha, sources
+from stale_ttl_cases import EVENTS, ROLES, native_budget, original, schedule, sha, sources
 
 
 def counters(proc, reporting):
@@ -43,13 +43,13 @@ def counters(proc, reporting):
         counts[key] = int(match[1])
     require(sum(line.startswith('event=') for line in lines[start:]) == len(EVENTS),
             'extra resolver counter')
-    budgets = [line for line in lines if line.startswith('native_resource_budget ')]
-    require(len(budgets) == int(reporting), 'resource report mode differs')
     if reporting:
-        fields = dict(item.split('=', 1) for item in budgets[0].split()[1:])
-        require(fields['version'] == '3' and fields['quiescent'] == 'true', 'unstable cache report')
+        fields = native_budget(lines, quiescent=True)
         counts['budget'] = {key: int(fields[key]) for key in ('cache_entries', 'cache_reserved_bytes',
                                                              'failure_entries', 'validation_reuse_entries')}
+    else:
+        require(not any(line.startswith('native_resource_budget ') for line in lines),
+                'resource report mode differs')
     return counts
 
 
