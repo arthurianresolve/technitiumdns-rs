@@ -399,6 +399,7 @@
         "tools/reference/capture_waiter_retry_deadlines.py",
         "tools/reference/verify_waiter_retry_deadlines.py",
         "tools/reference/waiter_retry_case.py",
+        "tools/reference/committed_sources.py",
         "evidence/s05/waiter-deadlines/inputs.json",
         "tools/reference/waiter_deadline_observer.rs",
         "tools/reference/waiter_deadline_body.cs",
@@ -953,7 +954,10 @@
         "evidence/s03/udp-poll-evaluation",
         "evidence/s03/udp-poll-queue-evaluation",
         "evidence/s15/doq-cache-qualification",
-        "evidence/s15/vm108-cache-a7330b6f"
+        "evidence/s15/vm108-cache-a7330b6f",
+        "evidence/s15/vm108-cache-0ffdc971",
+        "evidence/s15/warm-cache-bb474db3",
+        "evidence/s15/warm-cache-multitransport-915263b8"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },
