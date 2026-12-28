@@ -1,6 +1,6 @@
 # Requalification checkpoint
 
-## Forwarding regression at `b739d05e`
+## Historical forwarding run at `b739d05e`
 
 All 62 release tests in [forwarding_config](../../crates/tdnsd/tests/forwarding_config.rs)
 passed on Linux x86_64 in a fresh loopback network namespace. The run covered
@@ -21,28 +21,32 @@ unshare -Urn sh -ec 'ip link set lo up
 The test executable had SHA-256 `48d5eff0377dc8aa57554a05107127e7e0b516d49672208f9a541a08e16a56a4`.
 The daemon had SHA-256 `9430c737724ab5fb0312cebe739527c09d8ef40111ac9c6efd962a9c50aec295`.
 The [integrated campaign](../s05/integrated-forwarder-68857437/README.md)
-still requires fresh stock, observer, signed and peer runs. The separate
+remains stale against the later Q046 resolver change at `8bba0df4`; stock,
+observer, signed and peer runs must be refreshed before that campaign can
+count for the merged candidate. The separate
 [S05 diagnostics](../../tools/reference/verify_s05_followups.py) passed the
 original waiter lifecycle check and rejected 42 checks for runtime source
-drift. These are source mismatches, with no new observation of DNS behaviour
-from the rejected captures.
+drift. Those are source mismatches; the rejected captures add no new DNS
+observations.
 
-## Current Q046 pair at `5e35e376`
+## Current Q046 pair at `8bba0df4`
 
 The [paired Q046 comparison](candidate-resource-comparison.json) binds two
-fresh Rust captures to source `5e35e376adf8f07450b3757667c6e6db45c0e329`.
-The exact locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped
+fresh Rust captures to source `8bba0df4541e20617d1c130a2b6d35b3242fc034`.
+The locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped
 fields matched the retained pinned-original observations; the comparator
 rejected 25 candidate and 14 original controls. The pair was captured after
-the MI-071 test-source change and retains the existing Q046 scope: configured
-UDP and DoT routes, warm replies, same-stream DoT reuse and deadline rejoin.
+the Q046 poisoned-registry shutdown fix and retains the existing comparison
+scope: configured UDP and DoT routes, warm replies, same-stream DoT reuse and
+deadline rejoin. The new unit regression confirms that dropping a pool aborts
+a recorded worker even when its flight registry is poisoned.
 
-The [committed-input freshness report](campaign-freshness-5e35e376.json)
-records that all 28 separately registered campaigns require requalification
-at `5e35e376`; Q046 is not separately registered. The Q046 reports now have an
-offline verifier that rebuilds the comparison from both committed captures
-and rejects stale candidate source inputs. The broader verifier still stops
-at an older integrated-forwarder capture whose runtime binding differs.
+The [committed-input freshness report](campaign-freshness-fcccda2a.json)
+records all 28 separately registered campaigns as requiring requalification
+at merged source tip `fcccda2a`; Q046 is not separately registered. The
+offline Q046 verifier rebuilds the comparison from both committed captures and rejects stale
+candidate source inputs. The broader verifier still stops at the older
+integrated-forwarder capture whose runtime binding differs.
 Independent review, unmeasured resource owners, decision coverage and S01
 acceptance remain open.
 

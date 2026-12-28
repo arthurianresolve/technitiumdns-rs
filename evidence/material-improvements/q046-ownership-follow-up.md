@@ -1,6 +1,36 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `5e35e376`
+## Current candidate replay at `8bba0df4`
+
+The [candidate captures](candidate-resource-comparison.json) bind two fresh
+Rust runs to `8bba0df4541e20617d1c130a2b6d35b3242fc034`. The locked Rust
+1.99.1 Q046 lifecycle regression passed twice across native and explicit
+UDP/DoT routes and the deadline rejoin schedule. Both captures matched the
+retained pinned-original observations on all 13 mapped fields. The comparator
+rejected 25 candidate and 14 original-observation controls. The captured
+daemon digest is
+`881bccdd6f3f6ef2cfe170b82126de63cae028c4818c4c9f8245866f63919c6c`.
+
+This source also fixes native pool shutdown after a poisoned flight registry:
+`Pool::drop` recovers the registry and aborts its recorded workers instead of
+panicking again. The Q046 regression
+[`q046_pool_drop_aborts_flights_after_state_poison`](../../crates/tdns-resolver/src/pool/tests.rs)
+poisons the registry, drops the pool and verifies the worker is cancelled.
+The focused test and the full resolver library unit suite passed with Rust
+1.99.1. No pinned-original observation covers a poisoned Rust mutex; this is a
+project-owned shutdown reliability check, not a compatibility claim.
+
+The original captures remain bound to observer checkout
+`6885743720174d169420d662dce85334cba6ae47` and the pinned Technitium server
+and library builds below. This refresh requalifies configured routes on the
+committed Rust candidate; it does not measure iterative parity or performance.
+The offline [Q046 verifier](../../tools/reference/verify_q046_current.py)
+rebuilds the comparison from committed candidate reports, checks original
+observations and controls, and requires unchanged Q046 source inputs after the
+recorded candidate commit. Independent review, unmeasured upstream owners,
+condition-level coverage and S01 acceptance remain open.
+
+## Previous candidate replay at `5e35e376`
 
 The [candidate captures](candidate-resource-comparison.json) bind two fresh
 Rust runs to `5e35e376adf8f07450b3757667c6e6db45c0e329`. The exact locked

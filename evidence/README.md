@@ -8,13 +8,21 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At `68857437`, the [paired Q046 replay](material-improvements/q046-ownership-follow-up.md)
-matched configured UDP and DoT replies, including warm TTLs. The
-[forwarding replay](s05/integrated-forwarder-68857437/README.md) passed
-61 release tests. The [cache and UDP checks](s05/cache-default-68857437/README.md)
-and [retry and SOA comparisons](s05/retry-and-soa/README.md) document
-the current observations and remaining differences. The broader verifier
-next requires a fresh S03 source inventory.
+At merged source tip `fcccda2a`, the
+[current Q046 pair](material-improvements/q046-ownership-follow-up.md) matched
+all 13 mapped fields across two current-source Rust captures and
+retained pinned-original observations from source `68857437`. The Q046
+candidate source remains `8bba0df4`; the merge adds no Q046 runtime input
+changes. The comparator rejected 25 candidate and 14 original controls. A Q046
+regression also proves pool drop
+aborts a recorded worker after flight-registry poisoning. The broader evidence
+verifier passes Q046, then stops at the older
+[integrated-forwarder replay](s05/integrated-forwarder-68857437/README.md)
+because its runtime source no longer matches the current candidate. The
+[freshness report](material-improvements/campaign-freshness-fcccda2a.json)
+flags all 28 registered campaigns for requalification; Q046 is an unregistered
+paired comparison. Independent review, unmeasured resource owners, decision
+coverage and S01 acceptance remain open.
 The [denial handoff](s05/denial-handoff/README.md) was repeated at `a0ed595b`,
 with 52 fresh daemons, 142 resolver replies, 142 authority controls and 442
 physical exchanges. The separate [insecure-child control](s05/insecure-child-control/README.md)
