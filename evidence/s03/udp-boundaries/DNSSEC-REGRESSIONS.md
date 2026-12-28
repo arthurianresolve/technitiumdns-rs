@@ -1,48 +1,45 @@
-# MI-006 signed DNSSEC encoder regressions
+# MI-006 signed DNSSEC UDP qualification
 
-Candidate-only supplemental qualification for `S03-UDP-002` at
-`4193568736efb2e8474baf8bb83c450f7cd27cc2`. The paired Technitium replay
-remains the unsigned 109-case comparison in
-[`requalification-e982e839`](requalification-e982e839/README.md).
+The public-encoder regression at candidate `4193568736efb2e8474baf8bb83c450f7cd27cc2`
+checks signed DNSKEY and A responses, complete-fit and oversized UDP budgets,
+and rejects rewriting a transaction-signed message. The two public synthetic
+ML-DSA-44 fixtures are covered by Hickory wire tests:
 
-The regression uses the two public synthetic ML-DSA-44 wire replies already
-checked against BIND in the Hickory wire tests:
+| Fixture | Query | TCP wire length | RRSIG records | SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| `mldsa44_bind_dnskey.wire` | `example.test. DNSKEY` | 7,625 | 2 | `31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74` |
+| `mldsa44_bind_a.wire` | `www.example.test. A` | 7,486 | 3 | `c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17` |
 
-| Fixture | Query | TCP wire length | SHA-256 |
-| --- | --- | ---: | --- |
-| `mldsa44_bind_dnskey.wire` | `example.test. DNSKEY` | 7,625 | `31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74` |
-| `mldsa44_bind_a.wire` | `www.example.test. A` | 7,486 | `c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17` |
+The [source-current paired socket requalification](requalification-d023ef45/README.md)
+adds real loopback UDP and TCP exchanges through two fresh pinned Technitium
+processes and one Rust process at candidate `d023ef45652352b1754b0d7faed0edb5b4c28c2b`.
+Each fixture was tested with UDP budgets 1,232, 4,095 and 4,096 bytes. All six
+UDP responses were byte-identical across the two originals and Rust. They were
+valid minimal TC responses of 41 bytes for DNSKEY and 45 bytes for A. All six
+TCP responses contained the complete signed fixture bytes; both original runs
+and Rust matched the fixture-derived oracle exactly.
 
-The UDP-budget test target decodes both replies and confirms each has RRSIG
-records. With a 65,535-byte negotiated request budget, the public UDP encoder
-preserves every section and emits the same bytes as the public full encoder.
-With a 1,232-byte server cap, it emits a parseable TC response within budget,
-keeps the query, and omits complete answer, authority and additional sections.
-A separate TSIG control confirms the encoder rejects a transaction-signed
-message instead of rewriting its authenticated wire image. The test does not
-claim an actual signed UDP/TCP socket exchange or a matched Technitium result.
+The same source-bound [fuzz record](requalification-d023ef45/fuzz-runs.json)
+covers 109 boundary seeds, three retained SVCB/HTTPS compression regressions,
+and the two signed fixtures (114 seeds total). The Rust 1.99.1 run completed
+10,000 executions and the pinned nightly AddressSanitizer run completed
+100,000 executions without a crash or sanitizer report. All four binary and
+completed-log digests were verified.
 
-The public fuzzer materializes the 109 unsigned boundary fixtures, three
-retained compression regressions and these two DNSSEC replies (114 seeds in
-total). Source-bound executions at this commit completed 10,000 MSRV and
-100,000 AddressSanitizer runs. All four binary and completed-log digests were
-verified by [`fuzz-runs.json`](requalification-41935687/fuzz-runs.json).
-The run report also binds both signed fixture files, their manifest, fuzzer
-source, workspace and fuzz lockfiles, runtime source trees and candidate
-commit. These bounded runs are crash checks, not exhaustive safety proof.
-
-Focused checks:
+Reproduce the tracked qualification checks:
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdns-transport --test udp_budget
-python3 -B -m unittest discover -s tools/reference -p 'test_udp_fuzz_run.py'
 python3 -B -m unittest discover -s tools/reference -p 'test_udp_boundaries.py'
+python3 -B -m unittest discover -s tools/reference -p 'test_udp_fuzz_run.py'
 python3 -B fuzz/udp_budget_cases.py
-python3 -B tools/reference/verify_udp_fuzz_run.py --fuzz-only \
-  --report evidence/s03/udp-boundaries/requalification-41935687/fuzz-runs.json
+python3 -B tools/reference/verify_udp_fuzz_run.py \
+  --report evidence/s03/udp-boundaries/requalification-d023ef45/fuzz-runs.json \
+  --comparison evidence/s03/udp-boundaries/requalification-d023ef45/comparison.json
 ```
 
-The unsigned comparison still has 27 EDE-priority and two no-EDNS glue
-differences pending independent compatibility review. This supplemental
-candidate evidence does not close the pinned-original signed and transfer
-Q021 rerun assigned to S07, the deviation reviews or S03 acceptance.
+The 27 unsigned EDE-priority and two no-EDNS glue differences in the same
+paired run remain pending independent compatibility review. The paired signed
+cases close this MI-006 comparison gap for these two fixtures and three UDP
+budgets; they do not close broader S07 transfer coverage, S03 acceptance or
+the independent review.

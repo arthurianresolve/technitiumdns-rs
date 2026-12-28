@@ -55,10 +55,11 @@ for the exact case list, source pins, observed differences and reproduction
 commands. These bounded fuzz runs supplement the socket cases; they do not
 establish conformance or exhaustive safety.
 
-The [source-current DNSSEC encoder regression](../evidence/s03/udp-boundaries/DNSSEC-REGRESSIONS.md)
-checks full-fit and oversized RRSIG responses and rejects transaction-signed
-rewrites. These candidate checks do not replace the pinned-Technitium S07
-signed and transfer comparison.
+The [source-current DNSSEC socket comparison](../evidence/s03/udp-boundaries/DNSSEC-REGRESSIONS.md)
+checks signed DNSKEY and A/RRSIG responses at three UDP budgets against two
+pinned Technitium processes. All six UDP and TCP results match the fixture
+oracle and Rust candidate. S07 transfer coverage and broader signed Q021 cases
+remain separate follow-up work.
 
 The [source-current MI-006 requalification at `32c54850`](../evidence/s03/udp-boundaries/requalification-32c54850/README.md)
 repeats the 109-case two-original/Rust UDP/TCP schedule and both fuzz budgets.
@@ -77,12 +78,14 @@ with the three retained seeds included. It verifies all four fuzzer binary and
 completed-log digests. The 27 EDE-priority and two no-EDNS glue differences
 remain pending independent compatibility review.
 
-The latest source-bound [requalification at `a4cabdf6`](../evidence/s03/udp-boundaries/requalification-a4cabdf6/README.md)
-repeats that schedule against the current candidate. It again verifies 109
-exact TCP responses, 80 exact UDP responses, 29 explicitly recorded UDP
-differences, 10,000 MSRV fuzz executions and 100,000 AddressSanitizer
-executions over the 112 generated seeds. Independent compatibility review,
-S03 acceptance and the separate S07 signed/transfer follow-up remain open.
+The latest source-bound [requalification at `d023ef45`](../evidence/s03/udp-boundaries/requalification-d023ef45/README.md)
+repeats the 109-case unsigned schedule, adds six signed UDP/TCP boundaries,
+and verifies 10,000 MSRV plus 100,000 AddressSanitizer executions over all
+114 generated seeds. It records 109 exact unsigned TCP responses, 80 exact
+unsigned UDP responses, the 27 EDE-priority and two no-EDNS glue differences,
+and exact original/Rust/fixture matches for all six signed boundaries.
+Independent review of the unsigned differences, S03 acceptance and S07
+transfer coverage remain open.
 
 ## Early zones and private records
 

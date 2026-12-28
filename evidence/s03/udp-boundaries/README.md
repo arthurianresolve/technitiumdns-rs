@@ -46,9 +46,10 @@ python3 -B fuzz/udp_budget_cases.py
 cargo +1.99.1 test --locked --offline -p tdns-transport --test udp_budget
 ```
 
-Q021's S03 answer is current for this unsigned corpus. Signed replies and
-transfer cases remain assigned to the S07 rerun. S03 acceptance and independent
-review remain open. The two compatibility decisions are recorded in the
+Q021's S03 answer is current for this unsigned corpus and for the two signed
+fixtures at three UDP budgets recorded in the latest paired replay. Transfer
+coverage and any broader signed Q021 schedule remain assigned to S07. S03
+acceptance and independent review remain open. The two compatibility decisions are recorded in the
 [deviation register](../../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
 
 ## Current candidate requalification
@@ -65,14 +66,16 @@ AddressSanitizer executions, and all four private binary/log digests verified.
 Independent compatibility review, S03 acceptance and the separate S07
 signed/transfer Q021 follow-up remain open.
 
-The [source-current requalification at `e982e839`](requalification-e982e839/README.md)
-repeats the 109-case two-original/Rust UDP/TCP schedule and both bounded fuzz
-campaigns against the current candidate. It verifies all four private fuzzer
-binary and completed-log digests. Results are 109/109 exact TCP responses,
-80/109 exact UDP responses, and the same 27 EDE-priority plus two no-EDNS glue
-differences. Independent compatibility review and S03 acceptance remain open;
-the signed-response and transfer Q021 rerun remains assigned to S07. The older
-[`0b2a9628` run](requalification-0b2a9628/README.md) remains historical.
+The newer [source-current requalification at `d023ef45`](requalification-d023ef45/README.md)
+repeats that unsigned schedule, adds six paired signed DNSKEY/A response
+boundaries, and refreshes the 114-seed fuzz campaign at the same candidate.
+All six signed UDP and TCP results match across the two pinned originals, Rust
+and the fixture oracle. The 109 unsigned TCP responses match; 80 unsigned UDP
+responses match, with the same 27 EDE-priority and two no-EDNS glue differences.
+Independent compatibility review and S03 acceptance remain open; S07 transfer
+coverage and broader signed Q021 cases remain assigned to that slice. The
+[earlier `e982e839` run](requalification-e982e839/README.md) and
+[`0b2a9628` run](requalification-0b2a9628/README.md) remain historical.
 
 [`78143bbe` comparison](requalification-78143bbe/README.md) and
 [`8712a96e` run](requalification-8712a96e/README.md) remain retained as
