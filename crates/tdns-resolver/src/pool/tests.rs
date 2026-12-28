@@ -1272,6 +1272,32 @@ fn s01_resource_001_native_busy_or_poisoned_state_never_blocks_reporting() {
     assert!(!unavailable.quiescent());
 }
 
+#[tokio::test]
+async fn q046_pool_drop_aborts_flights_after_state_poison() {
+    let pool = Pool::new(Vec::new(), Limits::default());
+    let state = Arc::clone(&pool.state);
+    let task = tokio::spawn(std::future::pending::<()>());
+    let (_sender, result) = tokio::sync::watch::channel(None);
+    pool.state.lock().unwrap().flights.insert(
+        key("poisoned-drop.example."),
+        Flight {
+            result,
+            task: task.abort_handle(),
+        },
+    );
+
+    let poisoned = std::thread::spawn(move || {
+        let _state = state.lock().unwrap();
+        panic!("synthetic flight-registry poison");
+    })
+    .join();
+    assert!(poisoned.is_err());
+    assert!(pool.state.is_poisoned());
+
+    drop(pool);
+    assert!(task.await.is_err());
+}
+
 #[test]
 fn cache_byte_budget_includes_parsed_answer_and_key_storage() {
     let make_answer = |key: &Key, records: u8| {

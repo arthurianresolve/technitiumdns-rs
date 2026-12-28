@@ -858,7 +858,14 @@ pub(super) struct Pool {
 
 impl Drop for Pool {
     fn drop(&mut self) {
-        for flight in self.state.lock().unwrap().flights.values() {
+        // A prior unwind may poison the registry while flights still own
+        // workers. Recover the map so shutdown can abort them without a
+        // second panic from this destructor.
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for flight in state.flights.values() {
             flight.task.abort();
         }
     }
