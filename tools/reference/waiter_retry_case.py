@@ -59,11 +59,14 @@ def profiles():
     return sorted(common + trials, key=lambda p: p[0] not in ('legacy', 'original'))
 
 
-def original_source():
+def original_source(commit=None):
+    """Reconstruct the original probe with the retry schedule used for that run."""
+    body = ((ROOT / BODY).read_text() if commit is None else
+            subprocess.check_output(['git', 'show', f'{commit}:{BODY}'], cwd=ROOT, text=True))
     program = parent.case.original_source((ROOT / parent.case.original.BASE).read_text())
     before = (ROOT / parent.case.CS_BODY).read_text()
     require(program.count(before) == 1, 'retry deadline original body anchor changed')
-    return program.replace(before, (ROOT / BODY).read_text())
+    return program.replace(before, body)
 
 
 def response(query, address, *, edns):

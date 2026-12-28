@@ -15,7 +15,11 @@ if (peerQuery.EDNS is null) throw new InvalidDataException("Initial retry diagno
 if (!peerRequest.RemoteEndPoint.Address.Equals(IPAddress.Loopback) || peerQuery.IsResponse ||
     peerQuery.Question.Count != 1 || !peerQuery.Question[0].Equals(question) || peerQuery.DnssecOk)
     throw new InvalidDataException("Deadline peer question differs");
-await Task.Delay(spec.GetProperty("second_delay_ms").GetInt32(), timeout.Token);
+// Both callers share the first send's time origin. Recheck after timer rounding.
+TimeSpan secondDue = TimeSpan.FromMilliseconds(spec.GetProperty("second_delay_ms").GetInt32());
+TimeSpan remaining;
+while ((remaining = secondDue - Stopwatch.GetElapsedTime(start)) > TimeSpan.Zero)
+    await Task.Delay((int)Math.Ceiling(remaining.TotalMilliseconds), timeout.Token);
 double secondSent = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 await clientB.SendAsync(queryB, timeout.Token);
 await Task.Delay(spec.GetProperty("attachment_observation_ms").GetInt32(), timeout.Token);

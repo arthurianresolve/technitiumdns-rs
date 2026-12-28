@@ -5,6 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+import capture_waiter_retry_deadlines as capture
 import runtime_source
 
 import verify_waiter_retry_deadlines as evidence
@@ -18,6 +19,21 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
     def row(self, role='observer', order='edns-before-plain'):
         return copy.deepcopy(next(r for r in self.report['results'] if r['role'] == role and
                                   r['mode'] == 'deadline' and r['order'] == order and r['transports'] == ['tcp', 'tcp']))
+
+    def test_second_caller_uses_first_send_clock_and_rechecks_early_wakeups(self):
+        elapsed = iter([103, 999, 1000])
+        with patch.object(capture.time, 'sleep') as sleep:
+            capture.wait_for_second_caller(lambda: next(elapsed), 1000)
+        self.assertEqual([call.args for call in sleep.call_args_list], [(0.897,), (0.001,)])
+
+    def test_slow_peer_does_not_add_delay_or_hide_late_send(self):
+        with patch.object(capture.time, 'sleep') as sleep:
+            capture.wait_for_second_caller(lambda: 1101, 1000)
+        sleep.assert_not_called()
+        value = self.row()['observation']
+        value['held']['clocks']['second_sent_ms'] = 1101
+        with self.assertRaisesRegex(ValueError, 'independent caller window'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
 
     def test_default_verification_still_requires_the_current_runtime(self):
         actual = runtime_source.objects

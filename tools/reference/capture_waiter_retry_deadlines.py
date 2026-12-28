@@ -74,6 +74,12 @@ def check_binaries(work, build):
         require(parent.sha(path) == build[role]['binary_sha256'], 'retry executable changed: ' + role)
 
 
+def wait_for_second_caller(elapsed, delay_ms):
+    """Count peer setup against the interval measured from the first send."""
+    while (remaining := delay_ms - elapsed()) > 0:
+        time.sleep(remaining / 1000)
+
+
 def native_trial(trial, role, pair, order, binary):
     spec = case.spec(); listener = ('127.0.0.1', 54073)
     path = trial / 'resolver.json'; path.write_text(json.dumps(case.native_config()))
@@ -114,7 +120,7 @@ def native_trial(trial, role, pair, order, binary):
                     clients[0].send(parent.query_wire(0)); record('client-send', index=0, wire_hex=parent.query_wire(0).hex())
                     first, first_endpoint = peer.recvfrom(4096)
                     record('peer-query', kind='edns', wire_hex=first.hex(), endpoint=list(first_endpoint), elapsed_ms=elapsed())
-                    time.sleep(spec['second_delay_ms'] / 1000)
+                    wait_for_second_caller(elapsed, spec['second_delay_ms'])
                     second_sent = elapsed(); clients[1].send(parent.query_wire(1))
                     record('client-send', index=1, wire_hex=parent.query_wire(1).hex())
                     retry, retry_endpoint = peer.recvfrom(4096)

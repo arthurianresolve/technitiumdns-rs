@@ -221,7 +221,7 @@ def validate(report, *, require_current=True):
     validate_runtime_source(baseline['runtime_source'], case.ROOT, baseline['source_commit'], require_current=require_current)
     validate_runtime_source(build['stock']['runtime_source'], case.ROOT, build['stock']['source_commit'], require_current=require_current)
     require(build['original']['sdk'] == '10.0.405' and previous.digest(build['original']['binary_sha256']) and
-            build['original']['program_sha256'] == hashlib.sha256(case.original_source().encode()).hexdigest() and
+            build['original']['program_sha256'] == hashlib.sha256(case.original_source(commit).encode()).hexdigest() and
             previous.digest(build['original']['build_log_sha256']), 'retry original build/observer source differs')
     require([(r['role'], r['mode'], r['order'], r['transports'], r['repeat']) for r in report['results']] == case.profiles(), 'retry matrix incomplete/reordered')
     seen = set()
