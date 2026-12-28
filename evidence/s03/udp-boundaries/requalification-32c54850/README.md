@@ -1,4 +1,4 @@
-# MI-006 current candidate requalification
+# MI-006 candidate requalification at 32c54850
 
 This `S03-UDP-002` replay binds the public response encoder to candidate
 `32c54850f895853cfb0eb3c15c54a74017d6d552`. Two fresh pinned Technitium

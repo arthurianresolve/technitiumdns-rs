@@ -1,0 +1,48 @@
+{
+  "schema": "technitiumdns-rs.s05-adaptive-health-regressions.v1",
+  "case_ids": [
+    "S05-FAILURE-001",
+    "S05-FORWARD-002"
+  ],
+  "source_commit": "a4cabdf668569c15fc149242db9ecc8e3397b9c4",
+  "runtime_source": {
+    "crates": "0e5b3c6c8cca619544b42c22e4e514259828d7e9",
+    "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03"
+  },
+  "input_sha256": {
+    "crates/tdns-resolver/src/health/adaptive.rs": "a973cf488a66bae8a6a2ac42a215117eae7311fda9f1a4b203f30f897463ce84",
+    "crates/tdns-resolver/tests/adaptive_forwarding.rs": "015e477888120cd9035f35b21b81b87cc3044b77258c8e5670da50693fd011f6"
+  },
+  "command": "cargo +1.99.1 test --locked --offline -p tdns-resolver --test adaptive_forwarding -- --test-threads=1",
+  "tests": [
+    {
+      "name": "s05_failure_001_all_impaired_routes_allow_only_one_recovery_probe",
+      "result": "passed"
+    },
+    {
+      "name": "s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes",
+      "result": "passed"
+    },
+    {
+      "name": "s05_failure_001_success_between_failures_resets_recovery_state",
+      "result": "passed"
+    },
+    {
+      "name": "s05_forward_002_latency_preference_retains_delayed_failover",
+      "result": "passed"
+    },
+    {
+      "name": "s05_forward_002_settings_are_bounded_and_unknown_fields_rejected",
+      "result": "passed"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "elapsed_seconds": 0.59
+  },
+  "complete_run_log_sha256": "5f29fbb0d223431c3fde0236cd7e5186a13dc84d78e3450e3f5eb67c84c6badb",
+  "scope": "Candidate regressions only. No pinned-original comparison or matched-load measurement was performed.",
+  "qualification_credit": 0,
+  "independent_review": "pending"
+}

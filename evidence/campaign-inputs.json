@@ -937,7 +937,7 @@
         "S03-UDP-002",
         "Q021"
       ],
-      "baseline": "19168fe9f4992cca927cc4bbdb84fcf30f08250d",
+      "baseline": "a4cabdf668569c15fc149242db9ecc8e3397b9c4",
       "inputs": [
         "fuzz/Cargo.toml",
         "fuzz/Cargo.lock",
