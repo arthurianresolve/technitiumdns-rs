@@ -31,6 +31,9 @@ remain open.
 
 ## Earlier verification results
 
+The [replay history](PLAN-HISTORY.md) retains the earlier resolver, authority,
+transport and comparison results moved out of the architecture and task guides.
+
 At `ba9cdf55`, the [integrated verifier](../tools/reference/verify_evidence.py)
 passed through S07 transfer checks, including **1,363 reference tests**.
 All 18 [registered campaigns](campaign-inputs.json) and all 40
@@ -156,12 +159,12 @@ describe earlier builds.
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. The [paired observations](material-improvements/q046-ownership-follow-up.md) await independent review. Coverage and acceptance remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-a7330b6f/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-0ffdc971/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [resolver replay](s05/RESOLVER-REPLAY-1024c3eb.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1024c3eb/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-0ffdc971/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1ae0e49c/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [current dispatcher requalification](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md) | Candidate `915263b8` and the current `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all per-sample peer deltas are zero and both injected-query controls are rejected. UDP evidence remains separately recorded at `bb474db3`. Q042, independent review and S15 acceptance remain open. `a7330b6f` VM108 run remains historical. |
+| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [current dispatcher requalification](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md) | Candidate `915263b8` and the current `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. UDP evidence remains separate at `bb474db3`. Q042, independent review and S15 acceptance remain open. `a7330b6f` remains historical. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-b739d05e) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and

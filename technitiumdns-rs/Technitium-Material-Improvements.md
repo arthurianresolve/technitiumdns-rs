@@ -1,6 +1,12 @@
 # Material improvements and implementation follow-through
 
-These sixteen recommendations began at `9a58c9bb`. The [architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) keeps S01 and S03–S06 open. Q046–Q049 cover resource reporting, feed edits, authority views and live approval. Earlier reviews apply to the builds they assessed.
+The first table groups 17 work items by slice, including two each for S04 and S06.
+The original recommendations date from `9a58c9bb`.
+The [recommendation ledger](#exhaustive-comparative-matrix-recommendation-ledger) tracks
+73 items individually, covering 72 comparative tasks and the Q046 resource report.
+The [slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates)
+keep S01 and S03–S06 open. Q046–Q049 cover resource reporting, feed edits,
+authority views and live approval. Earlier reviews apply to the builds they assessed.
 
 Complete the S05/S06 integrated review before advancing to S07. Candidate regressions, original-server comparisons and independent acceptance are separate checks.
 
@@ -36,7 +42,7 @@ Use the [qualification history](../evidence/README.md#current-runtime-qualificat
 
 | Campaigns | Recorded evidence | Required follow-up |
 |---|---|---|
-| Integrated forwarding and nine companion campaigns | [62 release tests and five build roles](../evidence/s05/integrated-forwarder-0ffdc971/README.md), [retry deadlines](../evidence/s05/waiter-retry-deadlines-17dca879/README.md) and [forwarding index](../evidence/s05/forwarding-index-1ae0e49c/README.md) | Review signature differences and upstream DO separately from client replies. Live forwarding reload remains unavailable. |
+| Integrated forwarding and nine companion campaigns | [62 release tests and five build roles](../evidence/s05/integrated-forwarder-0ffdc971/README.md), [retry deadlines](../evidence/s05/waiter-retry-deadlines-17dca879/README.md) and [forwarding index](../evidence/s05/forwarding-index-1ae0e49c/README.md) | Review signature differences and upstream DO separately from client replies. The index trials measured startup selection. Check [MI-067](#exhaustive-comparative-matrix-recommendation-ledger) for reload coverage. |
 | S03 transport and listener checks | [Inventory and replay at `0ffdc971`](../evidence/s03/current-refresh-0ffdc971/README.md) and [paired UDP boundaries](../evidence/s03/udp-boundaries/requalification-1ae0e49c/README.md) | Review eleven proposed pairs, skipped evaluations, six ambiguous mappings and 128 counterless functions. |
 | Three transport harnesses | [40 executions across receive, release and TLS](../evidence/s03/current-refresh-0ffdc971/README.md) | Independently review all ten candidate pairs. |
 | S04 policy and feed observations | [32 policy cases and 18 feed trials](../evidence/s04/policy-1ae0e49c/README.md) | Review the proposed pairs against the source spans and compiled daemon occurrences. |
@@ -116,11 +122,7 @@ Both resolver records use `sampling=best_effort`. A missing mode emits `unavaila
 
 The [implementation evidence](../evidence/material-improvements/README.md) records commands, results and failed probes. Independent review, condition-level measurements, unmeasured owners and S01 acceptance remain open. S07 follows the required S05/S06 integrated review.
 
-The [resolver crate verification](../evidence/s05/resolver-crate-7a0ed8c8.md) passed 259 tests with one ignored at `7a0ed8c8` under Rust 1.99.1. Original-runtime comparisons and integrated S05/S06 acceptance remain open.
-
-On the earlier candidate, the locked Rust 1.99.1 workspace build and default workspace test suite passed. Workspace all-target Clippy passed with `-D warnings`; optional DNSCrypt Clippy, workspace DNSCrypt-filtered tests, `tdns-dnscrypt` tests (11 passed), feature build, daemon admin check and Node admin tests passed. Clippy and DNSCrypt runs used debug symbols and incremental compilation disabled to fit available build filesystems. Q046 counter integration and EDE order/boundary regressions passed. The [current Q046 replay](../evidence/material-improvements/q046-ownership-follow-up.md#reproduction) rejected 14 original and 25 candidate controls.
-
-At `68857437`, [integrated forwarding](../evidence/s05/integrated-forwarder-68857437/README.md) passed 61 release tests. The [default cache and UDP checks](../evidence/s05/cache-default-68857437/README.md) and [plain retry replay](../evidence/s05/plain-retry-cache/README.md) passed on the same release executable. At that revision verification next stopped at the S03 source inventory. The Q046 pair has its own source-bound evidence. Exact pinned-server EDE boundary and completion-order cases remain unrun. The older record covers only large-diagnostic overflow.
+See [earlier implementation checks](../evidence/PLAN-HISTORY.md#improvement-verification) for the workspace, resolver, forwarding and authority results by revision.
 
 ## Exhaustive comparative-matrix recommendation ledger
 
@@ -194,8 +196,8 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 | `MI-064` | `S08-ORIGIN-001`, `S08-ORIGIN-002` | Keep private query history within declared limits | Deferred to S08: implementation and acceptance remain behind the current S05/S06 review gate. |
 | `MI-065` | `S09-REVERT-001`, `S09-REVERT-002` | Explain why a setting cannot be edited or needs activation | Deferred to S09: implementation and acceptance remain behind the current S05/S06 review gate. |
 | `MI-066` | `Q045`, `S03-UDP-LINK-LOCAL` | Reply from the queried link-local IPv6 endpoint | Current Rust candidate `0ffdc971` requalified against retained pinned-original observations: 16/16 client-wire pairs matched and Rust preserved 16/16 queried endpoints. The original address split remains unexplained; independent review, deviation disposition, structural coverage and S03 acceptance remain open. |
-| `MI-067` | `S05-MULTI-CAP` | Select a forwarding rule from a large group | The [current-source index comparison](../evidence/s05/forwarding-index-1ae0e49c/README.md) verified ten candidate runs against retained pinned-original controls at `1ae0e49c`. SIGHUP reload is implemented with atomic dispatcher publication and covered by four real-daemon UDP/DoT regressions. The [12-trial shared-host diagnostic](../evidence/s05/forwarding-reload-cd22bae4/README.md) retains 38,448 query timings and RSS observations; no performance threshold or speedup claim is made. DoH/2 and DoQ reload, DNSSEC validation (explicitly unsupported by the current adapter), native authority integration, target-load evidence, MC/DC and independent review remain open. |
-| `MI-068` | `S15-IO-001` | Verify timed warm-cache reads | The [current-source two-view UDP gate](../evidence/s15/warm-cache-bb474db3/README.md) verifies 400 timed reads per run. The [multi-transport campaign](../evidence/s15/warm-cache-multitransport-915263b8/README.md) and [current dispatcher requalification](../evidence/s15/warm-cache-reload-requalification-6c835171/README.md) each retain two runs of 1,600 TCP, DoT, DoH/2 and DoQ samples across two views and positive/NXDOMAIN answers. Both current rows retain per-sample peer snapshots with zero timed deltas; the injected-peer control fails at sample 50. No baseline or threshold was declared, so timing is descriptive. Independent review, Q042 and S15 acceptance remain open. |
+| `MI-067` | `S05-MULTI-CAP` | Select a forwarding rule from a large group | The [startup index comparison](../evidence/s05/forwarding-index-1ae0e49c/README.md) verified ten candidate runs against retained pinned-original controls. The [SIGHUP reload implementation and diagnostic](../evidence/s05/forwarding-reload-cd22bae4/README.md) cover four UDP/DoT daemon regressions and 38,448 loopback replies across 12 trials; no performance threshold or speedup claim is made. DoH/2 and DoQ reload, DNSSEC validation, native authority integration, target-load evidence, MC/DC and independent review remain open. |
+| `MI-068` | `S15-IO-001` | Verify timed warm-cache reads | The [two-view UDP gate](../evidence/s15/warm-cache-bb474db3/README.md), [multi-transport campaign](../evidence/s15/warm-cache-multitransport-915263b8/README.md) and [current dispatcher requalification](../evidence/s15/warm-cache-reload-requalification-6c835171/README.md) retain two-run cache checks. The current multi-transport reports each have 1,600 samples over TCP, DoT, DoH/2 and DoQ, two views and positive/NXDOMAIN answers; peer deltas are zero and injected-peer controls fail at sample 50. Timing is descriptive because no baseline or threshold was declared. Independent review, Q042 and S15 acceptance remain open. |
 | `MI-069` | `S05-CACHE-ADMISSION-001` | Bound the cost of giving hot entries a second chance | [Bounded SIEVE](../evidence/s05/sieve-pressure-7d5d2f89/README.md) passed the local paired p99 criterion and byte-pressure tests. Review the changed victim order and qualify concurrent latency. FIFO remains the default. |
 | `MI-070` | `S05-FAILURE-001`, `S05-FORWARD-002` | Retry a peer that failed a question | Candidate behavior is covered by the [source-bound adaptive-health report](../evidence/s05/adaptive-health-regressions-0ffdc971.json): real DoH/2 and DoQ peer controls exercise confirmed post-send timeouts, cancellation, pooled and one-shot connections, and recovery with per-question backoff enabled and disabled. Pinned-original timeout comparison, matched-load peer work and independent review remain open; see the matrix row for the exact follow-up. |
 | `MI-071` | `S05-SHARING-001` | Share mixed-case unsigned A questions | In the [opaque EDNS comparison](../evidence/s05/RESOLVER-MULTI-TARGET-SHARING.md#distinct-opaque-edns-options), Technitium stripped the options and shared a worker. The [Rust daemon](../evidence/s05/resolver-multi-target-option-sharing-candidate.json) forwarded the distinct options separately. Review `S05-MULTI-SHARE-STRICT` and compare signed requests and same-client policy views with the pinned server. |
@@ -203,14 +205,3 @@ The task rows in the [comparative matrix](Technitium-Comparative-Matrix.md) carr
 | `MI-073` | `Q046`, `S01-RESOURCE-001` | Consolidated resource budget reporting | Partial. The [Q046 pair](../evidence/material-improvements/candidate-resource-comparison.json) binds two Rust captures to `8bba0df4`, maps 13 fields across configured UDP/DoT and the deadline schedule, and rejects 25 candidate plus 14 pinned-original controls. It keeps the original observer revision distinct from the current candidate. Native reports distinguish expiry reclamations, FIFO evictions and plain retry miss reasons; the multi-peer regression counts omitted EDE diagnostics once. The poisoned-registry regression also verifies that pool drop aborts recorded workers. The corrected [iterative observation](../evidence/material-improvements/original-resource-reporting/README.md) still lacks independent review. Hickory/default-pool and other unmeasured owners, decision coverage and S01 acceptance remain open. |
 
 No recommendation row is accepted by this increment. Evidence-only rows remain open because their comparisons or reviews have not been performed here; future-slice rows remain deferred under the architecture gate. The source matrix retains the concrete observation and check details. The current candidate does not claim matrix-wide completion.
-
-The [schema 4 authority handoff](../evidence/s06/authority-handoff/README.md)
-was captured again at `ddabd54e`: 212 fresh processes cover resource reports,
-shared cancellation, view isolation, online approval, catalogue publication
-and stale referral recovery across twelve native positions. The
-[Q040 complement](../evidence/s05/denial-handoff/README.md) was also recaptured:
-52 fresh processes, 142 resolver replies and 142 interleaved local authority
-controls. Both reports pass their source-bound checks on the `b272ca45`
-runtime. Their product findings and independent review remain open. Other
-affected campaigns require their own fresh replay; these two passes do not
-qualify the complete matrix.
