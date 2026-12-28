@@ -36,6 +36,7 @@ static async Task RunAsync(string[] args)
     }
     Console.WriteLine(JsonSerializer.Serialize(new { runtime = Environment.Version.ToString(), process = Environment.ProcessId }));
     var endpoint = new IPEndPoint(IPAddress.Loopback, 54054);
+    Directory.CreateDirectory(Path.Combine(dir, "zones"));
     await using var log = new LogManager(true, dir);
     await using var server = new DnsServer(dir, dir, endpoint, log, "fixture.example");
     server.DnssecValidation = false;
@@ -46,7 +47,8 @@ static async Task RunAsync(string[] args)
     using var udp = new UdpClient();
     udp.Connect(endpoint);
     using var tcp = new TcpClient();
-    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+    // Bound the complete socket corpus while leaving room for slow isolated hosts.
+    using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
     await tcp.ConnectAsync(endpoint, timeout.Token);
     var transfer = tcp.GetStream();
 
