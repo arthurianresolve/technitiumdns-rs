@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "case": "S15-IO-001",
+  "candidate_commit": "915263b8ee2f81fb5811f791c03604b1c5c7a8e5",
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "target": "x86_64-unknown-linux-gnu",
+  "profile": "release",
+  "features": "tdnsd defaults",
+  "build_command": "cargo +1.99.1 build --release --locked -p tdnsd",
+  "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+  "daemon_sha256": "13283300e4b10825c6a60465b7d807c424b798e19349061daf6f88b9e2d77c5d",
+  "checker_sha256": "dd1cf659ebd5310ae205a5dd19a34bd3eab4286695b4c3eacdddbf1e8df91be2",
+  "doq_client": {
+    "python": "3.13.5",
+    "aioquic": "1.3.0",
+    "venv_path": ".reference/doq-views-current/venv/bin/python"
+  },
+  "doh2_client": {
+    "curl": "8.14.1",
+    "http2_library": "nghttp2 1.64.0"
+  },
+  "host": "Linux x86_64, kernel 6.12.122, Debian 13",
+  "network": "fresh user-mapped network namespace per run; loopback only; no external routes",
+  "certificate_sha256": {
+    "run_a": "a3b0dfebea222830a417bcee4b713a68e17a61b8ae381a39f554a55d52e6efb7",
+    "run_b": "59cf953402f71bd59aafe654178c461e07733231f9dd68d7809e9db473e77242"
+  }
+}

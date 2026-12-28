@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/home/developer/technitiumdns-rs/tools/perf/check_warm_cache_transports.py", line 406, in <module>
+    main()
+    ~~~~^^
+  File "/home/developer/technitiumdns-rs/tools/perf/check_warm_cache_transports.py", line 393, in main
+    rows.extend(run_transport(binary, transport, args.queries, args.inject_peer_query,
+                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                              binary_hash, cert, key, folder))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/developer/technitiumdns-rs/tools/perf/check_warm_cache_transports.py", line 299, in run_transport
+    row = exchange_row(transport, peers, client_address, endpoint, name, view,
+                       count, first_id, inject_peer_query and row_index == 0,
+                       expected, cert, Path(temporary))
+  File "/home/developer/technitiumdns-rs/tools/perf/check_warm_cache_transports.py", line 182, in exchange_row
+    raise ValueError(f"timed {transport}/{view}/{name} sample {offset} reached peer: before={sample_before} after={sample_after}")
+ValueError: timed tcp/view-a/positive.cache.example sample 50 reached peer: before={'view-a': {'positive.cache.example': 1, 'negative.cache.example': 1}, 'view-b': {'positive.cache.example': 1, 'negative.cache.example': 1}} after={'view-a': {'positive.cache.example': 2, 'negative.cache.example': 1}, 'view-b': {'positive.cache.example': 1, 'negative.cache.example': 1}}
