@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import queue
 import select
 import signal
 import socket
@@ -105,13 +106,20 @@ def daemon(binary, config):
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
     )
     prefix = "DNS listening on "
+    lines = queue.Queue()
+
+    def read_ready_lines():
+        for line in process.stdout:
+            lines.put(line)
+
+    threading.Thread(target=read_ready_lines, daemon=True).start()
     deadline = time.monotonic() + 5
     observed = []
     while time.monotonic() < deadline:
-        ready, _, _ = select.select([process.stdout], [], [], deadline - time.monotonic())
-        if not ready:
+        try:
+            line = lines.get(timeout=max(0.001, deadline - time.monotonic()))
+        except queue.Empty:
             break
-        line = process.stdout.readline()
         observed.append(line.rstrip())
         if line.startswith(prefix):
             return process, line[len(prefix):].strip()
