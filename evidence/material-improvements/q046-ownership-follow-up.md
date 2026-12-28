@@ -1,14 +1,15 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `0b2a9628`
+## Current candidate replay at `e982e839`
 
-The paired [candidate captures](candidate-resource-comparison.json) now bind
-to `0b2a9628d61a74293511b5b969f881af416d707e`. Two fresh Rust processes used
-the same daemon digest and locked workspace inputs. Each sampled 35
-checkpoints across native UDP/DoT, explicit-peer UDP/DoT and the deadline
-rejoin schedule. Both runs matched the retained pinned-original observations
-on the mapped reply, peer-work, DoT-reuse and lifecycle fields. The comparator
-rejected 25 candidate mutations and 14 original-observation mutations.
+The paired [candidate captures](candidate-resource-comparison.json) bind to
+`e982e839e4d1c0cd008fa0c67187482d8cf921aa`. Two fresh Rust processes used the
+same daemon digest and locked workspace inputs. Each sampled 35 checkpoints
+across native UDP/DoT, explicit-peer UDP/DoT and the deadline rejoin schedule.
+Both runs matched the retained pinned-original observations on mapped reply,
+peer-work, DoT-reuse and lifecycle fields. The comparator rejected 25 candidate
+mutations and 14 original-observation mutations. This refresh supersedes the
+candidate pair previously captured at `0b2a9628`.
 
 The retained original captures still identify their observer checkout as
 `6885743720174d169420d662dce85334cba6ae47` and the same pinned Technitium
@@ -19,14 +20,14 @@ commit across the two Rust captures while preserving both identities in the
 comparison report. Three focused tests cover distinct original/candidate
 revisions, candidate-pair mismatch and malformed candidate revisions.
 
-At candidate `89345a58`, the runtime trees, workspace and lock files,
+At prior candidate `89345a58`, the runtime trees, workspace and lock files,
 toolchain configuration, Q046 test and capture/comparison tools were
 unchanged from capture producer `0b2a9628`. The later evidence commit
 `2f9f0f7f` changes none of those inputs. The adaptive evidence verifier is
-separate tooling. The pair therefore remains bound to the latest runtime
-while retaining its actual producer commit and daemon digest. This freshness
-check does not close independent review, unmeasured-owner, coverage or
-acceptance work.
+separate tooling. That pair was current for that runtime while retaining its
+actual producer commit and daemon digest. The later pair below supersedes it
+and does not close independent review, unmeasured-owner, coverage or acceptance
+work.
 
 On `89345a58`, the exact locked Q046 lifecycle regression passed again with
 Rust 1.99.1 and offline dependencies. It exercised the native and explicit
@@ -40,8 +41,55 @@ CARGO_INCREMENTAL=0 cargo +1.99.1 test --locked --offline -p tdnsd \
   -- --exact --test-threads=1
 ```
 
-This confirms the current runtime path; the archived pair remains the two
-separately captured reports described below.
+This confirmed the runtime path at `89345a58`; the later captured pair below
+supersedes those reports.
+
+## Candidate runtime regression at `80a051d2`
+
+After the S06 authority and ingress changes, the same locked Q046 lifecycle
+regression passed on `80a051d2` with Rust 1.99.1 in 22.16 seconds:
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd \
+  --test q046_resource_comparison \
+  q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule \
+  -- --exact --test-threads=1
+```
+
+This focused run passed before the full capture below. An initial detached
+worktree checkout failed because of insufficient filesystem space. The main
+worktree's tracked Q046 inputs were then confirmed clean, and the project
+capture script completed both fresh candidate runs and the original/candidate
+control checks at `e982e839`.
+
+## Current pair capture at `e982e839`
+
+The capture was reproduced with:
+
+```sh
+CARGO_NET_OFFLINE=true tools/reference/capture_q046_candidate_resource.sh
+```
+
+The comparator reported the configured UDP/DoT rejoin, warm replies,
+same-stream DoT reuse and deadline outcomes matched in both trials, with 13
+field mappings and 25 candidate plus 14 pinned-original controls rejected.
+The reports bind Rust 1.99.1, Linux x86-64, daemon SHA-256
+`d42231a84ab33c5b1c8e70a3b5da35182d625eb53a7c56fc488a3a478cb22c1c`, and
+lockfile SHA-256 `779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a`.
+The original iterative retry observation remains scoped to the pinned original
+and does not establish parity for the Rust built-in retry path.
+
+## Physical quiescence counter blocks
+
+The earlier [48-process S03 attribution report](../s03/current-refresh-26504c2d/quiescence-copies.json)
+keeps the native and explicit-forwarder physical counter vectors separate for
+the optimized image it records. In that build, records `14198` and `20728`
+were independently attributed to the explicit and native reporting paths. No
+counters were merged or transferred. The report remains bound to its recorded
+build and source; re-run the 48-process attribution against the latest
+instrumented executable before assigning current-runtime per-copy evidence or
+MC/DC credit. The duplicate records themselves do not indicate a production
+code defect; they are separately emitted compiled copies.
 
 This replay supports the configured UDP/DoT schedules only. Independent review,
 the corrected iterative-repeat disposition, unavailable Hickory/default pool

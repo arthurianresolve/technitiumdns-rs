@@ -1,6 +1,6 @@
 # Requalification checkpoint
 
-## Current runtime and campaign freshness at `89345a58`
+## Runtime and campaign freshness
 
 The [committed-input freshness report](campaign-freshness-89345a58.json)
 assesses 28 registered campaigns against `89345a58`: two have unchanged
@@ -10,14 +10,31 @@ passes Q045, then stops at the older integrated-forwarder capture because its
 runtime binding differs from the current source. Individual historical
 reports retain their original scope.
 
-Q046's paired captures remain current for the runtime: the producing commit
-`0b2a9628` and `89345a58` have identical runtime, build and Q046
-capture/comparison inputs. Its exact locked lifecycle regression passed again
-at `89345a58`.
+At `89345a58`, the Q046 pair from `0b2a9628` remained current because the
+runtime, build and Q046 capture/comparison inputs were unchanged. Its exact
+locked lifecycle regression passed again at `89345a58`. The later pair at
+`e982e839` below supersedes that result.
 The adaptive forwarding report remains candidate-only; its six physical-peer
 and seven resolver health regressions also passed again at that tip. The
 adaptive campaign has unchanged inputs, while original comparison, matched
 load, independent review and S01 acceptance remain open.
+
+## Q046 candidate pair at `e982e839`
+
+The pair was captured on `e982e839` after the S06 authority and ingress
+changes. The current `dev` tip, `2858867e`, changes only evidence and planning
+files relative to that candidate; the runtime tree, lockfile, Q046 test and
+capture/comparison tools are unchanged. Two fresh processes matched the retained
+pinned-original observations across 13 field mappings. The comparator rejected
+25 candidate and 14 original controls. This refresh applies to Q046 only; it
+does not advance the broader campaign freshness inventory or close independent
+review, unmeasured resource owners, decision coverage or S01 acceptance.
+
+The [committed-input freshness report](campaign-freshness-2858867e.json)
+assesses 28 registered campaigns at the current tip: 27 require requalification
+and one has unchanged inputs. It does not include Q046 as a separately
+registered campaign, so the pair refresh is documented above rather than
+inferred from that inventory.
 
 ## Signed denials across adjacent queries
 
