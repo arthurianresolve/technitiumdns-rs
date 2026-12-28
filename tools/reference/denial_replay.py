@@ -6,10 +6,11 @@ import subprocess
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
-from denial_corpus_cases import BUILD_SHA, FOLDER, ROOT, sha
+from denial_corpus_cases import FOLDER, ROOT, sha
 from native_stock_build import validate as validate_stock
 from runtime_source import objects
 
+BUILD_SHA = '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a'
 CAPTURE = '830ca55dab211cce26deb3f6f8f6c2d6b1599f25'
 ARCHIVED_CAPTURES = {
     'a7330b6f5d464a352272f6fbd762f3308f0cf8ea': (

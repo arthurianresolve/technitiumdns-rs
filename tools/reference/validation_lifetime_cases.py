@@ -1,7 +1,7 @@
 """Frozen DS-REUSE-RECEIVED-TTL schedule. Expected lifetimes come from Q040."""
 
 from compare_policy_lists import require
-from denial_corpus_cases import CASE, FOLDER, ROOT, SOURCES, corpus_data, sha
+from denial_corpus_cases import CANDIDATE, CASE, FOLDER, ROOT, SOURCES, corpus_data, sha
 
 FAMILY = CASE + '/DS-REUSE-RECEIVED-TTL'
 APEX = 'corpus.example.'
@@ -9,8 +9,8 @@ CUT = 'cut.' + APEX
 ABSENT = 'absent.' + APEX
 REFERENCE_BEFORE = ROOT / 'evidence/s05/denial-corpus-608c18b5/build.json'
 BEFORE = FOLDER / 'before-build.json'
-AFTER = FOLDER / 'build.json'
-REPORT = AFTER.parent / 'lifetimes.json.gz'
+AFTER = CANDIDATE / 'build.json'
+REPORT = FOLDER / 'lifetimes.json.gz'
 INPUTS = (*SOURCES, 'tools/reference/validation_lifetime_cases.py',
           'tools/reference/capture_validation_lifetimes.py')
 FULL = (60, 60)
