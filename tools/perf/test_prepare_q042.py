@@ -154,6 +154,7 @@ class PreflightTests(unittest.TestCase):
                     received = (3150 if candidate else 3000) if name == 'overload' else sent
                     row = dict(workload=workload, phase=name, sent=sent, received=received,
                                matched=received, lost=sent - received, duplicates=0, nic_drops=0,
+                               loss_by_stage=dict(listener=sent-received, observer=0, other=0, unknown=0),
                                p99_us=1050 if candidate else 1000, rss_bytes=1000000,
                                cpu_ns=received * (1050 if candidate else 1000))
                     if workload.startswith('warm-'):
@@ -183,10 +184,30 @@ class PreflightTests(unittest.TestCase):
         _, results = self.rehearsal()
         row = results['runs'][1]['rows'][3]
         row.update(received=2999, matched=2999, lost=1501)
+        row['loss_by_stage']['listener'] = 1501
         self.cli('freeze')
         self.save('results.json', results)
         report = json.loads(self.cli('summarize', 1).stdout)
         self.assertEqual(report['threshold_failures'], ['pair 1 local-authority/overload additional loss'])
+
+    def test_observer_loss_invalidates_a_numerically_faster_pair(self):
+        plan, results = self.rehearsal()
+        row = results['runs'][1]['rows'][3]
+        row['loss_by_stage'].update(listener=1349, observer=1)
+        report = q.summarize(plan, results)
+        self.assertEqual(report['threshold_failures'], ['pair 1 candidate local-authority/overload observer loss'])
+        self.assertTrue(any(event['loss_by_stage']['observer'] == 1 and event['lost'] == 1350
+                            for event in report['loss_events']))
+
+    def test_loss_attribution_is_exhaustive_and_not_inferred(self):
+        plan, results = self.rehearsal()
+        row = results['runs'][0]['rows'][3]
+        for change in (None, {}, dict(listener=1500, observer=False, other=0, unknown=0),
+                       dict(listener=1500, observer=1, other=0, unknown=0),
+                       dict(listener=1501, observer=0, other=0, unknown=-1)):
+            row['loss_by_stage'] = change
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'loss attribution'):
+                q.summarize(plan, results)
 
     def test_mismatched_results_are_not_comparable(self):
         plan, results = self.rehearsal()
@@ -214,8 +235,10 @@ class PreflightTests(unittest.TestCase):
             if run['role'] == 'candidate':
                 run['rows'][1].update(p99_us=1051, cpu_ns=1051 * 300)
                 run['rows'][3].update(received=3149, matched=3149, lost=1351)
+                run['rows'][3]['loss_by_stage']['listener'] = 1351
         results['runs'][0]['rows'][2].update(received=5600, matched=5600, lost=400,
                                             cpu_ns=5600 * 100001, p99_us=2001, rss_bytes=10000001)
+        results['runs'][0]['rows'][2]['loss_by_stage']['listener'] = 400
         results['runs'][0]['rows'][4].update(recovery_ms=5001)
         failures = q.summarize(plan, results)['threshold_failures']
         self.assertEqual(set(failures), {

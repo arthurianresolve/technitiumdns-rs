@@ -14,7 +14,7 @@ from run_operational_trials import warm_cache_report
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN = ROOT / 'evidence/performance/q042-qualification-plan.json'
 SCHEMA = 'technitiumdns-rs.q042-performance-qualification.v1'
-PROTOCOL_SHA256 = '9a67d811af637dc9fa4d8384147bb5c6b84bc1fb4396f45d0b96c60d319609ac'
+PROTOCOL_SHA256 = 'e3b672630b9119181f12121eaf7b681db8d1a4f200ae75f7ae41827de152e62c'
 REQUIRED_TARGET_FIELDS = (
     'target_hardware', 'service_limits', 'matched_builds', 'paired_run_plan',
     'independent_traffic_observer', 'results', 'independent_review',
@@ -93,6 +93,8 @@ def verify(plan, *, root=ROOT):
                 all(part not in ('', '.', '..') for part in path.split('/')) and
                 (root / path).is_file(), f'historical evidence is missing: {path}')
 
+    require('evidence/s03/udp-shards-evaluation/README.md' in evidence,
+            'multi-queue diagnostic missing from plan')
     replies = 0
     for name, digest in WARM_CACHE.items():
         folder = Path('evidence/s15') / name

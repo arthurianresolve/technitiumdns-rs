@@ -39,7 +39,7 @@ The [admission-option replay](../evidence/s03/current-refresh-0ffdc971/README.md
 
 ### UDP batching
 
-Keep the existing daemon path. Bounded polling with a larger queue passed all limits twice against default copy. A same-queue overload loss still needs investigation on a dedicated host.
+Keep the existing daemon path. Bounded polling with a larger queue passed all limits twice against default copy. Repeat the same-queue overload comparison on a dedicated host before considering adoption.
 
 | Trial | Observations | Decision |
 |---|---|---|
@@ -51,6 +51,8 @@ Keep the existing daemon path. Bounded polling with a larger queue passed all li
 | [`S03-UDP-BATCH-006`](../evidence/s03/udp-buffered-evaluation/README.md) | 144 processes. Doubling the listener queue eliminated saturation loss for the dedicated receiver and the same-queue copy control. | Both schedules increased overload loss in individual pairs. |
 | [`S03-UDP-BATCH-007`](../evidence/s03/udp-poll-evaluation/README.md) | 144 processes. Bounded polling reduced low-load p99 against copy and blocking receipt in both schedules. | Extra listener drops in six pairs against copy. |
 | [`S03-UDP-BATCH-008`](../evidence/s03/udp-poll-queue-evaluation/README.md) | 144 processes. Polling with a doubled queue gained 11.18% and 9.77% throughput against default copy. Low-load p99 fell 19.37% and 23.38%. | Both passed against default copy. Against doubled copy, one overload pair lost 366 extra packets. |
+
+The [288-process queue follow-up](../evidence/s03/udp-shards-evaluation/README.md) recorded zero listener drops with 64 queues and 26 MiB of aggregate receive capacity. Nine observer ports dropped 9,839 replies in one schedule. With 63 ports during overload, all 393,216 candidate burst replies matched. Saturation throughput fell 8.63% and 7.23% against doubled copy.
 
 The [concurrent-receive follow-up](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) added 120 processes to `S03-UDP-BATCH-002`. In the replication, clients dropped no replies. In-place echo with reusable metadata and single sends gained 12.07% in paired median throughput. Grouped sends gained 10.96%. Both increased listener loss in individual pairs, so neither qualified. Keep the original thresholds. For [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration), the [target host, independent generator and absolute service limits](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#local-diagnostics-and-open-decisions) remain undecided. The 4,000 timed warm-cache replies establish cache reuse on loopback. Target capacity and socket acceleration remain unqualified.
 

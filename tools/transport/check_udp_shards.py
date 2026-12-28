@@ -12,10 +12,18 @@ import time
 
 from check_udp_waitone import exercise
 from evaluate_udp_batch import correlate, line, require, wire
+from udp_shards_observer import PORTS
 from udp_shards_trial import BINARY, COUNT, SocketDrops, affinity, original, trial
 
 
-def burst(binary, queues):
+def sent():
+    keys, values = (line.split()[1:] for line in Path('/proc/net/snmp').read_text().splitlines()
+                    if line.startswith('Udp:'))
+    return int(values[keys.index('OutDatagrams')])
+
+
+def burst(binary, queues, ports):
+    """Stall both drains in sequence, attributing loss at each bounded queue."""
     before = affinity.udp_stats()
     with ExitStack() as stack:
         adapter = stack.enter_context(subprocess.Popen(
@@ -26,9 +34,11 @@ def burst(binary, queues):
             require(host == '127.0.0.1', 'unexpected listener')
             port = int(port)
             clients = [stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
-                       for _ in range(128)]
+                       for _ in range(9*ports)]
             for index, client in enumerate(clients):
-                client.bind((f'127.0.1.{index+1}', 0))
+                client.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 212992)
+                require(client.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF) == 425984, 'client queue differs')
+                client.bind((f'127.0.0.{index%9+2}', 0))
             endpoints = [('0.0.0.0', port), *(c.getsockname() for c in clients)]
             monitor = SocketDrops(queues)
             require(not any(monitor(endpoints)), 'unexpected initial drops')
@@ -45,12 +55,22 @@ def burst(binary, queues):
             for i in range(8192):
                 key = i+1  # Same mixed sizes as the unpaced overload phase.
                 query, reply = wire(key)
-                index = i % len(clients)
-                endpoint = (host if i % 2 else '127.0.0.11', port)
+                index = key % len(clients)
+                endpoint = (host if key % 2 else '127.0.0.11', port)
                 expected[key] = index, endpoint, reply, time.monotonic_ns()
                 require(clients[index].sendto(query, endpoint) == len(query), 'short send')
             queued = monitor(endpoints)
+            # Let the adapter finish sending before draining any client. Waiting
+            # for the namespace counter also avoids a stop overtaking other queues.
+            replies = len(expected)-queued[0]
+            target = sent()+replies
             adapter.send_signal(signal.SIGCONT)
+            deadline = time.monotonic()+3
+            while sent() < target:
+                require(time.monotonic() < deadline, 'adapter did not drain the burst')
+                time.sleep(0.001)
+            losses = monitor(endpoints)
+            require(losses[0] == queued[0] and not any(queued[1:]), 'unexpected listener or early client loss')
             deadline = time.monotonic()+2
             while time.monotonic() < deadline:
                 available = select.select(clients, [], [], max(0, deadline-time.monotonic()))[0]
@@ -60,21 +80,21 @@ def burst(binary, queues):
                     packet, source = client.recvfrom(8192)
                     observed.append((clients.index(client), source, packet, time.monotonic_ns()))
                     require(len(observed) <= len(expected), 'excess replies')
-                if len(observed) + queued[0] == len(expected):
+                if len(observed) + sum(losses) == len(expected):
                     deadline = min(deadline, time.monotonic()+0.05)
             result = correlate(expected, observed)
-            require(result['loss'] == queued[0] and result['correct'] + result['loss'] == len(expected)
+            require(result['loss'] == sum(losses) and result['correct'] + result['loss'] == len(expected)
                     and not result['duplicate'] and not result['stray'], 'burst reply identity or loss differs')
-            require(queued == monitor(endpoints) and not any(queued[1:]), 'client drops or late loss')
+            require(losses == monitor(endpoints), 'late loss')
             clients[0].sendto(b'S03-STOP', (host, port))
             counts = dict(part.split('=') for part in line(adapter).split())
             if queues > 1:
                 received = [int(counts[f'rx{i}']) for i in range(queues)]
-                require(min(received) > 0 and sum(received) == result['correct']+1,
+                require(min(received) > 0 and sum(received) == replies+1,
                         'queue distribution or stop accounting differs')
             out, err = adapter.communicate(timeout=2)
             require(adapter.returncode == 0 and not out and not err and int(counts['queue']) == 425984
-                    and int(counts['replied']) == result['correct'], 'adapter accounting differs')
+                    and int(counts['replied']) == replies, 'adapter accounting differs')
         finally:
             if adapter.poll() is None:
                 adapter.kill()
@@ -82,7 +102,7 @@ def burst(binary, queues):
     delta = {key: value-before[key] for key, value in affinity.udp_stats().items()}
     require(delta.pop('RcvbufErrors') == delta.pop('InErrors') == result['loss']
             and not any(delta.values()), 'kernel drop accounting differs')
-    return result['loss']
+    return losses[0], sum(losses[1:])
 
 
 if __name__ == '__main__':
@@ -95,7 +115,9 @@ if __name__ == '__main__':
                 'private loopback required')
         subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
         exercise('shards', 'double', 425984)
-        baseline = burst(original.BINARY, 1)
-        candidate = burst(BINARY, COUNT)
-        require(baseline > 0 and candidate == 0, 'expected single-queue overflow and complete sharded drain')
-        print(f'8192 datagrams, listener losses {baseline} single and {candidate} sharded, zero client loss.')
+        baseline = burst(original.BINARY, 1, 1)
+        narrow = burst(BINARY, COUNT, 1)
+        expanded = burst(BINARY, COUNT, PORTS)
+        require(baseline[0] > 0 and baseline[1] == 0 and narrow[0] == 0 and narrow[1] > 0
+                and expanded == (0, 0), 'listener overflow, observer overflow or recovery differs')
+        print(f'8192 datagrams each. Listener and observer losses {baseline}, {narrow}, {expanded}.')

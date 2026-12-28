@@ -57,6 +57,7 @@ class PerformanceCampaignTests(unittest.TestCase):
     def test_predeclared_protocol_cannot_drop_or_reorder_pairs(self):
         for change in (lambda p: p['first_in_pair'].pop(),
                        lambda p: p['first_in_pair'].reverse(),
+                       lambda p: p['loss_accounting'].update(maximum_observer_loss=1),
                        lambda p: p['warm_controls'].update(peer_delta_per_sample=False),
                        lambda p: p['phases'][1].update(seconds=1)):
             changed = copy.deepcopy(self.plan)
