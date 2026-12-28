@@ -21,7 +21,7 @@ to compare inputs with the registered baselines.
 The [Q042 plan](performance/q042-qualification-plan.json) records six missing
 input groups. Target hardware, an independent generator and absolute service
 limits remain undecided. The [receiver trials](s15/q042-fd337d68/README.md)
-verified 130,140 replies across two shared-host series. The [dedicated reference
+verified 195,210 replies across three shared-host series. The [dedicated reference
 proposal](../tools/perf/Q042.md#prepare-a-dedicated-reference-comparison)
 keeps its hardware and budget assumptions separate from deployment. Target performance and optional socket acceleration
 remain unqualified.
@@ -36,7 +36,7 @@ checks complete iterative resolution separately from the bare referral.
 
 The [Q046 comparison](material-improvements/q046-ownership-follow-up.md)
 is separate from the registry. All 13 mapped fields matched across two Rust
-captures at `b40fd156` and the retained original observations from `68857437`.
+captures at `9600a22b` and the retained original observations from `68857437`.
 The comparator rejected 25 candidate and 14 original controls. Independent
 review, unmeasured resource owners, decision coverage and S01 acceptance
 remain open.
@@ -176,7 +176,7 @@ describe earlier builds.
 | S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-0ffdc971/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1ae0e49c/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [current dispatcher requalification](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md) | Candidate `915263b8` and the current `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. UDP evidence remains separate at `bb474db3`. Q042, independent review and S15 acceptance remain open. `a7330b6f` remains historical. |
+| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. `a7330b6f` remains historical. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-b739d05e) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and

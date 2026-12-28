@@ -196,8 +196,8 @@ The [VM108 replay at `a7330b6f`](../evidence/s15/vm108-cache-a7330b6f/README.md)
 Q042 remains open for agreed service limits, target hardware, physical network measurements, matched comparisons and independent review. The [qualification plan](../evidence/performance/q042-qualification-plan.json) registers the historical shared-host results as diagnostic-only and lists the required target inputs. The performance workflow records content-addressed build environments for new loopback runs; those records cannot qualify a target host.
 
 The [Q042 workflow](../tools/perf/Q042.md) keeps three separate records.
-The [two loopback series](../evidence/s15/q042-fd337d68/README.md) verified
-130,140 replies, including admission boundaries and recovery across ten
+The [three loopback series](../evidence/s15/q042-fd337d68/README.md) verified
+195,210 replies, including admission boundaries and recovery across ten
 receiver modes. The proposed dedicated platform compares the pinned original
 with Rust and screens Rust acceleration separately. It requires 12 alternating
 pairs, one-hour target phases and independent generator, observer and host

@@ -124,7 +124,11 @@
         "evidence/s05/native-waiter-lifecycle/inputs.json",
         "evidence/s05/waiter-deadlines-68dc24e0/inputs.json",
         "evidence/s05/waiter-deadlines-fc809037/report.json",
-        "evidence/s05/waiter-deadlines-fc809037/inputs.json"
+        "evidence/s05/waiter-deadlines-fc809037/inputs.json",
+        "evidence/s05/waiter-deadlines-c18680fe/inputs.json",
+        "evidence/s05/waiter-deadlines-c18680fe/report.json",
+        "evidence/s05/waiter-deadlines-9600a22b/inputs.json",
+        "evidence/s05/waiter-deadlines-9600a22b/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },

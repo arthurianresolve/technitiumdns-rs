@@ -21,8 +21,9 @@ publication remains a separate check.
 A second Rust resolver cached the stale response during that interval.
 After 10.1 seconds the first resolver obtained the replacement and served
 it again without peer traffic. The downstream resolver behaved as follows
-in two runs at each of [`fd337d68`](../s15/q042-fd337d68/summary.json)
-and [`4e603328`](../s15/q042-fd337d68/reload.json).
+in two runs at each of [`fd337d68`](../s15/q042-fd337d68/summary.json),
+[`4e603328`](../s15/q042-fd337d68/reload.json)
+and [`a6f57f7d`](../s15/q042-fd337d68/refactor.json).
 
 | Configured stale reply TTL | Next downstream address | Remaining TTL |
 |---:|---|---:|

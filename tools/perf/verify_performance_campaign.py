@@ -72,6 +72,52 @@ def verify_warm_cache(folder, expected):
     return count
 
 
+DAEMON_FOLDER = Path('evidence/s15/q042-fd337d68')
+DAEMON_REPORTS = ('summary.json', 'reload.json', 'refactor.json', 'controls.json',
+                  'refactor-controls.json', 'held-a.json', 'held-b.json')
+DAEMON_DIGEST = 'ebf8dfa88a478c441beec87481db1ac140d8b4b37315a02f1b73754b152f3e5c'
+REPEATED_WARM = {
+    'udp': 'f63b1aed5c03636d722da7a3f61cab20b773fe30f26c64b37868ccd71f010c1c',
+    'encrypted-and-tcp': '25c8a2691dc80aa4aa545368700839bcfca2b3c1ac3999ced675b2e5f2e73c39',
+}
+
+
+def verify_daemon_trials(root, evidence):
+    """Check all three Rust revisions and bind the controls to the corresponding daemons."""
+    folder = root / DAEMON_FOLDER
+    digest = hashlib.sha256()
+    for name in DAEMON_REPORTS:
+        require(str(DAEMON_FOLDER / name) in evidence, f'{name} missing from plan')
+        digest.update(hashlib.sha256((folder / name).read_bytes()).digest())
+    require(digest.hexdigest() == DAEMON_DIGEST, 'daemon or scoped referral evidence changed')
+    total = 0
+    reports = [json.loads((folder / name).read_bytes()) for name in DAEMON_REPORTS]
+    for summary in reports[:3]:
+        runs = summary['diagnostic']['runs']
+        verified = sum(sample[1] for run in runs for sample in run['samples'].values())
+        require(len(runs) == 60 and verified == 65070 and len(summary['referral']) == 2
+                and summary['manifest']['target_credit'] == 0, 'Q042 diagnostic coverage differs')
+        total += verified
+    for series, control in zip(reports[1:3], reports[3:5], strict=True):
+        require(control['binary'] == series['manifest']['binaries']['experiment']
+                and control['startup_rejected'] is True and control['restart'] == 'control'
+                and control['shutdown'] == list(series['diagnostic']['sockets']), 'wrong receiver control')
+    first, second = reports[-2:]
+    require(first['pid'] != second['pid'] and first['digests'] == second['digests']
+            and first['digests']['stock'] == reports[1]['manifest']['binaries']['stock'],
+            'downstream recovery controls differ')
+    warm = 0
+    for mode, expected in REPEATED_WARM.items():
+        path = DAEMON_FOLDER / mode / 'build-environment.json'
+        require(str(path) in evidence, 'warm repeat missing from plan')
+        build = json.loads((root / path).read_bytes())
+        require(build['environment_id'] == reports[2]['manifest']['environment_id'],
+                'warm repeat from another build')
+        warm += verify_warm_cache(folder / mode, expected)
+    require(warm == 4000, 'repeated warm-cache coverage differs')
+    return total, warm
+
+
 def verify(plan, *, root=ROOT):
     require(type(plan) is dict and plan.get('schema') == SCHEMA,
             'unsupported Q042 performance plan')
@@ -104,15 +150,7 @@ def verify(plan, *, root=ROOT):
         replies += verify_warm_cache(root / folder, digest)
     require(replies == 4000, 'warm-cache diagnostic coverage differs')
 
-    diagnostic = 'evidence/s15/q042-fd337d68/summary.json'
-    require(diagnostic in evidence and hashlib.sha256((root / diagnostic).read_bytes()).hexdigest() ==
-            '4d128bbb4952b3c0298686ee3ba0b02bfbbc89e14883a43158bb0a2b817b1fd1',
-            'Q042 diagnostic or scoped referral evidence changed')
-    summary = json.loads((root / diagnostic).read_bytes())
-    runs = summary['diagnostic']['runs']
-    verified = sum(sample[1] for run in runs for sample in run['samples'].values())
-    require(len(runs) == 60 and verified == 65070 and len(summary['referral']) == 2
-            and summary['manifest']['target_credit'] == 0, 'Q042 diagnostic coverage differs')
+    verified, repeated = verify_daemon_trials(root, evidence)
     target = plan.get('target_host_campaign')
     require(type(target) is dict and target.get('status') == 'unqualified' and
             target.get('environment_scope') == 'target-host-qualification',
@@ -138,6 +176,7 @@ def verify(plan, *, root=ROOT):
         'reference_profile': plan['reference_profile']['status'],
         'warm_cache_replies': replies,
         'q042_loopback_replies': verified,
+        'repeated_warm_cache_replies': repeated,
         'target_host_campaign': target['status'],
         'missing_target_inputs': len(target['missing_inputs']),
         'target_qualification_credit': 0,

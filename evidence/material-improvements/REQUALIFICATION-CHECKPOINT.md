@@ -7,10 +7,9 @@ At `4e603328`, the integrated forwarder and quiescence checks rejected
 the earlier runtime identity. Of 43 S05 follow-ups, only the original
 waiter lifecycle passed. The other 42 rejected the runtime change before
 making a behavioral comparison. Keep their original records and repeat
-them on the chosen release source. The [caller deadline refresh](../s05/waiter-deadlines-c18680fe/README.md)
-verified 32 processes against the updated runtime. The [Q042 loopback
-repeat](../s15/q042-fd337d68/README.md) verified 65,070 replies after
-the change. Neither check grants credit to another campaign.
+them on the chosen release source. The [caller deadline refresh](../s05/waiter-deadlines-9600a22b/README.md)
+verified 32 processes against the refactored runtime at `9600a22b`. The [Q042 loopback
+repeat](../s15/q042-fd337d68/README.md) verified 65,070 replies per series before reload, after reload and after the refactor. Neither check grants credit to another campaign.
 
 On the earlier `0ffdc971` runtime, of 28 registered campaigns, 25
 passed their individual checks again. All 43 checks in the additional

@@ -36,7 +36,11 @@
       "evidence/s15/q042-fd337d68/reload.json",
       "evidence/s15/q042-fd337d68/controls.json",
       "evidence/s15/q042-fd337d68/held-a.json",
-      "evidence/s15/q042-fd337d68/held-b.json"
+      "evidence/s15/q042-fd337d68/held-b.json",
+      "evidence/s15/q042-fd337d68/refactor.json",
+      "evidence/s15/q042-fd337d68/refactor-controls.json",
+      "evidence/s15/q042-fd337d68/udp/build-environment.json",
+      "evidence/s15/q042-fd337d68/encrypted-and-tcp/build-environment.json"
     ],
     "environment_identity": "Historical records do not consistently contain a complete build-environment identity. Missing host details are not reconstructed or inferred. New loopback diagnostic artifacts record a content-addressed build environment."
   },

@@ -1,8 +1,21 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `b40fd156`
+## Current candidate replay at `9600a22b`
 
-The [candidate captures](candidate-resource-comparison.json) bind two fresh
+After the forwarding reload refactor, two locked Rust 1.99.1
+[captures](candidate-resource-comparison.json) at
+`9600a22b0ae1bb5d2d43c798d2ed5d74d901dac8` matched all 13 mapped
+fields against the retained original observations. The tests covered native
+and explicit UDP and DoT routes, including deadline rejoin, retained work,
+warm replies and same-stream reuse. The daemon SHA-256 was
+`dd89893699ef585f8f67075ea3628a3d36e4469394af4b6ef392cbcb64c550ee`.
+The [offline verifier](../../tools/reference/verify_q046_current.py)
+rejected 25 candidate and 14 original controls. Independent review, owner
+accounting, decision coverage and S01 acceptance remain open.
+
+## Archived candidate replay at `b40fd156`
+
+The [candidate captures](q046-b40fd156/candidate-resource-comparison.json) bind two fresh
 Rust runs to `b40fd156a2a64632cd6f793bed7991d082a54844`. The locked Rust
 1.99.1 Q046 lifecycle regression passed twice across native and explicit
 UDP/DoT routes and the deadline rejoin schedule. Both captures matched the
@@ -35,7 +48,7 @@ The [archived capture pair](q046-cfc275a1/README.md) records two reports from
 `cfc275a1b9774c0da878093c3d6d6a13b3068235`. It matched the same 13 mapped
 fields and rejected 25 candidate and 14 original-observation controls. Its
 daemon digest was `f4ee2b53fc2d431e161a1b08ba3fe257f9cb3e5146e0580722f39bee994e540b`.
-The `b40fd156` pair is current; this archive keeps the superseded report
+The `b40fd156` pair followed this run. This archive keeps the superseded report
 digests and capture provenance without adding review or acceptance status.
 
 ## Archived candidate replay at `8bba0df4`
@@ -45,7 +58,7 @@ candidate run at `8bba0df4541e20617d1c130a2b6d35b3242fc034`. It matched the
 same 13 mapped fields and rejected the same 25 candidate and 14 original
 controls. Its daemon digest was
 `881bccdd6f3f6ef2cfe170b82126de63cae028c4818c4c9f8245866f63919c6c`. The
-later `b40fd156` pair is the current record; this archive preserves the older
+later `b40fd156` pair superseded this run. This archive preserves the older
 capture provenance and grants no additional review or acceptance status.
 
 ## Previous candidate replay at `5e35e376`
