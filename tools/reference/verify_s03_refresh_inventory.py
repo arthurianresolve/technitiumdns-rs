@@ -222,7 +222,8 @@ def verify():
              '5b77c67fec226458380e74954093eac1b3abdf05dc584bd08b0f64f73c42ce35'),
             (ROOT/'evidence/s03/current-refresh-4ca5ab89',
              '0ec692f3d594eaa62dc9d63e5ed03586d9b76e59df790fefd91c0ffa681045d6'),
-            (PREVIOUS, 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),
+            (PREVIOUS, '1acf9c9557846518cda763f89c84868c4b1379dc715c2c7a4e3e3c9967d592dc'),
+            (ROOT/'evidence/s03/current-refresh-875966b3', 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),
             (ROOT/'evidence/s03/current-refresh-f698fba4',
              '0079c6880742770b9a7efae069d396457e09e7f23831fb3f9b2e023f810220d4')):
         archived = sorted(path for path in folder.iterdir() if path.suffix in ('.json', '.gz'))

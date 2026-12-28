@@ -15,8 +15,8 @@ from runtime_source import validate_runtime_source
 
 REPORT = CURRENT / 'quiescence-copies.json'
 REPORT_SHA = 'f48ef2838a349232033b42b23bb525e2fe8920978a1dd417dbfa399fdbaf5bfd'
-IMAGE = '17f471c5764060613e14bc0c88e0c4bcaeb47c85ab61c2d0e90110a5d38e8841'
-RECORDS = dict(explicit=13966, native=16588)
+IMAGE = '091abda5a5f2707be0d19655af8b4f118391c86013bdce3862de5093411a054b'
+RECORDS = dict(explicit=14198, native=20728)
 
 
 def expected_schedule():
@@ -90,7 +90,7 @@ def validate(report):
         if row['role'] == 'ordinary':
             require(row['copies'] is None, 'ordinary quiescence run claimed physical counters')
             continue
-        require([block['physical_record'] for block in row['copies']] == [13966, 16588],
+        require([block['physical_record'] for block in row['copies']] == [RECORDS['explicit'], RECORDS['native']],
                 'physical quiescence counter copy was omitted or swapped')
         # Idle shutdown checks quiescence once, then formats its final report.
         # Each SIGUSR1 adds one formatting call on the configured resolver path.

@@ -27,6 +27,7 @@ from s03_physical_profile import read
 SELF = 'tools/reference/quiescence_copies.py'
 SOURCES = (SELF, 'tools/reference/s03_physical_profile.py',
            'tools/reference/s03_linked_counters.py', 'tools/reference/runtime_source.py',
+           'tools/reference/s03_cohort.py',
            'crates/tdns-transport/src/connection_pool/resources.rs',
            'crates/tdns-resolver/src/pool.rs', 'crates/tdns-resolver/src/forwarder_resources.rs',
            'crates/tdnsd/src/main.rs')

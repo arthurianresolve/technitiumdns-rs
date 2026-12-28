@@ -28,6 +28,8 @@ PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
 # Keep the two physical copies tied to the exact optimized image.
 # Their merged symbol cannot distinguish a streamed body from a header.
 PHYSICAL_RECORDS = {
+    '091abda5a5f2707be0d19655af8b4f118391c86013bdce3862de5093411a054b': (4948, 11074),
+    '4713edc290cf038934a28cb0a9f76447beac05905899cf52ddeab8ad778914a9': (4948, 11074),
     '17f471c5764060613e14bc0c88e0c4bcaeb47c85ab61c2d0e90110a5d38e8841': (4926, 7699),
     'd6369a68dc700501fc0e7d426886f764428ef96447bc265a22d2a6119a5d5a1e': (4926, 7706),
     'ba6de8aa75713eb7b08b6f6726394d1a215739b4935e94b258d4736fe121f294': (4926, 7706),
@@ -60,9 +62,10 @@ def bindings():
     streamed, header = record_ids(inventory['build']['binary_sha256'])
     require([b['physical_record'] for b in row['physical_counter_records']] == [streamed, header] and
             [r['span'] for r in row['live_mapping']['regions'] if r['kind'] == 4] ==
-            [[227, 8, 227, 25], [230, 8, 230, 22]], 'HTTP size mapping differs')
+            [[238, 8, 238, 25], [241, 8, 241, 22]], 'HTTP size mapping differs')
     tools = ('tools/decision-coverage/s03_http_physical.py', 'tools/reference/s03_physical_profile.py',
-             'tools/decision-coverage/s03_listener_socket.py', 'tools/transport/multi_interface_udp.py')
+             'tools/decision-coverage/s03_listener_socket.py', 'tools/transport/multi_interface_udp.py',
+             'tools/reference/s03_cohort.py')
     metadata = dict(schema=1, case='S03-HTTP-PHYSICAL-001', symbol=name, peers=PEERS,
         build_source_commit=inventory['build']['source_commit'], mapping_sha256=listener.sha(listener.mapping.REPORT),
         sources={**http.inputs(ROOT), **{p: listener.sha(ROOT/p) for p in tools}},
