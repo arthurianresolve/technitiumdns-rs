@@ -1,10 +1,13 @@
 """Replay the S03-UDP-BATCH-008 multi-queue follow-up, including every loss."""
 
+import argparse
 import json
+from pathlib import Path
 from statistics import median
 
 import udp_compact_trial as compact
 import udp_grouped64_trial as grouped64
+import udp_queue_pressure as pressure
 import udp_shards_trial as capture
 import udp_shards_observer as observer
 from evaluate_udp_replies import FLAGS, MODES, ROOT, RULE, digest
@@ -34,6 +37,56 @@ GROUPED64_HASHES = (
     'f1ad709b09aaac6eca80692265136a8d5aa8a56264cd09c5da508279dc6f21c2',
     'd573b4ebdf3fa4f6c74f418f6512be358a63b12b2b12d1ec5c2cdd0af9fa9dc3',
 )
+
+
+PRESSURE_COMMIT = 'f59b6e7fb619d9a1c9921ddf504c9dca2ce91a29'
+PRESSURE_HASH = '2814d17234899feb5a378e3a184b0e845d45c082d284b17b0da0766c8e8daf72'
+
+
+def pressure_summary(record):
+    """Account for each datagram at both barriers using the measured memory charge."""
+    require(record['case'] == 'S03-UDP-BATCH-008' and record['sources'] == grouped64.sources()
+            and record['collector'] == digest(pressure.SCRIPT), 'pressure provenance differs')
+    charge = record['charge']
+    require(record['limit'] == pressure.LIMIT and integer(charge, 1232), 'invalid calibration')
+    capacity = (pressure.LIMIT+charge-1)//charge
+    order = list(pressure.schedule())
+    require(len(record['bursts']) == len(order), 'incomplete pressure schedule')
+    result = {}
+    for row, (policy, ports) in zip(record['bursts'], order, strict=True):
+        require(row['policy'] == policy and integer(row['ports']) and row['ports'] == ports,
+                'wrong pressure control')
+        stopped = row['stopped']
+        require(set(stopped) == set(capture.affinity.FIELDS)
+                and all(integer(v) and v == (row['listener'] if k in ('RcvbufErrors', 'InErrors') else 0)
+                        for k, v in stopped.items()), 'paused kernel loss differs')
+        offered = SENT['overload']
+        for stage, count in [('listener', grouped64.VARIANTS[policy][1]), ('client', 9*ports)]:
+            cells = row[stage+'s']
+            require(len(cells) == count and integer(row[stage]), 'queue count or loss differs')
+            for size, drops in cells:
+                require(integer(size) and integer(drops) and size % charge == 0
+                        and size <= capacity*charge and (not drops or size == capacity*charge),
+                        'invalid occupancy or loss below capacity')
+            require(sum(d for _, d in cells) == row[stage]
+                    and sum(b//charge+d for b, d in cells) == offered, 'lost or unaccounted datagram')
+            offered -= row[stage]
+            totals = result.setdefault((policy, ports, stage), dict(lost=0, full_with_loss=0, peak=0))
+            totals['lost'] += row[stage]
+            totals['full_with_loss'] += sum(d > 0 for _, d in cells)
+            totals['peak'] = max(totals['peak'], max(b//charge for b, _ in cells))
+        require((row['listener'] > 0) == (policy == 'compact')
+                and (row['client'] > 0) == (ports == 1), 'pressure control or recovery failed')
+    return result
+
+
+def replay_pressure(artifacts):
+    path = GROUPED64_FOLDER/'pressure.json'
+    require(digest(path) == PRESSURE_HASH, 'queue pressure capture changed')
+    record = json.loads(path.read_bytes())
+    require(record['commit'] == PRESSURE_COMMIT and record['artifacts'] == artifacts,
+            'pressure adapter changed')
+    return pressure_summary(record)
 
 
 def stalled_summary(rows, repetition):
@@ -168,10 +221,17 @@ def replay(folder, hashes, *, candidate='shards'):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pressure', type=Path, help='also check a fresh local pressure trace')
+    args = parser.parse_args()
     controls = replay(FOLDER, HASHES)
     tuned = replay(COMPACT_FOLDER, COMPACT_HASHES, candidate='compact')
     require(all(tuned[name] == files for name, files in controls.items()), 'historical controls changed')
     capacity = replay(GROUPED64_FOLDER, GROUPED64_HASHES, candidate='grouped64')
     for folder in (capture.WORK, compact.WORK):
         require(tuned[folder.name] == capacity[folder.name], 'capacity control changed')
-    print('S03-UDP-BATCH-008 verified 576 timed processes and 72 stalled bursts. No target credit.')
+    replay_pressure(capacity)
+    print('S03-UDP-BATCH-008 verified 576 timed processes, 72 stalls and 18 queue traces. No target credit.')
+    if args.pressure:
+        for (policy, ports, stage), totals in pressure_summary(json.loads(args.pressure.read_bytes())).items():
+            print(f'{policy} with {9*ports} observer sockets, {stage}: {totals}')

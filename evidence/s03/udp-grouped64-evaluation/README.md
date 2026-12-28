@@ -53,6 +53,45 @@ lost packets, all with the larger messages. Its loss rate was 0.526%.
 | Grouped 48 | 0 / 0 | 280 / 237 | 12 of 12 |
 | Grouped 64 | 0 / 0 | 0 / 0 | 0 of 12 |
 
+## Where the packets went
+
+In a [separate trace](pressure.json) at `f59b6e7f`, the 48-queue listener
+lost packets **before it resumed**. Linux selected a random socket for
+each query. Once that socket filled, another socket's unused space could
+not absorb its next arrival. Changing the reply loop cannot recover a
+datagram dropped while the process is stopped.
+
+The [collector](../../../tools/transport/udp_queue_pressure.py) measured
+a 2,304-byte receive memory charge for one 1,232-byte packet on this kernel.
+Each socket admitted 185 packets. The last one took the charge from
+423,936 to 426,240 bytes, just above the 425,984-byte limit. With 8,192
+arrivals, the mean per socket fell from 170.7 on 48 sockets to 128 on 64.
+The busiest socket matters more than the mean.
+
+| Grouped listener / observer sockets | Listener occupancy range | Listener drops | Observer drops |
+|---|---:|---:|---:|
+| 48 / 63 | 139–185 | 294 | 0 |
+| 64 / 63 | 100–159 | 0 | 0 |
+| 64 / 9 | 98–161 | 0 | 39,162 |
+
+Each row covers six fresh bursts of 8,192 padded queries. All 41 listener
+sockets that dropped packets held 185 each. The busiest received 208
+arrivals. The namespace receive-buffer errors already matched all listener
+drops before the receiver resumed. In the nine-socket observer control,
+each client held 185 replies and the clients together dropped 6,527 per
+burst. With 63 observer sockets, none held more than 131.
+
+Keep the 64-queue grouped receiver and the 63-socket overload observer
+for further tests. The 18 traces are separate from the 72 stalls above.
+They explain the reproduced failure under a forced pause. They cannot
+establish the cause of every historical loss or guarantee loss-free
+service on another kernel, network or workload.
+
+In the trace, each pair is `[receive memory in bytes, drops]` for one
+socket. Listener snapshots precede receiver restart. Client snapshots
+follow the last reply and precede the first client read. The collector
+checks socket identities and empty queues at both ends of each run.
+
 ## What the controls isolate
 
 All three Linux IPv4 loopback adapters route each datagram independently
@@ -105,6 +144,15 @@ tools/transport/build_udp_grouped64.sh
 for repeat in 0 1; do
     taskset --cpu-list 0,1,2 python3 -B tools/transport/udp_grouped64_trial.py "$repeat"
 done
+python3 -B tools/transport/udp_queue_pressure.py
+```
+
+The trace is written to `.reference/udp-grouped64/pressure.json`.
+Queue selection is random. Recheck the new trace against the local burst
+criteria after capture.
+
+```sh
+python3 -B tools/transport/verify_udp_shards.py --pressure .reference/udp-grouped64/pressure.json
 ```
 
 Replay the submitted synthetic records without opening sockets.

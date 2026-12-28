@@ -983,6 +983,7 @@
         "evidence/s03/udp-grouped64-evaluation",
         "tools/transport/build_udp_grouped64.sh",
         "tools/transport/udp_grouped64_trial.py",
+        "tools/transport/udp_queue_pressure.py",
         "evidence/s15/q042-fd337d68"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"

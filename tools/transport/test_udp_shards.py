@@ -1,10 +1,11 @@
 """Refuse incomplete runs and loss hidden at either end of the UDP path."""
 
 from copy import deepcopy
+import json
 import unittest
 
 from verify_udp_shards import (COMPACT_FOLDER, COMPACT_HASHES, GROUPED64_FOLDER, GROUPED64_HASHES,
-                               reports, summarize)
+                               pressure_summary, reports, summarize)
 
 
 class ShardEvidence(unittest.TestCase):
@@ -120,3 +121,39 @@ class EqualCapacityEvidence(unittest.TestCase):
                 change(record, next(row for row in record['samples'] if row['policy'] == 'grouped64'))
                 with self.assertRaises(ValueError):
                     summarize(record, 0, candidate='grouped64')
+
+
+class QueuePressure(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads((GROUPED64_FOLDER/'pressure.json').read_bytes())
+
+    def test_loss_is_local_to_saturated_sockets(self):
+        totals = pressure_summary(self.record)
+        self.assertEqual(totals['compact', 7, 'listener'], dict(lost=294, full_with_loss=41, peak=185))
+        self.assertEqual(totals['grouped64', 1, 'client'], dict(lost=39162, full_with_loss=54, peak=185))
+        for stage in ('listener', 'client'):
+            self.assertEqual(totals['grouped64', 7, stage]['lost'], 0)
+
+    def test_moving_a_drop_to_a_nonfull_socket_preserves_totals_but_fails(self):
+        record = deepcopy(self.record)
+        cells = record['bursts'][0]['listeners']
+        next(cell for cell in cells if cell[1])[1] -= 1
+        min(cells)[1] += 1
+        with self.assertRaisesRegex(ValueError, 'below capacity'):
+            pressure_summary(record)
+
+    def test_partial_or_misattributed_pressure_trace_is_rejected(self):
+        for change in (
+                lambda r: r['bursts'].pop(),
+                lambda r: r.update(charge=True),
+                lambda r: r['bursts'][0]['stopped'].update(RcvbufErrors=0),
+                lambda r: r['bursts'][0]['listeners'].pop(),
+                lambda r: r['bursts'][1]['clients'][0].__setitem__(0, 0),
+                lambda r: r['bursts'][2].update(client=0),
+                lambda r: r['bursts'][2].update(ports=True)):
+            with self.subTest(line=change.__code__.co_firstlineno):
+                record = deepcopy(self.record)
+                change(record)
+                with self.assertRaises(ValueError):
+                    pressure_summary(record)
