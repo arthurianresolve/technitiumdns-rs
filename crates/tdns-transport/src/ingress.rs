@@ -59,6 +59,9 @@ pub struct Ingress {
     pub peer: SocketAddr,
     /// Kernel peer for traffic admitted to an explicit PROXY listener.
     pub proxy_peer: Option<SocketAddr>,
+    /// Local destination address of this request. Wildcard UDP listeners preserve
+    /// each datagram's destination; QUIC uses the connection's local IP when the
+    /// platform exposes it. An unspecified IP means the destination is unknown.
     pub listener: SocketAddr,
     pub transport: Transport,
     pub deadline: Instant,

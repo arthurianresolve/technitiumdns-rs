@@ -86,12 +86,16 @@ impl Fixture {
     }
 
     fn start_control(&self, load_candidate: bool, control: bool) -> Daemon {
+        self.start_control_at("127.0.0.1:0", load_candidate, control)
+    }
+
+    fn start_control_at(&self, dns_listen: &str, load_candidate: bool, control: bool) -> Daemon {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_tdnsd"));
         cmd.args([
             "--admin-listen",
             "127.0.0.1:0",
             "--dns-listen",
-            "127.0.0.1:0",
+            dns_listen,
             "--resolver-config",
         ])
         .arg(self.dir.join("resolver.json"))
@@ -134,7 +138,7 @@ impl Fixture {
             let _ = child.wait();
             panic!("DNS startup: {e}");
         });
-        assert!(addr.ip().is_loopback());
+        assert!(addr.ip().is_loopback() || addr.ip().is_unspecified());
         Daemon {
             child,
             addr,
@@ -286,6 +290,68 @@ impl Daemon {
         let mut body = vec![0; usize::from(u16::from_be_bytes(len))];
         client.read_exact(&mut body).unwrap();
         Message::from_vec(&body).unwrap()
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn s06_local_001_authority_views_select_by_wildcard_udp_destination() {
+    let fixture = Fixture::new();
+    fixture.candidate(1, "lab.example.com.", "192.0.2.2");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture.dir.join("candidate.json")).unwrap()).unwrap();
+    let mut generic = manifest["zones"].clone();
+    generic[0]["records"][1]["value"] = json!("192.0.2.4");
+    let mut first = manifest["zones"].clone();
+    first[0]["records"][1]["value"] = json!("192.0.2.8");
+    let mut second = manifest["zones"].clone();
+    second[0]["records"][1]["value"] = json!("192.0.2.9");
+    manifest["views"] = json!([
+        {
+            "name":"all-local-destinations",
+            "clients":["127.0.0.0/8"],
+            "zones":generic
+        },
+        {
+            "name":"first-destination",
+            "clients":["127.0.0.0/8"],
+            "destinations":["127.0.0.2/32"],
+            "zones":first
+        },
+        {
+            "name":"second-destination",
+            "clients":["127.0.0.0/8"],
+            "destinations":["127.0.0.3/32"],
+            "zones":second
+        }
+    ]);
+    fs::write(
+        fixture.dir.join("candidate.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+    let daemon = fixture.start_control_at("0.0.0.0:0", true, false);
+    let client = socket();
+    for (id, destination, expected) in [
+        (81, "127.0.0.2", 8),
+        (82, "127.0.0.3", 9),
+        (83, "127.0.0.4", 4),
+        (84, "127.0.0.5", 4),
+    ] {
+        let destination = SocketAddr::new(destination.parse().unwrap(), daemon.addr.port());
+        client
+            .send_to(&query(id, WWW).to_vec().unwrap(), destination)
+            .unwrap();
+        let (reply, source) = receive(&client);
+        assert_eq!(source, destination);
+        assert_eq!(reply.metadata.id, id);
+        assert!(reply.metadata.authoritative);
+        assert_eq!(
+            reply.answers[0].data,
+            RData::A(A::new(192, 0, 2, expected)),
+            "id={id} destination={destination} answer={:?}",
+            reply.answers[0].data
+        );
     }
 }
 

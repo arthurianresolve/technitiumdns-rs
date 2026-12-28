@@ -35,11 +35,11 @@ impl Lookup for Authority {
         match self {
             Self::Disabled => LookupResult::Miss,
             Self::Static(snapshot) => snapshot
-                .for_client(ingress.peer.ip())
+                .for_ingress(ingress.peer.ip(), ingress.listener.ip())
                 .lookup(query, recursion_available),
             Self::Durable(store) => store
                 .snapshot()
-                .for_client(ingress.peer.ip())
+                .for_ingress(ingress.peer.ip(), ingress.listener.ip())
                 .lookup(query, recursion_available),
         }
     }

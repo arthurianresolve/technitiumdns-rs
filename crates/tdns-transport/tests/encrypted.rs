@@ -797,6 +797,51 @@ async fn doq_fin_and_message_id_gate_dispatch_on_each_stream() {
 }
 
 #[tokio::test]
+async fn doq_wildcard_listener_reports_each_connection_destination() {
+    timeout(WINDOW, async {
+        let (identity, cert) = certificate();
+        let server = QuicListener::bind(
+            SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), 0),
+            QuicProtocol::Doq,
+            &identity,
+            IngressLimits::default(),
+        )
+        .unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(server.serve(echo(seen), async {
+            let _ = wait.await;
+        }));
+        let endpoint = quic_client(cert, b"doq");
+
+        for address in ["127.0.0.2", "127.0.0.3"] {
+            let destination = SocketAddr::new(address.parse().unwrap(), local.port());
+            let connection = endpoint
+                .connect(destination, "localhost")
+                .unwrap()
+                .await
+                .unwrap();
+            let (mut send, mut receive) = connection.open_bi().await.unwrap();
+            let query = query(0);
+            send.write_all(&dns_frame(&query)).await.unwrap();
+            send.finish().unwrap();
+            assert_eq!(
+                receive.read_to_end(512).await.unwrap(),
+                dns_frame(&answer(query))
+            );
+            let (ingress, _) = log.recv().await.unwrap();
+            assert_eq!(ingress.listener, destination);
+        }
+
+        stop.send(()).unwrap();
+        listener.await.unwrap().unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
 async fn authenticated_doq_egress_frames_and_verifies_the_peer() {
     timeout(WINDOW, async {
         let (identity, cert) = certificate();

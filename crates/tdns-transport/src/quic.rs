@@ -48,12 +48,6 @@ impl QuicListener {
         limits: IngressLimits,
     ) -> io::Result<Self> {
         limits.validate()?;
-        if addr.ip().is_unspecified() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "QUIC ingress requires a concrete address",
-            ));
-        }
         let (unidirectional_streams, receive_window) = match protocol {
             QuicProtocol::Doq => (0, u32::from(limits.max_request_bytes) + 2),
             QuicProtocol::Doh3 => (8, 128 * 1024),
@@ -147,6 +141,12 @@ impl QuicListener {
                             Ok(Err(_)) => { record(transport, Event::HandshakeFailure); return; }
                             Err(_) => { record(transport, Event::FrameTimeout); return; }
                         };
+                    // A wildcard endpoint's bound address is unspecified. Quinn
+                    // retains the packet destination for each accepted connection.
+                    let listener = connection
+                        .local_ip()
+                        .map(|ip| SocketAddr::new(ip, listener.port()))
+                        .unwrap_or(listener);
                         match protocol {
                             QuicProtocol::Doq => doq::serve_connection(connection, peer, listener, limits, handler, admitted.scope()).await,
                             QuicProtocol::Doh3 => doh3::serve_connection(connection, peer, listener, limits, handler, admitted.scope()).await,

@@ -1,7 +1,7 @@
 //! An immutable, unsigned authority. The manifest is a complete replacement.
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::Arc;
 
 use hickory_proto::rr::rdata::{A, AAAA, CNAME, NS, NULL, PTR, SOA, TXT};
@@ -15,6 +15,8 @@ use crate::SuffixIndex;
 
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 const MAX_NAMES: usize = 65_536;
+// Bound the cross-product inspected while rejecting ambiguous routing selectors.
+const MAX_VIEW_SELECTOR_PAIRS: usize = 65_536;
 const MAX_ALIASES: usize = 16;
 const SOA_TTL: u32 = 300;
 // Worst-case uncompressed sizes, with space outside this budget for aliases and EDNS.
@@ -43,6 +45,8 @@ struct ViewInput {
     name: String,
     clients: Vec<String>,
     #[serde(default)]
+    destinations: Vec<String>,
+    #[serde(default)]
     locally_served_zones: bool,
     zones: Vec<ZoneInput>,
 }
@@ -51,7 +55,35 @@ struct ViewInput {
 struct View {
     name: String,
     clients: Vec<IpNet>,
+    destinations: Vec<IpNet>,
     snapshot: Snapshot,
+}
+
+impl View {
+    /// Return the best matching destination/client prefix pair for this view.
+    fn specificity(&self, client: IpAddr, destination: IpAddr) -> Option<(u8, u8)> {
+        let client_prefix = self
+            .clients
+            .iter()
+            .filter(|network| network.contains(&client))
+            .map(IpNet::prefix_len)
+            .max()?;
+        let destination_prefix = if self.destinations.is_empty() {
+            // An omitted destination selector applies to both address families.
+            0
+        } else if destination.is_unspecified() {
+            // Some transports or platforms cannot report a wildcard listener's
+            // packet destination. Never let an explicit /0 claim that unknown.
+            return None;
+        } else {
+            self.destinations
+                .iter()
+                .filter(|network| network.contains(&destination))
+                .map(IpNet::prefix_len)
+                .max()?
+        };
+        Some((destination_prefix, client_prefix))
+    }
 }
 
 #[derive(Deserialize)]
@@ -349,11 +381,24 @@ impl Snapshot {
             check,
         )?;
         let mut names = BTreeSet::new();
-        let mut networks = BTreeSet::new();
-        let mut clients = 0;
+        let mut selectors = BTreeSet::new();
+        let mut clients = 0usize;
+        let mut destinations = 0usize;
+        let mut selector_pairs = 0usize;
+        let every_destination = [
+            IpNet::V4(
+                ipnet::Ipv4Net::new(Ipv4Addr::UNSPECIFIED, 0)
+                    .expect("an IPv4 default network is valid"),
+            ),
+            IpNet::V6(
+                ipnet::Ipv6Net::new(Ipv6Addr::UNSPECIFIED, 0)
+                    .expect("an IPv6 default network is valid"),
+            ),
+        ];
         for view in manifest.views {
             check()?;
             clients += view.clients.len();
+            destinations += view.destinations.len();
             if view.name.is_empty()
                 || view.name.len() > 64
                 || !view
@@ -363,8 +408,9 @@ impl Snapshot {
                 || !names.insert(view.name.clone())
                 || view.clients.is_empty()
                 || clients > 1024
+                || destinations > 1024
             {
-                return Err(invalid("invalid authority view identity or client count"));
+                return Err(invalid("invalid authority view identity or selector count"));
             }
             let view_clients = view
                 .clients
@@ -374,12 +420,53 @@ impl Snapshot {
                         .map_err(|_| invalid("invalid authority view network"))
                 })
                 .collect::<io::Result<Vec<_>>>()?;
-            for net in &view_clients {
-                if net.addr() != net.network()
+            if view_clients
+                .iter()
+                .any(|net| net.addr() != net.network() || net.addr() != net.addr().to_canonical())
+            {
+                return Err(invalid("noncanonical authority view client network"));
+            }
+            let view_destinations = view
+                .destinations
+                .iter()
+                .map(|text| {
+                    text.parse::<IpNet>()
+                        .map_err(|_| invalid("invalid authority view destination network"))
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            let mut unique_destinations = BTreeSet::new();
+            if view_destinations.iter().any(|net| {
+                net.addr() != net.network()
                     || net.addr() != net.addr().to_canonical()
-                    || !networks.insert(*net)
-                {
-                    return Err(invalid("noncanonical or duplicate authority view network"));
+                    || !unique_destinations.insert(*net)
+            }) {
+                return Err(invalid(
+                    "noncanonical or duplicate authority view destination network",
+                ));
+            }
+            let destination_candidates = if view_destinations.is_empty() {
+                every_destination.as_slice()
+            } else {
+                view_destinations.as_slice()
+            };
+            selector_pairs = selector_pairs
+                .checked_add(
+                    view_clients
+                        .len()
+                        .saturating_mul(destination_candidates.len()),
+                )
+                .ok_or_else(|| invalid("authority view selector count overflow"))?;
+            if selector_pairs > MAX_VIEW_SELECTOR_PAIRS {
+                return Err(invalid("authority view selector count exceeds limit"));
+            }
+            // Equal client and destination prefixes that overlap would make the
+            // selected namespace depend on manifest order. Reject that ambiguity
+            // before a snapshot can be published.
+            for client in &view_clients {
+                for destination in destination_candidates {
+                    if !selectors.insert((*destination, *client)) {
+                        return Err(invalid("ambiguous authority view selector"));
+                    }
                 }
             }
             let child = Self::build(
@@ -392,6 +479,7 @@ impl Snapshot {
             snapshot.views.push(View {
                 name: view.name,
                 clients: view_clients,
+                destinations: view_destinations,
                 snapshot: child,
             });
         }
@@ -468,19 +556,45 @@ impl Snapshot {
             .find(|view| view.name == name)
             .map(|view| crate::ViewConfiguration {
                 clients: view.clients.iter().map(ToString::to_string).collect(),
+                destinations: view.destinations.iter().map(ToString::to_string).collect(),
                 locally_served_zones: view.snapshot.locally_served_zones,
             })
     }
 
-    /// Longest client prefix wins. Unmatched clients use the default namespace.
-    /// A selected view never falls back to default authority for a missing zone.
+    /// Select a view by client prefix when no destination is available.
+    ///
+    /// Destination-scoped views do not participate. Daemon request handling should
+    /// use [`Self::for_ingress`] so both selectors are considered.
     pub fn for_client(&self, client: IpAddr) -> &Self {
         let client = client.to_canonical();
         self.views
             .iter()
+            .filter(|view| view.destinations.is_empty())
             .flat_map(|view| view.clients.iter().map(move |net| (net, view)))
             .filter(|(net, _)| net.contains(&client))
             .max_by_key(|(net, _)| net.prefix_len())
+            .map_or(self, |(_, view)| &view.snapshot)
+    }
+
+    /// Select a namespace by destination prefix first and client prefix second.
+    ///
+    /// A view without a destination list applies to every local address. At each
+    /// selector dimension the longest matching prefix wins. Equal routing
+    /// selectors across views are rejected while parsing, so selection is
+    /// independent of manifest order. An unspecified destination is treated as
+    /// unknown and cannot match a destination-scoped view. If no view matches,
+    /// this returns the default namespace; a matched view never falls back to
+    /// default authority.
+    pub fn for_ingress(&self, client: IpAddr, destination: IpAddr) -> &Self {
+        let client = client.to_canonical();
+        let destination = destination.to_canonical();
+        self.views
+            .iter()
+            .filter_map(|view| {
+                view.specificity(client, destination)
+                    .map(|specificity| (specificity, view))
+            })
+            .max_by_key(|(specificity, _)| *specificity)
             .map_or(self, |(_, view)| &view.snapshot)
     }
 

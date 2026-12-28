@@ -43,7 +43,7 @@ The separately registered S05 followup check includes the [denial corpus](../evi
 
 ## Authority views
 
-An optional `views` array extends the existing authority manifest. A view has a unique name, canonical client prefixes, its own `zones` and an optional `locally_served_zones` flag. The default `zones` apply to unmatched clients. A matched view supplies the whole authoritative namespace for that client. An absent zone in that view can continue through the existing recursive path. It cannot expose a default authoritative zone.
+An optional `views` array extends the existing authority manifest. A view has a unique name, canonical client prefixes, optional canonical destination prefixes, its own `zones` and an optional `locally_served_zones` flag. Omitting `destinations` makes the view eligible on every local address. Ingress-aware selection chooses the longest matching destination prefix first and the longest matching client prefix second; equal selectors are rejected before publication. The default `zones` apply when no view matches. A matched view supplies the whole authoritative namespace for that ingress. An absent zone in that view can continue through the existing recursive path. It cannot expose a default authoritative zone. Wildcard UDP preserves each packet's destination, and wildcard QUIC uses the per-connection local IP when the platform exposes it. An unspecified ingress destination cannot match a destination-scoped view.
 
 ```json
 {
@@ -53,6 +53,7 @@ An optional `views` array extends the existing authority manifest. A view has a 
     {
       "name": "office",
       "clients": ["192.0.2.0/24", "2001:db8::/32"],
+      "destinations": ["198.51.100.0/24"],
       "zones": [
         {
           "origin": "example.org.",
@@ -68,7 +69,7 @@ An optional `views` array extends the existing authority manifest. A view has a 
 }
 ```
 
-The longest matching prefix wins regardless of declaration order. IPv4-mapped clients use IPv4 identity. Duplicate prefixes and names, IPv4-mapped prefix aliases, prefixes with host bits, empty client sets and invalid identifiers are rejected. The complete manifest is limited to 8 MiB, 128 views, 1,024 prefixes, 4,096 zones and the existing shared name budget. No TSIG-based view selection is claimed.
+Prefix precedence is independent of declaration order. IPv4-mapped addresses use IPv4 identity. Duplicate or ambiguous selectors, IPv4-mapped prefix aliases, prefixes with host bits, empty client sets and invalid identifiers are rejected. The complete manifest is limited to 8 MiB, 128 views, 1,024 client prefixes, 1,024 destination prefixes, 65,536 selector pairs, 4,096 zones and the existing shared name budget. No TSIG-based view selection is claimed. The daemon-level wildcard UDP regression verifies that requests to two local addresses select their separate namespaces and replies retain the requested destination; IPv6 destination selection has a library regression. These candidate-only checks do not establish original-server parity or S06 acceptance.
 
 One publication commits the default namespace and all views. Existing serial and ownership checks apply within each retained view. Queries that pin an older snapshot retain that complete generation. Preview identifies view assignment and local-zone changes, plus per-view RRset changes. Removing a scoped zone requires `--confirm-remove-view VIEW ZONE` during approval.
 

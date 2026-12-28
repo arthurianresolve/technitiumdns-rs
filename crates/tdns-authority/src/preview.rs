@@ -36,16 +36,26 @@ pub struct RrsetChange {
     pub after: Vec<String>,
 }
 
+/// A view's routing selectors and whether its namespace serves locally.
 #[derive(Debug, PartialEq, Eq)]
 pub struct ViewConfiguration {
+    /// Canonical client IP prefixes assigned to this namespace.
     pub clients: Vec<String>,
+    /// Canonical destination IP prefixes assigned to this namespace.
+    /// An empty list means all destination addresses.
+    pub destinations: Vec<String>,
+    /// Whether this namespace may answer locally served zones.
     pub locally_served_zones: bool,
 }
 
+/// The before and after routing configuration for one named authority view.
 #[derive(Debug, PartialEq, Eq)]
 pub struct ViewChange {
+    /// Stable view name within the manifest.
     pub name: String,
+    /// Configuration in the active snapshot, or `None` when newly added.
     pub before: Option<ViewConfiguration>,
+    /// Configuration in the candidate snapshot, or `None` when removed.
     pub after: Option<ViewConfiguration>,
 }
 
