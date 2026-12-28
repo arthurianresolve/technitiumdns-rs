@@ -279,3 +279,13 @@ profiling case; Clippy on resolver/daemon all targets passed with `-D warnings`.
 The first default-feature Clippy attempt rejected a literal-None unwrap in the
 new trust-anchor setup; the corrected feature branches pass. Failed logs remain
 retained. These observations confer no comparative timing or MC/DC credit.
+
+At [`46a36532`](adaptive-health-regressions-46a36532.json), six controlled-peer
+cases and eight resolver health cases pass under Rust 1.99.1. The added
+`S05-FAILURE-001` regression fixes an endpoint state inconsistency: failure
+history could expire before a longer exponential retry deadline, so selection
+treated the route as healthy while recovery admission still rejected its first
+request. `Adaptive::reserve` now clears expired history before checking retry
+eligibility. This remains candidate-only evidence. Pinned-original behavior,
+matched-load sends/recovery/tail latency, structural coverage and independent
+review remain open.

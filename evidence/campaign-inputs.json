@@ -970,11 +970,13 @@
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },
-
     {
       "id": "s05-adaptive-health-regressions",
       "slice": "S05",
-      "cases": ["S05-FAILURE-001", "S05-FORWARD-002"],
+      "cases": [
+        "S05-FAILURE-001",
+        "S05-FORWARD-002"
+      ],
       "baseline": "89345a58d41523bc266ac39fb606550739d58da6",
       "inputs": [
         "Cargo.toml",
@@ -988,7 +990,8 @@
         "crates/tdnsd/src/main.rs",
         "evidence/s05/adaptive-health-regressions-0b2a9628.json",
         "tools/reference/verify_adaptive_health_regressions.py",
-        "tools/reference/test_adaptive_health_regressions.py"
+        "tools/reference/test_adaptive_health_regressions.py",
+        "evidence/s05/adaptive-health-regressions-46a36532.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     }

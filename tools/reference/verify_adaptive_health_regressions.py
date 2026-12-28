@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-current.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-46a36532.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",
@@ -41,22 +41,6 @@ COMMANDS = {
     "technitiumdns-rs.s05-adaptive-health-regressions.v2": (
         (
             "controlled physical-peer adaptive regressions",
-            ("cargo", "+1.99.1", "test", "--locked", "--offline", "--jobs", "2", "-p", "tdns-resolver", "--test",
-             "adaptive_forwarding", "--", "--test-threads=1"),
-            PHYSICAL_TESTS,
-            6,
-        ),
-        (
-            "resolver health unit regressions",
-            ("cargo", "+1.99.1", "test", "--locked", "--offline", "--jobs", "2", "-p", "tdns-resolver", "--lib",
-             "health::", "--", "--test-threads=1"),
-            HEALTH_TESTS_V2,
-            7,
-        ),
-    ),
-    "technitiumdns-rs.s05-adaptive-health-regressions.v3": (
-        (
-            "controlled physical-peer adaptive regressions",
             ("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-resolver", "--test",
              "adaptive_forwarding", "--", "--test-threads=1"),
             PHYSICAL_TESTS,
@@ -65,6 +49,22 @@ COMMANDS = {
         (
             "resolver health unit regressions",
             ("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-resolver", "--lib",
+             "health::", "--", "--test-threads=1"),
+            HEALTH_TESTS_V2,
+            7,
+        ),
+    ),
+    "technitiumdns-rs.s05-adaptive-health-regressions.v3": (
+        (
+            "controlled physical-peer adaptive regressions",
+            ("cargo", "+1.99.1", "test", "--locked", "--offline", "--jobs", "2", "-p", "tdns-resolver", "--test",
+             "adaptive_forwarding", "--", "--test-threads=1"),
+            PHYSICAL_TESTS,
+            6,
+        ),
+        (
+            "resolver health unit regressions",
+            ("cargo", "+1.99.1", "test", "--locked", "--offline", "--jobs", "2", "-p", "tdns-resolver", "--lib",
              "health::", "--", "--test-threads=1"),
             HEALTH_TESTS_V3,
             8,
@@ -140,16 +140,16 @@ def verify(report, *, root=ROOT):
             report.get("independent_review") == "pending",
             "adaptive-health evidence overstates its scope or review")
     sources = {
-        INPUTS[1]: set(COMMANDS[0][2]),
+        INPUTS[1]: set(commands[0][2]),
         INPUTS[0]: {
-            name.split("::")[-1] for name in COMMANDS[1][2]
+            name.split("::")[-1] for name in commands[1][2]
             if name.startswith("health::adaptive::")
         },
         "crates/tdns-resolver/src/health/encrypted.rs": {
-            name.split("::")[-1] for name in COMMANDS[1][2] if name.startswith("health::encrypted::")
+            name.split("::")[-1] for name in commands[1][2] if name.startswith("health::encrypted::")
         },
         "crates/tdns-resolver/src/health.rs": {
-            name.split("::")[-1] for name in COMMANDS[1][2] if name.startswith("health::tests::")
+            name.split("::")[-1] for name in commands[1][2] if name.startswith("health::tests::")
         },
     }
     for path, names in sources.items():
