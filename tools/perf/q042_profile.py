@@ -74,7 +74,7 @@ def original_identity(directory):
                 files={p.relative_to(directory).as_posix(): recorder.digest_file(p) for p in files if p.is_file()})
 
 
-def reference_phase(row, phase, seconds, cpus, capacity, label):
+def observed_phase(row, phase, seconds, cpus, capacity, label):
     """Reconstruct exact percentiles from an independent histogram and reconcile counts."""
     hist = row['latency_histogram_us']
     require(isinstance(hist, list) and hist, f'{label} empty histogram')
@@ -97,9 +97,10 @@ def reference_phase(row, phase, seconds, cpus, capacity, label):
     cold = row['workload'] in ('mixed', 'cold-distinct')
     require(type(row['peer_delta']) is int and (row['peer_delta'] > 0 if cold else row['peer_delta'] == 0),
             f'{label} unexpected upstream work')
-    require(type(row['cache_entries']) is int and 0 <= row['cache_entries'] <= capacity,
+    require(type(row['cache_entries']) is int and 0 <= row['cache_entries']
+            and (capacity is None or row['cache_entries'] <= capacity),
             f'{label} cache occupancy differs')
-    if phase == 'target' and row['workload'].startswith('warm-'):
+    if capacity is not None and phase == 'target' and row['workload'].startswith('warm-'):
         require(row['cache_entries'] == capacity, f'{label} warm cache occupancy below budget')
     if phase == 'recovery':
         require(row['cleanup_complete'] is True, f'{label} missing zero-load cleanup')
@@ -117,7 +118,7 @@ EXPORT_FIELDS = {
 }
 
 
-def assemble(folder, plan, read):
+def assemble(folder, plan, decode):
     """Join role-specific records by frozen run and phase. Never repair missing observations."""
     traffic = plan['inputs']['independent_traffic_observer']
     protocol = plan['protocol']
@@ -129,9 +130,12 @@ def assemble(folder, plan, read):
         hashes = {}
         for origin, fields in EXPORT_FIELDS.items():
             path = folder / 'exports' / f'{prefix}-{origin}.json'
-            hashes[origin] = recorder.digest_file(path)
-            export = read(path)
+            data = path.read_bytes()
+            hashes[origin] = recorder.sha256(data)
+            export = decode(data)
             tool = scheduled['daemon_sha256'] if origin == 'host' else traffic[origin + '_sha256']
+            require(isinstance(export, dict) and isinstance(export.get('rows'), list)
+                    and len(export['rows']) == len(rows), f'{prefix} {origin} incomplete export')
             observations = export.pop('rows')
             expected = dict(scheduled, plan_id=plan['plan_id'], origin=origin, tool_sha256=tool)
             require(json.dumps(export, sort_keys=True) == json.dumps(expected, sort_keys=True),

@@ -38,6 +38,11 @@ def template(comparison=None):
 
 
 def read(path):
+    return decode(path.read_bytes())
+
+
+def decode(data):
+    """Parse exactly the bytes whose digest is retained with a run."""
     def unique(items):
         result = {}
         for key, value in items:
@@ -47,7 +52,7 @@ def read(path):
     def reject_constant(value):
         raise ValueError(f'non-finite number {value}')
 
-    return json.loads(path.read_bytes(), object_pairs_hook=unique, parse_constant=reject_constant)
+    return json.loads(data, object_pairs_hook=unique, parse_constant=reject_constant)
 
 
 def check_inputs(inputs):
@@ -143,11 +148,13 @@ def prepare(folder):
             'unmatched build or host settings')
     if reference:
         profile.check_reference(inputs, plan, machine)
-        for label in ('configuration', 'workload', 'approval'):
-            expected = (reference if label == 'approval' else inputs)[label + '_sha256']
-            path = folder / label
-            require(path.is_file() and path.stat().st_size and recorder.digest_file(path) == expected,
-                    f'{label} differs')
+    artifacts = {'configuration': inputs, 'workload': inputs}
+    if reference:
+        artifacts['approval'] = reference
+    for label, owner in artifacts.items():
+        path = folder / label
+        require(path.is_file() and path.stat().st_size and
+                recorder.digest_file(path) == owner[label + '_sha256'], f'{label} differs')
     require(baseline['daemon_sha256'] != candidate['daemon_sha256'], 'same executable in both roles')
     builds = dict(baseline=baseline, candidate=candidate)
     schedule = (profile.protocol(plan, reference['comparison']) if reference else plan['target_run_protocol'])
@@ -158,7 +165,7 @@ def prepare(folder):
     for pair, first in enumerate(schedule['first_in_pair'], 1):
         for role in (first, 'candidate' if first == 'baseline' else 'baseline'):
             runs.append(dict(pair=pair, role=role, daemon_sha256=builds[role]['daemon_sha256']))
-    frozen = dict(schema='technitiumdns-rs.q042-preflight.v1', inputs=inputs, matched_builds=builds,
+    frozen = dict(schema='technitiumdns-rs.q042-preflight.v2', inputs=inputs, matched_builds=builds,
                   protocol=schedule, acceptance_gate=plan['acceptance_gate'], runs=runs,
                   target_host_campaign='unqualified', target_qualification_credit=0)
     return dict(frozen, plan_id=digest(frozen))
@@ -199,17 +206,12 @@ def main():
             write_new(path, frozen)
         else:
             require(digest(read(path)) == digest(frozen), 'frozen plan differs')
-            if args.plan_id is not None or 'reference' in frozen['inputs']:
-                require(args.plan_id == frozen['plan_id'], 'independent frozen plan ID required')
+            require(args.plan_id == frozen['plan_id'], 'independent frozen plan ID required')
         if args.action in ('assemble', 'summarize'):
             path = folder / 'results.json'
-            if 'reference' in frozen['inputs']:
-                results = profile.assemble(folder, frozen, read)
-                if args.action == 'summarize':
-                    require(digest(read(path)) == digest(results), 'independent exports changed')
-            else:
-                require(args.action == 'summarize', 'assemble requires a reference plan')
-                results = read(path)
+            results = profile.assemble(folder, frozen, decode)
+            if args.action == 'summarize':
+                require(digest(read(path)) == digest(results), 'independent exports changed')
             report = summarize(frozen, results)
             if args.action == 'assemble':
                 write_new(path, results)

@@ -122,18 +122,8 @@ class ReferenceTests(unittest.TestCase):
                         peer_delta=int(workload in ('cold-distinct', 'mixed')), nic_drops=0,
                         rss_bytes=2**31, cpu_ns=seconds * 12 * 800_000_000, cache_entries=100000,
                         recovery_ms=5000, post_load_lookup=True, cleanup_complete=True))
-            for origin, fields in profile.EXPORT_FIELDS.items():
-                observations = []
-                for row in rows:
-                    keys = ['workload', 'phase', *fields]
-                    if origin == 'host' and row['phase'] == 'recovery':
-                        keys.extend(['recovery_ms', 'post_load_lookup', 'cleanup_complete'])
-                    observations.append({k: row[k] for k in keys})
-                name = f"{run['pair']:02}-{run['role']}-{origin}.json"
-                tool = dict(host=run['daemon_sha256'], generator='1' * 64, observer='2' * 64)[origin]
-                self.save(folder / name, dict(run, origin=origin, rows=observations,
-                          plan_id=self.plan['plan_id'], tool_sha256=tool))
-        return profile.assemble(self.folder, self.plan, q.read)
+            deployment.export_run(self, folder, self.plan, run, rows)
+        return profile.assemble(self.folder, self.plan, q.decode)
 
     def test_reconstruct_and_recheck_all_independent_observations(self):
         self.exports()
