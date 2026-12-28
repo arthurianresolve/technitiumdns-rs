@@ -71,6 +71,13 @@ with the three retained seeds included. It verifies all four fuzzer binary and
 completed-log digests. The 27 EDE-priority and two no-EDNS glue differences
 remain pending independent compatibility review.
 
+The latest source-bound [requalification at `a4cabdf6`](../evidence/s03/udp-boundaries/requalification-a4cabdf6/README.md)
+repeats that schedule against the current candidate. It again verifies 109
+exact TCP responses, 80 exact UDP responses, 29 explicitly recorded UDP
+differences, 10,000 MSRV fuzz executions and 100,000 AddressSanitizer
+executions over the 112 generated seeds. Independent compatibility review,
+S03 acceptance and the separate S07 signed/transfer follow-up remain open.
+
 ## Early zones and private records
 
 `legacy_zone` imports DZ2 and DZ3 under a 256-record budget. A successful

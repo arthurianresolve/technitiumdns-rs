@@ -39,9 +39,11 @@ supplement the case replay; they are not exhaustive proof over all inputs.
 Reproduce the tracked comparison and focused checks with:
 
 ```sh
-PYTHONPATH=tools/reference python3 tools/reference/compare_udp_boundaries.py
-PYTHONPATH=tools/reference python3 -m unittest discover -s tools/reference -p 'test_udp_boundaries.py'
-cargo +1.99.1 test -p tdns-transport --test udp_budget --locked --offline
+python3 -B tools/reference/verify_udp_fuzz_run.py
+python3 -B -m unittest discover -s tools/reference -p 'test_udp_boundaries.py'
+python3 -B -m unittest discover -s tools/reference -p 'test_udp_fuzz_run.py'
+python3 -B fuzz/udp_budget_cases.py
+cargo +1.99.1 test --locked --offline -p tdns-transport --test udp_budget
 ```
 
 Q021's S03 answer is current for this unsigned corpus. Signed replies and
@@ -51,7 +53,7 @@ review remain open. The two compatibility decisions are recorded in the
 
 ## Current candidate requalification
 
-The [source-bound schema 2 requalification at `19168fe9`](requalification-19168fe9/README.md)
+The [source-bound schema 2 requalification at `a4cabdf6`](requalification-a4cabdf6/README.md)
 repeats the 109-case two-original/Rust socket schedule and both bounded fuzz
 campaigns against that candidate. It includes the three retained SVCB/HTTPS
 compression regression seeds in both fuzz runs and binds the workspace and
@@ -63,7 +65,7 @@ AddressSanitizer executions, and all four private binary/log digests verified.
 Independent compatibility review, S03 acceptance and the separate S07
 signed/transfer Q021 follow-up remain open.
 
-The `19168fe9` record is the latest completed MI-006 requalification. It stays
+The `a4cabdf6` record is the latest completed MI-006 requalification. It stays
 source-bound to that commit; later changes under `crates/`, `vendor/` or the
 comparison inputs require requalification before the record can describe the
 newer source.

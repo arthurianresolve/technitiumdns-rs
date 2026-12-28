@@ -961,7 +961,8 @@
         "evidence/s03/udp-boundaries/requalification-8712a96e",
         "evidence/s03/udp-boundaries/requalification-78143bbe",
         "evidence/s03/udp-boundaries/requalification-32c54850",
-        "evidence/s03/udp-boundaries/requalification-19168fe9"
+        "evidence/s03/udp-boundaries/requalification-19168fe9",
+        "evidence/s03/udp-boundaries/requalification-a4cabdf6"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     }
