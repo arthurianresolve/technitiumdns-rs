@@ -19,13 +19,14 @@ commit across the two Rust captures while preserving both identities in the
 comparison report. Three focused tests cover distinct original/candidate
 revisions, candidate-pair mismatch and malformed candidate revisions.
 
-The current `dev` tip is `89345a58`. From capture producer `0b2a9628` to that
-tip, the runtime trees, workspace and lock files, toolchain configuration,
-Q046 test and capture/comparison tools are unchanged. The new adaptive
-evidence verifier is separate tooling and does not change those inputs. The
-pair therefore remains bound to the latest runtime while retaining its actual
-producer commit and daemon digest. This freshness check does not close
-independent review, unmeasured-owner, coverage or acceptance work.
+At candidate `89345a58`, the runtime trees, workspace and lock files,
+toolchain configuration, Q046 test and capture/comparison tools were
+unchanged from capture producer `0b2a9628`. The later evidence commit
+`2f9f0f7f` changes none of those inputs. The adaptive evidence verifier is
+separate tooling. The pair therefore remains bound to the latest runtime
+while retaining its actual producer commit and daemon digest. This freshness
+check does not close independent review, unmeasured-owner, coverage or
+acceptance work.
 
 On `89345a58`, the exact locked Q046 lifecycle regression passed again with
 Rust 1.99.1 and offline dependencies. It exercised the native and explicit
