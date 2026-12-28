@@ -1,40 +1,52 @@
 # Requalification checkpoint
 
+## Current Q046 pair at `d023ef45`
+
+The [paired Q046 comparison](candidate-resource-comparison.json) binds two
+fresh Rust captures to source `d023ef45652352b1754b0d7faed0edb5b4c28c2b`.
+The locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped fields
+matched the retained pinned-original observations; the comparator rejected 25
+candidate and 14 original controls. This refresh follows resolver and
+transport counter and UDP encoder changes and applies to Q046 only.
+
+The [committed-input freshness report](campaign-freshness-d023ef45.json)
+records that all 28 separately registered campaigns require requalification
+at `d023ef45`; Q046 is not separately registered. The broad offline evidence
+verifier passes Q045 and stops at an older integrated-forwarder capture whose
+runtime binding differs. Independent review, unmeasured resource owners,
+decision coverage and S01 acceptance remain open.
+
 ## Runtime and campaign freshness
 
 The [committed-input freshness report](campaign-freshness-89345a58.json)
-assesses 28 registered campaigns against `89345a58`: two have unchanged
-inputs and 26 require requalification. This is a freshness inventory, not
-replay, coverage, review or acceptance credit. The offline evidence verifier
-passes Q045, then stops at the older integrated-forwarder capture because its
-runtime binding differs from the current source. Individual historical
-reports retain their original scope.
+assesses 28 registered campaigns at `89345a58`: two had unchanged inputs and
+26 required requalification. This inventory grants no replay, coverage,
+review or acceptance credit. Individual historical reports retain their
+recorded scope.
 
-At `89345a58`, the Q046 pair from `0b2a9628` remained current because the
-runtime, build and Q046 capture/comparison inputs were unchanged. Its exact
-locked lifecycle regression passed again at `89345a58`. The later pair at
-`e982e839` below supersedes that result.
-The adaptive forwarding report remains candidate-only; its six physical-peer
-and seven resolver health regressions also passed again at that tip. The
-adaptive campaign has unchanged inputs, while original comparison, matched
-load, independent review and S01 acceptance remain open.
+At `89345a58`, the Q046 pair from `0b2a9628` still matched its runtime, build
+and capture/comparison inputs. Its exact locked lifecycle regression passed
+again at that revision; the later `e982e839` and `d023ef45` pairs supersede it.
+The adaptive forwarding report remains candidate-only. Its six physical peer
+and seven resolver health regressions passed again at that tip, while pinned
+original comparison, matched load measurements, independent review and S01
+acceptance remain open.
 
-## Q046 candidate pair at `e982e839`
+## Prior Q046 candidate pair at `e982e839`
 
-The pair was captured on `e982e839` after the S06 authority and ingress
-changes. The current `dev` tip, `2858867e`, changes only evidence and planning
-files relative to that candidate; the runtime tree, lockfile, Q046 test and
-capture/comparison tools are unchanged. Two fresh processes matched the retained
-pinned-original observations across 13 field mappings. The comparator rejected
-25 candidate and 14 original controls. This refresh applies to Q046 only; it
-does not advance the broader campaign freshness inventory or close independent
-review, unmeasured resource owners, decision coverage or S01 acceptance.
+This pair was captured on `e982e839` after S06 authority and ingress changes.
+At tip `2858867e`, only evidence and planning files differed from that
+candidate; the runtime tree, lockfile, Q046 test and capture/comparison tools
+were unchanged. Two fresh processes matched retained pinned-original
+observations across 13 field mappings. The comparator rejected 25 candidate
+and 14 original controls. This refresh applies to Q046 only and does not close
+independent review, unmeasured resource owners, decision coverage or S01
+acceptance.
 
 The [committed-input freshness report](campaign-freshness-2858867e.json)
-assesses 28 registered campaigns at the current tip: 27 require requalification
-and one has unchanged inputs. It does not include Q046 as a separately
-registered campaign, so the pair refresh is documented above rather than
-inferred from that inventory.
+assesses 28 registered campaigns at that tip: 27 required requalification and
+one had unchanged inputs. Q046 is not separately registered, so its pair is
+documented independently of that inventory.
 
 ## Signed denials across adjacent queries
 

@@ -1,6 +1,24 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `e982e839`
+## Current candidate replay at `d023ef45`
+
+The paired [candidate captures](candidate-resource-comparison.json) now bind
+to `d023ef45652352b1754b0d7faed0edb5b4c28c2b`. The exact locked Rust 1.99.1
+Q046 lifecycle test passed twice on this candidate, covering native and
+explicit UDP/DoT routes and the deadline rejoin schedule. Both fresh captures
+matched the retained pinned-original observations on all 13 mapped fields.
+The comparator rejected 25 candidate and 14 original-observation controls.
+The daemon digest is
+`a0ffeaad9a99c841f88f06785f4180f8cacd066ae812dfa90572bea7c74e1e43`.
+
+The original captures remain bound to observer checkout
+`6885743720174d169420d662dce85334cba6ae47` and the pinned Technitium server
+and library builds below. This refresh requalifies the configured routes on
+the current Rust runtime; it does not measure iterative parity or performance.
+Independent review, unmeasured upstream owners, condition-level coverage and
+S01 acceptance remain open.
+
+## Previous candidate replay at `e982e839`
 
 The paired [candidate captures](candidate-resource-comparison.json) bind to
 `e982e839e4d1c0cd008fa0c67187482d8cf921aa`. Two fresh Rust processes used the
@@ -62,7 +80,7 @@ worktree's tracked Q046 inputs were then confirmed clean, and the project
 capture script completed both fresh candidate runs and the original/candidate
 control checks at `e982e839`.
 
-## Current pair capture at `e982e839`
+## Previous pair capture at `e982e839`
 
 The capture was reproduced with:
 
