@@ -12,9 +12,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("daemon", type=Path)
+    parser.add_argument(
+        "--candidate",
+        help="Git commit represented by the report; defaults to the checked-out HEAD",
+    )
     args = parser.parse_args()
     report = json.loads(args.report.read_text())
-    candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    candidate_ref = args.candidate or "HEAD"
+    candidate = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", f"{candidate_ref}^{{commit}}"],
+        text=True,
+    ).strip()
     binary = sha256(args.daemon.resolve())
     harness = sha256(Path(__file__).with_name("check_warm_cache_transports.py"))
     rows = validate_report(report, candidate_commit=candidate,

@@ -55,10 +55,10 @@ has 1,002 rules; the exact-rule variant has 1,003.
 The table pools samples and uses linearly interpolated percentiles; it is
 descriptive. Per-trial percentiles and raw samples remain in the JSON. The 12
 successful publications took 1.66–2.57 ms.
-Each reload trial returned 3,204 valid answers, and peer counts were exactly
-two requests at each peer: one cold request for each selected generation plus
-the initial configuration, with subsequent traffic served from that
-generation's cache. No query errors or unexpected answers occurred.
+Each reload trial returned 3,204 valid answers. The initial query and cold
+misses under the selected generations produced exactly two requests at each
+peer; later queries were served from the matching generation's cache. No query
+errors or unexpected answers occurred.
 
 This shared-host loopback run does not have a predeclared performance margin,
 dedicated CPU allocation or external traffic observer. The latency distributions
