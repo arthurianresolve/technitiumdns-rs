@@ -10,43 +10,67 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-0b2a9628.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-current.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",
     "crates/tdnsd/src/main.rs",
 )
-COMMANDS = (
-    (
-        "controlled physical-peer adaptive regressions",
-        ("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-resolver", "--test",
-         "adaptive_forwarding", "--", "--test-threads=1"),
-        (
-            "s05_failure_001_all_impaired_routes_allow_only_one_recovery_probe",
-            "s05_failure_001_cancelled_recovery_probe_releases_lease_and_keeps_spacing",
-            "s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes",
-            "s05_failure_001_success_between_failures_resets_recovery_state",
-            "s05_forward_002_latency_preference_retains_delayed_failover",
-            "s05_forward_002_settings_are_bounded_and_unknown_fields_rejected",
-        ),
-        6,
-    ),
-    (
-        "resolver health unit regressions",
-        ("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-resolver", "--lib",
-         "health::", "--", "--test-threads=1"),
-        (
-            "health::adaptive::tests::s05_failure_001_adaptive_retry_caps_recovery_is_scoped_and_leases_release",
-            "health::adaptive::tests::s05_failure_001_cancelled_race_updates_only_a_latency_lower_bound",
-            "health::adaptive::tests::s05_forward_002_latency_estimates_and_history_stay_bounded",
-            "health::encrypted::s05_failure_001_doh_backoff_requires_a_confirmed_timeout",
-            "health::encrypted::s05_failure_001_doq_backoff_requires_a_confirmed_timeout",
-            "health::tests::question_backoff_bounds_history_and_rearms_after_recovery",
-            "health::tests::s05_failure_001_transport_backoff_is_scoped_and_expires",
-        ),
-        7,
-    ),
+PHYSICAL_TESTS = (
+    "s05_failure_001_all_impaired_routes_allow_only_one_recovery_probe",
+    "s05_failure_001_cancelled_recovery_probe_releases_lease_and_keeps_spacing",
+    "s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes",
+    "s05_failure_001_success_between_failures_resets_recovery_state",
+    "s05_forward_002_latency_preference_retains_delayed_failover",
+    "s05_forward_002_settings_are_bounded_and_unknown_fields_rejected",
 )
+HEALTH_TESTS_V2 = (
+    "health::adaptive::tests::s05_failure_001_adaptive_retry_caps_recovery_is_scoped_and_leases_release",
+    "health::adaptive::tests::s05_failure_001_cancelled_race_updates_only_a_latency_lower_bound",
+    "health::adaptive::tests::s05_forward_002_latency_estimates_and_history_stay_bounded",
+    "health::encrypted::s05_failure_001_doh_backoff_requires_a_confirmed_timeout",
+    "health::encrypted::s05_failure_001_doq_backoff_requires_a_confirmed_timeout",
+    "health::tests::question_backoff_bounds_history_and_rearms_after_recovery",
+    "health::tests::s05_failure_001_transport_backoff_is_scoped_and_expires",
+)
+HEALTH_TESTS_V3 = (
+    *HEALTH_TESTS_V2,
+    "health::adaptive::tests::s05_failure_001_expired_history_cannot_block_first_request_after_backoff",
+)
+COMMANDS = {
+    "technitiumdns-rs.s05-adaptive-health-regressions.v2": (
+        (
+            "controlled physical-peer adaptive regressions",
+            ("cargo", "+1.99.1", "test", "--locked", "--offline", "--jobs", "2", "-p", "tdns-resolver", "--test",
+             "adaptive_forwarding", "--", "--test-threads=1"),
+            PHYSICAL_TESTS,
+            6,
+        ),
+        (
+            "resolver health unit regressions",
+            ("cargo", "+1.99.1", "test", "--locked", "--offline", "--jobs", "2", "-p", "tdns-resolver", "--lib",
+             "health::", "--", "--test-threads=1"),
+            HEALTH_TESTS_V2,
+            7,
+        ),
+    ),
+    "technitiumdns-rs.s05-adaptive-health-regressions.v3": (
+        (
+            "controlled physical-peer adaptive regressions",
+            ("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-resolver", "--test",
+             "adaptive_forwarding", "--", "--test-threads=1"),
+            PHYSICAL_TESTS,
+            6,
+        ),
+        (
+            "resolver health unit regressions",
+            ("cargo", "+1.99.1", "test", "--locked", "--offline", "-p", "tdns-resolver", "--lib",
+             "health::", "--", "--test-threads=1"),
+            HEALTH_TESTS_V3,
+            8,
+        ),
+    ),
+}
 SCOPE = (
     "Candidate regressions only. The caller-owned cancellation control uses AAAA so it does not cancel "
     "the detached shared unsigned-A worker. No pinned-original comparison or matched-load measurement was performed."
@@ -73,9 +97,10 @@ def git_bytes(root, commit, path):
 
 def verify(report, *, root=ROOT):
     require(type(report) is dict and
-            report.get("schema") == "technitiumdns-rs.s05-adaptive-health-regressions.v2" and
+            report.get("schema") in COMMANDS and
             report.get("case_ids") == ["S05-FAILURE-001", "S05-FORWARD-002"],
             "unsupported adaptive-health evidence")
+    commands = COMMANDS[report["schema"]]
     commit = report.get("source_commit")
     require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit),
             "invalid source commit")
@@ -92,13 +117,16 @@ def verify(report, *, root=ROOT):
     require(report.get("input_sha256") == expected_inputs, "adaptive-health source digest differs")
 
     executions = report.get("executions")
-    require(isinstance(executions, list) and len(executions) == len(COMMANDS),
+    require(isinstance(executions, list) and len(executions) == len(commands),
             "adaptive-health execution count differs")
     total = 0
-    for row, (label, command, tests, passed) in zip(executions, COMMANDS, strict=True):
+    for row, (label, command, tests, passed) in zip(executions, commands, strict=True):
         require(type(row) is dict and row.get("label") == label and
                 row.get("command") == list(command) and row.get("tests") == list(tests),
                 f"{label}: command or case IDs differ")
+        if report["schema"].endswith(".v3"):
+            require(row.get("environment") == {"CARGO_INCREMENTAL": "0"},
+                    f"{label}: build environment differs")
         summary = row.get("summary")
         require(type(summary) is dict and summary.get("passed") == passed and
                 summary.get("failed") == 0 and summary.get("ignored") == 0 and

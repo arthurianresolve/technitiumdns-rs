@@ -13,9 +13,17 @@ class AdaptiveHealthEvidenceTests(unittest.TestCase):
 
     def test_source_bound_candidate_regressions(self):
         result = verify(self.report)
-        self.assertEqual(result["regressions"], 13)
+        self.assertEqual(result["regressions"], 14)
         self.assertEqual(result["qualification_credit"], 0)
         self.assertEqual(result["original_comparison"], "not performed")
+
+    def test_historical_v2_report_remains_verifiable(self):
+        report = json.loads(
+            (DEFAULT_REPORT.parent / "adaptive-health-regressions-0b2a9628.json").read_text()
+        )
+        result = verify(report)
+        self.assertEqual(result["regressions"], 13)
+        self.assertEqual(result["independent_review"], "pending")
 
     def test_rejects_mismatched_runtime_tree(self):
         report = deepcopy(self.report)

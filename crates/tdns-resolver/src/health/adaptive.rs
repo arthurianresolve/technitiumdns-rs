@@ -197,6 +197,11 @@ impl Adaptive {
         }
     }
 
+    /// Reserve a recovery probe only while the endpoint's failure history is live.
+    ///
+    /// A retry deadline can outlive `history_secs`. Expire stale state before
+    /// checking that deadline so an endpoint already treated as healthy by
+    /// `impaired` cannot have its first request rejected by an old backoff.
     pub fn reserve(
         &self,
         key: MultiTargetKey,
@@ -206,6 +211,17 @@ impl Adaptive {
         let Some(e) = state.targets.get(&key) else {
             return Ok(None);
         };
+        if !e.probing
+            && now.saturating_duration_since(e.seen)
+                >= Duration::from_secs(self.settings.history_secs)
+        {
+            let e = state.targets.get_mut(&key).unwrap();
+            e.failures = 0;
+            e.next = now;
+            e.seen = now;
+            e.rtt_us = None;
+        }
+        let e = state.targets.get(&key).unwrap();
         if e.failures < self.settings.failure_threshold {
             return Ok(None);
         }
@@ -309,6 +325,46 @@ mod tests {
         health.observe(a.clone(), now, None, Some(Duration::from_millis(8)));
         assert!(!health.impaired(&a, now));
         assert_eq!(health.latency(&a, now), Some(Duration::from_millis(8)));
+    }
+
+    #[test]
+    fn s05_failure_001_expired_history_cannot_block_first_request_after_backoff() {
+        let settings = HealthSettings {
+            retry_min_ms: 100,
+            retry_max_ms: 300000,
+            failure_threshold: 1,
+            history_secs: 1,
+            ..HealthSettings::default()
+        };
+        let health = Adaptive::new(settings);
+        let now = Instant::now();
+        let endpoint = key(1);
+        for _ in 0..4 {
+            health.observe(endpoint.clone(), now, Some(&ResolveError::TimedOut), None);
+        }
+
+        let after_history = now + Duration::from_secs(2);
+        assert!(!health.impaired(&endpoint, after_history));
+        assert_eq!(health.latency(&endpoint, after_history), None);
+        assert!(
+            health
+                .reserve(endpoint.clone(), after_history)
+                .unwrap()
+                .is_none()
+        );
+
+        health.observe(
+            endpoint.clone(),
+            after_history,
+            Some(&ResolveError::TimedOut),
+            None,
+        );
+        assert!(
+            health
+                .reserve(endpoint, after_history + Duration::from_millis(100))
+                .unwrap()
+                .is_some()
+        );
     }
     #[test]
     fn s05_failure_001_cancelled_race_updates_only_a_latency_lower_bound() {
