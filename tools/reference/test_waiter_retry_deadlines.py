@@ -20,6 +20,15 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         return copy.deepcopy(next(r for r in self.report['results'] if r['role'] == role and
                                   r['mode'] == 'deadline' and r['order'] == order and r['transports'] == ['tcp', 'tcp']))
 
+    def test_packet_expectations_are_scoped_to_one_report(self):
+        previous = evidence.previous
+        with patch.object(previous, 'query_sha', wraps=previous.query_sha) as digest:
+            self.assertEqual(evidence.validate(self.report, require_current=False), 56)
+            self.assertEqual(digest.call_count, 4)
+        with patch.object(previous, 'query_sha', return_value='0' * 64):
+            with self.assertRaisesRegex(ValueError, 'deadline response'):
+                evidence.validate(self.report, require_current=False)
+
     def test_second_caller_uses_first_send_clock_and_rechecks_early_wakeups(self):
         elapsed = iter([103, 999, 1000])
         with patch.object(capture.time, 'sleep') as sleep:

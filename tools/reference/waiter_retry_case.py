@@ -69,11 +69,13 @@ def original_source(commit=None):
     return program.replace(before, body)
 
 
-def response(query, address, *, edns):
+def response(query, address, *, edns, ttl=None):
+    if ttl is None:
+        ttl = spec()['ttl']
     name = 'held.waiter.example'
     question = b''.join(bytes([len(label)]) + label.encode('ascii') for label in name.split('.')) + b'\0\0\1\0\1'
     header = struct.pack('!6H', int.from_bytes(query[:2], 'big'), 0x8180, 1, 1, 0, int(edns))
-    answer = struct.pack('!HHHIH4B', 0xc00c, 1, 1, spec()['ttl'], 4, *(int(v) for v in address.split('.')))
+    answer = struct.pack('!HHHIH4B', 0xc00c, 1, 1, ttl, 4, *(int(v) for v in address.split('.')))
     option = struct.pack('!BHHIH', 0, 41, 1232, 0, 0) if edns else b''
     return header + question + answer + option
 

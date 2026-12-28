@@ -146,16 +146,29 @@ def normalize_native(trial, mode, pair):
     return result
 
 
-def validate_wire(observation, mode):
+class DeadlineExpectations:
+    """Load independently checked client and packet inputs for one report only."""
+
+    def __init__(self):
+        spec = case.spec()
+        self.clients = spec['clients']
+        self.ede_text = spec['expected_deadline']['ede_text']
+        # Three callers and a warm read in the common control, one fewer on timeout.
+        self.query_hashes = tuple(query_sha(index) for index in range(4))
+
+
+def validate_wire(observation, mode, *, expected=None):
+    if expected is None:
+        expected = DeadlineExpectations()
     expected_count = 3 if mode == 'deadline' else 4
     require(len(observation['replies']) == expected_count, 'deadline caller or warm reply missing')
     for index, response in enumerate(observation['replies']):
         require(all(type(response[key]) is int for key in ('id', 'flags', 'rcode')), 'deadline reply numeric value missing/mistyped')
         failed = mode == 'deadline' and index == 0
-        require(response['id'] == 32500 + index and response['query_sha256'] == query_sha(index) and digest(response['reply_sha256']) and
+        require(response['id'] == 32500 + index and response['query_sha256'] == expected.query_hashes[index] and digest(response['reply_sha256']) and
                 response['flags'] == (0x8182 if failed else 0x8180) and response['rcode'] == (2 if failed else 0) and
                 response['address'] == (None if failed else '192.0.2.73') and
-                response['errors'] == ([dict(code=0, text=case.spec()['expected_deadline']['ede_text'])] if failed else []) and
+                response['errors'] == ([dict(code=0, text=expected.ede_text)] if failed else []) and
                 (response['ttl'] is None if failed else type(response['ttl']) is int and 58 <= response['ttl'] <= 60),
                 'deadline response, ID, diagnostic, lifetime or warm result differs')
 
@@ -168,14 +181,15 @@ def validate_clock(clock):
             first < release <= last < second + 2000, 'deadline peer release or independent caller window differs')
 
 
-def validate_clients(clients, pair):
+def validate_clients(clients, pair, *, expected=None):
+    sources = case.spec()['clients'] if expected is None else expected.clients
     require(clients == [dict(socket_type='Dgram' if p == 'udp' else 'Stream', protocol='Udp' if p == 'udp' else 'Tcp',
-                            source=source, destination='127.0.0.1') for p, source in zip([*pair, 'udp'], case.spec()['clients'], strict=True)],
+                            source=source, destination='127.0.0.1') for p, source in zip([*pair, 'udp'], sources, strict=True)],
             'deadline physical client transport/source differs')
 
 
-def validate_original_state(observation, pair):
-    held = observation['held']; validate_clock(held['clocks']); validate_clients(held['clients'], pair)
+def validate_original_state(observation, pair, *, expected=None):
+    held = observation['held']; validate_clock(held['clocks']); validate_clients(held['clients'], pair, expected=expected)
     for phase, count in (('both_attached', 2), ('after_first_timeout', 1), ('before_release', 1)):
         require(held[phase] == dict(task_status='WaitingForActivation', continuation_shape='list', active_when_any=count,
                                     each_first_task_is_root=True, each_delay_is_pending=True) and
@@ -276,12 +290,13 @@ def validate(report, *, require_current=True):
     program = subprocess.check_output(['git', 'show', f'{commit}:{case.original.BASE}'], cwd=case.ROOT, text=True)
     require(hashlib.sha256(case.original_source(program).encode()).hexdigest() == build['original']['program_sha256'], 'deadline original observer source differs')
     require([(r['role'], r['mode'], r['transports'], r['repeat']) for r in report['results']] == capture.profiles(), 'deadline profile missing')
+    expected = DeadlineExpectations()
     ids = set()
     for row in report['results']:
         observation = row['observation']; pid = observation['pid']
         require(type(pid) is int and pid > 0 and pid not in ids and observation['isolated_loopback'] is True and digest(row['log_sha256']),
                 'deadline process reused or provenance missing')
-        ids.add(pid); validate_wire(observation, row['mode'])
+        ids.add(pid); validate_wire(observation, row['mode'], expected=expected)
         require(observation['peer']['exchanges'] == 1 and observation['peer']['source'] == '127.0.0.1' and
                 observation['peer']['do'] is (row['role'] in ('stock', 'observer')), 'deadline peer work or disclosure differs')
         if row['role'] in ('legacy', 'original'):
@@ -298,13 +313,13 @@ def validate(report, *, require_current=True):
                         'deadline original observation calibration/settings/runner differ')
             require(observation['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1) and
                     all(type(v) is int for v in observation['cleanup'].values()), 'deadline original cleanup differs')
-            if row['mode'] == 'deadline': validate_original_state(observation, row['transports'])
+            if row['mode'] == 'deadline': validate_original_state(observation, row['transports'], expected=expected)
             else: require(observation['common_parent_equal'] is True, 'deadline original common input changed')
         else:
             require(observation['cleanup'] == dict(exit_code=0, no_late_work=True) and
                     type(observation['cleanup']['exit_code']) is int and observation['cleanup']['no_late_work'] is True,
                     'deadline native cleanup differs')
-            if row['mode'] == 'deadline': validate_clock(observation['held']['clocks']); validate_clients(observation['held']['clients'], row['transports'])
+            if row['mode'] == 'deadline': validate_clock(observation['held']['clocks']); validate_clients(observation['held']['clients'], row['transports'], expected=expected)
             validate_native_state(observation, row['mode'], row['role'])
     require(report['comparison'] == comparison(report['results']), 'deadline measured comparison differs')
     return len(ids)

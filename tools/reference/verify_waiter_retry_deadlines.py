@@ -117,8 +117,10 @@ def normalize_native(trial, mode, pair, order):
                 raw_sha256=case.parent.sha(trial / 'raw.jsonl'), trace_sha256=case.parent.sha(trial / 'daemon.stderr'))
 
 
-def validate_retry(value, order, native):
-    spec = case.spec(); held = value['held']; clock = held['clocks']; peers = value['peer']
+def validate_retry(value, order, native, *, spec=None):
+    if spec is None:
+        spec = case.spec()
+    held = value['held']; clock = held['clocks']; peers = value['peer']
     previous.validate_clock(clock)
     require(clock['second_sent_ms'] >= spec['second_delay_ms'] and peers['exchanges'] == 2 and
             peers['source'] == '127.0.0.1' and peers['do'] is native, 'retry schedule or peer work differs')
@@ -136,7 +138,7 @@ def validate_retry(value, order, native):
     by_kind = {r['kind']: r for r in peers['responses']}
     for kind, requested in (('late-edns', first), ('plain', retry)):
         entry = by_kind[kind]; late = kind == 'late-edns'
-        wire = case.response(requested['id'].to_bytes(2, 'big'), spec['late_answer'] if late else spec['answer'], edns=late)
+        wire = case.response(requested['id'].to_bytes(2, 'big'), spec['late_answer'] if late else spec['answer'], edns=late, ttl=spec['ttl'])
         require(entry['id'] == requested['id'] and entry['endpoint'] == requested['endpoint'] and finite(entry['elapsed_ms']) and
                 entry['reply_sha256'] == hashlib.sha256(wire).hexdigest() and type(entry['sent_bytes']) is int and entry['sent_bytes'] == len(wire),
                 'retry response correlation, payload or endpoint changed')
@@ -156,17 +158,33 @@ def validate_retry(value, order, native):
                 held['after_late_waiters'] == (held['before_release'] if before else None), 'original late reply changed cache or shared-task state')
 
 
-def validate_observation(row, build):
+class RetryExpectations:
+    """Reuse the checked schedules across rows without caching any measured outcome.
+
+    A new validation must see fixture changes, even when the previous report
+    used the same paths in the same process.
+    """
+
+    def __init__(self):
+        self.spec = case.spec()
+        self.deadline = previous.DeadlineExpectations()
+        reference = case.ROOT / self.spec['parents']['reference']['path']
+        self.assemblies = json.loads(reference.read_bytes())['process_headers'][0]['assemblies']
+
+
+def validate_observation(row, build, *, expected=None):
+    if expected is None:
+        expected = RetryExpectations()
+    spec = expected.spec
     value = row['observation']; role = row['role']; mode = row['mode']
     require(type(value['pid']) is int and value['pid'] > 0 and value['isolated_loopback'] is True and previous.digest(row['log_sha256']), 'retry process provenance missing')
-    previous.validate_wire(value, mode)
+    previous.validate_wire(value, mode, expected=expected.deadline)
     if mode == 'common':
         require(value['peer']['exchanges'] == 1 and value['peer']['source'] == '127.0.0.1' and
                 value['peer']['do'] is (role in ('stock', 'observer')), 'retry common peer work differs')
     if role in ('legacy', 'original'):
-        baseline = json.loads((case.ROOT / case.spec()['parents']['reference']['path']).read_bytes())['process_headers'][0]
         header = value['header']
-        require(header['assemblies'] == baseline['assemblies'] and header['runtime'] == '10.0.16' and header['processors'] == header['active_limit'] == 1 and
+        require(header['assemblies'] == expected.assemblies and header['runtime'] == '10.0.16' and header['processors'] == header['active_limit'] == 1 and
                 header['peer_observer_control'] is True and value['cleanup'] == dict(late_peer_datagrams=0, tasks_after=0, queue_after=0, cache_entries=1) and
                 all(type(v) is int for v in value['cleanup'].values()),
                 'retry original runtime, loaded assemblies or cleanup differs')
@@ -174,17 +192,20 @@ def validate_observation(row, build):
             from verify_original_waiter_lifecycle import CALIBRATION
             require(header['runner_sha256'] == build['original']['binary_sha256'] and header['waiter_calibration'] == CALIBRATION and
                     previous.digest(header['corelib']['sha256']) and header['corelib']['identity'].startswith('System.Private.CoreLib, Version=10.0.0.0,') and
-                    header['client_timeout_ms'] == (case.spec()['caller_ms'] if mode == 'deadline' else 3000) and
-                    header['forwarder_timeout_ms'] == (case.spec()['original_peer_ms'] if mode == 'deadline' else 1000), 'retry original settings/observer differ')
-        if mode == 'deadline': previous.validate_original_state(value, row['transports'])
-        else: require(value['common_parent_equal'] is True, 'retry original common input changed')
+                    header['client_timeout_ms'] == (spec['caller_ms'] if mode == 'deadline' else 3000) and
+                    header['forwarder_timeout_ms'] == (spec['original_peer_ms'] if mode == 'deadline' else 1000), 'retry original settings/observer differ')
+        if mode == 'deadline':
+            previous.validate_original_state(value, row['transports'], expected=expected.deadline)
+        else:
+            require(value['common_parent_equal'] is True, 'retry original common input changed')
     else:
         require(value['cleanup'] == dict(exit_code=0, no_late_work=True) and type(value['cleanup']['exit_code']) is int and
                 value['cleanup']['no_late_work'] is True, 'retry native cleanup differs')
-        previous.validate_native_state(value, mode, role, worker_ms=case.spec()['worker_ms'])
+        previous.validate_native_state(value, mode, role, worker_ms=spec['worker_ms'])
+        if mode == 'deadline':
+            previous.validate_clients(value['held']['clients'], row['transports'], expected=expected.deadline)
     if mode == 'deadline':
-        previous.validate_clients(value['held']['clients'], row['transports'])
-        validate_retry(value, row['order'], role in ('stock', 'observer'))
+        validate_retry(value, row['order'], role in ('stock', 'observer'), spec=spec)
 
 
 def identity(row):
@@ -211,7 +232,9 @@ def comparison(rows):
 
 
 def validate(report, *, require_current=True):
-    build = report['build']; commit = build['source_commit']; spec = case.spec()
+    expected = RetryExpectations()
+    spec = expected.spec
+    build = report['build']; commit = build['source_commit']
     require((report['schema'], report['case'], report['schedule']) == (1, spec['case'], spec['schedule']) and
             build['source_sha256'] == case.source(commit, native_parent=build.get('native_parent')), 'retry campaign/source identity differs')
     validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
@@ -227,7 +250,7 @@ def validate(report, *, require_current=True):
     require([(r['role'], r['mode'], r['order'], r['transports'], r['repeat']) for r in report['results']] == case.profiles(), 'retry matrix incomplete/reordered')
     seen = set()
     for row in report['results']:
-        validate_observation(row, build)
+        validate_observation(row, build, expected=expected)
         require(row['observation']['pid'] not in seen, 'retry process reused'); seen.add(row['observation']['pid'])
     require(report['comparison'] == comparison(report['results']), 'retry measured comparison changed')
     return len(seen)
