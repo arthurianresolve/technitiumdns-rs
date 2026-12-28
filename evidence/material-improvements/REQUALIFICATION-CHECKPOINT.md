@@ -61,9 +61,9 @@ scope: configured UDP and DoT routes, warm replies, same-stream DoT reuse and
 deadline rejoin. The new unit regression confirms that dropping a pool aborts
 a recorded worker even when its flight registry is poisoned.
 
-The [committed-input freshness report](campaign-freshness-fcccda2a.json)
+The [committed-input freshness report](campaign-freshness-d88a15b5.json)
 records all 28 separately registered campaigns as requiring requalification
-at merged source tip `fcccda2a`; Q046 is not separately registered. The
+at merged source tip `d88a15b5`; Q046 is not separately registered. The
 offline Q046 verifier rebuilds the comparison from both committed captures and rejects stale
 candidate source inputs. The broader verifier still stops at the older
 integrated-forwarder capture whose runtime binding differs.
