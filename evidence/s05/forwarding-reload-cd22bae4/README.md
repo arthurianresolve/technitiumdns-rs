@@ -7,6 +7,11 @@ follow-up commits are `7416d1fa` and `8b2af572`. Baseline release source is
 lockfile and binary identities are recorded in
 [`build-environment-harness-fix-2.json`](build-environment-harness-fix-2.json).
 
+The environment record lists 39 changed paths by count and retains a
+digest of the path list. The candidate binary digest matches the [clean dispatcher build](../../s15/warm-cache-reload-requalification-6c835171/build-environment.json).
+That match identifies the executable but cannot reconstruct the harness
+checkout. Keep the timings as shared-host diagnostics.
+
 ## Runtime regressions
 
 [`forwarding_reload.rs`](../../../crates/tdnsd/tests/forwarding_reload.rs)
@@ -72,8 +77,8 @@ The reload lifecycle is implemented and functionally exercised for
 nonvalidating UDP routes and one certificate-authenticated DoT-to-UDP route
 change, plus publication of an initial resolver from a no-resolver process.
 DoH/2 and DoQ reload remain untested. The broader forwarding-index replay remains the
-independent pinned-original evidence for selector behavior. Encrypted route
-reload, DNSSEC-validating routes, live authority and native forwarding-zone
+independent pinned-original evidence for selector behavior. DNSSEC-validating
+routes, live authority and native forwarding-zone
 integration, matched-load qualification, compiled MC/DC and independent review
 remain open. `Prepared::load` explicitly rejects named forwarders with
 `dnssecValidation=true` because the explicit-forwarding adapter does not

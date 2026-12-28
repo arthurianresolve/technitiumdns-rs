@@ -148,7 +148,7 @@ original waiter lifecycle check and rejected 42 checks for runtime source
 drift. Those are source mismatches; the rejected captures add no new DNS
 observations.
 
-## Current forwarding release suite at `0ffdc971`
+## Historical forwarding release suite at `0ffdc971`
 
 The locked Rust 1.99.1 `forwarding_config` release suite passed all 62 tests
 with zero failures in an isolated loopback network namespace. The source
@@ -166,9 +166,9 @@ release daemon SHA-256 was
 This standalone run includes `S05-SHARING-001`. The broader integrated
 campaign was subsequently repeated on the same runtime.
 
-## Current Q046 pair at `8bba0df4`
+## Historical Q046 pair at `8bba0df4`
 
-The [paired Q046 comparison](candidate-resource-comparison.json) binds two
+The [archived Q046 comparison](q046-8bba0df4/candidate-resource-comparison.json) binds two
 fresh Rust captures to source `8bba0df4541e20617d1c130a2b6d35b3242fc034`.
 The locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped
 fields matched the retained pinned-original observations; the comparator
@@ -183,7 +183,7 @@ records all 28 separately registered campaigns as requiring requalification
 at merged source tip `d88a15b5`; Q046 is not separately registered. The
 offline Q046 verifier rebuilds the comparison from both committed captures and rejects stale
 candidate source inputs. At that checkpoint the broader verifier stopped at the older
-integrated-forwarder capture. The refreshed comparison now passes.
+integrated-forwarder capture. The [latest Q046 replay](q046-ownership-follow-up.md) passed separately.
 Independent review, unmeasured resource owners, decision coverage and S01
 acceptance remain open.
 

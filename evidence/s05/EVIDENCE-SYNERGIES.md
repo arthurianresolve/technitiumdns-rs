@@ -6,10 +6,18 @@ before reusing a build.
 
 ## Shared setup for the next replay
 
-The [native replay](NATIVE-REPLAY-A7330B6F.md) cleared the S05-ECS-001
-zero-cap mismatch. The [DNSSEC replay](DNSSEC-REPLAY-A7330B6F.md) covers
-the algorithm 19 forks, ZSK and KSK transitions, BIND, PowerDNS and
-policy checks that precede the 40 additional comparisons.
+The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+tracks 43 follow-ups. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
+records the last complete route comparison before forwarding reload.
+Use the same locked stock and observer builds only where the feature set,
+runtime and instrumentation match. Keep the view captures serial.
+
+The [caller deadline replay](waiter-deadlines-9600a22b/README.md) checks
+the original and both Rust roles. The [retry collector](../../tools/reference/capture_waiter_retry_deadlines.py)
+reused those Rust binaries after auditing the private parent capture.
+The [retry and native lifecycle runs](waiter-retry-deadlines-6d33d34d/README.md)
+passed their separate audits. All three verifiers share the same
+[batch reader](../../tools/reference/committed_sources.py) for Git blobs.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
 result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)

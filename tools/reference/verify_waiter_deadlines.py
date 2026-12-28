@@ -30,6 +30,7 @@ ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-d91aae8d'] = 'e2bb6c3cd98296
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-a7330b6f'] = '77479545255d79c1668087511f6bda0ef4f1f739b32408db0f3e6b394a997d68'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-b272ca45'] = '438eeb6fccde6ee314757a38a7fd001dbb254be9cebbe6f02f9a5b09987c2775'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-68dc24e0'] = '1253798ce0f2eb2196cf43ce69924827778de158cdb9d5b0c7996903d92357c8'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-fc809037'] = '0215a222e0501c93b5fac7c930c6167d24bfc022ebbccc74eef6b97377080348'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-c18680fe'] = 'b73a29085528cbc8a39d56ac1a8cc87e481552b884300f018d9c4e7558de6f5a'
 FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-9600a22b'
 GROUP_SHA = '54826d4f7d41faeb54260039aeaa4dbb6b7587d7d2b6b2f4f97866eb2dbc8783'

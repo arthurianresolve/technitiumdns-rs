@@ -1,6 +1,6 @@
 # Paired daemon caller deadlines over UDP and TCP
 
-This report remains frozen at `30c21bae`. The [transport-counter refresh](../waiter-deadlines-counter-refresh/README.md)
+This report remains frozen at `30c21bae`. The [replay at `9600a22b`](../waiter-deadlines-9600a22b/README.md)
 repeats the schedule against the changed runtime. The verifier checks this
 historical record at its recorded source and requires current-source identity
 for the refresh. Audit this report's private raw captures from its frozen recipe

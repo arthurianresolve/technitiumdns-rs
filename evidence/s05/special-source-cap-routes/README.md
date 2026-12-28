@@ -1,5 +1,12 @@
 # Combined ECS source classification and capped replies
 
+The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
+[route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
+See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for current source checks.
+
+## Earlier captures
+
 The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
 2,688 stock and observer processes.
 Across 4,032 paired replies, the verifier reproduced the

@@ -1,5 +1,13 @@
 # Expired narrow scopes and covered socket clients
 
+The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
+[route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
+The [comparison](comparison-0ffdc971.json) recorded 96 TTL differences across 288 replies.
+See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for current source checks.
+
+## Earlier captures
+
 The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
 192 stock and observer processes.
 Across 288 paired replies, the verifier reproduced the

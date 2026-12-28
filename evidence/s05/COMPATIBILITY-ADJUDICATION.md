@@ -1,11 +1,12 @@
 # S05 compatibility deviation adjudication queue
 
-The [current replay](integrated-forwarder-0ffdc971/README.md) passes all 62
-release tests. The [Q040 controls](denial-handoff/README.md) distinguish
-failure backoff from a cached NSEC3 response. All 43 [S05 follow-up checks](../../tools/reference/verify_s05_followups.py)
-passed after refreshing the [route and cache observations](ROUTE-REPLAY-0FFDC971.md)
-and [signed comparisons](signed-original-36937aa4/README.md). The decisions
-below retain their independent review requirements.
+The [forwarding replay at `0ffdc971`](integrated-forwarder-0ffdc971/README.md)
+passed 62 release tests and all 43 [S05 follow-ups](../../tools/reference/verify_s05_followups.py)
+passed on that runtime. After forwarding reload, the integrated verifier
+stopped at the forwarder. Only the original waiter lifecycle passed the
+separate follow-up run. The other 42 checks rejected older runtime inputs
+before comparing behavior. See the [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+and the [Q040 controls](denial-handoff/README.md) for the recorded scope.
 
 **S05 is open. All 92 deviations await independent review. None are approved.**
 

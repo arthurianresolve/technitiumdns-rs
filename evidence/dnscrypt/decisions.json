@@ -2,9 +2,9 @@
   "admin": {
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
     "events": "1ee303c3196c42fdc885594592f2e8d502ddc247c3dac037c65e44704ba0acb1",
-    "executable": "f20c692c7aed36c7d3de08d2ba6e5d48b43d87dee98246663de4459958569046",
-    "inputs": "17e8176e5ff39a0966793697d891c4f52cf0a4a1fd79a497857f4627e5918af5",
-    "plain_executable": "533ec588cce535cd3d9ffe0f49dce9c45230cdf59bc57e73e9b130c5adc5a738",
+    "executable": "c3fc41655f513980dff5bf49e1eb1bfc3ce4dd9ac8b08477d07a6c8b4d412c31",
+    "inputs": "36ba762cc3441bbbae5b3d44d5061c9ef6fd7490e6db69d4e0aef9f7cc4ab6e0",
+    "plain_executable": "a6f9a49a19e2363a48e4d98dbaf0324ccdf3b50d6657a7fd354f135d1ba9826e",
     "profile": "release",
     "rule": "DC-TRACE-2",
     "sites": {
@@ -315,14 +315,14 @@
         "symbol": "respond"
       }
     },
-    "workspace": "36c385ed2a04c35b6c777023293a26a011720a7651b08318f478c9db681f4999"
+    "workspace": "24512e0fc82aa4fd43ca6f82bc2a5a80654859ef27eedc6c9cb8a0aab5e0a9a0"
   },
   "protocol": {
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
     "events": "2ec848f9d2f9a28eb5c1b35850c378814827c0085323b8ef42ee62b8190754f7",
-    "executable": "a13c58a108112313c466468617f44c88b5fdac5bde1782452b52a59f481cee2f",
+    "executable": "749bcdf4a118aba97e9bb541100e9ad6746f4a459357a695a8f7aaae6b4c31ae",
     "inputs": "ded1a0852b4fcefe27fe24ac78e7bf1abe059e757005d7a5cffcbdc33e9cab37",
-    "plain_executable": "dd041df977eea4ba89e8c95ea38030441bc436c4d2af1b32a73bdc325f7085ee",
+    "plain_executable": "1da69688ea7cda3db6446e0f4e07df7ebc7bbddaa8dbed21083c45f175cbba21",
     "profile": "release",
     "rule": "DC-TRACE-2",
     "sites": {
@@ -1291,6 +1291,6 @@
         "symbol": "receive_at"
       }
     },
-    "workspace": "36c385ed2a04c35b6c777023293a26a011720a7651b08318f478c9db681f4999"
+    "workspace": "24512e0fc82aa4fd43ca6f82bc2a5a80654859ef27eedc6c9cb8a0aab5e0a9a0"
   }
 }

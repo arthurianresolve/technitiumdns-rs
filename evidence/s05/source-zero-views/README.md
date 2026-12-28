@@ -1,5 +1,13 @@
 # Source-zero coexistence and independent expiry across two views
 
+The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
+[route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
+The [trial observations](witnesses-0ffdc971.json.gz) accompany the reports.
+See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for current source checks.
+
+## Earlier captures
+
 The [`946a9264` replay](rust-946a9264.json.gz) and
 [trial observations](witnesses-946a9264.json.gz) cover 1,536 stock and observer processes.
 Across 12,288 paired replies, the verifier reproduced the
