@@ -941,7 +941,7 @@
         "S03-UDP-BATCH-008",
         "S15-IO-001"
       ],
-      "baseline": "3033f344103cfc90332e51d90ebec6e4174dc666",
+      "baseline": "4aee6fa1f814718801845b2df023889ecd91357a",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
