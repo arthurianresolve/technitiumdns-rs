@@ -1,5 +1,12 @@
 # Native zero-cap coexistence and independent expiry
 
+The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
+[route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
+See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for current source checks.
+
+## Earlier captures
+
 The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
 128 stock and observer processes.
 Across 704 paired replies, the verifier reproduced the

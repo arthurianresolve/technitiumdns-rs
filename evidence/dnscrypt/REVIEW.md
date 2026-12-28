@@ -341,7 +341,7 @@ failed the source check. Two separate locked, offline Rust 1.99.1 builds
 on Linux x86_64 ran the plain and instrumented cases in isolated loopback
 namespaces. Each build used a fresh Cargo target directory.
 
-The [updated record](decisions.json) has SHA-256
+The [record at that checkpoint](https://github.com/arthurianresolve/technitiumdns-rs/blob/6d33d34db6a858ef2d4d4e4f9aa085867500568b/evidence/dnscrypt/decisions.json) has SHA-256
 `56241cb7bc5327af607a3b51a4366b3ca473fcf8eddb87c80739e1ed67a0bbb4`.
 Only the input, workspace and two executable digests changed in each section.
 The independent `--release --check` run reproduced all 57 protocol and 18
@@ -349,3 +349,20 @@ administration site maps, both event digests, the compiler, rule, profile
 and input digests. The source boundary controls, freshness check and offline
 replay of the existing paired samples passed. Independent review of compiled
 occurrences remains open. This run adds no accepted pairs or performance data.
+
+### Decision replay at `6d33d34d`
+
+After the forwarding reload refactor, the administration input check
+rejected the [previous release](#decision-replay-at-b739d05e). Its
+`dns.rs` and `main.rs` inputs changed. The protocol input digest still
+matched. A locked offline Rust 1.99.1 release build on Linux x86_64 ran
+both the plain and instrumented tests for each section.
+
+The [new record](decisions.json) has SHA-256
+`84115c116a7d2e66b85b47f8a774e0647c512d2aecf323f6d04d4541441ca321`.
+Both workspace digests and all four executable digests changed.
+A separate `--release --check` build in a fresh target and loopback-only
+namespace reproduced the compiler, rule, profile, input digests, 57
+protocol and 18 administration site maps and both event digests. The
+boundary controls, freshness check and offline replay of the retained
+paired samples passed. Compiled condition review remains open.

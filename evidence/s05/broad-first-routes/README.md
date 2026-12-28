@@ -1,5 +1,13 @@
 # Broad-first publication with two held cold requests
 
+The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
+[route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
+The [trial observations](witnesses-0ffdc971.json.gz) accompany the reports.
+See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for current source checks.
+
+## Earlier captures
+
 The [`a7330b6f` replay](rust-a7330b6f.json.gz) and
 [trial observations](witnesses-a7330b6f.json.gz) cover 384 stock and observer processes.
 Across 960 paired replies, the verifier reproduced the

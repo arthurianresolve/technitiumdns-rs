@@ -15,6 +15,7 @@ import sys
 import time
 
 from capture_process import run_trial
+from committed_sources import source_digests
 from compare_policy_lists import read_capture, require
 from runtime_source import capture_runtime_source, validate_runtime_source
 import waiter_deadline_case as case
@@ -32,7 +33,8 @@ def sha(path):
 
 
 def source(commit, current=True):
-    values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest() for p in SOURCES}
+    """Hash the producer revision. New captures also require matching local files."""
+    values = source_digests(ROOT, commit, SOURCES)
     require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'deadline producer source is dirty')
     return values
 

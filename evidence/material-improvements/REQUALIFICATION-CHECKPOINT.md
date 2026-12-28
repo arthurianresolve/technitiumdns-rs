@@ -2,10 +2,18 @@
 
 ## Current replay
 
-At `ed621192`, the committed and working-tree checks agreed. Two of
-28 registered campaigns had unchanged inputs and 26 required fresh
-evidence. The [caller deadline refresh](../s05/waiter-deadlines-9600a22b/README.md)
-verified 32 processes against the refactored runtime. The [Q042 loopback
+With the three waiter baselines set to `52912b8c`, committed and
+working-tree checks agree on **4 of 28 campaigns with unchanged inputs**.
+The other 24 require requalification. At `ed621192` only caller deadlines
+and the shared-host Q042 diagnostic had unchanged inputs.
+
+The [caller deadline run](../s05/waiter-deadlines-9600a22b/README.md)
+verified 32 processes. The [retry and library runs](../s05/waiter-retry-deadlines-6d33d34d/README.md)
+verified another 56 and 26 respectively. All three verifiers checked
+their archived reports separately. The [DNSCrypt release replay](../dnscrypt/REVIEW.md#decision-replay-at-6d33d34d)
+reproduced both profiles outside the registry.
+
+The [Q042 loopback
 series](../s15/q042-fd337d68/README.md) verified 65,070 replies each
 before forwarding reload, after reload and after the refactor. The
 [Q046 resource pair](q046-ownership-follow-up.md#current-candidate-replay-at-9600a22b)
@@ -15,7 +23,7 @@ The forwarding reload changed the runtime after the `0ffdc971` replay.
 The full offline comparison stops at the integrated forwarder because
 its archived source differs. The quiescence comparison also rejected the
 source change. Of 43 S05 follow-ups, only the original waiter lifecycle
-passed at both `4e603328` and `7468c77d`. The other 42 rejected the runtime
+passed at `4e603328`, `7468c77d` and `52912b8c`. The other 42 rejected the runtime
 change before comparing behavior. Fresh runs against the chosen release
 source are required. The 62 passing forwarding configuration tests and
 four passing reload tests do not replace the integrated daemon captures.
@@ -39,6 +47,8 @@ The isolated `FreshnessTests` cases took 1.171 s before and 0.822 s after
 sharing a seed repository, including interpreter startup and a new rename
 control. Each test still uses a private copy. These shared-host diagnostics
 provide no Q042 target credit.
+
+### Earlier release results
 
 - The [S02 refresh](../s02/decisions-856e2d6f.json) reproduced all 13 case
   outcomes and branch vectors after the TTL guards moved to lines 103 and
@@ -148,7 +158,7 @@ original waiter lifecycle check and rejected 42 checks for runtime source
 drift. Those are source mismatches; the rejected captures add no new DNS
 observations.
 
-## Current forwarding release suite at `0ffdc971`
+## Historical forwarding release suite at `0ffdc971`
 
 The locked Rust 1.99.1 `forwarding_config` release suite passed all 62 tests
 with zero failures in an isolated loopback network namespace. The source
@@ -166,9 +176,9 @@ release daemon SHA-256 was
 This standalone run includes `S05-SHARING-001`. The broader integrated
 campaign was subsequently repeated on the same runtime.
 
-## Current Q046 pair at `8bba0df4`
+## Historical Q046 pair at `8bba0df4`
 
-The [paired Q046 comparison](candidate-resource-comparison.json) binds two
+The [archived Q046 comparison](q046-8bba0df4/candidate-resource-comparison.json) binds two
 fresh Rust captures to source `8bba0df4541e20617d1c130a2b6d35b3242fc034`.
 The locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped
 fields matched the retained pinned-original observations; the comparator
@@ -183,7 +193,7 @@ records all 28 separately registered campaigns as requiring requalification
 at merged source tip `d88a15b5`; Q046 is not separately registered. The
 offline Q046 verifier rebuilds the comparison from both committed captures and rejects stale
 candidate source inputs. At that checkpoint the broader verifier stopped at the older
-integrated-forwarder capture. The refreshed comparison now passes.
+integrated-forwarder capture. The [latest Q046 replay](q046-ownership-follow-up.md) passed separately.
 Independent review, unmeasured resource owners, decision coverage and S01
 acceptance remain open.
 

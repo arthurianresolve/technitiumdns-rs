@@ -1,5 +1,10 @@
 # Default-worker retry and caller deadlines
 
+See the [replay at `6d33d34d`](../waiter-retry-deadlines-6d33d34d/README.md)
+for the latest retry and native lifecycle observations.
+
+## Historical capture
+
 `S05-WAITER-CAP`, `S05-ADMISSION-001` and `S05-SHARING-001` under Q025/Q026.
 The campaign also supplies observations for the existing retry-ID and upstream-DO
 decisions (`S05-FAILURE-001` and `S05-FORWARD-001`). Frozen recipe: **`3db346c4`**.
@@ -101,9 +106,9 @@ python3 -B -m unittest discover -s tools/reference -p test_waiter_retry_deadline
 python3 -B tools/reference/audit_waiter_retry_deadlines.py LOCAL_CAPTURE_DIRECTORY
 ```
 
-The main offline verifier checks this current-source matrix before the older
-integrated-forwarder runtime guard. That broader guard still rejects its stale
-source binding; this campaign does not requalify the other integrated cases.
+The main offline verifier checks the integrated forwarder first. Run the
+retry verifier separately to check this archive and the selected replay
+while that earlier source check blocks the full run.
 
 ## Remaining work
 
@@ -112,8 +117,7 @@ declared late-response orders on a nonvalidating UDP upstream. Other caller or
 worker expiry schedules, complete worker-budget exhaustion, all-callers-expired
 retry, original capacity beyond 513, daemon socket cancellation, representative mixed load and
 structural coverage remain open. No performance or MC/DC credit is inferred.
-Independent review and integrated acceptance remain open. The queue retains
-80 rows: 41 complete scoped campaign cells and 39 with row-specific gaps.
-
-The [native-library refresh](../native-waiter-lifecycle-counter-refresh/README.md)
-separately restores current-source waiter-limit and future-cancellation evidence.
+Independent review and integrated acceptance remain open. See the
+[adjudication queue](../COMPATIBILITY-ADJUDICATION.md) for the remaining gaps
+and the [native library replay](../waiter-retry-deadlines-6d33d34d/README.md#native-library)
+for waiter limits and cancellation.

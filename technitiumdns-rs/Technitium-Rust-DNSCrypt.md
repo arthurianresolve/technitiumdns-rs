@@ -109,7 +109,9 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
-**28 December 2026.** The [release capture at `b739d05e`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-b739d05e) replaced the protocol and administration records after both [source checks](../tools/decision-coverage/dnscrypt.py) failed at `5e35e376`. An independent build reproduced both reports. All 75 site maps and both event digests matched the [previous replay](../evidence/dnscrypt/REVIEW.md#decision-replay-at-bfa32aea). Both input digests now match the captured sources. Independent review of compiled conditions remains open.
+The [release capture at `6d33d34d`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-6d33d34d) refreshed the administration inputs after forwarding reload. An independent build reproduced all 75 site maps and both event digests. The protocol input digest stayed the same. Independent review remains open.
+
+**28 December 2026.** The [release capture at `b739d05e`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-b739d05e) replaced the protocol and administration records after both [source checks](../tools/decision-coverage/dnscrypt.py) failed at `5e35e376`. An independent build reproduced both reports. All 75 site maps and both event digests matched the [previous replay](../evidence/dnscrypt/REVIEW.md#decision-replay-at-bfa32aea). Both input digests matched that checkout. Independent review of compiled conditions remains open.
 
 The [release capture at `056dcffc`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-056dcffc) and its independent replay reproduced both sections for that build. They superseded the [older record](https://github.com/arthurianresolve/technitiumdns-rs/blob/0486d568/evidence/dnscrypt/decisions.json), which failed both input checks at `9e7819a3` after the lockfile change. The [161 DNSCrypt-enabled daemon tests](../evidence/s03/VALIDATION-2026-12-24.md) retain their separate functional scope.
 

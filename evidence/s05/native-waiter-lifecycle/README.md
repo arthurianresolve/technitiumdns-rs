@@ -1,6 +1,6 @@
 # Native waiter attachment, cancellation and independent deadlines
 
-For current-runtime results, see the [transport-counter refresh](../native-waiter-lifecycle-counter-refresh/README.md).
+For the [library replay at `6d33d34d`](../waiter-retry-deadlines-6d33d34d/README.md#native-library), see the shared waiter results.
 This report retains its frozen `2e79c4d5` observations. The verifier checks it
 at its recorded source and requires current-runtime identity for the refresh.
 Audit these historical raw captures from their frozen recipe checkout; the
@@ -98,12 +98,12 @@ production runtime inputs unchanged.
 
 This supplies direct **native library** attachment, task/cache state,
 configured saturation and caller-deadline evidence within its frozen source.
-The [current-runtime refresh](../native-waiter-lifecycle-counter-refresh/README.md)
+The [transport-counter refresh](../native-waiter-lifecycle-counter-refresh/README.md)
 repeats these inputs after the transport-counter change. The [original campaign](../original-waiter-lifecycle/README.md)
 separately observes attachment through 513 callers. Original capacity beyond
 513, other daemon expiry schedules, socket disconnects, mixed UDP/TCP load,
 structural coverage, independent review and integrated acceptance remain open.
-The queue retains 41 complete scoped campaign cells and 39 row-specific gaps.
+The [adjudication queue](../COMPATIBILITY-ADJUDICATION.md) tracks remaining gaps.
 
 ```sh
 python3 -B tools/reference/verify_native_waiter_lifecycle.py

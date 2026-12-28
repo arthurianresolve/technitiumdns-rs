@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from capture_process import run_trial
+from committed_sources import source_digests
 from compare_policy_lists import require
 from runtime_source import capture_runtime_source, validate_runtime_source
 
@@ -67,12 +68,11 @@ def overlay_tests(original, probe):
 
 
 def source(commit, require_current=True):
-    hashes = {}
-    for path in SOURCES:
-        blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-        digest = hashlib.sha256(blob).hexdigest()
-        require(not require_current or digest == sha(ROOT / path), 'uncommitted waiter campaign source: ' + path)
-        hashes[path] = digest
+    """Hash the probe recipe before applying the test overlay. Archives use their own revision."""
+    hashes = source_digests(ROOT, commit, SOURCES)
+    if require_current:
+        for path, digest in hashes.items():
+            require(digest == sha(ROOT / path), 'uncommitted waiter campaign source: ' + path)
     return hashes
 
 

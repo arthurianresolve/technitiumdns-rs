@@ -1,5 +1,13 @@
 # Shorter-source reads across private views
 
+The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
+[route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
+The [comparison](comparison-0ffdc971.json) recorded no TTL differences across 960 replies.
+See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for current source checks.
+
+## Earlier captures
+
 The [`a7330b6f` replay](rust-a7330b6f.json.gz) covers
 384 stock and observer processes.
 The [comparison](comparison-a7330b6f.json) recorded 192 TTL differences

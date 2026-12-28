@@ -71,14 +71,18 @@ generation. This combines the [stale](resolver-stale-reference.json) and
 [sharing](resolver-sharing-reference.json) observations as a Rust integration
 control. It is not a new original capture.
 
-The [source-pinned refresh at `c18680fe`](waiter-deadlines-c18680fe/README.md)
-repeats the paired caller schedule over all four UDP/TCP combinations. Its 32
-original-versus-stock reply pairs match with zero measured TTL delta, and the
-observer snapshots retain the shared worker after the first caller expires.
-The offline verifier accepted all 32 current-source profiles and the frozen
-prior matrix. It adds no performance, structural-coverage or acceptance
-credit; the exact upstream-DO difference and broader Q025/Q026 follow-up
-remain separate.
+The [caller deadline replay at `9600a22b`](waiter-deadlines-9600a22b/README.md)
+repeated all four UDP/TCP combinations after the forwarding reload refactor.
+All 32 paired replies matched byte for byte with zero TTL difference. The
+first caller expired while the later caller remained attached to the worker.
+Ten upstream DO-bit differences still need review. The [earlier replay](waiter-deadlines-c18680fe/README.md)
+and [pre-reload matrix](waiter-deadlines-fc809037/report.json) remain
+historical controls.
+
+The [retry and library replay](waiter-retry-deadlines-6d33d34d/README.md)
+matched 56 paired reply hashes and checked 2,128 library state snapshots.
+The retry run recorded 18 upstream DO-bit differences. Q025 and Q026
+remain open.
 
 ## Q027 stale service
 

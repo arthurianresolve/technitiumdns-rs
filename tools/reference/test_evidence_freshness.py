@@ -251,6 +251,35 @@ class CampaignManifestInputs(unittest.TestCase):
                         self.assertTrue(any(relative == item or relative.startswith(item + '/')
                                             for item in inputs[name]))
 
+    def test_waiter_matrix_archives_and_registry_cover_every_submitted_pair(self):
+        """Find dropped archives from tracked pairs, then check every recorded build dependency."""
+        import verify_native_waiter_lifecycle
+        import verify_waiter_deadlines
+        import verify_waiter_retry_deadlines
+
+        root = evidence_freshness.ROOT
+        campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
+        inputs = {row['id']: row['inputs'] for row in campaigns}
+        for name, checker in (('native-lifecycle', verify_native_waiter_lifecycle),
+                              ('caller-deadlines', verify_waiter_deadlines),
+                              ('waiter-retry', verify_waiter_retry_deadlines)):
+            with self.subTest(campaign=name):
+                prefix = checker.ARCHIVE_FOLDER.relative_to(root).as_posix()
+                submitted = set(subprocess.check_output(
+                    ['git', 'ls-files', '--', prefix + '*/inputs.json', prefix + '*/report.json'],
+                    cwd=root, text=True).splitlines())
+                self.assertNotIn(checker.FOLDER, checker.ARCHIVES)
+                folders = [checker.FOLDER, *checker.ARCHIVES]
+                expected = {(folder / file).relative_to(root).as_posix()
+                            for folder in folders for file in ('inputs.json', 'report.json')}
+                self.assertEqual(submitted, expected)
+                for folder in folders:
+                    report = json.loads((folder / 'report.json').read_bytes())
+                    expected.update(report['build']['source_sha256'])
+                missing = sorted(path for path in expected if not any(
+                    path == item or path.startswith(item + '/') for item in inputs[name]))
+                self.assertEqual(missing, [])
+
     def test_registered_inputs_cover_submitted_build_manifests(self):
         import cache_maintenance_evidence
         import doq_views_evidence

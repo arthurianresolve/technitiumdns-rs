@@ -63,26 +63,16 @@ lifecycle schedules, measured coverage and independent acceptance remain open.
 ## Forwarding reload lifecycle update
 
 Verification at `ca4957ea` rejected the older report for runtime drift.
-The [new comparison](../forwarding-index-1ae0e49c/README.md) passed the
-source check and raw audit for ten candidate runs. Reload under traffic
-remains unmeasured.
-
-At `ca4957ea`, `tdnsd` called
-[`forwarding::Prepared::load`](../../../crates/tdnsd/src/main.rs) once while
-assembling the startup configuration. The resulting
-[`ForwardingPolicy`](../../../crates/tdns-policy/src/forwarding.rs) owns its
-validated rules and indexes for that process lifetime. The runtime has no
-forwarding-config watcher, management operation or signal handler that rebuilds
-and publishes this policy. The daemon's SIGHUP loop is in
-[`authority::load`](../../../crates/tdnsd/src/authority.rs) and reloads the
-authority snapshot; it does not reload forwarding policy.
+The [replacement comparison](../forwarding-index-1ae0e49c/README.md) passed
+the source check and raw audit for ten candidate runs. At that time,
+`tdnsd` loaded forwarding rules at startup. SIGHUP reloaded only the
+authority snapshot. The comparison covered startup selection.
 
 The follow-up at [`cd22bae4`](../forwarding-reload-cd22bae4/README.md)
 implements SIGHUP forwarding reload with bounded input reads, validation
 before publication, generation-scoped resolver cache namespaces and immutable
-dispatcher snapshots. Two daemon regressions cover overlapping 1,000-rule
-replacement under traffic and an in-flight query that spans publication.
-Invalid and oversized updates leave the last published route live.
+dispatcher snapshots. Invalid and oversized updates leave the last
+published route live.
 
 The follow-up's four real-daemon regressions cover UDP replacement, in-flight
 snapshot retention, first-peer creation and an authenticated DoT-to-UDP route change. Its 12-trial
