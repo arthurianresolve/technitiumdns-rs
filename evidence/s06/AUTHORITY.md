@@ -40,8 +40,12 @@ appropriately for the data in the manifest.
 | `--authority-config FILE --authority-state DIR` | Recover state, validate FILE and publish before announcing readiness. SIGHUP rereads FILE on a blocking worker. Replace FILE atomically outside DIR. |
 | `--authority-state DIR` | Require an existing committed generation. Recover it without consulting the candidate file. |
 
-Use SIGHUP only with both flags. The daemon registers its reload handler only
-in that mode. Durable candidate publication has a five-second cooperative
+Use SIGHUP for authority reload only with both authority flags; the daemon
+registers that handler only in this mode. The legacy `--forwarding-config`
+mode also uses SIGHUP to reload forwarding policy, but the CLI currently
+rejects combining that option with native resolver or authority settings. A
+single daemon therefore reloads the active mode's configuration on SIGHUP.
+Durable candidate publication has a five-second cooperative
 deadline from submission through the last pre-rename check. Shutdown cancels
 pending validation and joins the writer. Once admitted, the rename and sync
 complete even during shutdown. A single filesystem call or JSON decode can

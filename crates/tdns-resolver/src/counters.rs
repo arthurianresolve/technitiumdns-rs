@@ -100,7 +100,9 @@ impl ResolverEvent {
 /// Bounded, saturating event counters for one native resolver configuration.
 ///
 /// Clones share the same counters. No names, addresses, view labels or
-/// credentials are stored. Reconfiguration starts a new set.
+/// credentials are stored. Reconfiguration starts a new set. This report has
+/// a different scope from process-wide transport counters; do not aggregate
+/// the two reports as one event total.
 #[derive(Clone, Default)]
 pub struct ResolverCounters(Arc<[AtomicU64; ResolverEvent::ALL.len()]>);
 impl ResolverCounters {

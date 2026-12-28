@@ -4,11 +4,12 @@ use std::io::{self, Read, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 use ipnet::IpNet;
 use tdns_cache::{CacheLimits, Namespace};
+use tdns_engine::blocking::{AdvancedPolicy, CoreFeedPolicy};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve, ResolveOutcome};
 use tdns_resolver::{
     ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy, resolve_first_success,
@@ -21,6 +22,7 @@ use tdns_transport::{
 };
 use tdns_wire::datagram::{Datagram, ResponseCode};
 use tokio::net::{TcpListener, UdpSocket};
+use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::{Mutex, watch};
 use tokio::task::JoinSet;
 use zeroize::Zeroizing;
@@ -416,6 +418,7 @@ struct RoutePeers {
     trust: Option<TlsTrust>,
     doh_trust: Option<TlsTrust>,
     quic_trust: Option<tdns_transport::DoqTrust>,
+    generation: u64,
     ids: Mutex<RouteIds>,
 }
 
@@ -426,7 +429,12 @@ struct RouteIds {
 }
 
 impl RouteIds {
-    fn namespace(&mut self, route: &ForwardRoute<'_>, target: TargetKey) -> Option<Namespace> {
+    fn namespace(
+        &mut self,
+        route: &ForwardRoute<'_>,
+        target: TargetKey,
+        generation: u64,
+    ) -> Option<Namespace> {
         let view_key = (route.network, route.group.to_owned());
         let view = match self.views.get(&view_key) {
             Some(&view) => view,
@@ -451,7 +459,7 @@ impl RouteIds {
             route_generation: 1,
             validation_policy: 0,
             validation_generation: 1,
-            policy_generation: 1,
+            policy_generation: generation,
         })
     }
 }
@@ -469,7 +477,7 @@ impl ConfiguredResolver {
                     }
                     let key = TargetKey::selected(target);
                     let peer = routes.peers.get(&key)?;
-                    let namespace = ids.namespace(&route, key)?;
+                    let namespace = ids.namespace(&route, key, routes.generation)?;
                     let forwarder = match peer.protocol {
                         PeerProtocol::Tls => base.for_tls_peer(
                             peer.address,
@@ -600,6 +608,9 @@ pub(crate) struct ResolverConfig {
     pub(crate) doq_reuse: bool,
     pub(crate) edns_padding: bool,
     pub(crate) forwarding: Option<Prepared>,
+    pub(crate) forwarding_path: Option<PathBuf>,
+    pub(crate) forwarding_ca: Option<PathBuf>,
+    pub(crate) require_hybrid: bool,
     pub(crate) upstream_udp: Option<SocketAddr>,
     pub(crate) stale_window: Option<u64>,
     pub(crate) outbound_sources: OutboundSources,
@@ -608,6 +619,237 @@ pub(crate) struct ResolverConfig {
     pub(crate) active: NonZeroUsize,
     pub(crate) waiters: NonZeroUsize,
     pub(crate) cache_entries: NonZeroUsize,
+}
+
+type Admission = Box<dyn Fn(Ingress) -> bool + Send + Sync>;
+type RequestDispatcher = Dispatcher<Unconfigured, ConfiguredResolver, Admission>;
+
+#[derive(Clone)]
+struct ResolverTuning {
+    health: bool,
+    adaptive_health: Option<tdns_resolver::HealthSettings>,
+    sieve: bool,
+    question_backoff: bool,
+    doh_reuse: bool,
+    doq_reuse: bool,
+    edns_padding: bool,
+    stale_window: Option<u64>,
+    outbound_sources: OutboundSources,
+    ecs_max_v4: u8,
+    ecs_max_v6: u8,
+    active: NonZeroUsize,
+    waiters: NonZeroUsize,
+    cache_entries: NonZeroUsize,
+}
+
+#[derive(Clone)]
+struct DispatchBuild {
+    clients: Arc<Vec<IpNet>>,
+    allow_loopback_default: bool,
+    default_enabled: bool,
+    proxy_waiters: Option<NonZeroUsize>,
+    core: Option<Arc<CoreFeedPolicy>>,
+    advanced: Option<Arc<AdvancedPolicy>>,
+    tuning: ResolverTuning,
+}
+
+fn base_forwarder(peer: Peer, tuning: &ResolverTuning) -> io::Result<PeerForwarder> {
+    let protocol = if matches!(
+        peer.protocol,
+        PeerProtocol::Tls | PeerProtocol::Https | PeerProtocol::Quic
+    ) {
+        PeerProtocol::Udp
+    } else {
+        peer.protocol
+    };
+    let forwarder = PeerForwarder::with_protocol_and_eviction(
+        peer.address,
+        protocol,
+        tuning.outbound_sources.clone(),
+        ForwarderLimits {
+            cache: CacheLimits {
+                entries: tuning.cache_entries,
+                bytes: NonZeroUsize::new(16 * 1024 * 1024)
+                    .ok_or_else(|| io::Error::other("invalid resolver cache byte limit"))?,
+            },
+            active: tuning.active,
+            waiters: tuning.waiters,
+            udp_payload: CLIENT_UDP_PAYLOAD,
+            max_ecs_v4: tuning.ecs_max_v4,
+            max_ecs_v6: tuning.ecs_max_v6,
+        },
+        tuning.sieve,
+    )
+    .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?
+    .with_endpoint_health(tuning.health)
+    .with_question_backoff(tuning.question_backoff)
+    .with_doh_reuse(tuning.doh_reuse)
+    .with_doq_reuse(tuning.doq_reuse)
+    .with_edns_padding(tuning.edns_padding);
+    let forwarder = match tuning.adaptive_health {
+        Some(settings) => forwarder
+            .with_adaptive_endpoint_health(settings)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?,
+        None => forwarder,
+    };
+    match tuning.stale_window {
+        Some(window) => forwarder
+            .with_stale_policy(StalePolicy {
+                window: Duration::from_secs(window),
+                wait: Duration::from_millis(600),
+                reply_ttl: 30,
+                retry_delay: Duration::from_secs(10),
+            })
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error)),
+        None => Ok(forwarder),
+    }
+}
+
+fn build_dispatcher(
+    build: &DispatchBuild,
+    base: Option<PeerForwarder>,
+    prepared: Option<Prepared>,
+    generation: u64,
+) -> io::Result<(RequestDispatcher, Option<PeerForwarder>)> {
+    let base = match base {
+        Some(base) => Some(base),
+        None => prepared
+            .as_ref()
+            .and_then(|prepared| prepared.first.clone())
+            .map(|peer| base_forwarder(peer, &build.tuning))
+            .transpose()?,
+    };
+    let (forwarding, routes) = match prepared {
+        Some(prepared) => (
+            Some(prepared.policy),
+            Some(RoutePeers {
+                peers: prepared.peers,
+                trust: prepared.trust,
+                doh_trust: prepared.doh_trust,
+                quic_trust: prepared.quic_trust,
+                generation,
+                ids: Mutex::new(RouteIds::default()),
+            }),
+        ),
+        None => (None, None),
+    };
+    let has_resolver = base.is_some();
+    let default_loopback = has_resolver && build.allow_loopback_default;
+    let admission: Admission = Box::new({
+        let clients = Arc::clone(&build.clients);
+        move |ingress: Ingress| {
+            client_admitted(&clients, ingress.peer.ip())
+                || (default_loopback && ingress.peer.ip().is_loopback())
+        }
+    });
+    let dispatcher = Dispatcher::new(
+        Unconfigured,
+        ConfiguredResolver {
+            base: base.clone(),
+            default_enabled: build.default_enabled,
+            routes,
+        },
+        admission,
+        CLIENT_UDP_PAYLOAD,
+    )?
+    .with_proxy_waiters(build.proxy_waiters);
+    let dispatcher = if has_resolver {
+        dispatcher
+    } else {
+        dispatcher.without_resolver()
+    };
+    let dispatcher = match &build.core {
+        Some(blocking) => dispatcher.with_core_feed_policy(Arc::clone(blocking)),
+        None => dispatcher,
+    };
+    let dispatcher = match forwarding {
+        Some(forwarding) => dispatcher.with_forwarding_policy(forwarding),
+        None => dispatcher,
+    };
+    let dispatcher = match &build.advanced {
+        Some(blocking) => dispatcher.with_advanced_policy(Arc::clone(blocking)),
+        None => dispatcher,
+    };
+    Ok((dispatcher, base))
+}
+
+async fn reload_forwarding(
+    mut reload: Signal,
+    path: PathBuf,
+    ca: Option<PathBuf>,
+    require_hybrid: bool,
+    build: DispatchBuild,
+    published: watch::Sender<Arc<RequestDispatcher>>,
+    mut base: Option<PeerForwarder>,
+    mut generation: u64,
+    mut identity: Option<[u8; 32]>,
+    resources: Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>,
+    stop: watch::Receiver<bool>,
+) -> io::Result<()> {
+    loop {
+        tokio::select! {
+            biased;
+            _ = wait_for_shutdown(stop.clone()) => return Ok(()),
+            event = reload.recv() => {
+                if event.is_none() {
+                    return Err(io::Error::other("lost forwarding reload signal"));
+                }
+            }
+        }
+
+        let candidate_path = path.clone();
+        let candidate_ca = ca.clone();
+        let prepared = tokio::task::spawn_blocking(move || {
+            Prepared::load(&candidate_path, candidate_ca.as_deref(), require_hybrid)
+        })
+        .await
+        .map_err(io::Error::other)?;
+        if *stop.borrow() {
+            return Ok(());
+        }
+        let prepared = match prepared {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                eprintln!(
+                    "tdnsd: forwarding reload failed: {error} (serving generation {generation})"
+                );
+                continue;
+            }
+        };
+        if identity == Some(prepared.identity) {
+            eprintln!("tdnsd: forwarding unchanged generation={generation}");
+            continue;
+        }
+        let Some(next_generation) = generation.checked_add(1) else {
+            eprintln!(
+                "tdnsd: forwarding reload failed: generation counter exhausted (serving generation {generation})"
+            );
+            continue;
+        };
+        let next_identity = prepared.identity;
+        let had_base = base.is_some();
+        match build_dispatcher(&build, base.clone(), Some(prepared), next_generation) {
+            Ok((candidate, candidate_base)) => {
+                if *stop.borrow() {
+                    return Ok(());
+                }
+                published.send_replace(Arc::new(candidate));
+                if !had_base
+                    && let (Some(slot), Some(base)) = (&resources, &candidate_base)
+                    && let Ok(mut monitor) = slot.lock()
+                {
+                    *monitor = Some(base.resource_monitor());
+                }
+                base = candidate_base;
+                generation = next_generation;
+                identity = Some(next_identity);
+                eprintln!("tdnsd: forwarding published generation={generation}");
+            }
+            Err(error) => eprintln!(
+                "tdnsd: forwarding reload failed: {error} (serving generation {generation})"
+            ),
+        }
+    }
 }
 
 fn client_admitted(clients: &[IpNet], peer: IpAddr) -> bool {
@@ -647,7 +889,7 @@ pub(crate) fn start(
     policy: Option<ActivePolicy>,
     limits: DispatchLimits,
     resolver_config: ResolverConfig,
-) -> io::Result<Option<tdns_resolver::ForwarderResourceMonitor>> {
+) -> io::Result<Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>> {
     let ResolverConfig {
         report_resources,
         health,
@@ -658,6 +900,9 @@ pub(crate) fn start(
         doq_reuse,
         edns_padding,
         forwarding,
+        forwarding_path,
+        forwarding_ca,
+        require_hybrid,
         upstream_udp,
         stale_window,
         outbound_sources,
@@ -667,10 +912,58 @@ pub(crate) fn start(
         waiters,
         cache_entries,
     } = resolver_config;
-    let first_route = forwarding
-        .as_ref()
-        .and_then(|prepared| prepared.first.clone());
-    let base_peer = upstream_udp
+    let active_peer = upstream_udp.is_some()
+        || forwarding
+            .as_ref()
+            .is_some_and(|prepared| prepared.first.is_some());
+    if stale_window.is_some() && !active_peer {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "serve-stale requires an active resolver peer",
+        ));
+    }
+    if outbound_sources != OutboundSources::default() && !active_peer {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "outbound source selection requires an active resolver peer",
+        ));
+    }
+
+    let tuning = ResolverTuning {
+        health,
+        adaptive_health,
+        sieve,
+        question_backoff,
+        doh_reuse,
+        doq_reuse,
+        edns_padding,
+        stale_window,
+        outbound_sources,
+        ecs_max_v4,
+        ecs_max_v6,
+        active,
+        waiters,
+        cache_entries,
+    };
+    let allow_loopback_default = policy.is_none();
+    let (clients, core, advanced) = match policy {
+        Some(policy) => (
+            Arc::new(policy.clients),
+            policy.core.map(Arc::new),
+            policy.advanced.map(Arc::new),
+        ),
+        None => (Arc::new(Vec::new()), None, None),
+    };
+    let build = DispatchBuild {
+        clients,
+        allow_loopback_default,
+        default_enabled: upstream_udp.is_some(),
+        proxy_waiters: limits.proxy_waiters,
+        core,
+        advanced,
+        tuning,
+    };
+    let initial_base = upstream_udp
         .map(|address| Peer {
             address,
             protocol: PeerProtocol::Udp,
@@ -678,129 +971,36 @@ pub(crate) fn start(
             doh_uri: None,
             connection_pool: None,
         })
-        .or(first_route);
-    let resolver = base_peer
-        .map(|peer| {
-            let forwarder = PeerForwarder::with_protocol_and_eviction(
-                peer.address,
-                if matches!(
-                    peer.protocol,
-                    PeerProtocol::Tls | PeerProtocol::Https | PeerProtocol::Quic
-                ) {
-                    PeerProtocol::Udp
-                } else {
-                    peer.protocol
-                },
-                outbound_sources,
-                ForwarderLimits {
-                    cache: CacheLimits {
-                        entries: cache_entries,
-                        bytes: NonZeroUsize::new(16 * 1024 * 1024)
-                            .expect("nonzero cache byte limit"),
-                    },
-                    active,
-                    waiters,
-                    udp_payload: CLIENT_UDP_PAYLOAD,
-                    max_ecs_v4: ecs_max_v4,
-                    max_ecs_v6: ecs_max_v6,
-                },
-                sieve,
-            )
-            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?
-            .with_endpoint_health(health)
-            .with_question_backoff(question_backoff)
-            .with_doh_reuse(doh_reuse)
-            .with_doq_reuse(doq_reuse)
-            .with_edns_padding(edns_padding);
-            let forwarder = match adaptive_health {
-                Some(settings) => forwarder
-                    .with_adaptive_endpoint_health(settings)
-                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?,
-                None => forwarder,
-            };
-            match stale_window {
-                Some(window) => forwarder
-                    .with_stale_policy(StalePolicy {
-                        window: Duration::from_secs(window),
-                        wait: Duration::from_millis(600),
-                        reply_ttl: 30,
-                        retry_delay: Duration::from_secs(10),
-                    })
-                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error)),
-                None => Ok(forwarder),
-            }
-        })
+        .map(|peer| base_forwarder(peer, &build.tuning))
         .transpose()?;
-    if stale_window.is_some() && resolver.is_none() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "serve-stale requires an active resolver peer",
-        ));
-    }
-    if outbound_sources != OutboundSources::default() && resolver.is_none() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "outbound source selection requires an active resolver peer",
-        ));
-    }
-    let has_resolver = resolver.is_some();
-    let (forwarding_policy, route_peers) = match forwarding {
-        Some(prepared) => (
-            Some(prepared.policy),
-            Some(RoutePeers {
-                peers: prepared.peers,
-                trust: prepared.trust,
-                doh_trust: prepared.doh_trust,
-                quic_trust: prepared.quic_trust,
-                ids: Mutex::new(RouteIds::default()),
-            }),
-        ),
-        None => (None, None),
-    };
-    let default_loopback = has_resolver && policy.is_none();
-    let (clients, core, advanced) = match policy {
-        Some(policy) => (policy.clients, policy.core, policy.advanced),
-        None => (Vec::new(), None, None),
-    };
-    let monitor = resolver
-        .as_ref()
-        .filter(|_| report_resources)
-        .map(PeerForwarder::resource_monitor);
-    let dispatcher = Dispatcher::new(
-        Unconfigured,
-        ConfiguredResolver {
-            base: resolver,
-            default_enabled: upstream_udp.is_some(),
-            routes: route_peers,
-        },
-        move |ingress: Ingress| {
-            client_admitted(&clients, ingress.peer.ip())
-                || (default_loopback && ingress.peer.ip().is_loopback())
-        },
-        CLIENT_UDP_PAYLOAD,
-    )?
-    .with_proxy_waiters(limits.proxy_waiters);
-    let dispatcher = if has_resolver {
-        dispatcher
-    } else {
-        dispatcher.without_resolver()
-    };
-    let dispatcher = match core {
-        Some(blocking) => dispatcher.with_core_feed_policy(blocking),
-        None => dispatcher,
-    };
-    let dispatcher = match forwarding_policy {
-        Some(forwarding) => dispatcher.with_forwarding_policy(forwarding),
-        None => dispatcher,
-    };
-    let dispatcher = Arc::new(match advanced {
-        Some(blocking) => dispatcher.with_advanced_policy(blocking),
-        None => dispatcher,
+    let initial_identity = forwarding.as_ref().map(|prepared| prepared.identity);
+    let (dispatcher, base) = build_dispatcher(&build, initial_base, forwarding, 1)?;
+    let resources = report_resources.then(|| {
+        Arc::new(StdMutex::new(
+            base.as_ref().map(PeerForwarder::resource_monitor),
+        ))
     });
+    let (published, active) = watch::channel(Arc::new(dispatcher));
     let handler = move |request| {
-        let dispatcher = Arc::clone(&dispatcher);
+        let dispatcher = active.borrow().clone();
         async move { dispatcher.dispatch(request).await }
     };
+    if let Some(path) = forwarding_path {
+        let reload = signal(SignalKind::hangup())?;
+        services.spawn(reload_forwarding(
+            reload,
+            path,
+            forwarding_ca,
+            require_hybrid,
+            build,
+            published,
+            base,
+            1,
+            initial_identity,
+            resources.clone(),
+            stop.clone(),
+        ));
+    }
     for listener in listeners {
         listener.spawn(
             services,
@@ -810,7 +1010,7 @@ pub(crate) fn start(
             limits.clients.clone(),
         );
     }
-    Ok(monitor)
+    Ok(resources)
 }
 
 pub(crate) fn start_native(
@@ -974,6 +1174,7 @@ mod tests {
                 trust: None,
                 doh_trust: None,
                 quic_trust: None,
+                generation: 1,
                 ids: Mutex::new(RouteIds::default()),
             }),
         });

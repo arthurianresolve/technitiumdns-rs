@@ -14,7 +14,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -899,6 +899,8 @@ async fn run(config: Args) -> io::Result<()> {
             blocking::Service::load(&path)
         })
         .transpose()?;
+    let forwarding_path = config.forwarding.clone();
+    let forwarding_ca = config.forwarding_ca.clone();
     let forwarding = config
         .forwarding
         .map(|path| {
@@ -1001,6 +1003,9 @@ async fn run(config: Args) -> io::Result<()> {
                 doq_reuse: config.doq_reuse,
                 edns_padding: config.edns_padding,
                 forwarding,
+                forwarding_path,
+                forwarding_ca,
+                require_hybrid: config.require_hybrid,
                 upstream_udp,
                 stale_window: config.stale_window,
                 outbound_sources: config.outbound_sources,
@@ -1020,7 +1025,8 @@ async fn run(config: Args) -> io::Result<()> {
                 let _ = tdns_transport::transport_counters().write(&mut stderr);
                 if let Some(counters) = &resolver_counters { let _ = counters.snapshot().write(&mut stderr); }
                 if config.resource_report {
-                    let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), forwarder_resources.as_ref(), "running");
+                    let forwarder = current_forwarder_monitor(&forwarder_resources);
+                    let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), forwarder.as_ref(), "running");
                 }
             }
             _ = client_stats.recv() => {
@@ -1043,8 +1049,7 @@ async fn run(config: Args) -> io::Result<()> {
         while (resources
             .as_ref()
             .is_some_and(|monitor| !monitor.snapshot().quiescent())
-            || forwarder_resources
-                .as_ref()
+            || current_forwarder_monitor(&forwarder_resources)
                 .is_some_and(|monitor| !monitor.snapshot().quiescent()))
             && tokio::time::Instant::now() < until
         {
@@ -1052,16 +1057,24 @@ async fn run(config: Args) -> io::Result<()> {
         }
     }
     if config.resource_report {
+        let forwarder = current_forwarder_monitor(&forwarder_resources);
         let _ = write_resource_report(
             &mut io::stderr().lock(),
             ingress_limits,
             &clients,
             resources.as_ref(),
-            forwarder_resources.as_ref(),
+            forwarder.as_ref(),
             "shutdown",
         );
     }
     result
+}
+
+fn current_forwarder_monitor(
+    resources: &Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>,
+) -> Option<tdns_resolver::ForwarderResourceMonitor> {
+    let slot = resources.as_ref()?;
+    slot.lock().ok()?.clone()
 }
 
 /// Write separate process, client, native-resolver and explicit-forwarder records.
@@ -1206,6 +1219,39 @@ mod tests {
                 .as_deref(),
             Some("--forwarder-doq-reuse requires --forwarding-config")
         );
+    }
+
+    #[test]
+    fn native_resolver_and_authority_modes_reject_legacy_forwarding_config() {
+        let cases: &[&[&str]] = &[
+            &[
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--forwarding-config",
+                "legacy.json",
+                "--resolver-config",
+                "native.json",
+            ],
+            &[
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--forwarding-config",
+                "legacy.json",
+                "--authority-config",
+                "native.json",
+                "--authority-state",
+                "state",
+            ],
+        ];
+
+        for options in cases {
+            assert_eq!(
+                arguments(options.iter().copied().map(str::to_owned))
+                    .err()
+                    .as_deref(),
+                Some("native resolver/authority configuration cannot use legacy resolver flags")
+            );
+        }
     }
 
     struct OperatorFixture {

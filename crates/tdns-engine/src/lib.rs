@@ -5,7 +5,7 @@ pub use tdns_cache::ecs_cache;
 pub mod feeds;
 mod waiters;
 
-use std::{future::Future, io};
+use std::{future::Future, io, sync::Arc};
 
 use tdns_policy::forwarding::ForwardingPolicy;
 use tdns_transport::{ClientRequest, Ingress, ListenerName, Transport};
@@ -179,8 +179,8 @@ pub struct Dispatcher<A, R, P> {
     recursion_policy: P,
     has_resolver: bool,
     proxy_waiters: Option<waiters::Budget>,
-    blocking: Option<CoreFeedPolicy>,
-    advanced: Option<AdvancedPolicy>,
+    blocking: Option<Arc<CoreFeedPolicy>>,
+    advanced: Option<Arc<AdvancedPolicy>>,
     forwarding: Option<ForwardingPolicy>,
     udp_limit: u16,
     controllers: Vec<Controller>,
@@ -221,13 +221,15 @@ where
         self
     }
 
-    pub fn with_core_feed_policy(mut self, blocking: CoreFeedPolicy) -> Self {
-        self.blocking = Some(blocking);
+    /// Attach an immutable policy that can be shared by dispatcher snapshots.
+    pub fn with_core_feed_policy(mut self, blocking: impl Into<Arc<CoreFeedPolicy>>) -> Self {
+        self.blocking = Some(blocking.into());
         self
     }
 
-    pub fn with_advanced_policy(mut self, advanced: AdvancedPolicy) -> Self {
-        self.advanced = Some(advanced);
+    /// Attach an immutable policy that can be shared by dispatcher snapshots.
+    pub fn with_advanced_policy(mut self, advanced: impl Into<Arc<AdvancedPolicy>>) -> Self {
+        self.advanced = Some(advanced.into());
         self
     }
 

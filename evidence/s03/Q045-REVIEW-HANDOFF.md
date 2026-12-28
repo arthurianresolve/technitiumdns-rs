@@ -70,6 +70,7 @@ limited to client-facing response bytes.
 | --- | --- | --- | --- |
 | Historical | `dc1918dc30ca1360a89e17e15e7792f6d509f9d82ebd849f7f51c9894e8ffdc8` | `.reference/q045-evidence/4ca5ab89-historical/` | `231b54928c7273a32d01f3afdeb088f3cd2df120be4c03edf5abc2b3c4df76e0` |
 | Current | `4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139` | `.reference/q045-evidence/current-b044931f-paired/` | `b0cbd624aeedafc0d3eebbee91d7ef942a8411cd4df02401e959c050dc0ee566` |
+| Rust requalification at `0ffdc971` using retained current C# runs | `eb6ea29fa333786ebc79d9c0967e56b6871240b207e81b89107eb9fe5923a307` | `.reference/q045-evidence/current-0ffdc971-paired/` | `83ccd2e1116f013bd9691fa016067f54eb02d59ed55a7674ebc7d74815358bcc` |
 
 The raw artifacts remain outside Git. Each private archive contains both raw
 JSON captures per actor, C# stdout and timestamped bind-failure logs, and an
@@ -79,7 +80,8 @@ verifier requires the complete version-1 UDP event set, distinct two-interface
 topology, exact historical alternate-source row, C# probe identity, both
 capture harnesses and the current Rust executable/build identity.
 
-From the repository root, replay both cohorts against the raw artifacts with:
+From the repository root, replay all three reports against their raw artifacts
+with:
 
 ```sh
 python3 -B tools/transport/check_paired_interface_udp.py \
@@ -88,6 +90,9 @@ python3 -B tools/transport/check_paired_interface_udp.py \
 python3 -B tools/transport/check_paired_interface_udp.py \
   --report evidence/s03/multi-interface-udp/paired-interface-report-current.json \
   --raw-dir .reference/q045-evidence/current-b044931f-paired
+python3 -B tools/transport/check_paired_interface_udp.py \
+  --report evidence/s03/multi-interface-udp/paired-interface-report-current-0ffdc971.json \
+  --raw-dir .reference/q045-evidence/current-0ffdc971-paired
 python3 -B -m unittest discover -s tools/transport -p 'test_paired_interface_udp.py'
 ```
 

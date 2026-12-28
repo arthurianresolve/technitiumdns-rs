@@ -7,6 +7,8 @@ ownership exercises only the true path and grants no accepted MC/DC pairs.
 """
 
 import json
+from pathlib import Path
+import argparse
 
 from compare_policy_lists import require
 from quiescence_copies import CURRENT, ROOT, bindings, sha, sources
@@ -32,7 +34,7 @@ def expected_schedule():
                 yield order, mode, reporting, signals, role
 
 
-def validate(report, *, require_current=True):
+def validate(report, *, cohort=CURRENT, require_current=True):
     """Keep the shared source method's two observed execution paths distinct.
 
     Historical replay can validate the capture against its pinned source commit
@@ -42,21 +44,42 @@ def validate(report, *, require_current=True):
     require(report['schema'] == 1 and report['case'] == 'S01-RESOURCE-001/quiescence-copies' and
             report['scope'] == 'idle path attribution only; no accepted MC/DC pairs or complete predicate coverage',
             'quiescence scope or identity differs')
+    cohort = Path(cohort)
     validate_runtime_source(report['runtime_source'], ROOT, report['capture_commit'],
                             require_current=require_current)
     require(report['sources'] == sources(report['capture_commit'], current=require_current),
             'quiescence producer bindings differ')
-    mapping, build, ordinary, symbol = bindings()
+    mapping, build, ordinary, symbol = bindings(cohort)
     require(report['build_source_commit'] == build['source_commit'] and report['symbol'] == symbol and
-            report['binary_sha256'] == dict(instrumented=IMAGE, ordinary=ordinary['binary_sha256']) and
-            build['binary_sha256'] == IMAGE and
+            report['binary_sha256'] == dict(instrumented=build['binary_sha256'], ordinary=ordinary['binary_sha256']) and
             report['runtime_source'] == build['runtime_source'] and
-            report['inventory_sha256'] == sha(CURRENT / 'inventory.json.gz') and
-            report['mapping_sha256'] == sha(CURRENT / 'mapping-dispositions.json') and
-            report['ordinary_record_sha256'] == sha(CURRENT / 'multi-interface-udp.json'),
+            report['inventory_sha256'] == sha(cohort / 'inventory.json.gz') and
+            report['mapping_sha256'] == sha(cohort / 'mapping-dispositions.json') and
+            report['ordinary_record_sha256'] == sha(cohort / 'multi-interface-udp.json'),
             'quiescence executable, source or mapping differs')
-    require([block['physical_record'] for block in mapping['functions'][symbol]['physical_counter_records']]
-            == [RECORDS['explicit'], RECORDS['native']], 'quiescence compiled copies differ')
+    physical_order = [block['physical_record'] for block in mapping['functions'][symbol]['physical_counter_records']]
+    require(len(physical_order) == 2 and len(set(physical_order)) == 2,
+            'quiescence compiled copies are not two distinct records')
+    observed_records = {}
+    for mode in ('explicit', 'native'):
+        active = {block['physical_record'] for row in report['rows']
+                  if row['role'] == 'instrumented' and row['mode'] == mode and
+                  row['reporting'] and row['signals'] == 1
+                  for block in row['copies'] if any(block['counters'])}
+        require(len(active) == 1, f'{mode} reporting path did not isolate one physical counter block')
+        observed_records[mode], = active
+    pinned_records = report.get('physical_records')
+    if pinned_records is None and report['binary_sha256']['instrumented'] == IMAGE:
+        require(physical_order == [RECORDS['explicit'], RECORDS['native']] and observed_records == RECORDS,
+                'historical quiescence compiled copies differ')
+        pinned_records = RECORDS
+    elif pinned_records is None:
+        pinned_records = observed_records
+    require(type(pinned_records) is dict and set(pinned_records) == {'explicit', 'native'} and
+            all(type(value) is int for value in pinned_records.values()) and
+            len(set(pinned_records.values())) == 2 and set(pinned_records.values()) == set(physical_order) and
+            pinned_records == observed_records,
+            'quiescence physical-record attribution is missing or ambiguous')
     require(len(report['rows']) == 48, 'quiescence schedule is incomplete')
     processes, paired = set(), {}
     for row, expected in zip(report['rows'], expected_schedule(), strict=True):
@@ -97,17 +120,19 @@ def validate(report, *, require_current=True):
         if row['role'] == 'ordinary':
             require(row['copies'] is None, 'ordinary quiescence run claimed physical counters')
             continue
-        require([block['physical_record'] for block in row['copies']] == [RECORDS['explicit'], RECORDS['native']],
+        require([block['physical_record'] for block in row['copies']] == physical_order,
                 'physical quiescence counter copy was omitted or swapped')
         # Idle shutdown checks quiescence once, then formats its final report.
         # Each SIGUSR1 adds one formatting call on the configured resolver path.
         entries = row['signals'] + 2 if row['reporting'] and row['mode'] != 'none' else 0
         for block in row['copies']:
-            active = row['mode'] in RECORDS and block['physical_record'] == RECORDS[row['mode']]
+            active = row['mode'] in pinned_records and block['physical_record'] == pinned_records[row['mode']]
             count = entries if active else 0
             require(block['counters'] == [count] * 6 and block['branches'] == [[count, 0]] * 5,
                     'physical quiescence counters were merged, transferred or evaluated on the wrong path')
-    return dict(processes=48, physical_profiles=24, reconciled_copies=RECORDS,
+    require(report.get('physical_records') in (None, pinned_records),
+            'reported physical-record attribution differs from observed path vectors')
+    return dict(processes=48, physical_profiles=24, reconciled_copies=pinned_records,
                 accepted_pairs=0, complete_predicate_coverage=False, review='pending independent review')
 
 
@@ -117,5 +142,18 @@ def verify(*, require_current=True):
     return validate(json.loads(REPORT.read_bytes()), require_current=require_current)
 
 
+def verify_report(report_path, cohort, *, require_current=True):
+    """Verify a separately refreshed cohort without weakening the pinned archive check."""
+    return validate(json.loads(Path(report_path).read_bytes()), cohort=cohort,
+                    require_current=require_current)
+
+
 if __name__ == '__main__':
-    print(verify())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--report', type=Path)
+    parser.add_argument('--cohort', type=Path, default=CURRENT)
+    args = parser.parse_args()
+    if args.report:
+        print(verify_report(args.report, args.cohort))
+    else:
+        print(verify())

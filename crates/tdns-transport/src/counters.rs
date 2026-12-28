@@ -187,6 +187,8 @@ pub fn record_malformed_dns(transport: Transport) {
 /// Zero means no event was recorded since process start; it does not establish
 /// that a path was exercised or that an observer was complete. Each field is
 /// monotonic, but fields are read independently and can reflect different times.
+/// This transport report has a different scope from native resolver counters;
+/// do not aggregate both reports as one event total.
 pub struct TransportCounters {
     values: [[u64; EVENTS]; TRANSPORTS.len()],
 }

@@ -71,6 +71,15 @@ generation. This combines the [stale](resolver-stale-reference.json) and
 [sharing](resolver-sharing-reference.json) observations as a Rust integration
 control. It is not a new original capture.
 
+The [source-pinned refresh at `c18680fe`](waiter-deadlines-c18680fe/README.md)
+repeats the paired caller schedule over all four UDP/TCP combinations. Its 32
+original-versus-stock reply pairs match with zero measured TTL delta, and the
+observer snapshots retain the shared worker after the first caller expires.
+The offline verifier accepted all 32 current-source profiles and the frozen
+prior matrix. It adds no performance, structural-coverage or acceptance
+credit; the exact upstream-DO difference and broader Q025/Q026 follow-up
+remain separate.
+
 ## Q027 stale service
 
 **Revision 3, S05-STALE-001 and 002.** The eight [unsigned scenarios](RESOLVER-STALE.md)
@@ -111,6 +120,17 @@ daemon run, including physical peers, view separation and warm work. Raw
 audits and rejection controls pass. This qualifies the declared selector/UDP
 scope; reload races, representative load, other transport/validation schedules,
 broader integration and independent acceptance remain open.
+
+The follow-up at
+[`forwarding-reload-cd22bae4`](forwarding-reload-cd22bae4/README.md) adds
+four candidate regressions: overlapping-rule UDP reload under traffic, an
+in-flight query retaining its old snapshot, and authenticated DoT-to-UDP route
+replacement, plus first-peer creation from a no-resolver initial state. A
+12-trial shared-host diagnostic records reload latency and RSS without an
+acceptance margin. DoH/2 and DoQ reload, explicit DNSSEC validation,
+native authority integration, measured MC/DC and independent review remain
+open; the reload tests do not extend the pinned-original comparison's UDP,
+nonvalidating scope.
 
 **Revision 2, S05-FORWARD-001 and 002.** In both declaration orders the
 catch-all serves the apex, the wildcard serves a sibling and the exact rule

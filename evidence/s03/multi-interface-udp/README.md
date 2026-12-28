@@ -157,6 +157,9 @@ python3 -B tools/transport/check_paired_interface_udp.py \
 python3 -B tools/transport/check_paired_interface_udp.py \
   --report evidence/s03/multi-interface-udp/paired-interface-report-current.json \
   --raw-dir .reference/q045-evidence/current-b044931f-paired
+python3 -B tools/transport/check_paired_interface_udp.py \
+  --report evidence/s03/multi-interface-udp/paired-interface-report-current-0ffdc971.json \
+  --raw-dir .reference/q045-evidence/current-0ffdc971-paired
 python3 -B -m unittest discover -s tools/transport -p 'test_paired_interface_udp.py'
 ```
 

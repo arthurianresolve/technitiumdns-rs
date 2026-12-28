@@ -50,12 +50,13 @@ def sources(commit, *, current=True):
     return result
 
 
-def bindings():
+def bindings(cohort=CURRENT):
     """Select the source cohort and symbol without merging its physical copies."""
-    mapping = json.loads((CURRENT / 'mapping-dispositions.json').read_bytes())
-    build = json.loads((CURRENT / 'build.json').read_bytes())
-    ordinary = json.loads((CURRENT / 'multi-interface-udp.json').read_bytes())
-    require(mapping['inventory_sha256'] == sha(CURRENT / 'inventory.json.gz') and
+    cohort = Path(cohort)
+    mapping = json.loads((cohort / 'mapping-dispositions.json').read_bytes())
+    build = json.loads((cohort / 'build.json').read_bytes())
+    ordinary = json.loads((cohort / 'multi-interface-udp.json').read_bytes())
+    require(mapping['inventory_sha256'] == sha(cohort / 'inventory.json.gz') and
             mapping['binary_sha256'] == build['binary_sha256'] and
             ordinary['source_commit'] == build['source_commit'], 'quiescence source cohort differs')
     symbol, = [name for name in mapping['functions'] if name.endswith('ConnectionBudgetSnapshot9quiescent')]
@@ -191,7 +192,7 @@ def trial(folder, binary, case, mapping, symbol, llvm):
     return row
 
 
-def capture(work, instrumented, ordinary):
+def capture(work, instrumented, ordinary, cohort=CURRENT):
     """Capture two full schedules, then validate without assigning coverage credit."""
     require(socket.if_nameindex() == [(1, 'lo')], 'quiescence capture requires an isolated loopback namespace')
     parent = os.environ['TDNS_QUIESCENCE_PARENT_NETNS']
@@ -199,7 +200,7 @@ def capture(work, instrumented, ordinary):
     subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     inputs = sources(commit)
-    mapping, build, baseline, symbol = bindings()
+    mapping, build, baseline, symbol = bindings(cohort)
     validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
     binaries = dict(instrumented=instrumented, ordinary=ordinary)
     digests = {role: sha(binary) for role, binary in binaries.items()}
@@ -212,15 +213,16 @@ def capture(work, instrumented, ordinary):
     report = dict(schema=1, case='S01-RESOURCE-001/quiescence-copies', capture_commit=commit,
                   build_source_commit=build['source_commit'], runtime_source=capture_runtime_source(ROOT, commit),
                   sources=inputs, binary_sha256=digests, symbol=symbol, llvm_sha256=sha(llvm),
-                  inventory_sha256=sha(CURRENT / 'inventory.json.gz'), mapping_sha256=sha(CURRENT / 'mapping-dispositions.json'),
-                  ordinary_record_sha256=sha(CURRENT / 'multi-interface-udp.json'), parent_namespace=parent,
+                  inventory_sha256=sha(Path(cohort) / 'inventory.json.gz'),
+                  mapping_sha256=sha(Path(cohort) / 'mapping-dispositions.json'),
+                  ordinary_record_sha256=sha(Path(cohort) / 'multi-interface-udp.json'), parent_namespace=parent,
                   scope='idle path attribution only; no accepted MC/DC pairs or complete predicate coverage', rows=[])
     for index, case in enumerate(schedule()):
         report['rows'].append(trial(work / str(index), binaries[case[-1]], case, mapping, symbol, llvm))
     require(digests == {role: sha(binary) for role, binary in binaries.items()} and sources(commit) == inputs,
             'quiescence capture inputs changed')
     from verify_quiescence_copies import validate
-    validate(report)
+    report['physical_records'] = validate(report, cohort=cohort, require_current=False)['physical_records']
     (work / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report
 
@@ -230,6 +232,7 @@ if __name__ == '__main__':
     parser.add_argument('work', type=Path)
     parser.add_argument('--instrumented', type=Path, required=True)
     parser.add_argument('--ordinary', type=Path, required=True)
+    parser.add_argument('--cohort', type=Path, default=CURRENT)
     args = parser.parse_args()
-    result = capture(args.work.resolve(), args.instrumented.resolve(), args.ordinary.resolve())
+    result = capture(args.work.resolve(), args.instrumented.resolve(), args.ordinary.resolve(), args.cohort.resolve())
     print(len(result['rows']), 'quiescence process observations captured and checked')

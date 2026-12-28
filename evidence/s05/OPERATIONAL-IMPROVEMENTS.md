@@ -289,3 +289,16 @@ request. `Adaptive::reserve` now clears expired history before checking retry
 eligibility. This remains candidate-only evidence. Pinned-original behavior,
 matched-load sends/recovery/tail latency, structural coverage and independent
 review remain open.
+
+## S05-C · Forwarding generation reload
+
+The [`cd22bae4` reload implementation and evidence](forwarding-reload-cd22bae4/README.md)
+adds SIGHUP preparation and atomic dispatcher publication. Four daemon tests
+cover overlapping 1,000-rule UDP updates under traffic, an in-flight lookup
+across publication, authenticated DoT-to-UDP replacement and first-peer
+creation. Malformed, oversized and unsupported validating updates preserve the
+currently published generation. The 12-trial loopback diagnostic records 38,448 successful query
+samples, per-process RSS and all 12 publication latencies; it establishes no
+performance margin or Q042 target-host result. DoH/2 and DoQ reload, actual
+forwarder DNSSEC validation, native authority integration, compiled condition
+pairs and independent review remain open.
