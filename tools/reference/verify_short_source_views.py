@@ -23,11 +23,13 @@ RUST_SHA = {
     '608c18b5': '23b3896518720740f882390d16de52025111ba802e1453edd027e12070471cc8',
     'd91aae8d': '94dbbdb1885d1778d812c5a6cd63068323147eb9a8443db0ee565a4b8484b9f5',
     'a7330b6f': '067838fe0af1b1b2929b9f82da1d4f31369be2471073d165c7348edba4fc7527',
+    '0ffdc971': 'f8cf66b3ab290c0e54af6e8f7c624351c77ab29f921977d82991f31884bd5732',
 }
 COMPARISON_SHA = {
     '608c18b5': '19c6bb8cdb46d6109d66b24417db55b0a8af6674775828378eaa0db70de1e7f3',
     'd91aae8d': '19c6bb8cdb46d6109d66b24417db55b0a8af6674775828378eaa0db70de1e7f3',
     'a7330b6f': '19c6bb8cdb46d6109d66b24417db55b0a8af6674775828378eaa0db70de1e7f3',
+    '0ffdc971': '36f8ef9896287c321d5f9d7f59632e87a44cc16d9d7954c23c21475e4869ce36',
 }
 GROUP_SHA = '92acd96b36fd2632c595044786b9ec12acc5b79d79d0e3faf727c18b9d93160c'
 
@@ -239,8 +241,10 @@ def validate(record, role, position, *, spec=None, paths=source_paths, input_pat
             len({row['anchor_sha256'] for row in rows}) == len(rows), 'view process or anchor reused')
     certificates = [row['certificate_sha256'] for row in rows if row['transport'] in ('dot', 'doh')]
     require(len(set(certificates)) == len(certificates), 'view synthetic certificate reused')
+    profiles_seen = {(row['family'], row['kind']) for row in rows}
+    recipes = {key: workload(spec, *key) for key in profiles_seen}
     for row in rows:
-        recipe = workload(spec, row['family'], row['kind'])
+        recipe = recipes[row['family'], row['kind']]
         validate_row_identity(row, assemblies)
         validate_replies(row, recipe, role)
         validate_queries(row, recipe, role)

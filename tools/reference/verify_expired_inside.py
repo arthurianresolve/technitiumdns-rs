@@ -24,6 +24,7 @@ RUST_SHA = {
     '608c18b5': 'a4dc52727c7534fe9f6a043ff9781eeb7c3df8766144ca9cbde9453e0cd6f534',
     'd91aae8d': '075f8d38c5dcd34cd0cd8f90ccdc2641bc84052bd00650a95cac92506ce4b405',
     'a7330b6f': 'b677a91cb66aa83717b1cb878fe129f4932e7e5295016761a81140351ab99d4c',
+    '0ffdc971': '17b5683fd8c75ac16403088cef4803b1321cb313ac6de25c6c28347e32a8f039',
 }
 GROUP_SHA = '94734db215524d40a900f3de7e54e665ea4c6f1b6c5a492136f039ff4e9743e4'
 
@@ -194,7 +195,12 @@ def verify(folder=FOLDER, *, require_current=True):
                 require({key: value for key, value in a.items() if key not in ('held', 'reply_sha256')} ==
                         {key: value for key, value in b.items() if key not in ('held', 'reply_sha256')},
                         'inside observer changed a typed reply or work count')
-    require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'inside expiry comparison differs')
+    expected = folder / 'comparison.json'
+    if require_current:
+        expected = folder / 'comparison-0ffdc971.json'
+        verify_group(ROOT, [expected], '66ffebdfe998dc34774d76f3f62e0c7b8e6e03fd013dbaf5ec31685156484fce',
+                     'covered-client TTL comparison')
+    require(comparison(records) == json.loads(expected.read_bytes()), 'inside expiry comparison differs')
     return len(ids)
 
 

@@ -1,13 +1,13 @@
 """Verify socket-address ECS eligibility, direct state and independent route controls."""
 
 from collections import Counter
-import copy
 import hashlib
 import ipaddress
 import json
 import re
 import struct
 
+from committed_sources import source_digests
 from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
@@ -26,6 +26,7 @@ RUST_SHA = {
     '608c18b5': 'd95bcb7fce18577a87fde67266db153d390b8d4bde36dc3ef33af471545ed1fe',
     'd91aae8d': 'c08cb54200b653fef17de3d84a12a705ba2e4082592a87a87697f252164f075f',
     'a7330b6f': '03fcd374c9445c09ee2105b3774d17bbef5e114d2e142d3038b1f8ef591e4103',
+    '0ffdc971': '017b4871374826095dbf21c63333d9a7ad82ed781d01466605c36893eb6ae0ed',
 }
 GROUP_SHA = '3738800a0e9aaf111d160db52affc15bbb4455fe078f1f8fa55ea8e13f6d1d02'
 
@@ -111,10 +112,12 @@ def validate_controls(row, spec, role, position):
                         dict(name=spec['authority']['name'], rcode=0, aa=True, ad=False, do=False,
                              address=spec['authority']['address'], ttl=60, peer_queries=0)) and
             all(digest(authority[key]) for key in ('query_sha256', 'reply_sha256')), 'short-source live authority control differs')
-    adapted = copy.deepcopy(row)
-    for control in adapted['route_controls']:
+    # Only the fallback controls have an extra field. Keep the much larger
+    # packet and cache transcripts intact for the read-only shared validator.
+    controls = [dict(control) for control in row['route_controls']]
+    for control in controls:
         require(control.pop('aa') is False, 'short-source fallback acquired authority status')
-    checked_fallback(adapted, role, position, spec)
+    checked_fallback(dict(row, route_controls=controls), role, position, spec)
 
 
 def validate_cache(row, spec, position):
@@ -180,8 +183,7 @@ def validate_identity(record, role, position, spec, paths, runner, input_path, *
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and
             record['role'] == role and record['position'] == position and (position != 'legacy' or role == 'original'),
             'short-source capture identity differs')
-    require(set(record['source_sha256']) == set(paths(commit)) and all(checksum == hashlib.sha256(historical(commit, path)).hexdigest()
-            for path, checksum in record['source_sha256'].items()) and
+    require(record['source_sha256'] == source_digests(ROOT, commit, paths(commit)) and
             record['source_sha256'][input_path] == hashlib.sha256((ROOT / input_path).read_bytes()).hexdigest(),
             'short-source captured source or frozen workload differs')
     tools = record['tools']
@@ -227,8 +229,10 @@ def validate(record, role, position, *, require_current=True):
     require(len({row['anchor_sha256'] for row in rows}) == len(rows), 'short-source generated anchor reused')
     certificates = [row['certificate_sha256'] for row in rows if row['transport'] in ('dot', 'doh')]
     require(len(set(certificates)) == len(certificates), 'short-source generated certificate reused')
+    profiles_seen = {(row['family'], row['kind']) for row in rows}
+    recipes = {key: workload(spec, *key, position == 'legacy') for key in profiles_seen}
     for row in rows:
-        recipe = workload(spec, row['family'], row['kind'], position == 'legacy')
+        recipe = recipes[row['family'], row['kind']]
         validate_row_identity(row, assemblies)
         validate_replies(row, recipe, role, position == 'legacy')
         validate_queries(row, recipe, role)

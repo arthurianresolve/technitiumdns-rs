@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 
+from committed_sources import source_digests
 from compare_resolver_validation import same_record
 from paired_rust_reports import candidates
 from compare_resolver_validation_ecs import option_rows
@@ -211,9 +212,7 @@ def validate(record, role, *, require_current=True):
     require(record['schema'] == 1 and record['case'] == spec['case'] and
             record['schedule'] == spec['schedule'] and record['role'] == role, 'zero-cap case identity differs')
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    require(set(record['source_sha256']) == set(SOURCES) and
-            all(digest == hashlib.sha256(historical(record['source_commit'], path)).hexdigest()
-                for path, digest in record['source_sha256'].items()) and
+    require(record['source_sha256'] == source_digests(ROOT, record['source_commit'], SOURCES) and
             record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
             'zero-cap capture source or independent input differs')
     require(record['tools'] == dict(dnspython='2.9.2', cryptography='51.0.1', h2='4.3.0'),
@@ -247,13 +246,18 @@ def rust_reports(folder, *, require_current):
         '608c18b5': '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
         'd91aae8d': 'c724917e318728a415a9ae5578ca29d255edb2b3faadf7ac32c9d63324b57188',
         'a7330b6f': '1a50029a33d8a07b7955758828c10ed668c50fbf429fbe91519591d14f2fd3e2',
+        '0ffdc971': '419fe82fe5bac4f424d646824049ecbc3906d269c270e10d97618ebe0dc5e38e',
     }, require_current=require_current)
 
 
 def repeat_reports(folder):
-    path = folder / 'rust-937718fd.json.gz'
-    verify_group(ROOT, [path], 'a510d9b871944d20697e15f96b1851afc39a0f1294fce5639666978e0be5275d',
-                 'current zero-cap replay')
+    verify_group(ROOT, [folder / 'rust-937718fd.json.gz'],
+                 'a510d9b871944d20697e15f96b1851afc39a0f1294fce5639666978e0be5275d',
+                 'historical zero coexistence repeat')
+    path = folder / 'rust-0ffdc971-repeat.json.gz'
+    verify_group(ROOT, [path],
+                 '6562e4b369114f9db4d708bd84283dd93536aed115acc27ffbcca5eb28e9c1ab',
+                 'current zero coexistence repeat')
     records = json.loads(gzip.decompress(path.read_bytes()))
     require(type(records) is dict and set(records) == {'stock', 'observer'},
             'current zero-cap Rust replay roles differ')

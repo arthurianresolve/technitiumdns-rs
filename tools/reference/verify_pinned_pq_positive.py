@@ -7,6 +7,7 @@ import re
 import struct
 import subprocess
 
+from committed_sources import source_digests
 from pinned_pq_positive_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from observe_s05_cache import validate_snapshots
 from replay_resolver_service import require
@@ -149,8 +150,7 @@ def validate(record, role, *, require_current=True):
     spec, commit = load_spec(), record['source_commit']
     require(record['schema'] == 1 and record['case'] == spec['case'] and record['schedule'] == spec['schedule'] and record['role'] == role,
             'positive capture identity differs')
-    require(set(record['source_sha256']) == set(source_paths(commit)) and all(value == hashlib.sha256(historical(commit, path)).hexdigest()
-            for path, value in record['source_sha256'].items()) and
+    require(record['source_sha256'] == source_digests(ROOT, commit, source_paths(commit)) and
             record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(), 'positive captured source or frozen inputs differ')
     build = record['peer_build']
     for name, path in (('probe_tree', 'tools/resolver-spike'), ('crates_tree', 'crates'), ('vendor_tree', 'vendor')):
@@ -218,6 +218,7 @@ def rust_reports(folder, *, require_current):
         '608c18b5': '6534c4a05405bd4372bd7e148cb860be500a75a60905c8c11823a0da480e4a54',
         'd91aae8d': 'f8e94748099eaad87391017ce162b60d6371b9d378bc29a4d888e9bc7c268126',
         'a7330b6f': 'ccbaff62cfeea136807c55e01991f89649a68305f6f67246c508777c588a2785',
+        '0ffdc971': '0f65d8cfd68b7bebb3f0eba2057923734f97b4146c509ec382f8bccaeb72629f',
     }, require_current=require_current)
 
 

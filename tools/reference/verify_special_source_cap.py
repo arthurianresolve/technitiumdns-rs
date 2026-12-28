@@ -25,6 +25,7 @@ RUST_SHA = {
     '608c18b5': '34ccd696fe125a61d3665168bf4fa28027c78ff3b75293ef48c7d3d1b239b356',
     'd91aae8d': '18e7001daff38b7f3a118529376c647b03a92b0eaec13f18bfff3615b33af987',
     'a7330b6f': '0d265ddac670b3502cf79535356856b8a13be7d1f98cd533329d1c0e7d565e12',
+    '0ffdc971': 'f0fdf94366a63cf035789ee2a4cb4397e3ff7608e14b93f0ffa5c2b8887e6603',
 }
 GROUP_SHA = 'db523f4223f2c25dbf8553a5ee8e20313863cbb7330aa7dbd0f2c7dbb7afaee8'
 
@@ -188,8 +189,10 @@ def validate(record, role, position, *, require_current=True):
     require(len({r['anchor_sha256'] for r in rows}) == len(rows), 'source/cap generated anchor reused')
     certs = [r['certificate_sha256'] for r in rows if r['transport'] in ('dot','doh')]
     require(len(set(certs)) == len(certs), 'source/cap generated certificate reused')
+    profiles_seen = {(row['family'], row['kind']) for row in rows}
+    recipes = {key: workload(spec, *key, position == 'legacy') for key in profiles_seen}
     for row in rows:
-        recipe = workload(spec,row['family'],row['kind'],position == 'legacy')
+        recipe = recipes[row['family'], row['kind']]
         validate_row_identity(row,assemblies)
         validate_replies(row,recipe,role,position == 'legacy')
         require(all(digest(r['reply_sha256']) for r in row['replies']), 'source/cap client reply binding missing')

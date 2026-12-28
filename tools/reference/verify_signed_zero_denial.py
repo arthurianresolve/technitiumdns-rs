@@ -10,6 +10,7 @@ import re
 import struct
 import subprocess
 
+from committed_sources import source_digests
 from compare_resolver_validation import same_record
 from paired_rust_reports import candidates
 from observe_s05_cache import validate_snapshots
@@ -192,9 +193,7 @@ def validate(record, role, *, require_current=True):
     require(record['schema'] == 1 and record['case'] == spec['case'] and
             record['schedule'] == spec['schedule'] and record['role'] == role,
             'signed zero-denial case or role differs')
-    require(set(record['source_sha256']) == set(source_paths(commit)) and
-            all(digest == hashlib.sha256(historical(commit, path)).hexdigest()
-                for path, digest in record['source_sha256'].items()) and
+    require(record['source_sha256'] == source_digests(ROOT, commit, source_paths(commit)) and
             record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
             'signed zero-denial source or independent fixture differs')
     require(record['tools'] == dict(dnspython='2.9.2', cryptography='51.0.1', h2='4.3.0'),
@@ -353,14 +352,18 @@ def rust_reports(folder, *, require_current):
         '608c18b5': 'acbca6205e1d8cba3d105bece44ff4210673257e9dfbac920058e5db9f916b2d',
         'd91aae8d': 'ed484d96764477f2d32221b944a21d815809a46c5530b507c3809c3cf32a6921',
         'a7330b6f': 'e2342e631c5fd4bbf7244e51e189a5bbe3b785e72ebb3b899d6582b34df78ea8',
+        '0ffdc971': '704f8f7bcaf4c3f88a2ad70c5e6a2e86d2b49fa3584585a37076f7b4cc526466',
     }, require_current=require_current)
 
 
 def repeat_reports(folder):
-    path = folder / 'rust-8eb967d1.json.gz'
-    verify_group(ROOT, [path],
+    verify_group(ROOT, [folder / 'rust-8eb967d1.json.gz'],
                  'c4abe497aae3ecce87c753038f06b7c6234c2a94101495e57c0deafcf33f92c8',
-                 'current signed zero-denial replay')
+                 'historical signed zero denial repeat')
+    path = folder / 'rust-0ffdc971-repeat.json.gz'
+    verify_group(ROOT, [path],
+                 '563366a59871ec9ec30732d6a93f47d153587ef9ebe2ab0ecd13244c55ac475b',
+                 'current signed zero denial repeat')
     records = json.loads(gzip.decompress(path.read_bytes()))
     require(type(records) is dict and set(records) == {'stock', 'observer'},
             'current signed zero-denial roles differ')
