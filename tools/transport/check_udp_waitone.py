@@ -13,12 +13,12 @@ import time
 from evaluate_udp_batch import ROOT, line, require
 
 
-def exercise(kind, queue, expected_queue):
+def exercise(kind, queue, expected_queue, *, grouped=False):
     binary = ROOT/f'.reference/udp-{kind}/udp-reply-trial'
     with ExitStack() as stack:
         adapter = stack.enter_context(subprocess.Popen(
-            [binary, 'recvmmsg', 'reuse'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            env=dict(os.environ, S03_RX='poll' if kind in ('poll', 'poll-queue') else 'waitone', S03_QUEUE=queue)))
+            [binary, 'recvmmsg', 'grouped' if grouped else 'reuse'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=dict(os.environ, S03_RX='poll' if grouped or kind in ('poll', 'poll-queue') else 'waitone', S03_QUEUE=queue)))
         try:
             host, port = line(adapter).rsplit(':', 1)
             require(host == '127.0.0.1', 'unexpected listener address')
@@ -50,8 +50,13 @@ def exercise(kind, queue, expected_queue):
             counters = {k: int(v) for k, v in (part.split('=') for part in line(adapter).split())}
             out, err = adapter.communicate(timeout=2)
             require(adapter.returncode == 0 and not out and not err, 'unclean adapter exit')
+            if grouped:
+                require(counters['copied_bytes'] == 0 and 1 <= counters['max_send'] <= counters['max_batch']
+                        and 1 <= counters['send_attempts'] <= 32, 'invalid grouped sends')
+            else:
+                require(counters['send_attempts'] == 32, 'expected individual sends')
             require(counters['timeouts'] > 0 and counters['singletons'] > 0 and
-                    counters['replied'] == counters['send_attempts'] == 32 and counters['received'] == 35 and
+                    counters['replied'] == 32 and counters['received'] == 35 and
                     counters['rejected'] == 4 and 1 <= counters['max_batch'] <= 16 and
                     counters['queue'] == expected_queue, 'idle, truncation or receive bounds differ')
         finally:

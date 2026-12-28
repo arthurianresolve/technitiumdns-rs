@@ -12,6 +12,7 @@ import time
 
 from check_udp_waitone import exercise
 from evaluate_udp_batch import correlate, line, require, wire
+import udp_compact_trial as compact
 from udp_shards_observer import PORTS
 from udp_shards_trial import BINARY, COUNT, SocketDrops, affinity, original, trial
 
@@ -22,12 +23,12 @@ def sent():
     return int(values[keys.index('OutDatagrams')])
 
 
-def burst(binary, queues, ports):
+def burst(binary, queues, ports, *, grouped=False):
     """Stall both drains in sequence, attributing loss at each bounded queue."""
     before = affinity.udp_stats()
     with ExitStack() as stack:
         adapter = stack.enter_context(subprocess.Popen(
-            [binary, *trial.MODES[1]], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            [binary, *trial.MODES[4 if grouped else 1]], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env=dict(os.environ, S03_RX='poll', S03_QUEUE='double')))
         try:
             host, port = line(adapter).rsplit(':', 1)
@@ -92,6 +93,9 @@ def burst(binary, queues, ports):
                 received = [int(counts[f'rx{i}']) for i in range(queues)]
                 require(min(received) > 0 and sum(received) == replies+1,
                         'queue distribution or stop accounting differs')
+            if grouped:
+                require(int(counts['copied_bytes']) == 0 and 1 < int(counts['max_send']) <= 16
+                        and int(counts['send_attempts']) < replies, 'expected in-place grouped replies')
             out, err = adapter.communicate(timeout=2)
             require(adapter.returncode == 0 and not out and not err and int(counts['queue']) == 425984
                     and int(counts['replied']) == replies, 'adapter accounting differs')
@@ -107,11 +111,12 @@ def burst(binary, queues, ports):
 
 if __name__ == '__main__':
     namespace = os.readlink('/proc/self/ns/net')
-    if len(sys.argv) == 1:
+    if sys.argv[1:] in ([], ['--compact']):
         subprocess.run(['unshare', '--user', '--map-root-user', '--net', '--', sys.executable,
-                        Path(__file__).resolve(), namespace], check=True)
+                        Path(__file__).resolve(), namespace, *sys.argv[1:]], check=True)
     else:
-        require(len(sys.argv) == 2 and namespace != sys.argv[1] and socket.if_nameindex() == [(1, 'lo')],
+        require(sys.argv[2:] in ([], ['--compact']) and namespace != sys.argv[1]
+                and socket.if_nameindex() == [(1, 'lo')],
                 'private loopback required')
         subprocess.run(['ip', 'link', 'set', 'lo', 'up'], check=True)
         exercise('shards', 'double', 425984)
@@ -121,3 +126,12 @@ if __name__ == '__main__':
         require(baseline[0] > 0 and baseline[1] == 0 and narrow[0] == 0 and narrow[1] > 0
                 and expanded == (0, 0), 'listener overflow, observer overflow or recovery differs')
         print(f'8192 datagrams each. Listener and observer losses {baseline}, {narrow}, {expanded}.')
+
+        if '--compact' not in sys.argv:
+            sys.exit(0)
+        exercise('compact', 'double', 425984, grouped=True)
+        for ports in (1, PORTS):
+            listener, client = burst(compact.BINARY, compact.COUNT, ports, grouped=True)
+            require(listener == 0 and (client > 0 if ports == 1 else client == 0),
+                    'compact listener or observer loss differs')
+            print(f'Grouped replies with {9*ports} ports. Listener loss {listener}, client loss {client}.')

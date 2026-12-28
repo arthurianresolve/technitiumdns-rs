@@ -942,7 +942,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-      "baseline": "e0ac9ce59f929d8ce19a110bc9c8e1bd1a72967a",
+      "baseline": "5de7c7374075e34c9ed2a74b38fe33f11f070771",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
@@ -970,6 +970,12 @@
         "tools/transport/verify_udp_shards.py",
         "tools/transport/test_udp_shards.py",
         "tools/transport/check_udp_shards.py",
+        "evidence/s03/udp-compact-evaluation",
+        "tools/transport/build_udp_compact.sh",
+        "tools/transport/udp_compact.patch",
+        "tools/transport/udp_compact.rs",
+        "tools/transport/udp_compact_trial.py",
+        "tools/transport/check_udp_waitone.py",
         "evidence/s15/q042-fd337d68"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"

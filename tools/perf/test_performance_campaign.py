@@ -22,6 +22,14 @@ class PerformanceCampaignTests(unittest.TestCase):
         self.assertEqual(result['missing_target_inputs'], 6)
         self.assertEqual(result['warm_cache_replies'], 4000)
 
+    def test_both_receiver_trials_must_remain_visible(self):
+        for receiver in ('shards', 'compact'):
+            changed = copy.deepcopy(self.plan)
+            changed['historical_shared_host_campaign']['evidence'].remove(
+                f'evidence/s03/udp-{receiver}-evaluation/README.md')
+            with self.subTest(receiver=receiver), self.assertRaisesRegex(ValueError, 'missing from plan'):
+                verify(changed)
+
     def test_both_warm_cache_campaigns_must_be_registered(self):
         for name in WARM_CACHE:
             changed = copy.deepcopy(self.plan)

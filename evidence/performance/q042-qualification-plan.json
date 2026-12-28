@@ -25,6 +25,7 @@
       "evidence/s03/udp-poll-evaluation/README.md",
       "evidence/s03/udp-poll-queue-evaluation/README.md",
       "evidence/s03/udp-shards-evaluation/README.md",
+      "evidence/s03/udp-compact-evaluation/README.md",
       "evidence/s15/doq-cache-qualification/README.md",
       "evidence/s15/vm108-cache-a7330b6f/README.md",
       "evidence/s15/vm108-cache-0ffdc971/REPLAY-PLAN.md",

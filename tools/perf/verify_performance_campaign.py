@@ -94,8 +94,9 @@ def verify(plan, *, root=ROOT):
                 all(part not in ('', '.', '..') for part in path.split('/')) and
                 (root / path).is_file(), f'historical evidence is missing: {path}')
 
-    require('evidence/s03/udp-shards-evaluation/README.md' in evidence,
-            'multi-queue diagnostic missing from plan')
+    for receiver in ('shards', 'compact'):
+        require(f'evidence/s03/udp-{receiver}-evaluation/README.md' in evidence,
+                f'{receiver} multi-queue diagnostic missing from plan')
     replies = 0
     for name, digest in WARM_CACHE.items():
         folder = Path('evidence/s15') / name

@@ -3,7 +3,7 @@
 from copy import deepcopy
 import unittest
 
-from verify_udp_shards import reports, summarize
+from verify_udp_shards import COMPACT_FOLDER, COMPACT_HASHES, reports, summarize
 
 
 class ShardEvidence(unittest.TestCase):
@@ -47,3 +47,37 @@ class ShardEvidence(unittest.TestCase):
         sample['listeners']['overload'][0] += 1
         with self.assertRaisesRegex(ValueError, 'kernel loss differs'):
             summarize(record, 1)
+
+
+class GroupedEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.records = list(reports(COMPACT_FOLDER, COMPACT_HASHES))
+
+    def test_grouped_comparisons_include_all_controls_and_queues(self):
+        for run, record in enumerate(self.records):
+            result = summarize(record, run, grouped=True)
+            self.assertFalse(any(result['compact']['listener_loss'].values()))
+            self.assertFalse(any(result['compact']['client_loss'].values()))
+            self.assertEqual(result['compact']['median_copied_bytes'], 0)
+            self.assertLess(result['compact']['median_send_attempts'], result['shards']['median_send_attempts'])
+            for control in ('shards', 'double-copy'):
+                self.assertEqual(result['compact_vs_'+control]['extra_loss_pairs'], 0)
+
+    def test_invalid_batch_measurements_are_rejected(self):
+        for change in (
+                lambda row: row['counters'].update(rounds=0),
+                lambda row: row['counters'].update(max_read=True),
+                lambda row: row['counters'].update(max_read=17),
+                lambda row: row['counters'].update(max_send=1),
+                lambda row: row['counters'].update(copied_bytes=1),
+                lambda row: row['counters'].update(rx47=0),
+                lambda row: row['listeners']['saturation'].pop(),
+                lambda row: row['overload_ports'].pop(),
+                lambda row: row['profiles']['overload'].update(bad=1),
+                lambda row: row.update(variant=['recvmmsg', 'reuse'])):
+            with self.subTest(line=change.__code__.co_firstlineno):
+                record = deepcopy(self.records[0])
+                change(next(row for row in record['samples'] if row['policy'] == 'compact'))
+                with self.assertRaises(ValueError):
+                    summarize(record, 0, grouped=True)

@@ -1,0 +1,83 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -75,6 +75,7 @@
+     }))
+ }
+
++mod compact;
+ mod poll;
+ mod shards;
+ mod waitone;
+@@ -105,6 +106,7 @@
+     }
+     match std::env::var("S03_RX").as_deref() {
+         Ok("waitone") if mode == Mode::Reuse => waitone::run(false),
++        Ok("poll") if mode == Mode::Grouped => compact::run(),
+         Ok("poll") if mode == Mode::Reuse => waitone::run(true),
+         Ok("fixed") => fixed(mode),
+         _ => Err(io::ErrorKind::InvalidInput.into()),
+--- a/src/reply.rs
++++ b/src/reply.rs
+@@ -40,7 +40,7 @@
+     Ok(headers)
+ }
+
+-fn group(packets: &mut [Packet], mode: Mode) -> usize {
++pub(super) fn group(packets: &mut [Packet], mode: Mode) -> usize {
+     // nix shares pktinfo within a call. Keep the order within each source
+     // and only submit replies from this receive, with no accumulation timer.
+     let mut length = 1;
+@@ -55,7 +55,10 @@
+     length
+ }
+
+-fn progress(packets: &[Packet], lengths: impl Iterator<Item = usize>) -> io::Result<usize> {
++pub(super) fn progress(
++    packets: &[Packet],
++    lengths: impl Iterator<Item = usize>,
++) -> io::Result<usize> {
+     let mut sent = 0;
+     for length in lengths {
+         if packets.get(sent).map(|p| p.length) != Some(length) {
+--- a/src/shards.rs
++++ b/src/shards.rs
+@@ -8,7 +8,7 @@
+ use std::net::UdpSocket;
+ use std::os::fd::AsRawFd;
+
+-pub(super) const COUNT: usize = 64;
++pub(super) const COUNT: usize = 48;
+
+ pub(super) fn listeners() -> io::Result<Vec<UdpSocket>> {
+     let mut group = Vec::with_capacity(COUNT);
+@@ -74,16 +74,24 @@
+         })
+     }
+
++    /// Return a descriptor from this wake-up only. Never wait to fill a batch.
++    pub(super) fn pending(&mut self) -> io::Result<Option<usize>> {
++        let Some(index) = self.pending.next() else {
++            return Ok(None);
++        };
++        let event = self.events[index];
++        if event.events() != EpollFlags::EPOLLIN {
++            return Err(io::Error::other("UDP listener epoll failed"));
++        }
++        Ok(Some(event.data() as usize))
++    }
++
+     /// Take one bounded batch from each ready socket before waiting again.
+     /// Level triggering keeps queues with more than one batch visible.
+     pub(super) fn take(&mut self, spin: bool) -> io::Result<Option<usize>> {
+         loop {
+-            if let Some(index) = self.pending.next() {
+-                let event = self.events[index];
+-                if event.events() != EpollFlags::EPOLLIN {
+-                    return Err(io::Error::other("UDP listener epoll failed"));
+-                }
+-                return Ok(Some(event.data() as usize));
++            if let Some(index) = self.pending()? {
++                return Ok(Some(index));
+             }
+             match self
+                 .poll
