@@ -25,6 +25,16 @@ question, A data, flags, padding, TTL, selected route and cache records. Raw
 packets, TLS credentials and logs remain outside Git. Existing fixtures leave
 the new capture options disabled.
 
+The [release regression at `316f4a59`](rust-regression-316f4a59.json) used a
+fresh target and reproduced the [ordinary cache daemon](../cache-default-68857437/README.md)
+executable digest. The earlier collector built a debug daemon, which cannot
+establish identity with that release build. Schema 3 binds the release
+profile and the [EDNS fixture](../../../crates/tdnsd/tests/forwarding_config/edns.rs)
+alongside the test entry point. The two isolated runs checked 16 client
+replies, with no padding returned to clients and no warm peer traffic.
+Reconstruction from the saved build and trial logs passed. The independent
+query and reply combinations have their own results linked above.
+
 The [regression at `48af38e9`](rust-regression-48af38e9.json) rebuilt the
 ordinary daemon in an empty target directory. Its executable digest matched
 the [default cache replay](../cache-default-48af38e9/README.md). Two isolated

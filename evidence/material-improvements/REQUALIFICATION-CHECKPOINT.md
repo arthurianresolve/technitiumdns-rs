@@ -1,5 +1,38 @@
 # Requalification checkpoint
 
+## Plain retries, SOA ownership and encrypted forwarding
+
+At `68857437`, two [Q046 trials per implementation](q046-ownership-follow-up.md)
+repeated 13 field mappings, configured UDP and DoT rejoin, warm replies,
+authenticated stream reuse and a separate deadline schedule. Each Rust run
+sampled 35 checkpoints and each pinned original sampled 28. Offline replay
+reproduced the candidate reports and rejected 14 original and 25 candidate
+mutations. Other socket ownership and independent review remain open.
+
+The [retry and SOA comparison](../s05/retry-and-soa/README.md) records six
+differences in 36 paired reads. All six followed unrelated SOA denials.
+The Rust single-cache regression also retained the stale A through a
+failed refresh and accepted a subsequent covering denial. That sequence
+on one original cache remains unmeasured.
+
+The earlier plain retry pair failed the current source and binary checks.
+The [new pair](../s05/plain-retry-cache/README.md) used the same two builds as
+the [13 default cache schedules and UDP reuse](../s05/cache-default-68857437/README.md).
+The [release padding regression](../s05/encrypted-padding/README.md) at
+`316f4a59` reproduced the stock daemon digest in an empty build target.
+The runtime trees are identical. The [integrated forwarder](../s05/integrated-forwarder-68857437/README.md)
+passed all 61 release tests, 94 live authority controls, 512 encrypted ECS
+replies, 256 observed selections and 16 denial publications. A first ECS
+attempt stopped before measurement because the checkout contained a new
+test file. Capture ran from a clean detached checkout of the producer.
+
+The locked offline Rust 1.99.1 workspace passed 1,158 tests with 16 explicit
+ignores. The two focused Python suites passed 45 and 42 tests. The broader
+offline verifier passed forwarding and stopped at the S03 transport
+inventory because its recorded runtime differs. Older passing checks
+retain their original scope. No independent review, MC/DC pair, superiority
+claim or slice acceptance follows from this replay.
+
 ## Insecure-child completion after the filtering merge
 
 The [independent iterative control](../s05/insecure-child-control/README.md)
@@ -42,7 +75,7 @@ DNAME redirection comparisons, further alias/negative and iterative variants,
 remaining boundary and reconfiguration controls, independent review and
 integrated acceptance remain open. RFC 8198 aggressive synthesis stays disabled.
 
-## Bounded SIEVE and current forwarder replay
+## Bounded SIEVE and forwarding at `7d5d2f89`
 
 The [isolated trial](../s05/sieve-pressure-7d5d2f89/README.md) and
 [integrated forwarding campaign](../s05/integrated-forwarder-7d5d2f89/README.md)
@@ -57,7 +90,7 @@ other 22 registered campaigns require their own replays.
 The initial Q046 comparison correctly rejected Rust captures from
 `7d5d2f89` paired with the original capture produced at `c4cf0fc2`.
 Two new original processes ran at the same producer revision as Rust.
-All 13 mappings and lifecycle results in the [new comparison](candidate-resource-comparison.json)
+All 13 mappings and lifecycle results in the [comparison at that revision](https://github.com/arthurianresolve/technitiumdns-rs/blob/6cfa1a150e7674e9427295615eada8ab8d42652c/evidence/material-improvements/candidate-resource-comparison.json)
 match the previous pair. Both Rust routes on UDP and DoT returned TTL 60
 on release and 59 warm, byte for byte with their original counterparts.
 The comparator rejected 14 original and 25 candidate mutations. Offline

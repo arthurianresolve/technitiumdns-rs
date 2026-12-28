@@ -2,9 +2,17 @@
 
 For `S01-RESOURCE-001`, [two Rust captures](candidate-resource-comparison.json)
 and [two pinned originals](original-resource-reporting/README.md) at
-`7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06` cover 13 field mappings.
+`6885743720174d169420d662dce85334cba6ae47` cover 13 field mappings.
 Both Rust paths use configured upstreams. The original built-in iterative
 schedule has its own [retry accounting](original-resource-reporting/README.md#why-the-native-repeat-observation-changed).
+
+Each Rust trial recorded 35 checkpoints and each original trial recorded 28.
+All 20 available native samples per Rust trial reported zero plain retry
+signature misses and zero plain retry TTL misses. These routes had no plain
+retry. The [separate retry tests](../s05/retry-and-soa/README.md#plain-retry-misses)
+exercise nonzero counts. The explicit routes report native state as unavailable.
+The [earlier comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/6cfa1a150e7674e9427295615eada8ab8d42652c/evidence/material-improvements/candidate-resource-comparison.json)
+retains its own capture identities.
 
 ## Disconnect and rejoin
 

@@ -386,6 +386,6 @@ candidate.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [fresh Q046 comparison](candidate-resource-comparison.json)
-at `7d5d2f89`. The [ownership follow-up](q046-ownership-follow-up.md) records the
+at `68857437`. The [ownership follow-up](q046-ownership-follow-up.md) records the
 paired routes, TTL correction, remaining limits and offline replay. Review of
 the superseded repeat-query observation and S01 acceptance remain open.

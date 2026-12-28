@@ -16,7 +16,7 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 
 FOLDER = ROOT / 'evidence/s05/plain-retry-cache'
-CURRENT_SUFFIX = '-48af38e9'
+CURRENT_SUFFIX = '-68857437'
 
 
 def historical(commit, path):
@@ -127,10 +127,13 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / f'{role}-d91aae8d.json' for role in ('stock', 'observer')],
                  'e57a0c33ebe55c1fcbe01c8f7022be98ddf99e2319ab43fd373d57be736c6d02',
                  'plain retry before the signature-expiry correction')
+    verify_group(ROOT, [folder / f'{role}-48af38e9.json' for role in ('stock', 'observer')],
+                 '8956ad0664fe84d177b6f115c61a7f80163fbdffafbba6a59467f815e7b0c1d1',
+                 'plain retry before separate signature and TTL miss counters')
     suffix = CURRENT_SUFFIX if require_current else ''
     if require_current:
         verify_group(ROOT, [folder / f'{role}{suffix}.json' for role in ('stock', 'observer')],
-                     '8956ad0664fe84d177b6f115c61a7f80163fbdffafbba6a59467f815e7b0c1d1',
+                     'e497ae3c625617e96d4a3d5c9d80268c91726e416c4e2ee60bef33d7519668a1',
                      'current plain-retry comparison')
     ids = validate_original(json.loads((folder / 'original.json').read_bytes()))
     outcomes = None

@@ -25,11 +25,13 @@ PRE_Q046_FOLDER = S05 / 'integrated-forwarder-a7330b6f'
 PRE_Q046_SHA = '2784af008328a7b51ce4bf124bccc44e983ed2f5d843edd87d47fac644b0feed'
 PRE_SIEVE_FOLDER = S05 / 'integrated-forwarder-68dc24e0'
 PRE_SIEVE_SHA = '583cd2ddc241f60d25f11b40b8ce8d103e90eb55fe39234b1f9fc18b91fd4da5'
-FOLDER = S05 / 'integrated-forwarder-7d5d2f89'
+PRE_EDNS_FOLDER = S05 / 'integrated-forwarder-7d5d2f89'
+FOLDER = S05 / 'integrated-forwarder-68857437'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
-INTEGRATED_SHA = 'cd7b713b9e459f093e70f9a2c84f89cef7c1709d5b4356c012ee84f48edcf484'
+PRE_EDNS_SHA = 'cd7b713b9e459f093e70f9a2c84f89cef7c1709d5b4356c012ee84f48edcf484'
+INTEGRATED_SHA = 'c1cac62297663124cda5b19d332ec192b60d2410417aebfd2658cf6b3c8f542f'
 PRE_EXPIRY_SHA = '5e49893bfec9cc19d31fd4f3fd312c210dc3d0dd6b51e22742502b434416e34f'
 PRE_TTL_SHA = '5048d05bac49adfd58ff5defd792eed75293fe9017de23c403acb6a0b18506b4'
 STALE_FIX_SHA = 'cc6dc2daaf95e5b95d46bfd50daaeb49c72a305dbe20f1467d852b0a35b51d3b'
@@ -37,6 +39,13 @@ DENIAL_SHA = '5bf8f2355916862b18efd5f53c6cf56a0ecca1c61581023327dd5069e367505f'
 PREVIOUS_SHA = '3ed64313a8a99de6cd2aa00f94326cf33b077c073b3575674ad01691f9058e27'
 BASELINE_SHA = 'bb3117bad09bf959dcc59074584a3b9951c93c052a7d1f1dc49d641209b8b355'
 TEST_SOURCE = 'crates/tdnsd/tests/forwarding_config.rs'
+EDNS_SOURCE = 'crates/tdnsd/tests/forwarding_config/edns.rs'
+EDNS_TESTS = (
+    'edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order',
+    'edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local',
+    'edns::s05_pos_ede_admission_native_dot_and_doh2',
+    's05_forward_004_reply_padding_is_independent_of_query_padding',
+)
 ADAPTIVE_TEST = 's05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits'
 GROUP_SHA = 'b421fc6125a93d9cf8b6c2114117c0fe4c43d09ba3e9776aac10e46e9bc675ef'
 
@@ -78,6 +87,7 @@ def validate_build(build, previous):
     # Expected observations remain immutable. Build inputs and collector sources
     # can change, and the loop below binds each to the actual committed producer.
     validate_input_inventory(build['inputs_sha256'], previous['inputs_sha256'])
+    require(EDNS_SOURCE in build['inputs_sha256'], 'forwarder EDNS test source missing')
     peer = 'tools/resolver-spike'
     for ref in (build['peer_commit'], 'HEAD'):
         tree = subprocess.check_output(['git', 'rev-parse', f'{ref}:{peer}'], cwd=ROOT, text=True).strip()
@@ -118,7 +128,7 @@ def validate_build(build, previous):
     tests = build['forwarding_tests']
     baseline_tests = json.loads((BASELINE_FOLDER / 'build.json').read_bytes())['forwarding_tests']['passed']
     compiled = tests['compiled']
-    required_tests = set(baseline_tests) | {ADAPTIVE_TEST}
+    required_tests = set(baseline_tests) | {ADAPTIVE_TEST, *EDNS_TESTS}
     require(len(tests['passed']) == len(set(tests['passed'])) and
             len(compiled) == len(set(compiled)) and set(tests['passed']) == set(compiled) and
             required_tests <= set(tests['passed']) and
@@ -134,7 +144,7 @@ def verify():
                            (REFRESHED_FOLDER, REFRESHED_SHA), (DENIAL_FOLDER, DENIAL_SHA),
                            (STALE_FIX_FOLDER, STALE_FIX_SHA), (PRE_TTL_FOLDER, PRE_TTL_SHA),
                            (PRE_EXPIRY_FOLDER, PRE_EXPIRY_SHA), (PRE_Q046_FOLDER, PRE_Q046_SHA),
-                           (PRE_SIEVE_FOLDER, PRE_SIEVE_SHA)):
+                           (PRE_SIEVE_FOLDER, PRE_SIEVE_SHA), (PRE_EDNS_FOLDER, PRE_EDNS_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):

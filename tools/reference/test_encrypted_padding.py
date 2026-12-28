@@ -31,8 +31,17 @@ class EncryptedPaddingTests(unittest.TestCase):
                     validate_rust(data)
 
     def test_archived_regression_is_not_current(self):
-        with self.assertRaisesRegex(ValueError, 'Rust case differs'):
-            validate_rust(json.loads((FOLDER / 'rust-regression.json').read_bytes()))
+        for name in ('rust-regression.json', 'rust-regression-48af38e9.json'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'Rust case differs'):
+                validate_rust(json.loads((FOLDER / name).read_bytes()))
+
+    def test_release_build_and_edns_fixture_are_bound(self):
+        record = json.loads((FOLDER / CURRENT_REPORT).read_bytes())
+        for change in (dict(profile='dev'), dict(edns_sha256='0' * 64)):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'release profile or EDNS fixture'):
+                validate_rust(record | change)
+        with self.assertRaisesRegex(ValueError, 'build identity'):
+            validate_rust(record | dict(daemon_sha256=record['test_binary_sha256']))
 
     def test_missing_peer_padding_control(self):
         data = original()

@@ -2,10 +2,10 @@
   "schema": "q046-original-observations-v2",
   "case_id": "S01-RESOURCE-001",
   "capture_sha256": {
-    "a": "0b90aa1a308e117c10dcb9833f80de8ff0f3061bfe9d531ce6d567726a4cf830",
-    "b": "e2cf7d36e31daf74073996fd345cccd1c76b4ce121294eaf08ecd09d81d9bb61"
+    "a": "72da2127aa305f233d1662a6f36185a24fe1caddcf32ddc3876736484fd03cf4",
+    "b": "ff4132376c5b18461c76dc96bccccba0c962a640eba3f1e51790ff38e24e3e2e"
   },
-  "source_commit": "7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06",
+  "source_commit": "6885743720174d169420d662dce85334cba6ae47",
   "source_digests": {
     "dns_server": "9c16176002f17d88a255180d2668169411dc39e7",
     "technitium_library": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
@@ -30,142 +30,142 @@
   },
   "observed_process_sample_deltas": {
     "explicit_dot/after_rejoin": {
-      "rss_delta_bytes": 311296,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_shutdown": {
-      "rss_delta_bytes": 348160,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_tls_retirement": {
-      "rss_delta_bytes": 278528,
+      "rss_delta_bytes": 331776,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/expired_idle_before_maintenance": {
-      "rss_delta_bytes": 274432,
+      "rss_delta_bytes": 278528,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_caller_disconnect": {
-      "rss_delta_bytes": 290816,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 286720,
+      "rss_delta_bytes": 172032,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_reply": {
-      "rss_delta_bytes": 196608,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_sampling_and_reuse": {
-      "rss_delta_bytes": 225280,
+      "rss_delta_bytes": 270336,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_before_connection": {
-      "rss_delta_bytes": 188416,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_dot/two_callers": {
-      "rss_delta_bytes": 286720,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/after_peer_release": {
-      "rss_delta_bytes": 180224,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/after_rejoin": {
-      "rss_delta_bytes": 188416,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/after_shutdown": {
-      "rss_delta_bytes": 348160,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/held_after_caller_disconnect": {
-      "rss_delta_bytes": 172032,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 200704,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/idle_before_connection": {
-      "rss_delta_bytes": 188416,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/two_callers": {
-      "rss_delta_bytes": 204800,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_deadline_release": {
-      "rss_delta_bytes": 184320,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_peer_release": {
-      "rss_delta_bytes": 221184,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_rejoin": {
-      "rss_delta_bytes": 196608,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_shutdown": {
-      "rss_delta_bytes": 344064,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/deadline_after_rejoin": {
-      "rss_delta_bytes": 172032,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/deadline_survivor_waiting": {
-      "rss_delta_bytes": 180224,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/held_after_caller_disconnect": {
-      "rss_delta_bytes": 139264,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/held_after_first_caller_disconnect": {
       "rss_delta_bytes": 98304,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
-    "native/idle": {
-      "rss_delta_bytes": 241664,
+    "explicit_dot/two_callers": {
+      "rss_delta_bytes": 176128,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
-    "native/idle_after_queue_drain": {
+    "explicit_udp/after_peer_release": {
+      "rss_delta_bytes": 65536,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_rejoin": {
+      "rss_delta_bytes": 57344,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_shutdown": {
+      "rss_delta_bytes": 327680,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/held_after_caller_disconnect": {
+      "rss_delta_bytes": 61440,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 77824,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/idle_before_connection": {
+      "rss_delta_bytes": 90112,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/two_callers": {
+      "rss_delta_bytes": 94208,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_deadline_release": {
+      "rss_delta_bytes": 77824,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_peer_release": {
+      "rss_delta_bytes": 61440,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_rejoin": {
+      "rss_delta_bytes": 16384,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_shutdown": {
+      "rss_delta_bytes": 274432,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/deadline_after_rejoin": {
+      "rss_delta_bytes": 32768,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/deadline_survivor_waiting": {
+      "rss_delta_bytes": 32768,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/held_after_caller_disconnect": {
+      "rss_delta_bytes": 12288,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 16384,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/idle": {
       "rss_delta_bytes": 188416,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
+    "native/idle_after_queue_drain": {
+      "rss_delta_bytes": 114688,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
     "native/two_callers": {
-      "rss_delta_bytes": 143360,
+      "rss_delta_bytes": 24576,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     }
@@ -205,7 +205,7 @@
         "technitium_library": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
         "culture": "en-US",
         "parent_netns": "net:[4026531840]",
-        "netns": "net:[4026532658]",
+        "netns": "net:[4026532826]",
         "processor_count": 1,
         "assemblies": [
           {
@@ -386,7 +386,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T23:15:01.598791+00:00",
+          "sample_utc": "2026-12-28T00:22:12.7998662+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -450,7 +450,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96370688,
+            "rss_bytes": 95850496,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -468,7 +468,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T23:15:02.6793187+00:00",
+          "sample_utc": "2026-12-28T00:22:13.9062677+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -532,7 +532,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102232064,
+            "rss_bytes": 101744640,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -550,7 +550,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_tls_retirement",
-          "sample_utc": "2026-12-27T23:15:02.6611268+00:00",
+          "sample_utc": "2026-12-28T00:22:13.8819503+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -596,7 +596,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -614,7 +614,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 100663296,
+            "rss_bytes": 100093952,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -632,7 +632,7 @@
         {
           "server": "explicit_dot",
           "phase": "expired_idle_before_maintenance",
-          "sample_utc": "2026-12-27T23:15:02.6386611+00:00",
+          "sample_utc": "2026-12-28T00:22:13.8545343+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -678,7 +678,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -696,7 +696,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 100548608,
+            "rss_bytes": 96632832,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -714,7 +714,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:01.4829629+00:00",
+          "sample_utc": "2026-12-28T00:22:12.6931494+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -778,7 +778,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 95023104,
+            "rss_bytes": 95617024,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -796,7 +796,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T23:14:59.7246968+00:00",
+          "sample_utc": "2026-12-28T00:22:10.9299113+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -860,7 +860,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 93982720,
+            "rss_bytes": 94470144,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -878,7 +878,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_reply",
-          "sample_utc": "2026-12-27T23:15:02.1089203+00:00",
+          "sample_utc": "2026-12-28T00:22:13.3117196+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -942,7 +942,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96755712,
+            "rss_bytes": 96083968,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -960,7 +960,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_sampling_and_reuse",
-          "sample_utc": "2026-12-27T23:15:02.6278887+00:00",
+          "sample_utc": "2026-12-28T00:22:13.8483207+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1006,7 +1006,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -1024,7 +1024,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 97124352,
+            "rss_bytes": 96489472,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1042,7 +1042,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T23:14:51.7472035+00:00",
+          "sample_utc": "2026-12-28T00:22:02.5520267+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1106,7 +1106,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76779520,
+            "rss_bytes": 77144064,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1124,7 +1124,7 @@
         {
           "server": "explicit_dot",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T23:14:59.6126016+00:00",
+          "sample_utc": "2026-12-28T00:22:10.8066085+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1188,7 +1188,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 93769728,
+            "rss_bytes": 94277632,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1206,7 +1206,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T23:14:57.0782307+00:00",
+          "sample_utc": "2026-12-28T00:22:08.266702+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1270,7 +1270,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89468928,
+            "rss_bytes": 89841664,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1288,7 +1288,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T23:14:56.5702028+00:00",
+          "sample_utc": "2026-12-28T00:22:07.7506668+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1352,7 +1352,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89317376,
+            "rss_bytes": 89686016,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1370,7 +1370,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T23:15:02.6761545+00:00",
+          "sample_utc": "2026-12-28T00:22:13.9012027+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1434,7 +1434,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102232064,
+            "rss_bytes": 101728256,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1452,7 +1452,7 @@
         {
           "server": "explicit_udp",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T23:14:56.4624856+00:00",
+          "sample_utc": "2026-12-28T00:22:07.6315317+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1516,7 +1516,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89116672,
+            "rss_bytes": 89477120,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1534,7 +1534,7 @@
         {
           "server": "explicit_udp",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T23:14:54.7071832+00:00",
+          "sample_utc": "2026-12-28T00:22:05.8550876+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1598,7 +1598,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88940544,
+            "rss_bytes": 89337856,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1616,7 +1616,7 @@
         {
           "server": "explicit_udp",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T23:14:51.7445425+00:00",
+          "sample_utc": "2026-12-28T00:22:02.5475686+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1680,7 +1680,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76656640,
+            "rss_bytes": 77021184,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1698,7 +1698,7 @@
         {
           "server": "explicit_udp",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T23:14:54.5998101+00:00",
+          "sample_utc": "2026-12-28T00:22:05.7274201+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1762,7 +1762,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88743936,
+            "rss_bytes": 89137152,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1780,7 +1780,7 @@
         {
           "server": "native",
           "phase": "after_deadline_release",
-          "sample_utc": "2026-12-27T23:14:59.4257571+00:00",
+          "sample_utc": "2026-12-28T00:22:10.6145184+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1844,7 +1844,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90607616,
+            "rss_bytes": 91066368,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1862,7 +1862,7 @@
         {
           "server": "native",
           "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T23:14:54.4834971+00:00",
+          "sample_utc": "2026-12-28T00:22:05.5745836+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -1926,7 +1926,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88391680,
+            "rss_bytes": 88752128,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -1944,7 +1944,7 @@
         {
           "server": "native",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T23:14:53.9590732+00:00",
+          "sample_utc": "2026-12-28T00:22:04.9705217+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2008,7 +2008,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87896064,
+            "rss_bytes": 88219648,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2026,7 +2026,7 @@
         {
           "server": "native",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T23:15:02.6725676+00:00",
+          "sample_utc": "2026-12-28T00:22:13.8949622+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2090,7 +2090,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102166528,
+            "rss_bytes": 101646336,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2108,7 +2108,7 @@
         {
           "server": "native",
           "phase": "deadline_after_rejoin",
-          "sample_utc": "2026-12-27T23:14:58.91384+00:00",
+          "sample_utc": "2026-12-28T00:22:10.0982536+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2172,7 +2172,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90312704,
+            "rss_bytes": 90705920,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2190,7 +2190,7 @@
         {
           "server": "native",
           "phase": "deadline_survivor_waiting",
-          "sample_utc": "2026-12-27T23:14:58.8078405+00:00",
+          "sample_utc": "2026-12-28T00:22:09.9952456+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2254,7 +2254,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90169344,
+            "rss_bytes": 90578944,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2272,7 +2272,7 @@
         {
           "server": "native",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T23:14:53.848237+00:00",
+          "sample_utc": "2026-12-28T00:22:04.8462048+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2336,7 +2336,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87658496,
+            "rss_bytes": 87949312,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2354,7 +2354,7 @@
         {
           "server": "native",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T23:14:52.0914368+00:00",
+          "sample_utc": "2026-12-28T00:22:03.0682301+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2418,7 +2418,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87441408,
+            "rss_bytes": 87662592,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2436,7 +2436,7 @@
         {
           "server": "native",
           "phase": "idle",
-          "sample_utc": "2026-12-27T23:14:51.7056441+00:00",
+          "sample_utc": "2026-12-28T00:22:02.4896865+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2500,7 +2500,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 75411456,
+            "rss_bytes": 75915264,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2518,7 +2518,7 @@
         {
           "server": "native",
           "phase": "idle_after_queue_drain",
-          "sample_utc": "2026-12-27T23:14:51.7415952+00:00",
+          "sample_utc": "2026-12-28T00:22:02.5426855+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2582,7 +2582,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76521472,
+            "rss_bytes": 76902400,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2600,7 +2600,7 @@
         {
           "server": "native",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T23:14:51.9833308+00:00",
+          "sample_utc": "2026-12-28T00:22:02.946485+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2664,7 +2664,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87220224,
+            "rss_bytes": 87425024,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2690,7 +2690,7 @@
         "technitium_library": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
         "culture": "en-US",
         "parent_netns": "net:[4026531840]",
-        "netns": "net:[4026532713]",
+        "netns": "net:[4026532771]",
         "processor_count": 1,
         "assemblies": [
           {
@@ -2871,7 +2871,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T23:15:12.896411+00:00",
+          "sample_utc": "2026-12-28T00:22:24.5463731+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2935,7 +2935,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96681984,
+            "rss_bytes": 95567872,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -2953,7 +2953,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T23:15:13.9618569+00:00",
+          "sample_utc": "2026-12-28T00:22:25.69444+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -2999,7 +2999,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3017,7 +3017,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102580224,
+            "rss_bytes": 101462016,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3035,7 +3035,7 @@
         {
           "server": "explicit_dot",
           "phase": "after_tls_retirement",
-          "sample_utc": "2026-12-27T23:15:13.9439903+00:00",
+          "sample_utc": "2026-12-28T00:22:25.6644092+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3081,7 +3081,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3099,7 +3099,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 100941824,
+            "rss_bytes": 99762176,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3117,7 +3117,7 @@
         {
           "server": "explicit_dot",
           "phase": "expired_idle_before_maintenance",
-          "sample_utc": "2026-12-27T23:15:13.9275848+00:00",
+          "sample_utc": "2026-12-28T00:22:25.6183872+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3163,7 +3163,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3181,7 +3181,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 100823040,
+            "rss_bytes": 96354304,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3199,7 +3199,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:12.7799666+00:00",
+          "sample_utc": "2026-12-28T00:22:24.4158683+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3263,7 +3263,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 95313920,
+            "rss_bytes": 95334400,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3281,7 +3281,7 @@
         {
           "server": "explicit_dot",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:11.020471+00:00",
+          "sample_utc": "2026-12-28T00:22:22.641413+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3345,7 +3345,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 94269440,
+            "rss_bytes": 94298112,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3363,7 +3363,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_reply",
-          "sample_utc": "2026-12-27T23:15:13.4056477+00:00",
+          "sample_utc": "2026-12-28T00:22:25.0644096+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3427,7 +3427,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 96952320,
+            "rss_bytes": 95801344,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3445,7 +3445,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_after_sampling_and_reuse",
-          "sample_utc": "2026-12-27T23:15:13.918654+00:00",
+          "sample_utc": "2026-12-28T00:22:25.6019784+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3491,7 +3491,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3509,7 +3509,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 97349632,
+            "rss_bytes": 96219136,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3527,7 +3527,7 @@
         {
           "server": "explicit_dot",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T23:15:03.0389988+00:00",
+          "sample_utc": "2026-12-28T00:22:14.5322115+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3591,7 +3591,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76967936,
+            "rss_bytes": 77045760,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3609,7 +3609,7 @@
         {
           "server": "explicit_dot",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T23:15:10.9105506+00:00",
+          "sample_utc": "2026-12-28T00:22:22.53091+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3673,7 +3673,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 94056448,
+            "rss_bytes": 94101504,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3691,7 +3691,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T23:15:08.3983977+00:00",
+          "sample_utc": "2026-12-28T00:22:20.0122967+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3755,7 +3755,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89649152,
+            "rss_bytes": 89776128,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3773,7 +3773,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T23:15:07.8930407+00:00",
+          "sample_utc": "2026-12-28T00:22:19.5054385+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3837,7 +3837,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89505792,
+            "rss_bytes": 89628672,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3855,7 +3855,7 @@
         {
           "server": "explicit_udp",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T23:15:13.9587115+00:00",
+          "sample_utc": "2026-12-28T00:22:25.6883458+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -3901,7 +3901,7 @@
           "client_admission": {
             "mechanism": "query-per-minute subnet limiting",
             "qpm_sample_present": true,
-            "qpm_sample_entries": 0,
+            "qpm_sample_entries": 2,
             "request_slots": {
               "value": null,
               "state": "unavailable",
@@ -3919,7 +3919,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102580224,
+            "rss_bytes": 101400576,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -3937,7 +3937,7 @@
         {
           "server": "explicit_udp",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:07.7831906+00:00",
+          "sample_utc": "2026-12-28T00:22:19.3955481+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4001,7 +4001,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89288704,
+            "rss_bytes": 89415680,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4019,7 +4019,7 @@
         {
           "server": "explicit_udp",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:06.0186234+00:00",
+          "sample_utc": "2026-12-28T00:22:17.6340263+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4083,7 +4083,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 89141248,
+            "rss_bytes": 89260032,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4101,7 +4101,7 @@
         {
           "server": "explicit_udp",
           "phase": "idle_before_connection",
-          "sample_utc": "2026-12-27T23:15:03.0360861+00:00",
+          "sample_utc": "2026-12-28T00:22:14.5274684+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4165,7 +4165,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76845056,
+            "rss_bytes": 76931072,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4183,7 +4183,7 @@
         {
           "server": "explicit_udp",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T23:15:05.9101275+00:00",
+          "sample_utc": "2026-12-28T00:22:17.5261979+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4247,7 +4247,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88948736,
+            "rss_bytes": 89042944,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4265,7 +4265,7 @@
         {
           "server": "native",
           "phase": "after_deadline_release",
-          "sample_utc": "2026-12-27T23:15:10.7359116+00:00",
+          "sample_utc": "2026-12-28T00:22:22.3572551+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4329,7 +4329,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90791936,
+            "rss_bytes": 90988544,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4347,7 +4347,7 @@
         {
           "server": "native",
           "phase": "after_peer_release",
-          "sample_utc": "2026-12-27T23:15:05.7932042+00:00",
+          "sample_utc": "2026-12-28T00:22:17.4048824+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4411,7 +4411,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88612864,
+            "rss_bytes": 88690688,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4429,7 +4429,7 @@
         {
           "server": "native",
           "phase": "after_rejoin",
-          "sample_utc": "2026-12-27T23:15:05.2678153+00:00",
+          "sample_utc": "2026-12-28T00:22:16.8714138+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4493,7 +4493,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 88092672,
+            "rss_bytes": 88203264,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4511,7 +4511,7 @@
         {
           "server": "native",
           "phase": "after_shutdown",
-          "sample_utc": "2026-12-27T23:15:13.9554052+00:00",
+          "sample_utc": "2026-12-28T00:22:25.6817248+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4575,7 +4575,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 102510592,
+            "rss_bytes": 101371904,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4593,7 +4593,7 @@
         {
           "server": "native",
           "phase": "deadline_after_rejoin",
-          "sample_utc": "2026-12-27T23:15:10.2276288+00:00",
+          "sample_utc": "2026-12-28T00:22:21.8463575+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4657,7 +4657,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90484736,
+            "rss_bytes": 90673152,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4675,7 +4675,7 @@
         {
           "server": "native",
           "phase": "deadline_survivor_waiting",
-          "sample_utc": "2026-12-27T23:15:10.1224606+00:00",
+          "sample_utc": "2026-12-28T00:22:21.743076+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4739,7 +4739,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 90349568,
+            "rss_bytes": 90546176,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4757,7 +4757,7 @@
         {
           "server": "native",
           "phase": "held_after_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:05.1593276+00:00",
+          "sample_utc": "2026-12-28T00:22:16.7589114+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4821,7 +4821,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87797760,
+            "rss_bytes": 87937024,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4839,7 +4839,7 @@
         {
           "server": "native",
           "phase": "held_after_first_caller_disconnect",
-          "sample_utc": "2026-12-27T23:15:03.3981358+00:00",
+          "sample_utc": "2026-12-28T00:22:14.9968495+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4903,7 +4903,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87539712,
+            "rss_bytes": 87646208,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -4921,7 +4921,7 @@
         {
           "server": "native",
           "phase": "idle",
-          "sample_utc": "2026-12-27T23:15:02.9962724+00:00",
+          "sample_utc": "2026-12-28T00:22:14.4689301+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -4985,7 +4985,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 75653120,
+            "rss_bytes": 75726848,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -5003,7 +5003,7 @@
         {
           "server": "native",
           "phase": "idle_after_queue_drain",
-          "sample_utc": "2026-12-27T23:15:03.0330969+00:00",
+          "sample_utc": "2026-12-28T00:22:14.5226813+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -5067,7 +5067,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 76709888,
+            "rss_bytes": 76787712,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",
@@ -5085,7 +5085,7 @@
         {
           "server": "native",
           "phase": "two_callers",
-          "sample_utc": "2026-12-27T23:15:03.2895095+00:00",
+          "sample_utc": "2026-12-28T00:22:14.8826156+00:00",
           "resolver_pool": {
             "configured_workers": 1,
             "configured_queue_allowance": 50,
@@ -5149,7 +5149,7 @@
             "retirement_state": "source timer removes entries after 15 minutes idle; no explicit retiring counter"
           },
           "process": {
-            "rss_bytes": 87363584,
+            "rss_bytes": 87449600,
             "rss_budget_bytes": {
               "value": null,
               "state": "unconfigured",

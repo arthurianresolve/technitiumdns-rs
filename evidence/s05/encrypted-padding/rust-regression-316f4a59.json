@@ -1,0 +1,65 @@
+{
+  "schema": 3,
+  "case": "S05-FORWARD-004",
+  "source_commit": "316f4a59dee1bfd0da2c01bcc3681baa7656f34c",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "443894c79808bf7b312d666c6b63b7cecdbb1b4d",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "2fe99aa219799cec5774143223630b37e1911898",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "test": "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+  "test_path": "crates/tdnsd/tests/forwarding_config.rs",
+  "profile": "release",
+  "edns_sha256": "7cc2f892e41bb9399bf1bf24ac65045c6e91805fa32d5805e6fd2c3a1365c867",
+  "test_sha256": "cfb6d6308f862607bb8b1de7c26ddd4276e1db1be271e0ae7ef00791a0f06718",
+  "test_binary_sha256": "7329aa231ee39bcfeef849cc85c65a92935297aed57fbb6822fd73ef0dcdf0a3",
+  "daemon_sha256": "53d6d94d987ebb7eff019359676f025d798c615cbe56e80fd90189ab9b5fd1d1",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo_lock_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+  "features": "default",
+  "passed": 2,
+  "protocols": [
+    "dot",
+    "doh2"
+  ],
+  "query_padding": [
+    false,
+    true
+  ],
+  "peer_padding_bytes": 31,
+  "verified_replies": 16,
+  "warm_peer_queries": 0,
+  "isolated_target": true,
+  "trials": [
+    {
+      "repeat": "a",
+      "exit_code": 0,
+      "passed": 1,
+      "log_sha256": "cd6e4cd9e039af7bed32e6c52fc9ac51bfdc50f5bdffa6d7268ecaa91434e496",
+      "parent": "net:[4026531840]",
+      "child": "net:[4026532771]",
+      "pid": 1923762
+    },
+    {
+      "repeat": "b",
+      "exit_code": 0,
+      "passed": 1,
+      "log_sha256": "899a96b235882505d7b53b19fd9526a91260cdb68476660d589133140806d1cb",
+      "parent": "net:[4026531840]",
+      "child": "net:[4026532772]",
+      "pid": 1923785
+    }
+  ],
+  "build_logs_sha256": {
+    "padding-clean-build.log": "536466ccb8eeb4cd427a4212ae697c8a23b87189f34f2615c6341b72b320941a",
+    "padding-clean-normal-build.log": "0df33068019827138be6e0540c62a167b1d660e0b74e15f2339a42d8b5e76fcf"
+  },
+  "collector_sha256": "037be0e5d846f513f5a78cf50471e6a4e60ec80cf797da3234040c0c42e1cc54"
+}

@@ -1,7 +1,7 @@
 # Q046 original-server resource telemetry
 
 Two fresh processes ran the development-only [observer](../../../tools/reference/OriginalResourceReporting/Program.cs)
-for `S01-RESOURCE-001` at `7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06`.
+for `S01-RESOURCE-001` at `6885743720174d169420d662dce85334cba6ae47`.
 Each ran on one CPU in its own network namespace with synthetic clients and
 peers. The observer checked the loaded assemblies against the pinned builds
 of [DnsServer](https://github.com/TechnitiumSoftware/DnsServer/tree/9c16176002f17d88a255180d2668169411dc39e7)

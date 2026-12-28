@@ -28,10 +28,12 @@ PRE_LIFETIME = ROOT / 'evidence/s05/cache-default-608c18b5'
 PRE_EXPIRY = ROOT / 'evidence/s05/cache-default-d91aae8d'
 PRE_Q046 = ROOT / 'evidence/s05/cache-default-48af38e9'
 PRE_Q046_SHA = 'c91e24a556ae6a8c03117854253d60973608b1f0b2a10c62d6c02e97cb096d67'
-CURRENT = ROOT / 'evidence/s05/cache-default-68dc24e0'
+PRE_RETRY = ROOT / 'evidence/s05/cache-default-68dc24e0'
+CURRENT = ROOT / 'evidence/s05/cache-default-68857437'
 ARCHIVE_SHA = '61a47d0c9e137e6dcbe6f6a0d0c8bab98b7ea9961d55e017afe9fa538eacc2f4'
 PRE_RESOURCE_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
-CURRENT_SHA = 'd2ec369ae52aa48628299f2ec673a08b63d0da20ce0315985173080875fc34a8'
+PRE_RETRY_SHA = 'd2ec369ae52aa48628299f2ec673a08b63d0da20ce0315985173080875fc34a8'
+CURRENT_SHA = 'eba9b79dc993e343afac93f1e44e1461ff7ca68482df69e73d3e8984d07143f3'
 PRE_EXPIRY_SHA = '4522249b190cc2deecd47a214b530f4df66ef346e024d2313a10011a47fd529a'
 PRE_LIFETIME_SHA = '30b9c6f40372094d3b409918f8217f3ae42333d1b7c093197901dfa70ddecb13'
 
@@ -310,6 +312,7 @@ def verify(*, require_current=True):
     verify_group(ROOT, sorted(PRE_EXPIRY.glob('*.json*')), PRE_EXPIRY_SHA,
                  'default cache and UDP reuse before the signature-expiry correction')
     verify_group(ROOT, sorted(PRE_Q046.glob('*.json*')), PRE_Q046_SHA, 'default cache before Q046')
+    verify_group(ROOT, sorted(PRE_RETRY.glob('*.json*')), PRE_RETRY_SHA, 'default cache before retry counters')
     validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
     validate_regression(json.loads((FOLDER / 'malformed-regression.json').read_bytes()))
     folder = CURRENT if require_current else FOLDER

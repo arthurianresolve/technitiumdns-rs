@@ -1,7 +1,7 @@
 # Sequential plain retry: DO and cache capability
 
 The comparison uses four retained Technitium processes and eight fresh
-Rust processes on VM108. They follow the frozen `S05-FAILURE-001` schedule:
+Rust processes on Linux. They follow the frozen `S05-FAILURE-001` schedule:
 drop the first EDNS query, answer the plain retry with A `192.0.2.29` at
 TTL 60, then repeat the client query. Each profile ran twice on pinned
 Technitium, the ordinary Rust daemon and a disposable cache observer.
@@ -24,6 +24,13 @@ assemblies, the runner overlay, source and raw capture digests. Both DO=0
 controls also pass the existing frozen original comparator, establishing
 that the disposable runner extension preserves the earlier schedule.
 The shared C# runner and legacy checker remain unchanged.
+
+At `68857437`, the [stock](stock-68857437.json) and
+[observer](observer-68857437.json) used the [default cache builds](../cache-default-68857437/README.md).
+The replay reproduced both rows above and eight cache snapshots. The
+[miss counter tests](../retry-and-soa/README.md#plain-retry-misses) separately
+distinguish a live plain answer from an expired one and check a late reply
+competing with a complete answer.
 
 At `48af38e9`, the [stock](stock-48af38e9.json) and
 [observer](observer-48af38e9.json) runs reused the two

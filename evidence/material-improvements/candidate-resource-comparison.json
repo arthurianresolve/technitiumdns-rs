@@ -2,8 +2,8 @@
   "schema": "q046-resource-comparison-v2",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06",
-  "candidate_daemon_sha256": "7491275b1ab655ea0acea98b6974506aaf3c49fa80cc2a6d7f7914fa38ea3b51",
+  "candidate_source_commit": "6885743720174d169420d662dce85334cba6ae47",
+  "candidate_daemon_sha256": "949c063108577988f2dddd4921dbb936a7bc2d4f0bec7363c3776349a82a0131",
   "lockfile_sha256": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,22 +11,22 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 1634186,
-      "sha256": "4fd870574f3aa29df1df241a17dd49bfc77e86be3b347085569b4c6b544d144d"
+      "process_id": 1863072,
+      "sha256": "7675c8cdd9c2a0710cd30d4bbcc7b45b9e1f1d77324a44980789bc0a02da75fb"
     },
     "b": {
-      "process_id": 1634270,
-      "sha256": "b22971aabf9292fc1d638dfb2ea683505499a1bb2924aaeac91caf76ee7a0baa"
+      "process_id": 1864692,
+      "sha256": "bbab8ef09da9317e835b38de82ce92f24f6ad0375517b6f09a0dd8a80d305b4a"
     }
   },
-  "original_source_commit": "7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06",
+  "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
   "original_dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7",
   "original_technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
   "original_captures": {
-    "a": "0b90aa1a308e117c10dcb9833f80de8ff0f3061bfe9d531ce6d567726a4cf830",
-    "b": "e2cf7d36e31daf74073996fd345cccd1c76b4ce121294eaf08ecd09d81d9bb61"
+    "a": "72da2127aa305f233d1662a6f36185a24fe1caddcf32ddc3876736484fd03cf4",
+    "b": "ff4132376c5b18461c76dc96bccccba0c962a640eba3f1e51790ff38e24e3e2e"
   },
-  "original_observations_sha256": "c9ae7f9fbe499b7a183bba1a1bb3c8ab7053ea79fd2bf704ee60afcd7f5ab9d9",
+  "original_observations_sha256": "acef4a90ad808e388a59b4ea9d83bea64414bada34fff9a1605029733029f325",
   "field_mapping": [
     {
       "original": "configured.effective_workers",

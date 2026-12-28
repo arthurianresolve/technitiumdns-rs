@@ -19,7 +19,7 @@ class IntegratedForwarderTests(unittest.TestCase):
     def test_complete_replay(self):
         self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
-                                                  forwarding_tests=57))
+                                                  forwarding_tests=61))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
         original = runtime_source.objects
@@ -42,6 +42,7 @@ class IntegratedForwarderTests(unittest.TestCase):
         for change, message in (
                 (lambda r: r.update(runtime_source=None), 'snapshot missing'),
                 (lambda r: r['inputs_sha256'].pop('Cargo.lock'), 'fixture set'),
+                (lambda r: r['inputs_sha256'].pop(trials.EDNS_SOURCE), 'EDNS test source'),
                 (lambda r: r['inputs_sha256'].update({'tools/resolver-spike/Cargo.lock': '0'*64}), 'input changed'),
                 (lambda r: r['peer'].update(tree='0'*40), 'validation peer changed'),
                 (lambda r: r['peer'].update(artifacts=[]), 'peer project rebuild'),
@@ -74,8 +75,8 @@ class IntegratedForwarderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'test coverage'):
             trials.validate_build(altered, self.previous)
 
-    def test_equal_test_lists_cannot_drop_adaptive_or_archived_cases(self):
-        for name in (trials.ADAPTIVE_TEST, self.previous['sharing']['passed'][0]):
+    def test_equal_test_lists_cannot_drop_adaptive_edns_or_archived_cases(self):
+        for name in (trials.ADAPTIVE_TEST, *trials.EDNS_TESTS, self.previous['sharing']['passed'][0]):
             altered = copy.deepcopy(self.build)
             for field in ('compiled', 'passed'):
                 altered['forwarding_tests'][field].remove(name)

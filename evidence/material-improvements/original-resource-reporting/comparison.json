@@ -2,19 +2,19 @@
   "schema": "q046-original-comparison-v2",
   "case_id": "S01-RESOURCE-001",
   "verdict": "two fresh original captures agree within declared process-sample bounds",
-  "source_commit": "7d5d2f89dcd7201ca430e58b6d8a79fca8b5cc06",
+  "source_commit": "6885743720174d169420d662dce85334cba6ae47",
   "dns_server_commit": "9c16176002f17d88a255180d2668169411dc39e7",
   "technitium_library_commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
   "dotnet_sdk": "10.0.405",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "runner_dll_sha256": "7ac401118f1abcb2d280b0236a6df1aa2b25e80a55261f8c8ffa05ea70a773f4",
   "capture_sha256": {
-    "a": "0b90aa1a308e117c10dcb9833f80de8ff0f3061bfe9d531ce6d567726a4cf830",
-    "b": "e2cf7d36e31daf74073996fd345cccd1c76b4ce121294eaf08ecd09d81d9bb61"
+    "a": "72da2127aa305f233d1662a6f36185a24fe1caddcf32ddc3876736484fd03cf4",
+    "b": "ff4132376c5b18461c76dc96bccccba0c962a640eba3f1e51790ff38e24e3e2e"
   },
   "network_namespaces": [
-    "net:[4026532658]",
-    "net:[4026532713]"
+    "net:[4026532826]",
+    "net:[4026532771]"
   ],
   "deterministic_assertions": [
     "effective worker limit and queue allowance",
@@ -35,142 +35,142 @@
   },
   "observed_process_sample_deltas": {
     "explicit_dot/after_rejoin": {
-      "rss_delta_bytes": 311296,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_shutdown": {
-      "rss_delta_bytes": 348160,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/after_tls_retirement": {
-      "rss_delta_bytes": 278528,
+      "rss_delta_bytes": 331776,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/expired_idle_before_maintenance": {
-      "rss_delta_bytes": 274432,
+      "rss_delta_bytes": 278528,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_caller_disconnect": {
-      "rss_delta_bytes": 290816,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 286720,
+      "rss_delta_bytes": 172032,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_reply": {
-      "rss_delta_bytes": 196608,
+      "rss_delta_bytes": 282624,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_after_sampling_and_reuse": {
-      "rss_delta_bytes": 225280,
+      "rss_delta_bytes": 270336,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
     "explicit_dot/idle_before_connection": {
-      "rss_delta_bytes": 188416,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_dot/two_callers": {
-      "rss_delta_bytes": 286720,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/after_peer_release": {
-      "rss_delta_bytes": 180224,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/after_rejoin": {
-      "rss_delta_bytes": 188416,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/after_shutdown": {
-      "rss_delta_bytes": 348160,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/held_after_caller_disconnect": {
-      "rss_delta_bytes": 172032,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/held_after_first_caller_disconnect": {
-      "rss_delta_bytes": 200704,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/idle_before_connection": {
-      "rss_delta_bytes": 188416,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "explicit_udp/two_callers": {
-      "rss_delta_bytes": 204800,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_deadline_release": {
-      "rss_delta_bytes": 184320,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_peer_release": {
-      "rss_delta_bytes": 221184,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_rejoin": {
-      "rss_delta_bytes": 196608,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/after_shutdown": {
-      "rss_delta_bytes": 344064,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/deadline_after_rejoin": {
-      "rss_delta_bytes": 172032,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/deadline_survivor_waiting": {
-      "rss_delta_bytes": 180224,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/held_after_caller_disconnect": {
-      "rss_delta_bytes": 139264,
-      "file_descriptor_delta": 0,
-      "socket_descriptor_delta": 0
-    },
-    "native/held_after_first_caller_disconnect": {
       "rss_delta_bytes": 98304,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
-    "native/idle": {
-      "rss_delta_bytes": 241664,
+    "explicit_dot/two_callers": {
+      "rss_delta_bytes": 176128,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
-    "native/idle_after_queue_drain": {
+    "explicit_udp/after_peer_release": {
+      "rss_delta_bytes": 65536,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_rejoin": {
+      "rss_delta_bytes": 57344,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/after_shutdown": {
+      "rss_delta_bytes": 327680,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/held_after_caller_disconnect": {
+      "rss_delta_bytes": 61440,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 77824,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/idle_before_connection": {
+      "rss_delta_bytes": 90112,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "explicit_udp/two_callers": {
+      "rss_delta_bytes": 94208,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_deadline_release": {
+      "rss_delta_bytes": 77824,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_peer_release": {
+      "rss_delta_bytes": 61440,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_rejoin": {
+      "rss_delta_bytes": 16384,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/after_shutdown": {
+      "rss_delta_bytes": 274432,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/deadline_after_rejoin": {
+      "rss_delta_bytes": 32768,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/deadline_survivor_waiting": {
+      "rss_delta_bytes": 32768,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/held_after_caller_disconnect": {
+      "rss_delta_bytes": 12288,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/held_after_first_caller_disconnect": {
+      "rss_delta_bytes": 16384,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
+    "native/idle": {
       "rss_delta_bytes": 188416,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     },
+    "native/idle_after_queue_drain": {
+      "rss_delta_bytes": 114688,
+      "file_descriptor_delta": 0,
+      "socket_descriptor_delta": 0
+    },
     "native/two_callers": {
-      "rss_delta_bytes": 143360,
+      "rss_delta_bytes": 24576,
       "file_descriptor_delta": 0,
       "socket_descriptor_delta": 0
     }
@@ -192,5 +192,5 @@
     "unavailable worker waiters encoded as zero"
   ],
   "independent_review": "pending",
-  "observations_sha256": "c9ae7f9fbe499b7a183bba1a1bb3c8ab7053ea79fd2bf704ee60afcd7f5ab9d9"
+  "observations_sha256": "acef4a90ad808e388a59b4ea9d83bea64414bada34fff9a1605029733029f325"
 }

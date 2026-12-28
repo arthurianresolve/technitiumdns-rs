@@ -15,7 +15,7 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / 'evidence/s05/encrypted-padding'
-CURRENT_REPORT = 'rust-regression-48af38e9.json'
+CURRENT_REPORT = 'rust-regression-316f4a59.json'
 
 
 def historical(commit, path):
@@ -64,7 +64,7 @@ def validate_original(record):
 
 def validate_rust(record, *, require_current=True):
     commit = record['source_commit']
-    require(type(record['schema']) is int and record['schema'] == (2 if require_current else 1) and
+    require(type(record['schema']) is int and record['schema'] == (3 if require_current else 1) and
             record['case'] == 'S05-FORWARD-004' and
             record['test'] == 's05_forward_004_padding_stays_on_the_encrypted_upstream_hop' and
             record['test_path'] == 'crates/tdnsd/tests/forwarding_config.rs' and
@@ -74,6 +74,10 @@ def validate_rust(record, *, require_current=True):
             record['cargo_lock_sha256'] == hashlib.sha256(historical(commit, 'Cargo.lock')).hexdigest(),
             'padding Rust test or lock source differs')
     if require_current:
+        edns = 'crates/tdnsd/tests/forwarding_config/edns.rs'
+        require(record['profile'] == 'release' and
+                record['edns_sha256'] == hashlib.sha256(historical(commit, edns)).hexdigest() ==
+                hashlib.sha256((ROOT / edns).read_bytes()).hexdigest(), 'padding release profile or EDNS fixture differs')
         path = 'tools/reference/capture_padding_regression.py'
         require(record['collector_sha256'] == hashlib.sha256(historical(commit, path)).hexdigest() ==
                 hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), 'padding capture source differs')
@@ -115,9 +119,12 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / 'rust-regression-bda7b2f8.json'],
                  '35038fe0e7df263270fdcdfe8acd8dfd8d2df8f3544d2d15304ac5b3c6340fb2',
                  'encrypted padding before the signature-expiry correction')
+    verify_group(ROOT, [folder / 'rust-regression-48af38e9.json'],
+                 '2d1c9a633526b0d36b9d14b2ccd729faedbf52b3db79f1aa208d2712d5854a74',
+                 'encrypted padding before the release profile and separate EDNS fixture')
     if require_current:
         path = folder / CURRENT_REPORT
-        verify_group(ROOT, [path], '2d1c9a633526b0d36b9d14b2ccd729faedbf52b3db79f1aa208d2712d5854a74',
+        verify_group(ROOT, [path], 'a9ebb671e2193cd635b43fab42feb2311436e2c8d0e192bcd477967f16cbb15c',
                      'current encrypted padding regression')
         validate_rust(json.loads(path.read_bytes()))
     return sum(len(row['replies']) for row in original['results'])
