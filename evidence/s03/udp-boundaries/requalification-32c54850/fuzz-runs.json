@@ -25,6 +25,11 @@
     "cc_environment_override": false,
     "cxx_environment_override": false
   },
+  "execution_environment": {
+    "cargo_profile_release_debug": "0",
+    "cargo_incremental": "0",
+    "asan_build_target": "external temporary build volume; path omitted"
+  },
   "cargo_fuzz": "cargo-fuzz 0.13.2",
   "seed_corpus": {
     "cases": 109,
