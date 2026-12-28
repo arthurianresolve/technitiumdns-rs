@@ -51,13 +51,15 @@ pub struct UpstreamBudgetSnapshot {
 }
 
 impl ConnectionBudgetSnapshot {
-    /// Idle connections and draining endpoints still own capacity. A missing
-    /// registry sample cannot establish that all owners have been released.
+    /// Returns true only when aggregate and per-endpoint reservations, claims,
+    /// waiters, and draining counts are zero and the endpoint registry was
+    /// sampled successfully. Idle connections and draining endpoints still
+    /// own capacity. Registered idle domains and configured limits do not.
     ///
-    /// Returns true only when every sampled ownership count is zero. Registered
-    /// upstream domains may remain after their connections have drained. This
-    /// observation neither prevents new work nor proves process-wide socket
-    /// closure; shutdown must stop admission separately.
+    /// This is a best-effort observation of this manager, not an admission
+    /// barrier or proof of process-wide socket closure. Native and
+    /// explicit-forwarder snapshots are reported separately and must remain
+    /// scoped to their respective owners.
     pub fn quiescent(&self) -> bool {
         self.reserved == 0
             && self.claimed == 0
