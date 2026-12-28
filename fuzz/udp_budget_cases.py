@@ -3,7 +3,7 @@
 import argparse
 from base64 import b64decode, b64encode
 from pathlib import Path
-from struct import pack
+from struct import pack, unpack_from
 
 FIXTURES = Path(__file__).with_name("udp-budget.tsv")
 NAME = b"\x01a\x04test\0"
@@ -160,9 +160,51 @@ def budget_seeds():
         yield name, b64decode(seed, validate=True)
 
 
+def udp_response_regression_seeds():
+    """Return retained synthetic failures from earlier public-encoder fuzzing."""
+    path = FIXTURES.with_name("udp-response-budget-regressions.tsv")
+    names = set()
+    rows = path.read_text().splitlines()
+    if len(rows) != 3:
+        raise ValueError("the retained UDP response regression set must contain three seeds")
+    for row in rows:
+        fields = row.split("\t")
+        if len(fields) != 2:
+            raise ValueError("invalid retained UDP response regression row")
+        name, encoded = fields
+        seed = b64decode(encoded, validate=True)
+        if not name or name in names or len(seed) < 17:
+            raise ValueError("duplicate or incomplete retained UDP response regression")
+        names.add(name)
+        prefix, wire = seed[:5], seed[5:]
+        if prefix != pack("!BHH", 1, 512, 1232):
+            raise ValueError(f"{name}: retained UDP response budget differs")
+        questions, answers, authorities, additionals = unpack_from("!4H", wire, 4)
+        if (questions, answers, authorities, additionals) != (1, 1, 0, 26):
+            raise ValueError(f"{name}: retained service response shape differs")
+        offset = 12
+        while offset < len(wire) and wire[offset] != 0:
+            length = wire[offset]
+            if length > 63 or offset + length >= len(wire):
+                raise ValueError(f"{name}: malformed question name")
+            offset += length + 1
+        if offset >= len(wire):
+            raise ValueError(f"{name}: truncated question name")
+        offset += 1
+        if offset + 4 > len(wire):
+            raise ValueError(f"{name}: truncated question")
+        kind = int.from_bytes(wire[offset:offset + 2], "big")
+        if kind not in (64, 65):
+            raise ValueError(f"{name}: expected an SVCB or HTTPS question")
+        yield name, seed
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="replace reviewed fixtures for inspection")
     if parser.parse_args().write:
         FIXTURES.write_text("".join(rows()))
-    print(f"Verified {len(list(budget_seeds()))} S03-UDP-002 cases")
+    print(
+        f"Verified {len(list(budget_seeds()))} S03-UDP-002 boundary cases and "
+        f"{len(list(udp_response_regression_seeds()))} retained fuzzer regressions"
+    )

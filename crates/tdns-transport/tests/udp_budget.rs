@@ -771,3 +771,53 @@ async fn s03_udp_002_public_fuzz_corpus_over_both_sockets() {
     .await
     .unwrap();
 }
+
+#[test]
+fn s03_udp_002_retained_fuzzer_regressions_keep_compressible_service_glue() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    for row in include_str!("../../../fuzz/udp-response-budget-regressions.tsv").lines() {
+        let (name, encoded) = row.split_once('\t').unwrap();
+        let seed = STANDARD.decode(encoded).unwrap();
+        let (prefix, full) = seed.split_at(5);
+        assert_eq!(prefix, [1, 2, 0, 4, 0xd0], "{name}");
+        let offered = u16::from_be_bytes([prefix[1], prefix[2]]);
+        let cap = u16::from_be_bytes([prefix[3], prefix[4]]);
+        let answer_message = Message::from_vec(full).unwrap();
+        assert_eq!(answer_message.queries.len(), 1, "{name}");
+        assert_eq!(answer_message.answers.len(), 1, "{name}");
+        assert_eq!(answer_message.authorities.len(), 0, "{name}");
+        assert_eq!(answer_message.additionals.len(), 25, "{name}");
+        assert!(matches!(
+            answer_message.queries[0].query_type,
+            RecordType::SVCB | RecordType::HTTPS
+        ));
+
+        let mut query = Message::new(
+            answer_message.metadata.id,
+            MessageType::Query,
+            answer_message.metadata.op_code,
+        );
+        query.add_queries(answer_message.queries.iter().cloned());
+        let mut edns = Edns::new();
+        edns.set_max_payload(offered);
+        query.set_edns(edns);
+        let request = Datagram::decode(&request_bytes(&query, Some(offered))).unwrap();
+        let response = Datagram::decode(full).unwrap();
+
+        // These minimized fuzz inputs have a large uncompressed image, but
+        // their repeated glue owners compress enough to fit the 512-byte cap.
+        // Keep the entire response when the finished wire image fits.
+        let expected_wire = response.encode_public().unwrap();
+        assert!(within_udp_budget(&expected_wire, offered), "{name}");
+        let actual = response.encode_public_udp(&request, cap).unwrap();
+        assert!(within_udp_budget(&actual, offered), "{name}");
+        assert_eq!(actual, expected_wire, "{name}");
+
+        let parsed = Message::from_vec(&actual).unwrap();
+        assert!(!parsed.metadata.truncation, "{name}");
+        assert_eq!(parsed.answers, answer_message.answers, "{name}");
+        assert_eq!(parsed.additionals, answer_message.additionals, "{name}");
+        assert_eq!(parsed.edns.as_ref().map(Edns::max_payload), Some(SERVER_CAP));
+    }
+}

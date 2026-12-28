@@ -61,8 +61,8 @@ def main() -> None:
     corpus = args.corpus or Path(__file__).parent / "corpus" / args.target
     corpus.mkdir(parents=True, exist_ok=True)
     if args.target == "udp_response_budget":
-        from udp_budget_cases import budget_seeds
-        seeds = budget_seeds()
+        from udp_budget_cases import budget_seeds, udp_response_regression_seeds
+        seeds = (*budget_seeds(), *udp_response_regression_seeds())
     elif args.target == "dns_datagram":
         seeds = ((name, bytes.fromhex(value)) for name, value in SEEDS.items())
     else:
